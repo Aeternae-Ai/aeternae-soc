@@ -48,6 +48,6 @@ The Community Edition reads logs that are already in your Splunk. We are also bu
 
 * It is **not part of this repository, it is not open source, and it will not be**. It will be a commercial product.
 * It is **not ready to be integrated yet**. Still being worked on: licence keys, which we will issue by hand; Microsoft code-signing certificates; protection against tampering and cracking.
-* **Trial runs will come soon.** If you are interested, write to **director@aeternaeresearch.com** and we put you on the list. A waiting list on our website will follow.
+* **Trial runs will come soon.** If you are interested, [join the waiting list](https://aeternaeresearch.com/soc/waitlist) on our website, or write to **director@aeternaeresearch.com**.
 
 Nothing in the Community Edition depends on it or is held back for it.

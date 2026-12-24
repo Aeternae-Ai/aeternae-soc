@@ -31,7 +31,7 @@ Everything else is said below as what it is: tried, checked on paper, or not tri
 [docs/STORY.md](docs/STORY.md).
 
 **An endpoint sensor of our own is coming, as a separate commercial product.** It is not in here, it is not open source and will not be, and it is not ready yet. Trial runs will come
-soon: write to **director@aeternaeresearch.com** to get on the waiting list. Nothing in the Community Edition depends on it.
+soon: **[join the waiting list](https://aeternaeresearch.com/soc/waitlist)**, or write to director@aeternaeresearch.com. Nothing in the Community Edition depends on it.
 
 ## Working with an AI assistant
 
