@@ -1,0 +1,226 @@
+source,macro,vendor,available,rules,live,ready,parked,definition,signature,field_checked
+escu amazon_security_lake,aeth_escu_src_amazon_security_lake,Other,no,27,0,27,0,`aeth_ls_unavailable`,index=* (sourcetype=aws:asl),no
+escu appdynamics_security,aeth_escu_src_appdynamics_security,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=appdynamics_security),no
+escu applocker,aeth_escu_src_applocker,Microsoft Windows,no,2,0,2,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""wineventlog:microsoft-windows-applocker/exe and dll""",yes
+escu aws_bedrock_claude,aeth_escu_src_aws_bedrock_claude,Amazon Web Services,no,6,0,6,0,`aeth_ls_unavailable`,,no
+escu aws_cloudwatchlogs_eks,aeth_escu_src_aws_cloudwatchlogs_eks,Amazon Web Services,no,2,0,2,0,`aeth_ls_unavailable`,"index=* (sourcetype=""aws:cloudwatchlogs:eks"")",no
+escu aws_s3_accesslogs,aeth_escu_src_aws_s3_accesslogs,Amazon Web Services,no,1,0,0,0,`aeth_ls_unavailable`,index=* (sourcetype=aws:s3:accesslogs),no
+escu azure_audit,aeth_escu_src_azure_audit,Microsoft Entra / Azure,no,3,0,3,0,`aeth_ls_unavailable`,index=* (sourcetype=mscs:azure:audit),no
+escu azure_monitor_aad,aeth_escu_src_azure_monitor_aad,Microsoft Entra / Azure,no,50,0,50,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""ms:aad:signin""",yes
+escu azure_monitor_activity,aeth_escu_src_azure_monitor_activity,Microsoft Entra / Azure,no,5,0,5,0,`aeth_ls_unavailable`,index=* (sourcetype=azure:monitor:activity),no
+escu bootloader_inventory,aeth_escu_src_bootloader_inventory,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype = PwSh:bootloader),no
+escu capi2_operational,aeth_escu_src_capi2_operational,Other,no,2,0,2,0,`aeth_ls_unavailable`,index=* ((source=XmlWinEventLog:Microsoft-Windows-CAPI2/Operational)),no
+escu certificateservices_lifecycle,aeth_escu_src_certificateservices_lifecycle,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* ((source=XmlWinEventLog:Microsoft-Windows-CertificateServicesClient-Lifecycle-System/Operational OR source=XmlWinEventLog:Microsoft-Windows-CertificateServicesClient-Lifecycle-User/Operational)),no
+escu cisco_ai_defense,aeth_escu_src_cisco_ai_defense,Cisco,no,2,0,2,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:ai:defense),no
+escu cisco_asa,aeth_escu_src_cisco_asa,Cisco,no,13,0,13,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""cisco:asa""",yes
+escu cisco_duo_activity,aeth_escu_src_cisco_duo_activity,Cisco,no,4,0,4,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:duo:activity),no
+escu cisco_duo_administrator,aeth_escu_src_cisco_duo_administrator,Cisco,no,10,0,10,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:duo:administrator),no
+escu cisco_ios,aeth_escu_src_cisco_ios,Cisco,no,9,0,9,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:ios),no
+escu cisco_isovalent,aeth_escu_src_cisco_isovalent,Cisco,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:isovalent),no
+escu cisco_isovalent_process_connect,aeth_escu_src_cisco_isovalent_process_connect,Cisco,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:isovalent:processConnect),no
+escu cisco_isovalent_process_exec,aeth_escu_src_cisco_isovalent_process_exec,Cisco,no,8,0,8,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:isovalent:processExec),no
+escu cisco_network_visibility_module_flowdata,aeth_escu_src_cisco_network_visibility_module_flowdata,Cisco,no,16,0,16,0,`aeth_ls_unavailable`,"index=* (sourcetype IN (""cisco:nvm:flowdata"", ""cisco:nvm:flowdata:v2""))",no
+escu cisco_networks,aeth_escu_src_cisco_networks,Cisco,no,5,0,5,0,`aeth_ls_unavailable`,"index=* (sourcetype=""cisco:ios"")",no
+escu cisco_sd_wan_service_proxy_access,aeth_escu_src_cisco_sd_wan_service_proxy_access,Cisco,no,2,0,2,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:sdwan:access),no
+escu cisco_sd_wan_syslog,aeth_escu_src_cisco_sd_wan_syslog,Cisco,no,4,0,4,0,`aeth_ls_unavailable`,index=* (sourcetype=cisco:sdwan:custom),no
+escu cisco_secure_access_dns,aeth_escu_src_cisco_secure_access_dns,Cisco,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""cisco:cloud_security:dns"")",no
+escu cisco_secure_access_proxy,aeth_escu_src_cisco_secure_access_proxy,Cisco,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""cisco:cloud_security:proxy"")",no
+escu cisco_secure_endpoint,aeth_escu_src_cisco_secure_endpoint,Cisco,no,18,0,18,0,`aeth_ls_unavailable`,"index=* (sourcetype=""cisco:se"")",no
+escu cisco_secure_firewall,aeth_escu_src_cisco_secure_firewall,Cisco,no,37,0,36,0,`aeth_ls_unavailable`,"index=* (sourcetype=""cisco:sfw:estreamer"")",no
+escu cloudtrail,aeth_escu_src_cloudtrail,Amazon Web Services,no,62,0,61,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""aws:cloudtrail""",yes
+escu cloudwatchlogs_vpcflow,aeth_escu_src_cloudwatchlogs_vpcflow,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=aws:cloudwatchlogs:vpcflow),no
+escu crowdstrike_identities,aeth_escu_src_crowdstrike_identities,Other,no,6,0,6,0,`aeth_ls_unavailable`,index=* (sourcetype=crowdstrike:identities),no
+escu crowdstrike_stream,aeth_escu_src_crowdstrike_stream,Other,no,4,0,3,0,`aeth_ls_unavailable`,"index=* (sourcetype=""CrowdStrike:Event:Streams:JSON"")",no
+escu crushftp,aeth_escu_src_crushftp,Other,no,3,0,3,0,`aeth_ls_unavailable`,"index=* (sourcetype=""crushftp:sessionlogs"")",no
+escu driverinventory,aeth_escu_src_driverinventory,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=PwSh:DriverInventory),no
+escu esxi_syslog,aeth_escu_src_esxi_syslog,Other,no,23,0,23,0,`aeth_ls_unavailable`,index=* (sourcetype=vmw-syslog OR sourcetype=vmware:esxlog*),no
+escu github_enterprise,aeth_escu_src_github_enterprise,GitHub,no,12,0,12,0,`aeth_ls_unavailable`,index=* (source=http:github sourcetype=httpevent),no
+escu github_organizations,aeth_escu_src_github_organizations,GitHub,no,6,0,6,0,`aeth_ls_unavailable`,index=* (sourcetype=github:cloud:audit),no
+escu google_gcp_pubsub_message,aeth_escu_src_google_gcp_pubsub_message,Google Cloud,no,4,0,3,0,`aeth_ls_unavailable`,"index=* (sourcetype=""google:gcp:pubsub:message"")",no
+escu gsuite_calendar,aeth_escu_src_gsuite_calendar,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=gsuite:calendar:json),no
+escu gsuite_drive,aeth_escu_src_gsuite_drive,Other,no,3,0,3,0,`aeth_ls_unavailable`,"index=* (sourcetype=""gws:reports:drive"")",no
+escu gsuite_gmail,aeth_escu_src_gsuite_gmail,Other,no,4,0,4,0,`aeth_ls_unavailable`,index=* (sourcetype=gsuite:gmail:bigquery),no
+escu gws_reports_admin,aeth_escu_src_gws_reports_admin,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=gws:reports:admin),no
+escu gws_reports_login,aeth_escu_src_gws_reports_login,Other,no,4,0,4,0,`aeth_ls_unavailable`,index=* (sourcetype=gws:reports:login),no
+escu iis_get_webglobalmodule,aeth_escu_src_iis_get_webglobalmodule,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""Pwsh:InstalledIISModules"")",no
+escu iis_operational_logs,aeth_escu_src_iis_operational_logs,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""IIS:Configuration:Operational"")",no
+escu ivanti_vtm_audit,aeth_escu_src_ivanti_vtm_audit,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=ivanti_vtm_audit),no
+escu kube_audit,aeth_escu_src_kube_audit,Other,no,15,0,15,0,`aeth_ls_unavailable`,"index=* (source=""kubernetes"" OR sourcetype=""kube:apiserver:audit"" OR sourcetype=""kube:audit"")",no
+escu kube_container_falco,aeth_escu_src_kube_container_falco,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""kube:container:falco"")",no
+escu kube_objects_events,aeth_escu_src_kube_objects_events,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=kube:objects:events),no
+escu kubernetes_container_controller,aeth_escu_src_kubernetes_container_controller,Kubernetes,no,2,0,2,0,`aeth_ls_unavailable`,index=* (sourcetype=kube:container:controller),no
+escu linux_auditd,aeth_escu_src_linux_auditd,Linux,no,72,0,72,0,`aeth_ls_unavailable`,index=botsv3 sourcetype=linux_audit,yes
+escu linux_secure,aeth_escu_src_linux_secure,Linux,no,0,0,0,0,`aeth_ls_unavailable`,index=botsv3 sourcetype=linux_secure,yes
+escu linux_syslog,aeth_escu_src_linux_syslog,Linux,no,7,0,7,0,`aeth_ls_unavailable`,"index=* (sourcetype=""syslog"" OR sourcetype=""linux_messages_syslog"")",no
+escu m365_copilot_graph_api,aeth_escu_src_m365_copilot_graph_api,Microsoft 365,no,4,0,4,0,`aeth_ls_unavailable`,"index=* ((sourcetype=""o365:graph:api"" OR source=""AuditLogs.SignIns""))",no
+escu m365_exported_ediscovery_prompt_logs,aeth_escu_src_m365_exported_ediscovery_prompt_logs,Microsoft 365,no,4,0,4,0,`aeth_ls_unavailable`,,no
+escu mcp_server,aeth_escu_src_mcp_server,Other,no,5,0,5,0,`aeth_ls_unavailable`,"index=* ((sourcetype=""mcp:jsonrpc""))",no
+escu moveit_sftp_logs,aeth_escu_src_moveit_sftp_logs,Other,no,2,0,2,0,`aeth_ls_unavailable`,"index=* (sourcetype=""sftp_server_logs"")",no
+escu ms365_defender_incident_alerts,aeth_escu_src_ms365_defender_incident_alerts,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=ms365:defender:incident:alerts),no
+escu ms_defender,aeth_escu_src_ms_defender,Other,no,6,0,6,0,`aeth_ls_unavailable`,"index=* ((source=""WinEventLog:Microsoft-Windows-Windows Defender/Operational"" OR source=""XmlWinEventLog:Microsoft-Windows-Windows Defender/Operational""))",no
+escu ms_defender_atp_alerts,aeth_escu_src_ms_defender_atp_alerts,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=ms:defender:atp:alerts),no
+escu msexchange_management,aeth_escu_src_msexchange_management,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=MSExchange:management),no
+escu nginx_access_logs,aeth_escu_src_nginx_access_logs,Other,no,2,0,2,0,`aeth_ls_unavailable`,"index=* ((sourcetype=""nginx:plus:kv"" OR sourcetype=""nginx:plus:access""))",no
+escu o365_graph,aeth_escu_src_o365_graph,Microsoft 365,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=o365:graph:api),no
+escu o365_management_activity,aeth_escu_src_o365_management_activity,Microsoft 365,no,75,0,74,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""o365:management:activity""",yes
+escu o365_messagetrace,aeth_escu_src_o365_messagetrace,Microsoft 365,no,4,0,4,0,`aeth_ls_unavailable`,"index=* (sourcetype IN (""ms:o365:reporting:messagetrace"",""o365:reporting:messagetrace"",""o365:graph:messagetrace""))",no
+escu okta,aeth_escu_src_okta,Okta,no,11,0,11,0,`aeth_ls_unavailable`,"index=* (sourcetype=""OktaIM2:log"" OR sourcetype=""okta:im2:log"")",no
+escu ollama_server,aeth_escu_src_ollama_server,Other,no,6,0,6,0,`aeth_ls_unavailable`,"index=* ((sourcetype=""ollama:server""))",no
+escu osquery_macro,aeth_escu_src_osquery_macro,Other,no,3,0,3,0,`aeth_ls_unavailable`,index=* (sourcetype=osquery:results),no
+escu osquery_process,aeth_escu_src_osquery_process,Other,no,2,0,2,0,`aeth_ls_unavailable`,"index=* (eventtype=""osquery-process"")",no
+escu papercutng,aeth_escu_src_papercutng,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""papercutng"")",no
+escu pingid,aeth_escu_src_pingid,Other,no,4,0,4,0,`aeth_ls_unavailable`,index=* (source=PINGID),no
+escu powershell,aeth_escu_src_powershell,Microsoft Windows,yes,126,126,0,0,"(index=wineventlog (sourcetype=""WinEventLog:Microsoft-Windows-PowerShell/Operational"" OR sourcetype=""WinEventLog:PowerShellCore/Operational""))","(index=wineventlog (sourcetype=""WinEventLog:Microsoft-Windows-PowerShell/Operational"" OR sourcetype=""WinEventLog:PowerShellCore/Operational""))",yes
+escu printservice,aeth_escu_src_printservice,Other,no,2,0,2,0,`aeth_ls_unavailable`,"index=* ((source=""Wineventlog:microsoft-windows-printservice/operational"" OR source=""XmlWineventlog:microsoft-windows-printservice/operational"" OR source=""WinEventLog:Microsoft-Windows-PrintService/Admin"" OR source=""XmlWinEventLog:Microsoft-Windows-PrintService/Admin""))",no
+escu remoteconnectionmanager,aeth_escu_src_remoteconnectionmanager,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* ((source=""WinEventLog:Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational"" OR source=""XmlWinEventLog:Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational""))",no
+escu secureapp_attack,aeth_escu_src_secureapp_attack,Other,no,1,0,1,0,`aeth_ls_unavailable`,index=* (sourcetype=secureapp_attack),no
+escu stream_dns,aeth_escu_src_stream_dns,DNS,no,1,0,1,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""stream:dns""",yes
+escu stream_http,aeth_escu_src_stream_http,Splunk Stream,no,4,0,4,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""stream:http""",yes
+escu subjectinterfacepackage,aeth_escu_src_subjectinterfacepackage,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""PwSh:SubjectInterfacePackage"")",no
+escu suricata,aeth_escu_src_suricata,Other,no,7,0,7,0,`aeth_ls_unavailable`,index=* (sourcetype=suricata),no
+escu sysmon,aeth_escu_src_sysmon,Microsoft Sysmon,yes,142,132,0,10,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational""","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational""",yes
+escu sysmon_linux,aeth_escu_src_sysmon_linux,Microsoft Sysmon,no,1,0,1,0,`aeth_ls_unavailable`,"index=* ((sourcetype=""sysmon:linux"" OR source=Syslog:Linux-Sysmon/Operational))",no
+escu windchill_log4j,aeth_escu_src_windchill_log4j,Other,no,2,0,2,0,`aeth_ls_unavailable`,,no
+escu windows_exchange_iis,aeth_escu_src_windows_exchange_iis,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,"index=* ((sourcetype=""MSWindows:2003:IIS"" OR sourcetype=""MSWindows:2008R2:IIS"" OR sourcetype=""MSWindows:2010EWS:IIS"" OR sourcetype=""MSWindows:2012:IIS"" OR sourcetype=""MSWindows:2013EWS:IIS""))",no
+escu wineventlog_application,aeth_escu_src_wineventlog_application,Microsoft Windows,yes,7,7,0,0,"index=wineventlog sourcetype=""WinEventLog:Application""","index=wineventlog sourcetype=""WinEventLog:Application""",yes
+escu wineventlog_appxdeploymentserver,aeth_escu_src_wineventlog_appxdeploymentserver,Microsoft Windows,no,4,0,4,0,`aeth_ls_unavailable`,"index=* ((source=""XmlWinEventLog:Microsoft-Windows-AppXDeploymentServer/Operational""))",no
+escu wineventlog_appxpackaging,aeth_escu_src_wineventlog_appxpackaging,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,"index=* ((source=""XmlWinEventLog:Microsoft-Windows-AppxPackaging/Operational""))",no
+escu wineventlog_rdp,aeth_escu_src_wineventlog_rdp,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,"index=* ((source=""WinEventLog:Microsoft-Windows-TerminalServices-RDPClient/Operational"" OR source=""XmlWinEventLog:Microsoft-Windows-TerminalServices-RDPClient/Operational""))",no
+escu wineventlog_security,aeth_escu_src_wineventlog_security,Microsoft Windows,yes,129,110,0,19,"index=wineventlog sourcetype=""WinEventLog:Security""","index=wineventlog sourcetype=""WinEventLog:Security""",yes
+escu wineventlog_system,aeth_escu_src_wineventlog_system,Microsoft Windows,yes,18,16,0,2,"index=wineventlog sourcetype=""WinEventLog:System""","index=wineventlog sourcetype=""WinEventLog:System""",yes
+escu wineventlog_task_scheduler,aeth_escu_src_wineventlog_task_scheduler,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,"index=* ((source=""XmlWinEventLog:Microsoft-Windows-TaskScheduler/Operational"" OR source=""WinEventLog:Microsoft-Windows-TaskScheduler/Operational""))",no
+escu wmi,aeth_escu_src_wmi,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* ((source=""WinEventLog:Microsoft-Windows-WMI-Activity/Operational"" OR source=""XmlWinEventLog:Microsoft-Windows-WMI-Activity/Operational""))",no
+escu zeek_files,aeth_escu_src_zeek_files,Zeek,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""bro:files:json"")",no
+escu zeek_http,aeth_escu_src_zeek_http,Zeek,no,7,0,7,0,`aeth_ls_unavailable`,"index=* (sourcetype=""bro:http:json"" OR sourcetype=""zeek:http:json"" OR sourcetype=""zeek_http"" OR sourcetype=""zeek:http"")",no
+escu zeek_http_post_body,aeth_escu_src_zeek_http_post_body,Zeek,no,4,0,4,0,`aeth_ls_unavailable`,"index=* (sourcetype=""zeek:http_post_body:json"")",no
+escu zeek_rpc,aeth_escu_src_zeek_rpc,Zeek,no,2,0,2,0,`aeth_ls_unavailable`,"index=* (sourcetype=""zeek:rpc:json"")",no
+escu zeek_ssh,aeth_escu_src_zeek_ssh,Zeek,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""zeek:ssh"")",no
+escu zeek_ssl,aeth_escu_src_zeek_ssl,Zeek,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""zeek:ssl:json"")",no
+escu zeek_x509,aeth_escu_src_zeek_x509,Zeek,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""bro:x509:json"" OR sourcetype=""zeek:x509:json"" OR sourcetype=""zeek:x509"")",no
+escu zscaler_proxy,aeth_escu_src_zscaler_proxy,Web proxy,no,12,0,12,0,`aeth_ls_unavailable`,index=* (source=zscaler sourcetype=zscalernss-web),no
+antivirus,aeth_ls_antivirus,Other,no,9,0,9,0,`aeth_ls_unavailable`,,no
+apache,aeth_ls_apache,Other,no,2,0,2,0,`aeth_ls_unavailable`,"index=* (sourcetype=""apache:error"" OR sourcetype=""apache_error"")",no
+aws_cloudtrail,aeth_ls_aws_cloudtrail,Amazon Web Services,no,56,0,56,0,`aeth_ls_unavailable`,"index=* (sourcetype=""aws:cloudtrail"" OR sourcetype=""aws:cloudtrail:lake"")",yes
+azure_activitylogs,aeth_ls_azure_activitylogs,Microsoft Entra / Azure,no,35,0,35,0,`aeth_ls_unavailable`,"index=* (sourcetype=""azure:monitor:activity"" OR sourcetype=""mscs:azure:audit"")",no
+azure_auditlogs,aeth_ls_azure_auditlogs,Microsoft Entra / Azure,no,44,0,44,0,`aeth_ls_unavailable`,"index=* (sourcetype=""azure:aad:audit"" OR sourcetype=""ms:aad:audit"" OR sourcetype=""azure:monitor:aad"")",no
+azure_pim,aeth_ls_azure_pim,Microsoft Entra / Azure,no,7,0,7,0,`aeth_ls_unavailable`,,no
+azure_riskdetection,aeth_ls_azure_riskdetection,Microsoft Entra / Azure,no,19,0,19,0,`aeth_ls_unavailable`,,no
+azure_signinlogs,aeth_ls_azure_signinlogs,Microsoft Entra / Azure,no,19,0,19,0,`aeth_ls_unavailable`,"index=* (sourcetype=""azure:aad:signin"" OR sourcetype=""ms:aad:signin"" OR sourcetype=""azure:monitor:aad"")",no
+bitbucket_audit,aeth_ls_bitbucket_audit,Bitbucket,no,14,0,14,0,`aeth_ls_unavailable`,"index=* sourcetype=""bitbucket:audit""",no
+cisco_aaa,aeth_ls_cisco_aaa,Cisco,no,13,0,13,0,`aeth_ls_unavailable`,,no
+cisco_bgp,aeth_ls_cisco_bgp,Cisco,no,1,0,1,0,`aeth_ls_unavailable`,"index=* sourcetype=""cisco:ios"" BGP",no
+cisco_duo,aeth_ls_cisco_duo,Cisco,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""cisco:duo:administrator"" OR sourcetype=""cisco:duo:activity"" OR sourcetype=""cisco:duo:authentication"")",no
+cisco_ldp,aeth_ls_cisco_ldp,Cisco,no,1,0,1,0,`aeth_ls_unavailable`,"index=* sourcetype=""cisco:ios"" LDP",no
+cisco_syslog,aeth_ls_cisco_syslog,Cisco,no,1,0,1,0,`aeth_ls_unavailable`,"index=* sourcetype=""cisco:ios""",no
+database,aeth_ls_database,Other,no,1,0,1,0,`aeth_ls_unavailable`,,no
+django_application,aeth_ls_django_application,Other,no,1,0,1,0,`aeth_ls_unavailable`,,no
+dns,aeth_ls_dns,DNS,no,13,0,13,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""stream:dns""",yes
+firewall,aeth_ls_firewall,Other,no,2,0,2,0,`aeth_ls_unavailable`,,no
+fortigate_event,aeth_ls_fortigate_event,Fortinet,no,7,0,7,0,`aeth_ls_unavailable`,"index=* (sourcetype=""fortigate_event"" OR sourcetype=""fgt_event"")",no
+fortios_sslvpnd,aeth_ls_fortios_sslvpnd,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""fortigate_event"" OR sourcetype=""fgt_event"") subtype=vpn",no
+gcp_audit,aeth_ls_gcp_audit,Google Cloud,no,16,0,16,0,`aeth_ls_unavailable`,"index=* (sourcetype=""google:gcp:pubsub:audit*"" OR sourcetype=""google:gcp:pubsub:message"")",no
+github_audit,aeth_ls_github_audit,GitHub,no,15,0,14,0,`aeth_ls_unavailable`,"index=* (sourcetype=""github:enterprise:audit"" OR sourcetype=""github:cloud:audit"" OR sourcetype=""github_json"")",no
+gworkspace_admin,aeth_ls_gworkspace_admin,Google Workspace,no,7,0,7,0,`aeth_ls_unavailable`,,no
+gworkspace_login,aeth_ls_gworkspace_login,Google Workspace,no,3,0,3,0,`aeth_ls_unavailable`,"index=* (sourcetype=""gws:reports:login"" OR sourcetype=""gsuite:login:json"")",no
+huawei_bgp,aeth_ls_huawei_bgp,Other,no,1,0,1,0,`aeth_ls_unavailable`,,no
+juniper_bgp,aeth_ls_juniper_bgp,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* sourcetype=""juniper:junos*"" BGP",no
+jvm_application,aeth_ls_jvm_application,Other,no,5,0,5,0,`aeth_ls_unavailable`,,no
+kubernetes_audit,aeth_ls_kubernetes_audit,Kubernetes,no,16,0,16,0,`aeth_ls_unavailable`,"index=* (sourcetype=""kube:apiserver:audit"" OR sourcetype=""kube:audit"")",no
+linux_any,aeth_ls_linux_any,Linux,no,17,0,17,0,`aeth_ls_unavailable`,,no
+linux_auditd,aeth_ls_linux_auditd,Linux,no,54,0,51,0,`aeth_ls_unavailable`,index=botsv3 sourcetype=linux_audit,yes
+linux_auth,aeth_ls_linux_auth,Linux,no,1,0,1,0,`aeth_ls_unavailable`,index=botsv3 sourcetype=linux_secure,yes
+linux_clamav,aeth_ls_linux_clamav,Linux,no,1,0,1,0,`aeth_ls_unavailable`,"index=* sourcetype=""clamav""",no
+linux_cron,aeth_ls_linux_cron,Linux,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""cron"" OR sourcetype=""linux:cron"")",no
+linux_file_event,aeth_ls_linux_file_event,Linux,no,43,0,43,0,`aeth_ls_unavailable`,"index=* sourcetype=""sysmon:linux"" EventCode=11",no
+linux_guacamole,aeth_ls_linux_guacamole,Linux,no,1,0,1,0,`aeth_ls_unavailable`,,no
+linux_network_connection,aeth_ls_linux_network_connection,Linux,no,5,0,5,0,`aeth_ls_unavailable`,"index=* sourcetype=""sysmon:linux"" EventCode=3",no
+linux_process_creation,aeth_ls_linux_process_creation,Linux,no,240,0,236,0,`aeth_ls_unavailable`,"index=* (sourcetype=""sysmon:linux"" (EventID=1 OR EventCode=1))",no
+linux_sshd,aeth_ls_linux_sshd,Linux,no,3,0,3,0,`aeth_ls_unavailable`,index=botsv3 sourcetype=linux_secure,yes
+linux_sudo,aeth_ls_linux_sudo,Linux,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""linux_secure"" OR sourcetype=""linux:sudo"") sudo",no
+linux_syslog,aeth_ls_linux_syslog,Linux,no,2,0,2,0,`aeth_ls_unavailable`,"index=* (sourcetype=""syslog"" OR sourcetype=""linux_messages_syslog"")",no
+linux_vsftpd,aeth_ls_linux_vsftpd,Linux,no,1,0,1,0,`aeth_ls_unavailable`,"index=* sourcetype=""vsftpd""",no
+m365_audit,aeth_ls_m365_audit,Microsoft 365,no,21,0,21,0,`aeth_ls_unavailable`,"index=botsv3 sourcetype=""o365:management:activity""",yes
+macos_file_event,aeth_ls_macos_file_event,Apple macOS,no,5,0,5,0,`aeth_ls_unavailable`,,no
+macos_process_creation,aeth_ls_macos_process_creation,Apple macOS,no,84,0,77,0,`aeth_ls_unavailable`,,no
+mssql_application,aeth_ls_mssql_application,Other,no,10,0,10,0,`aeth_ls_unavailable`,,no
+netflow,aeth_ls_netflow,Other,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""netflow"" OR sourcetype=""stream:netflow"" OR sourcetype=""cisco:netflow"")",no
+nodejs_application,aeth_ls_nodejs_application,Other,no,1,0,1,0,`aeth_ls_unavailable`,,no
+okta,aeth_ls_okta,Okta,no,23,0,22,0,`aeth_ls_unavailable`,"index=* (sourcetype=""OktaIM2:log"" OR sourcetype=""okta:im2:log"")",no
+onelogin_events,aeth_ls_onelogin_events,Other,no,2,0,2,0,`aeth_ls_unavailable`,"index=* sourcetype=""onelogin:event""",no
+opencanary,aeth_ls_opencanary,Other,no,24,0,24,0,`aeth_ls_unavailable`,"index=* sourcetype=""opencanary""",no
+paloalto_globalprotect,aeth_ls_paloalto_globalprotect,Other,no,2,0,2,0,`aeth_ls_unavailable`,"index=* sourcetype=""pan:globalprotect""",no
+proxy,aeth_ls_proxy,Web proxy,no,56,0,56,0,`aeth_ls_unavailable`,"index=* (sourcetype=""stream:http"" OR sourcetype=""cisco:cloud_security:proxy"")",yes
+python_application,aeth_ls_python_application,Other,no,1,0,1,0,`aeth_ls_unavailable`,,no
+qualys,aeth_ls_qualys,Other,no,2,0,2,0,`aeth_ls_unavailable`,"index=* sourcetype=""qualys:hostDetection""",no
+rpc_firewall,aeth_ls_rpc_firewall,Other,no,17,0,17,0,`aeth_ls_unavailable`,,no
+ruby_on_rails_application,aeth_ls_ruby_on_rails_application,Other,no,1,0,1,0,`aeth_ls_unavailable`,,no
+spring_application,aeth_ls_spring_application,Other,no,2,0,2,0,`aeth_ls_unavailable`,,no
+sql_application,aeth_ls_sql_application,Other,no,1,0,1,0,`aeth_ls_unavailable`,,no
+velocity_application,aeth_ls_velocity_application,Other,no,1,0,1,0,`aeth_ls_unavailable`,,no
+webserver,aeth_ls_webserver,Web server,yes,181,177,0,4,index=aeternae sourcetype=access_combined,index=aeternae sourcetype=access_combined,yes
+windows_application,aeth_ls_windows_application,Microsoft Windows,yes,44,35,0,9,"index=wineventlog sourcetype=""WinEventLog:Application""","index=wineventlog sourcetype=""WinEventLog:Application""",yes
+windows_applocker,aeth_ls_windows_applocker,Microsoft Windows,yes,2,2,0,0,"index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-AppLocker/EXE and DLL""","index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-AppLocker/EXE and DLL""",yes
+windows_appxdeployment_server,aeth_ls_windows_appxdeployment_server,Microsoft Windows,no,10,0,10,0,`aeth_ls_unavailable`,,no
+windows_bits_client,aeth_ls_windows_bits_client,Microsoft Windows,yes,8,0,0,8,"index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-Bits-Client/Operational""","index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-Bits-Client/Operational""",yes
+windows_codeintegrity_operational,aeth_ls_windows_codeintegrity_operational,Microsoft Windows,yes,10,8,0,2,"index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-CodeIntegrity/Operational""","index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-CodeIntegrity/Operational""",yes
+windows_create_remote_thread,aeth_ls_windows_create_remote_thread,Microsoft Windows,yes,17,15,0,2,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=8 StartAddress","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=8 StartAddress",yes
+windows_create_stream_hash,aeth_ls_windows_create_stream_hash,Microsoft Windows,yes,16,15,0,1,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=15 TargetFilename","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=15 TargetFilename",yes
+windows_dns_client,aeth_ls_windows_dns_client,Microsoft Windows,no,6,0,6,0,`aeth_ls_unavailable`,,no
+windows_dns_query,aeth_ls_windows_dns_query,Microsoft Windows,yes,54,52,0,2,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=22 QueryName","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=22 QueryName",yes
+windows_dns_server,aeth_ls_windows_dns_server,Microsoft Windows,no,4,0,4,0,`aeth_ls_unavailable`,,no
+windows_dns_server_analytic,aeth_ls_windows_dns_server_analytic,Microsoft Windows,no,3,0,1,0,`aeth_ls_unavailable`,"index=* source=""*Microsoft-Windows-DNS-Server/Analytical""",no
+windows_driver_load,aeth_ls_windows_driver_load,Microsoft Windows,yes,22,21,0,1,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=6 ImageLoaded","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=6 ImageLoaded",yes
+windows_file_access,aeth_ls_windows_file_access,Microsoft Windows,no,13,0,13,0,`aeth_ls_unavailable`,,no
+windows_file_change,aeth_ls_windows_file_change,Microsoft Windows,yes,3,3,0,0,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=2 TargetFilename","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=2 TargetFilename",yes
+windows_file_delete,aeth_ls_windows_file_delete,Microsoft Windows,yes,20,18,0,2,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=23 OR EventCode=26) TargetFilename","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=23 OR EventCode=26) TargetFilename",yes
+windows_file_event,aeth_ls_windows_file_event,Microsoft Windows,yes,405,396,0,9,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=11 TargetFilename","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=11 TargetFilename",yes
+windows_file_rename,aeth_ls_windows_file_rename,Microsoft Windows,no,2,0,2,0,`aeth_ls_unavailable`,,no
+windows_firewall_as,aeth_ls_windows_firewall_as,Microsoft Windows,yes,13,7,0,6,"index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-Windows Firewall With Advanced Security/Firewall""","index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-Windows Firewall With Advanced Security/Firewall""",yes
+windows_iis,aeth_ls_windows_iis,Microsoft Windows,no,0,0,0,0,`aeth_ls_unavailable`,"index=* (sourcetype=""iis"" OR sourcetype=""ms:iis:auto"")",no
+windows_iis_configuration,aeth_ls_windows_iis_configuration,Microsoft Windows,no,4,0,4,0,`aeth_ls_unavailable`,"index=* source=""*Microsoft-IIS-Configuration/Operational""",no
+windows_image_load,aeth_ls_windows_image_load,Microsoft Windows,yes,128,122,0,6,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=7 ImageLoaded","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=7 ImageLoaded",yes
+windows_ldap,aeth_ls_windows_ldap,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,,no
+windows_msexchange_management,aeth_ls_windows_msexchange_management,Microsoft Windows,no,9,0,9,0,`aeth_ls_unavailable`,,no
+windows_msi,aeth_ls_windows_msi,Microsoft Windows,no,0,0,0,0,`aeth_ls_unavailable`,,no
+windows_network_connection,aeth_ls_windows_network_connection,Microsoft Windows,yes,307,300,0,7,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=3 DestinationIp","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=3 DestinationIp",yes
+windows_ntlm,aeth_ls_windows_ntlm,Microsoft Windows,no,3,0,3,0,`aeth_ls_unavailable`,,no
+windows_openssh,aeth_ls_windows_openssh,Microsoft Windows,no,2,0,2,0,`aeth_ls_unavailable`,,no
+windows_pipe_created,aeth_ls_windows_pipe_created,Microsoft Windows,yes,24,21,0,3,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=17 OR EventCode=18) PipeName","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=17 OR EventCode=18) PipeName",yes
+windows_powershell_classic,aeth_ls_windows_powershell_classic,Microsoft Windows,yes,3,0,0,3,"index=wineventlog sourcetype=""WinEventLog:Windows PowerShell""","index=wineventlog sourcetype=""WinEventLog:Windows PowerShell""",yes
+windows_printservice_admin,aeth_ls_windows_printservice_admin,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,,no
+windows_printservice_operational,aeth_ls_windows_printservice_operational,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,"index=* source=""*Microsoft-Windows-PrintService/Operational""",no
+windows_process_access,aeth_ls_windows_process_access,Microsoft Windows,yes,32,31,0,1,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=10 GrantedAccess","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=10 GrantedAccess",yes
+windows_process_creation,aeth_ls_windows_process_creation,Microsoft Windows,yes,2494,2470,0,24,"((index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=1) OR (index=wineventlog sourcetype=""WinEventLog:Security"" EventCode=4688))","((index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=1) OR (index=wineventlog sourcetype=""WinEventLog:Security"" EventCode=4688))",yes
+windows_process_tampering,aeth_ls_windows_process_tampering,Microsoft Windows,yes,2,2,0,0,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=25","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=25",yes
+windows_process_termination,aeth_ls_windows_process_termination,Microsoft Windows,yes,1,0,0,1,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=5","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=5",yes
+windows_ps_classic_provider_start,aeth_ls_windows_ps_classic_provider_start,Microsoft Windows,yes,1,1,0,0,"index=wineventlog sourcetype=""WinEventLog:Windows PowerShell"" EventCode=600","index=wineventlog sourcetype=""WinEventLog:Windows PowerShell"" EventCode=600",yes
+windows_ps_classic_script,aeth_ls_windows_ps_classic_script,Microsoft Windows,yes,0,0,0,0,"index=wineventlog sourcetype=""WinEventLog:Windows PowerShell"" EventCode=800","index=wineventlog sourcetype=""WinEventLog:Windows PowerShell"" EventCode=800",yes
+windows_ps_classic_start,aeth_ls_windows_ps_classic_start,Microsoft Windows,yes,13,12,0,1,"index=wineventlog sourcetype=""WinEventLog:Windows PowerShell"" EventCode=400","index=wineventlog sourcetype=""WinEventLog:Windows PowerShell"" EventCode=400",yes
+windows_ps_module,aeth_ls_windows_ps_module,Microsoft Windows,yes,39,37,0,2,"(index=wineventlog (sourcetype=""WinEventLog:Microsoft-Windows-PowerShell/Operational"" OR sourcetype=""WinEventLog:PowerShellCore/Operational"")) EventCode=4103","(index=wineventlog (sourcetype=""WinEventLog:Microsoft-Windows-PowerShell/Operational"" OR sourcetype=""WinEventLog:PowerShellCore/Operational"")) EventCode=4103",yes
+windows_ps_script,aeth_ls_windows_ps_script,Microsoft Windows,yes,263,261,0,2,"(index=wineventlog (sourcetype=""WinEventLog:Microsoft-Windows-PowerShell/Operational"" OR sourcetype=""WinEventLog:PowerShellCore/Operational"")) EventCode=4104","(index=wineventlog (sourcetype=""WinEventLog:Microsoft-Windows-PowerShell/Operational"" OR sourcetype=""WinEventLog:PowerShellCore/Operational"")) EventCode=4104",yes
+windows_raw_access_thread,aeth_ls_windows_raw_access_thread,Microsoft Windows,yes,2,2,0,0,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=9","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=9",yes
+windows_registry_add,aeth_ls_windows_registry_add,Microsoft Windows,yes,3,3,0,0,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=12 TargetObject","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=12 TargetObject",yes
+windows_registry_delete,aeth_ls_windows_registry_delete,Microsoft Windows,yes,12,12,0,0,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=12 TargetObject","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=12 TargetObject",yes
+windows_registry_event,aeth_ls_windows_registry_event,Microsoft Windows,yes,285,281,0,4,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=12 OR EventCode=13 OR EventCode=14) TargetObject","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=12 OR EventCode=13 OR EventCode=14) TargetObject",yes
+windows_registry_rename,aeth_ls_windows_registry_rename,Microsoft Windows,yes,0,0,0,0,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=14 TargetObject","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=14 TargetObject",yes
+windows_registry_set,aeth_ls_windows_registry_set,Microsoft Windows,yes,270,269,0,1,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=13 TargetObject","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=13 TargetObject",yes
+windows_security,aeth_ls_windows_security,Microsoft Windows,yes,378,265,0,113,"index=wineventlog sourcetype=""WinEventLog:Security""","index=wineventlog sourcetype=""WinEventLog:Security""",yes
+windows_security_mitigations,aeth_ls_windows_security_mitigations,Microsoft Windows,no,2,0,2,0,`aeth_ls_unavailable`,"index=* source=""*Microsoft-Windows-Security-Mitigations*""",no
+windows_shell_core,aeth_ls_windows_shell_core,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,,no
+windows_smbclient_connectivity,aeth_ls_windows_smbclient_connectivity,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,"index=* source=""*Microsoft-Windows-SmbClient/Connectivity""",no
+windows_smbclient_security,aeth_ls_windows_smbclient_security,Microsoft Windows,no,1,0,1,0,`aeth_ls_unavailable`,,no
+windows_sysmon,aeth_ls_windows_sysmon,Microsoft Windows,yes,12,3,0,9,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational""","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational""",yes
+windows_sysmon_error,aeth_ls_windows_sysmon_error,Microsoft Windows,yes,1,1,0,0,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=255","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" EventCode=255",yes
+windows_sysmon_status,aeth_ls_windows_sysmon_status,Microsoft Windows,yes,1,1,0,0,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=4 OR EventCode=16)","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=4 OR EventCode=16)",yes
+windows_system,aeth_ls_windows_system,Microsoft Windows,yes,104,80,0,24,"index=wineventlog sourcetype=""WinEventLog:System""","index=wineventlog sourcetype=""WinEventLog:System""",yes
+windows_taskscheduler,aeth_ls_windows_taskscheduler,Microsoft Windows,yes,8,0,0,8,"index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-TaskScheduler/Operational""","index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-TaskScheduler/Operational""",yes
+windows_terminalservices_localsessionmanager,aeth_ls_windows_terminalservices_localsessionmanager,Microsoft Windows,yes,6,0,0,6,"index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-TerminalServices-LocalSessionManager/Operational""","index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-TerminalServices-LocalSessionManager/Operational""",yes
+windows_vhdmp,aeth_ls_windows_vhdmp,Microsoft Windows,no,3,0,3,0,`aeth_ls_unavailable`,"index=* source=""*Microsoft-Windows-VHDMP*""",no
+windows_windefend,aeth_ls_windows_windefend,Microsoft Windows,yes,33,17,0,16,"index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-Windows Defender/Operational""","index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-Windows Defender/Operational""",yes
+windows_wmi,aeth_ls_windows_wmi,Microsoft Windows,yes,6,0,0,6,"index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-WMI-Activity/Operational""","index=wineventlog sourcetype=""WinEventLog:Microsoft-Windows-WMI-Activity/Operational""",yes
+windows_wmi_event,aeth_ls_windows_wmi_event,Microsoft Windows,yes,16,13,0,3,"index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=19 OR EventCode=20 OR EventCode=21)","index=wineventlog sourcetype=""XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"" (EventCode=19 OR EventCode=20 OR EventCode=21)",yes
+zeek_dce_rpc,aeth_ls_zeek_dce_rpc,Zeek,no,4,0,4,0,`aeth_ls_unavailable`,,no
+zeek_dns,aeth_ls_zeek_dns,Zeek,no,5,0,5,0,`aeth_ls_unavailable`,"index=* (sourcetype=""bro:dns:json"" OR sourcetype=""zeek:dns:json"" OR sourcetype=""zeek_dns"" OR sourcetype=""zeek:dns"")",no
+zeek_http,aeth_ls_zeek_http,Zeek,no,5,0,5,0,`aeth_ls_unavailable`,"index=* (sourcetype=""bro:http:json"" OR sourcetype=""zeek:http:json"" OR sourcetype=""zeek_http"" OR sourcetype=""zeek:http"")",no
+zeek_smb_files,aeth_ls_zeek_smb_files,Zeek,no,7,0,7,0,`aeth_ls_unavailable`,,no
+zeek_x509,aeth_ls_zeek_x509,Zeek,no,1,0,1,0,`aeth_ls_unavailable`,"index=* (sourcetype=""bro:x509:json"" OR sourcetype=""zeek:x509:json"" OR sourcetype=""zeek:x509"")",no

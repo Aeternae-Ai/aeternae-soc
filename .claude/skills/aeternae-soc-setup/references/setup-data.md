@@ -1,0 +1,322 @@
+# Setup: the page, Data, Detection packs, Windows commands
+
+From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+
+**Contents.** 3.1 The page; 3.2 Data; The fields at the top; The buttons; The list of log sources; The Fields column and "Map"; Splunk's own add-ons; Okta System Log; Data no detection reads yet; Add a data source; 3.10 Detection packs; 3.11 Windows commands
+
+### 3.1 The page
+
+Setup is a page of the app and is for admins: nobody else sees it in the menu or can open it. It shows one section at a time. The buttons at the top
+choose the section. The small line under each name says where that section stands, so one look tells you what is set up.
+
+```text
++--------------------------------------------------------------------------------------+
+| AETERNAE // SOC   <name of this site>      critical 0   high 2   medium 5   low 11   |
++--------------------------------------------------------------------------------------+
+|  DATA             CLIENTS        USERS          ACCESS         KEYS                  |
+|  49 on, 31 with   none           no groups      queue locked   No keys saved yet     |
+|  data                                                                                |
+|                                                                                      |
+|  TICKETS          AI             DETECTION      (9th button)   TEST DATA     ALL     |
+|  Local            not set up     PACKS          Windows        Not           one     |
+|                                  5344 live of   commands       installed     page    |
+|                                  7770                                                |
++--------------------------------------------------------------------------------------+
+|                                                                                      |
+|  the section you chose                                                               |
+|                                                                                      |
++--------------------------------------------------------------------------------------+
+```
+
+The ninth button, **Endpoints**, has "Windows commands" under its name. What each section holds, in the order of the page:
+
+```text
+Data              first run | where the logs are | list of log sources | Splunk's add-ons
+                  | Okta System Log | data no detection reads yet | add a data source
+Clients           list of clients | noise governor
+Users             groups | users
+Access            SOC roles, lock | client logins | keys for analysts, held detections
+Keys              lookup keys | Hudson Rock
+Tickets           ticket system | what each one does | add another one
+AI                provider and model | model for the job board | burnout mode | profiles
+Detection packs   built-in packs | packs you installed | your own alerts
+Windows commands  audit settings | Sysmon | logs in different indexes
+Test data         install, pause
+```
+
+| To do | How |
+|---|---|
+| Open one section directly | Add its name to the address: `.../aeternae_setup#tickets`. The names: `data`, `clients`, `users`, `access`, `keys`, `tickets`, `ai`, `packs`, `test`. |
+| See everything on one page | The button **All**. |
+| Read a long status line | Hold the mouse over the button. |
+
+**Four rules that hold for every form:**
+
+1. **Nothing is saved until you press the button of that block.** Each block has its own. Leaving the page loses what you typed.
+2. **A field that is not shown keeps its value.** Fields appear and disappear with the choices above them. Hidden ones stay saved.
+3. **A key or password never comes back.** After saving, the field is empty and says "saved, not shown". An empty field keeps the saved key.
+4. **When settings cannot be read, saving is off.** Then the page says "Could not read the ... settings (HTTP ...). Saving is off until they are read:
+   reload the page." That protects what is there. Reload; if it stays, the KV store is not running (part 5).
+
+"Could not save (HTTP 403). You need the admin role." means just that: you are signed in with a user that may not.
+
+**Where settings are kept.** Settings are records of the KV collection `aeth_settings`. Every role that can open the app may read them, so no secret is
+ever in there. Keys, passwords and tokens are in Splunk's own encrypted password store. Definitions of log sources are ordinary files of the app.
+
+| Record in `aeth_settings` | Holds |
+|---|---|
+| `deployment` | Name of the site, where the logs are, look back |
+| `queue` | Noise governor |
+| `access` | SOC roles, lock, what client logins may do |
+| `ticketing`, `ticket_systems` | Ticket system, descriptions of your own |
+| `ai`, `soul` | AI assistant, burnout mode, profiles |
+| `hudson`, `okta`, `okta_status`, `addons` | Hudson Rock, Okta, "Work alongside" |
+| `first_run`, `ingest`, `attackdata` | Last report, history of added data sources, state of the test data |
+| `sla` | How long an alert may wait before it counts as overdue (3.13) |
+
+| Key | Realm and name in the password store |
+|---|---|
+| AI providers | `aeth_ai`, one for each provider |
+| Ticket systems | `aeth_ticket`, one for each system; `webhook_url` for the webhook's address |
+| Lookup services, Hudson Rock | `aeth_osint`, one for each service |
+| Okta token | `aeternae_threat_hunting`, `okta_token` |
+
+**To change a key** save the new one over it. **To remove one** there is no button. On the Splunk server run these two lines in a Linux shell, with realm and name from the table (here: VirusTotal); the second
+asks for the admin's password. Then press **Check** next to "Keys for analysts" (3.5), so that the copy for analysts follows. Take the key back at the service as well.
+
+```text
+U=https://localhost:8089/servicesNS/nobody/aeternae_threat_hunting
+curl -k -u admin -X DELETE "$U/storage/passwords/aeth_osint%3Avirustotal%3A"
+```
+
+(The names: `abuseipdb`, `virustotal`, `shodan`, `greynoise`, `hudsonrock`; `openai`, `anthropic`, `kimi`, `glm`, `custom`.)
+
+
+### 3.2 Data
+
+**What it is for.** Here the app learns which logs you have. It switches on the detections that can read them, and says what is missing.
+**When you need it.** Right after the installation, and whenever a new kind of log arrives.
+
+#### The fields at the top
+
+| Field | What to enter | Default |
+|---|---|---|
+| **Where are the logs?** | "In this Splunk" for almost everybody. "In another Splunk, reached with federated search" when this Splunk only searches another one | In this Splunk |
+| **Federated index names** | Only with the second choice: the names of the federated indexes, separated by commas. The macros then read `federated:<name>`. Written for Splunk's standard federated search, not tried against a second Splunk | empty |
+| **Name of this site** | The name of your organisation. Up to 40 characters are shown in the top bar. Alerts and tickets that belong to no client carry it | empty |
+| **Look back** | How far back the scan looks: 24 hours, 7 days, 30 days, "All time (labs and replayed data)" | 7 days |
+
+Stored in `aeth_settings`, record `deployment`. **These fields have no button of their own:** they are saved by **Scan again** and by **Finish setup and
+open the Command center**.
+
+"All time" is for test beds. Only then does the scan also look at the test data (`aeth_attackdata`) and the practice data (`botsv3`).
+
+#### The buttons
+
+| Button | What happens |
+|---|---|
+| **Set everything up and check it** | See 2.5. |
+| **Scan again** | Saves the fields above and unsaved clients, counts all events by index and source type, compares them with the list of known log sources, and takes new samples for the field check. |
+| **Switch on everything found** | Points every source that has data at that data. Also updates sources whose logs turned up in one more index. Test data is left out. |
+| **Finish setup and open the Command center** | Saves, marks the app as set up, opens the Command center. |
+
+The line under the buttons tells the result:
+
+| Message | Meaning and what to do |
+|---|---|
+| "Scanning what this Splunk receives…" | Wait. Up to 4 minutes on a large Splunk. |
+| "Found data for 31 sources; 49 are switched on." | Good. The second number is the larger one, because 47 Windows and web sources ship switched on, with data or without. |
+| "Switching on the rest would arm 230 more detections." | Press **Switch on everything found**. |
+| "Nothing the app knows has arrived in the time it looked at: check that logs reach this Splunk, or choose a longer Look back." | Go back to 1.9, step 5. |
+| "Windows logs in XML format were found (...): the Application log detections read the classic format, so set renderXml = false on that input." | Change that one input and restart Splunk or the forwarder. |
+| "Type the federated index names first, then Scan again." | The field is empty. |
+| "Scan failed: ..." | The rest is Splunk's own message. Often the search took longer than 4 minutes: choose 24 hours as **Look back**. |
+| "Field check failed: ..." | The sources are listed, only the comparison of names stopped. **Scan again**. |
+| "could not write ... (HTTP 403); you need the admin role" | Sign in as admin. |
+
+#### The list of log sources
+
+The list shows sources that have data or are switched on. The others are behind the button **Show N more sources with no data yet**.
+
+```text
+ Source                Found: index / sourcetype     Events  Detections  Fields      State
+ ----------------------------------------------------------------------------------------
+ windows_process_      wineventlog / XmlWinEvent...  81,204       2,470  29 of 54    on
+ creation              wineventlog / WinEventLog:S.  12,031              seen
+ Microsoft Windows                                                 [Map 3]  [Switch off]
+```
+
+| Column | Meaning |
+|---|---|
+| **Source** | The kind of log, the maker below it. "Its field names were not checked on real data." means: mapped from the maker's documents. Take its first alerts as a test. |
+| **Found: index / sourcetype, Events** | Where it was found and how many events in the look back. Three lines, more behind **Show N more**. |
+| **Detections** | How many detections read this source. |
+| **Fields** | How many of the fields the detections need were seen (below). |
+| **State** | See the next table. |
+
+| State | Meaning | Button |
+|---|---|---|
+| **on** | Switched on and data is there | **Switch off** |
+| **on, no data seen** | Switched on, but nothing arrived in the look back. As shipped, the Windows sources and the web server are on from the start | **Switch off** |
+| **found, off** | Data is there, the detections do not look at it yet | **Switch on** |
+| **on** with the button **Add new index** | The same kind of log turned up in an index the source does not search yet | **Add new index** |
+| **off by hand** | You switched it off. **Switch on everything found** and **Set everything up and check it** leave it alone | **Switch on** when you want it again |
+| **off** | Neither data nor switched on | **Switch back on**, if it was on as shipped |
+
+**What the switch does.** Each source is one search macro (`aeth_ls_...` or `aeth_escu_src_...`). Switching on writes the place of your logs into it. Switching off
+writes "nothing" into it; the detections are still scheduled then, but find nothing and cost next to nothing. Nothing is deleted. The macros are listed on
+the page **Detect > Data sources**, and you can edit one under Settings > Advanced search > Search macros. The change counts from the next run, without a restart.
+
+**Turning whole kinds of detections off** is best done here: a source you do not want to be watched, switched off, silences all its detections at once.
+It stays off until you press **Switch on** in its row.
+To switch off **one** detection use the alert itself or the page Tuning (part 4).
+
+#### The Fields column and "Map"
+
+A detection asks for a field by name, for example `CommandLine`. If your log calls it `process`, the detection finds nothing, and nobody tells you. So the page takes the
+newest 20,000 events of each source and looks which of the needed names are in there.
+
+| What it says | Meaning | What to do |
+|---|---|---|
+| "54 of 54 seen" | Every needed field is there | Nothing. |
+| "29 of 54 seen" | 25 names were not in the newest events. Hold the mouse over it: it lists them, with the number of detections that need each | Often that kind of event just did not happen, or is not recorded. Look at the names with the largest numbers. |
+| Button **Map 3** | Three missing fields are there under another known name | Press it. The page writes the second name and looks again. |
+| "checking…", "in the queue" | Being looked at, or waiting for its turn | Wait. |
+| "not checked" | The search did not finish | **Scan again**. |
+| "no events yet" | The log arrives, but no event of this kind was in the sample | Nothing. |
+
+**Map** never overwrites a field that has a value. It writes a second name into `local/props.conf` of the app, for this source type (setting
+`FIELDALIAS-aeth_auto`). To take it back, delete that line and restart. After it you read "...: seen now in ..." or "The mapping for ... is saved, and ... is still
+not seen in the newest events." In the second case the field is empty in your logs.
+
+The samples are kept for half an hour in the browser tab, so opening the page again is quick. **Scan again** takes new ones.
+
+#### Splunk's own add-ons
+
+| Add-on | On this Splunk | What it means |
+|---|---|---|
+| Common Information Model | installed or not | 129 detections run on its data models. **Set everything up and check it** switches them on when it is there. |
+| Add-on for Microsoft Windows | installed or not | Gives Windows source types other names while searching. Needs "Work alongside". |
+| Add-on for Sysmon | installed or not | The same for Sysmon. |
+
+**Switch "Work alongside" on** makes the Windows sources select by the name of the log as well, which the add-ons leave alone. The button is red when it is needed.
+
+| Message | What to do |
+|---|---|
+| "A Windows add-on is installed and Work alongside is off: the Windows detections find nothing until you switch it on." | Press the button. |
+| "On: 34 sources rewritten. Work alongside is on..." | Done. The number is how many macros were changed. |
+| "Not changed: a source could not be rewritten: ..." | You need the admin role, or somebody edits the same macro. Press again. |
+
+It is stored in `aeth_settings`, record `addons`. For a small site: do not install the Windows add-ons just for this app; it does not need them.
+
+#### Okta System Log
+
+**What it is for.** The app fetches your Okta log every two minutes, into the index `aeternae` as `OktaIM2:log`. Skip it if you have no Okta, or if Splunk's own Okta
+add-on collects the log already: two collectors store every event twice.
+
+**On the Okta side:** sign in to Okta as a user with the role **Read-only Administrator**, then **Security > API > Tokens > Create token**. Copy the token; Okta shows
+it once. A token has the rights of the user who made it, so do not use a full administrator.
+
+| Field | What to enter | Limits |
+|---|---|---|
+| **Okta address** | `https://your-org.okta.com` | https only; hosts under okta.com, oktapreview.com, okta-emea.com, okta-gov.com; nothing after the host |
+| **API token** | The token. Empty keeps the saved one | Kept in the password store, sent to that address only |
+| **Collect** | Ticked: fetch | On when you set it up |
+| **Save** | Stores both; the first run follows within two minutes and looks back 24 hours | At most 10,000 events a run, the rest follows in the next |
+
+**How to check:** wait three minutes, reload the page and read the line below the form: "Last run ...: 57 new events." Then press **Scan again**; the source okta has to be there.
+
+| Message | What to do |
+|---|---|
+| "It has not run yet..." | Wait two minutes. If it stays, restart Splunk once. |
+| "Okta refused the API token (401)." | Make a new token. Okta ends a token that was not used for 30 days. |
+| "The token's admin may not read the System Log (403)." | The user needs the role Read-only Administrator. |
+| "Okta asked to slow down (429). The next run carries on." | Nothing. |
+| "Could not reach Okta: ..." | Open the way out to your Okta address, port 443. |
+| "No API token saved." | Type it and save. |
+
+#### Data no detection reads yet
+
+This part shows only when there is something to show: source types that no known source claims, at most 12, the busiest first. The page compares each with
+120 documented source types, by the fields its events carry.
+
+| Column | Meaning |
+|---|---|
+| **Looks like** | The best match and how sure it is, or "carries the fields of ...", or "nothing documented" |
+| **Use it as** | A list of all sources, with the number of detections in brackets. The best guess is already chosen |
+| **Use it** | Maps the fields and adds this source type to the source |
+
+After it: "Saved: it feeds ... now, with 4 fields mapped. Undo: switch that source off above." Press **Use it** only when the name in the list describes your
+log. A firewall log used as a proxy log gives you wrong alerts, not more protection.
+
+"not read: this name has characters that cannot be put into a search safely" means that the index or source type has a strange name. Give the input another source type.
+
+#### Add a data source
+
+A small wizard for logs the scan did not recognise, or for a format of your own.
+
+```text
+ 1 choose the data            2 what it is             3 check                 4 save
+ +----------------------+     +------------------+     +-----------------+     +---------+
+ | already arriving, or |     | What it is:      |     | table: needed   |     |         |
+ | paste a few events   | --> | choose a source  | --> | field, your     | --> |  Apply  |
+ | [Read it]            |     | [Map and preview]|     | field, example  |     |         |
+ +----------------------+     +------------------+     +-----------------+     +---------+
+```
+
+| Field or button | What to enter, what happens |
+|---|---|
+| **Data that is already arriving** | Index and source type from the scan, the busiest 200. |
+| **Or paste a few events** | One per line, or one whole JSON or XML event. |
+| **Sourcetype of the pasted events** | The name they will arrive under. Needed when you paste. |
+| **Read it** | Recognises the format (JSON, XML, name=value, comma-separated, plain text; also inside a syslog line) and lists the fields. |
+| **What it is** | The kind of log. Filled in when the page recognised it. |
+| **Map and preview** | Matches names: the same name, the same name in other letter case, a known other name. For data that is arriving it also runs up to 40 detections over your last events and says how many fired. Saves nothing. |
+| **Ask the AI for the rest** | Only with the AI set up. Sends the names of the missing and the present fields with short example values to your AI provider. It may only answer with names that are in your data. Look at the example values before you go on. |
+| **Apply** | Writes the format and the second names for this source type (`local/props.conf`) and adds it to the source (`local/macros.conf`). |
+
+| Message | What to do |
+|---|---|
+| "No fields could be read from that. Check the sample is complete events." | Paste whole events. Plain text without fields cannot be mapped here. |
+| "12 of 14 fields the detections need are present; 9 of 11 detections have every field they filter on" | The second pair of numbers counts: 9 detections can fire. |
+| "The catalogue does not say which fields these ... detections filter on..." | The names cannot be compared. Go by "Run against the last events: ... fired". |
+| "Give the sourcetype name the data will arrive as." | Fill in the third field. |
+| "Saved for this Splunk: ... now feeds ..." | Done. To undo: switch the source off above, or delete the line `FIELDALIAS-aeth_auto` for this source type in `local/props.conf`. |
+
+**For a small site:** use it for one log at a time, and only when that log is one of ranks 1 to 10 in 1.8.
+
+**How to check the whole section:** the line reads "Found data for N sources; N are switched on" and says nothing about switching on the rest, the button **Data** at the top has a green
+dot, and the column **Fields** shows large first numbers for the sources with the most detections. Do not go by the number "Live detections": it is about 5,344 even on a Splunk
+without any log, because the Windows sources ship switched on.
+
+
+### 3.10 Detection packs
+
+**What it is for.** What the app detects with: its built-in packs, packs you install, and alerts of your own. The chapters "Making and installing packs" and "Your own alerts" go through all of it. In short:
+
+| Part | What you see and do there |
+|---|---|
+| Built-in packs | A table by origin: **Detections**, **Live** (runs now), **Waiting** (starts when its log source is switched on, or with Splunk's Common Information Model add-on), **Parked** (does not run), **Licence**. Nothing to press. |
+| **Packs you installed** | Each with "N live, N parked". Click "N parked" to read why. **Switch off**, **Remove** (asks once). |
+| **Packs that come with the app** | Four: Okta customer detections (48), MITRE Cyber Analytics Repository (42), Panther analysis rules (162), Microsoft Sentinel rules (36). The first run installs Okta and Panther. **Look at it** shows what is in one; **Try the parked ones again** repeats the test. |
+| **Install a pack from a file** | Choose the `.json` file, up to 8 MB. Nothing is installed until you press **Install this pack**. |
+| **Your own alerts** | **+ Add an alert**: one search, a severity, how often. |
+
+A detection of a pack is parked when your Splunk does not accept its search, when it finds something where there is no data, when it found more than 10 things in the last 24 hours, or when it fails its own test. Parked means: stored, not running, harmless.
+
+**For a small site:** leave it as the first run made it. Okta or AWS packs without these logs do no harm.
+
+
+### 3.11 Windows commands
+
+The button **Endpoints**, with "Windows commands" under its name (`#endpoints` in the address). It changes nothing in Splunk. It shows three things to copy; each block has a **Copy** button.
+
+| Part | What it is |
+|---|---|
+| **Windows auditing** | The eight commands of 1.9, step 1, for an administrator Command Prompt on each Windows machine. |
+| **Sysmon (recommended)** | The command that gives an installed Sysmon a fuller configuration: `Sysmon64.exe -c sysmonconfig.xml`. It replaces the configuration Sysmon has now, so keep a copy. The scripts of 1.9, step 2 do the same with more care. |
+| **Logs in different indexes?** | Where to change a macro by hand: Settings > Advanced search > Search macros. One macro `aeth_ls_...` for each log source, listed on **Detect > Data sources**. The panel "Do the important Windows logs arrive?" on Telemetry uses `aeternae_win_all`: change that one when your Windows logs are not in `wineventlog`. |
+
+If the button says **Not copied: select it and press Ctrl+C**, the browser did not allow it. Mark the text by hand.
+
+**How to check:** start any program on the machine. Within minutes `index=wineventlog EventCode=4688` or `EventCode=1` shows it with its command line.

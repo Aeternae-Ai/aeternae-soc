@@ -1,0 +1,72 @@
+{
+ "aeth_pack": 1,
+ "id": "example_first_pack",
+ "name": "Example first pack",
+ "version": "1.0.0",
+ "author": "Example",
+ "license": "CC0-1.0",
+ "homepage": "https://example.org/first-pack",
+ "description": "Three small detections that show how a pack is built.",
+ "sources": {
+  "process":  { "label": "Windows process creation", "uses": "aeth_ls_windows_process_creation" },
+  "security": { "label": "Windows Security log", "uses": "aeth_ls_windows_security" },
+  "ssh":      { "label": "Linux SSH logons", "find": "sourcetype=\"linux_secure\" OR sourcetype=\"syslog\"" }
+ },
+ "detections": [
+  {
+   "id": "program_from_public_folder",
+   "title": "Program started from the Public folder",
+   "severity": "medium",
+   "mitre": ["T1204.002"],
+   "source": "process",
+   "search": "Image=\"*\\\\Users\\\\Public\\\\*\" NOT Image=\"*\\\\Users\\\\Public\\\\Tools\\\\*\"",
+   "description": "Every user may write to C:\\Users\\Public, so malware is often put there and started.",
+   "falsepositives": "Portable tools that an administrator keeps in the Public folder.",
+   "reference": "https://attack.mitre.org/techniques/T1204/002/",
+   "tests": [
+    { "name": "unknown program", "expect": true,
+      "event": { "EventCode": 1, "Image": "C:\\Users\\Public\\update.exe", "User": "EXAMPLE\\alice" } },
+    { "name": "our own tools", "expect": false,
+      "event": { "EventCode": 1, "Image": "C:\\Users\\Public\\Tools\\inventory.exe" } },
+    { "name": "installed program", "expect": false,
+      "event": { "EventCode": 4688, "Image": "C:\\Program Files\\Example\\app.exe" } }
+   ]
+  },
+  {
+   "id": "failed_logon_burst",
+   "title": "Many failed Windows logons from one source",
+   "severity": "medium",
+   "mitre": ["T1110"],
+   "source": "security",
+   "search": "EventCode=4625 | `aeth_client` | stats count as failures by aeth_client dest src | where failures >= 30",
+   "description": "Thirty or more failed logons on one computer from one source within an hour.",
+   "falsepositives": "A service that still uses an old password. A vulnerability scanner.",
+   "reference": "https://attack.mitre.org/techniques/T1110/",
+   "tests": [
+    { "name": "a failed logon is counted", "expect": true,
+      "event": { "EventCode": 4625, "dest": "srv01.example.test", "src": "203.0.113.7" } },
+    { "name": "a good logon is not counted", "expect": false,
+      "event": { "EventCode": 4624, "dest": "srv01.example.test", "src": "192.0.2.20" } }
+   ]
+  },
+  {
+   "id": "ssh_root_password_logon",
+   "title": "Password logon as root over SSH",
+   "severity": "high",
+   "mitre": ["T1021.004", "T1078.003"],
+   "source": "ssh",
+   "search": "\"Accepted password for root from\" | rex \"for root from (?<src>\\S+) port\" | eval user=\"root\"",
+   "description": "Somebody signed in to a Linux machine as root with a password, not with a key.",
+   "falsepositives": "Machines where root logons with a password are allowed on purpose.",
+   "reference": "https://attack.mitre.org/techniques/T1021/004/",
+   "tests": [
+    { "name": "root with a password", "expect": true,
+      "event": { "message": "Accepted password for root from 203.0.113.7 port 50222 ssh2" } },
+    { "name": "root with a key", "expect": false,
+      "event": { "message": "Accepted publickey for root from 192.0.2.20 port 50310 ssh2" } },
+    { "name": "a wrong password", "expect": false,
+      "event": { "message": "Failed password for root from 203.0.113.7 port 50230 ssh2" } }
+   ]
+  }
+ ]
+}

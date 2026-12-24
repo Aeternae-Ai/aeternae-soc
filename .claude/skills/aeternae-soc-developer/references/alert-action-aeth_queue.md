@@ -1,0 +1,95 @@
+# Alert action aeth_queue
+
+From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+
+### 3.12 `aeth_queue`: turn result rows into alerts (alert action)
+
+**Encoding** (`action.aeth_queue.param.*` in a saved search, `param.*` after `sendalert`)
+
+```text
++------------+-----------------------------------+----------------------+------------------+
+| aeth_queue | param.severity=                   | param.entity_fields= | param.rule=      |
+| mnemonic   | default medium                    | default host         | default: search  |
+|            |                                   |                      | name             |
++------------+-----------------------------------+----------------------+------------------+
+|            | critical high medium low          | auto | list of       | 200 characters   |
+|            | informational                     | fields               |                  |
++------------+----------+----------------+-------+--------------+-------+------------------+
+| param.mitre=          | param.summary= | param.dedupe_window= | param.max_alerts=        |
+| default empty         | default: first | default 86400        | default 0                |
+|                       | 6 fields       |                      |                          |
++-----------------------+----------------+----------------------+--------------------------+
+| list of technique     | 600 characters | seconds, 0 or more   | 0 = no limit, 1..500;    |
+| ids, 200 characters   |                |                      | more counts as 500       |
++-----------------------+----------------+----------------------+--------------------------+
+```
+
+**Operands**
+
+| Operand | Type | Default | Limit and meaning |
+|---|---|---|---|
+| `severity` | word | `medium` | for rows without `aeth_rule`, or with it and no valid `aeth_severity`. Any other word counts as `medium` |
+| `entity_fields` | list | `host` | the fields that say what an alert is about, joined with ` / `. `auto` takes the first host, user and source address it finds (`ENTITY_HINTS`) |
+| `rule` | text | name of the search | title for rows without `aeth_rule` |
+| `mitre` | list | empty | for rows without `aeth_rule` |
+| `summary` | text | empty | the same text for every alert. Tokens such as `$result.host$` are not expanded |
+| `dedupe_window` | number | 86400 | a hit on an open alert that was last seen inside this time updates it. Not a number: 86400 |
+| `max_alerts` | number | 0 | per client and run. Above it the smallest groups are put into one alert |
+
+A result row can carry its own metadata. These fields win over the parameters:
+
+```text
++-----------------------+-----------------------------------------------+------------------+
+| row field             | meaning                                       | limit            |
++=======================+===============================================+==================+
+| aeth_rule_id          | the detection; without it the title is the id | 120 characters   |
+| aeth_rule             | the title                                     | 200 characters   |
+| aeth_severity         | read only next to aeth_rule                   | another word:    |
+|                       |                                               | the parameter    |
+| aeth_mitre            | technique ids; read only next to aeth_rule    | 200 characters   |
+| aeth_client           | client id; - is the default client            | 40 characters    |
+| aeth_spl              | the detection's search, for Rerun detection   | 4000 characters  |
+| index host sourcetype | used to work out the client when aeth_client  |                  |
+| splunk_server         | is missing                                    |                  |
+| _time                 | first_seen, last_seen; rows without it count  | epoch seconds    |
+|                       | as now                                        |                  |
++-----------------------+-----------------------------------------------+------------------+
+```
+
+**Privilege.** The action runs with the session of the search's owner. That owner must be able to write the queue collections and to post events
+(`/services/receivers/simple`). The shipped searches run as the system.
+
+**Operation.** The stages Q1 to Q10 of section 2.2.
+
+**State changed.** `aeth_alerts`, `aeth_client_rules` (governor), `aeth_tuning` (`suppressed`, `last_hit`), the indexes `aeth_audit` or the client's evidence
+index. No outside address.
+
+**Result.** None on the job. One line in Splunk's log of alert actions says what happened: alerts created and updated, and everything that was
+not opened with the reason (muted, tuned, switched off, governor, client off).
+
+| Exit code | Meaning |
+|---|---|
+| 0 | all alerts and events stored, or no rows |
+| 2 | an alert or an event could not be stored, or the action failed. Splunk shows the action as failed |
+
+**Exceptions** (log lines, prefix `INFO aeth_queue:`)
+
+| Message | Cause |
+|---|---|
+| `failed: <text>` | an error that ended the run, for example the open alerts could not be read. The action does not guess and double every alert |
+| `client registry not read, using the default client: <text>` | the run goes on without client names |
+| `per-client switches not read, none applied: <text>` | a collection that cannot be read never stops alerts |
+| `skipping tuning with unreadable expiry`, `skipping malformed tuning record` | a damaged exclusion hides nothing |
+| `alert <id> not saved: <text>` | one document was refused; the others go on |
+| `index <name> did not take this client's events (...): they go to aeth_audit instead` | the client's evidence index is missing or closed |
+| `<n> ALERT(S) NOT SAVED`, `<n> EVIDENCE OR AUDIT EVENT(S) NOT STORED` | in the summary line; exit code 2 |
+
+**Example**
+
+```spl
+index=main sourcetype=vpn action=failure | stats count by user, src | where count > 50
+| sendalert aeth_queue param.rule="Many failed VPN logons" param.severity=high
+    param.entity_fields="user,src" param.mitre="T1110"
+
+... | `aeth_to_queue("My finding", high)`
+```

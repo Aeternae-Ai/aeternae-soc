@@ -1,0 +1,270 @@
+{
+ "_": "What the search parser of Splunk Enterprise 9.0.0 answered (POST search/parser, recorded 24 December 2026; index names shortened). \"ok\": whether the AI's search tool may run it. The macros aeth_hidden_* stand for a macro somebody wrote that does more than read.",
+ "searches": [
+  {
+   "q": "search index=wineventlog EventCode=1",
+   "ok": true,
+   "normalizedSearch": "litsearch (index=wineventlog EventCode=1) | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\"",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=wineventlog EventCode=1"
+    }
+   ]
+  },
+  {
+   "q": "search index=wineventlog EventCode=1 | head 5",
+   "ok": true,
+   "normalizedSearch": "litsearch (index=wineventlog EventCode=1) | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\" | prehead limit=5 null=false keeplast=false",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=wineventlog EventCode=1 "
+    },
+    {
+     "command": "head",
+     "rawargs": "5"
+    }
+   ]
+  },
+  {
+   "q": "search index=wineventlog EventCode=1 | dedup Image",
+   "ok": true,
+   "normalizedSearch": "litsearch (index=wineventlog EventCode=1) | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\" | prededup 1 keepempty=false consecutive=false keepevents=false \"Image\"",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=wineventlog EventCode=1 "
+    },
+    {
+     "command": "dedup",
+     "rawargs": "Image"
+    }
+   ]
+  },
+  {
+   "q": "search index=wineventlog EventCode=1 | sort 20 - _time",
+   "ok": true,
+   "normalizedSearch": "litsearch (index=wineventlog EventCode=1) | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\" | presort 20 -auto(_time)",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=wineventlog EventCode=1 "
+    },
+    {
+     "command": "sort",
+     "rawargs": "20 - _time"
+    }
+   ]
+  },
+  {
+   "q": "search index=wineventlog EventCode=1 | transaction host maxspan=1m",
+   "ok": true,
+   "normalizedSearch": "litsearch (index=wineventlog EventCode=1) | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\" | pretransaction host maxspan=1m",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=wineventlog EventCode=1 "
+    },
+    {
+     "command": "transaction",
+     "rawargs": "host maxspan=1m"
+    }
+   ]
+  },
+  {
+   "q": "search index=wineventlog EventCode=1 | cluster",
+   "ok": true,
+   "normalizedSearch": "litsearch (index=wineventlog EventCode=1) | fields keepcolorder=t \"*\" | preslc ",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=wineventlog EventCode=1 "
+    },
+    {
+     "command": "cluster",
+     "rawargs": ""
+    }
+   ]
+  },
+  {
+   "q": "search `aeth_ls_windows_process_creation` | head 5 | table _time Image",
+   "ok": true,
+   "normalizedSearch": "litsearch (((index=wineventlog sourcetype=\"XmlWinEventLog:Microsoft-Windows-Sysmon/Operational\" EventCode=1) OR (index=wineventlog sourcetype=\"WinEventLog:Security\" EventCode=4688))) | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\" | prehead limit=5 null=false keeplast=false",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "((index=wineventlog sourcetype=\"XmlWinEventLog:Microsoft-Windows-Sysmon/Operational\" EventCode=1) OR (index=wineventlog sourcetype=\"WinEventLog:Security\" EventCode=4688)) "
+    },
+    {
+     "command": "head",
+     "rawargs": "5 "
+    },
+    {
+     "command": "table",
+     "rawargs": "_time Image"
+    }
+   ]
+  },
+  {
+   "q": "search `aeth_ls_linux_process_creation` \"bash\" | stats count by host",
+   "ok": true,
+   "normalizedSearch": "litsearch (index=\"hosts\" ((sourcetype=\"sysmon:linux\" (EventID=1 OR EventCode=1)) OR (sourcetype=\"linux:process\" kind=process NOT os=windows)) \"bash\") | litsearch (index=\"hosts\" ((sourcetype=\"sysmon:linux\" (EventID=1 OR EventCode=1)) OR (sourcetype=\"linux:process\" kind=process NOT os=windows)) \"bash\") | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\"",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=\"hosts\" ((sourcetype=\"sysmon:linux\" (EventID=1 OR EventCode=1)) OR (sourcetype=\"linux:process\" kind=process NOT os=windows)) \"bash\" "
+    },
+    {
+     "command": "stats",
+     "rawargs": "count by host"
+    }
+   ]
+  },
+  {
+   "q": "| union [search index=a] [search index=b]",
+   "ok": true,
+   "normalizedSearch": "mlitsearch [ litsearch index=a ] [ litsearch index=b ] | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\"",
+   "commands": [
+    {
+     "command": "multisearch",
+     "rawargs": "[search index=a] [search index=b]"
+    }
+   ]
+  },
+  {
+   "q": "| makeresults | eval a=1",
+   "ok": true,
+   "normalizedSearch": "premakeresults ",
+   "commands": [
+    {
+     "command": "makeresults",
+     "rawargs": ""
+    },
+    {
+     "command": "eval",
+     "rawargs": "a=1"
+    }
+   ]
+  },
+  {
+   "q": "| eventcount index=*",
+   "ok": true,
+   "normalizedSearch": "preeventcount index=*",
+   "commands": [
+    {
+     "command": "eventcount",
+     "rawargs": "index=*"
+    }
+   ]
+  },
+  {
+   "q": "| inputlookup aeth_sources",
+   "ok": true,
+   "normalizedSearch": "",
+   "commands": [
+    {
+     "command": "inputlookup",
+     "rawargs": "aeth_sources"
+    }
+   ]
+  },
+  {
+   "q": "| tstats count from datamodel=Endpoint.Processes by Processes.dest",
+   "ok": true,
+   "normalizedSearch": "tstats prestats=t local=f count from datamodel=Endpoint.Processes groupby Processes.dest",
+   "commands": [
+    {
+     "command": "tstats",
+     "rawargs": "count from datamodel=Endpoint.Processes by Processes.dest"
+    }
+   ]
+  },
+  {
+   "q": "search index=a \"a | collect index=x\" | stats count",
+   "ok": true,
+   "normalizedSearch": "litsearch (index=a \"a | collect index=x\")",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=a \"a | collect index=x\" "
+    },
+    {
+     "command": "stats",
+     "rawargs": "count"
+    }
+   ]
+  },
+  {
+   "q": "search `aeth_hidden_writer`",
+   "ok": false,
+   "normalizedSearch": "litsearch index=wineventlog | fields keepcolorder=t \"*\"",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=wineventlog "
+    },
+    {
+     "command": "collect",
+     "rawargs": "index=main"
+    }
+   ]
+  },
+  {
+   "q": "search `aeth_hidden_mail`",
+   "ok": false,
+   "normalizedSearch": "litsearch index=a",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=a "
+    },
+    {
+     "command": "table",
+     "rawargs": "host "
+    },
+    {
+     "command": "sendemail",
+     "rawargs": "to=\"x@example.com\""
+    }
+   ]
+  },
+  {
+   "q": "search `aeth_hidden_map`",
+   "ok": false,
+   "normalizedSearch": "litsearch index=a",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=a "
+    },
+    {
+     "command": "map",
+     "rawargs": "search=\"search index=b\""
+    }
+   ]
+  },
+  {
+   "q": "search `aeth_hidden_rest`",
+   "ok": false,
+   "normalizedSearch": "litsearch NOT () | fields keepcolorder=t \"_bkt\" \"_cd\" \"host\" \"index\"",
+   "commands": [
+    {
+     "command": "search",
+     "rawargs": "index=wineventlog [| rest /services/server/info]"
+    }
+   ]
+  },
+  {
+   "q": "| append [search `aeth_hidden_writer`]",
+   "ok": false,
+   "normalizedSearch": "",
+   "commands": [
+    {
+     "command": "append",
+     "rawargs": "[search index=wineventlog | collect index=main]"
+    }
+   ]
+  }
+ ]
+}

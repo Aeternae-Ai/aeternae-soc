@@ -1,0 +1,483 @@
+{
+ "aeth_pack": 1,
+ "id": "sentinel_cloud",
+ "name": "Microsoft Sentinel rules for Entra ID, Microsoft 365 and Azure",
+ "version": "2026.12.24",
+ "author": "Microsoft and contributors",
+ "license": "MIT",
+ "homepage": "https://github.com/Azure/Azure-Sentinel",
+ "description": "Draft conversions of Microsoft Sentinel analytic rules from KQL into Splunk searches by a language model, for Entra ID audit and sign-in logs, Office 365 activity and the Azure activity log. Checked only for whether Splunk accepts them: they have not seen real data and their field names assume the JSON Microsoft exports through Azure Monitor.",
+ "sources": {
+  "entra_audit": {
+   "label": "Entra ID audit log",
+   "uses": "aeth_ls_azure_auditlogs"
+  },
+  "entra_signin": {
+   "label": "Entra ID sign-in log",
+   "uses": "aeth_ls_azure_signinlogs"
+  },
+  "m365": {
+   "label": "Office 365 activity",
+   "uses": "aeth_ls_m365_audit"
+  },
+  "azure_activity": {
+   "label": "Azure activity log",
+   "uses": "aeth_ls_azure_activitylogs"
+  }
+ },
+ "detections": [
+  {
+   "id": "95dc4ae3-e0f2-48bd-b996-cdd22b90f9af",
+   "title": "Modified domain federation trust settings",
+   "severity": "high",
+   "mitre": [
+    "T1098",
+    "T1555"
+   ],
+   "source": "entra_audit",
+   "search": "(operationName=\"Set federation settings on domain\" OR operationName=\"Set domain authentication\") | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=modifiedProperties{} output=ModifiedProperty | mvexpand ModifiedProperty | spath input=ModifiedProperty path=displayName output=targetDisplayName | spath input=ModifiedProperty path=newValue output=NewDomainValue | where lower(operationName)=\"set federation settings on domain\" OR (lower(operationName)=\"set domain authentication\" AND lower(targetDisplayName)=\"livetype\" AND like(lower(NewDomainValue),\"%federated%\")) | spath path=properties.additionalDetails{} output=AdditionalDetail | mvexpand AdditionalDetail | spath input=AdditionalDetail path=key output=DetailKey | spath input=AdditionalDetail path=value output=UserAgent | where lower(DetailKey)=\"user-agent\" | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval InitiatingUserOrApp=if(len(InitiatingUserPrincipalName)>0,InitiatingUserPrincipalName,InitiatingAppName), InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table _time operationName InitiatingUserOrApp properties.aadOperationType targetDisplayName properties.result InitiatingIpAddress UserAgent correlationId tenantId properties.aadTenantId NewDomainValue InitiatingAppName InitiatingAppServicePrincipalId InitiatingUserPrincipalName InitiatingAadUserId InitiatingAccountName InitiatingAccountUPNSuffix",
+   "description": "This will alert when a user or application modifies the federation settings on the domain or Update domain authentication from Managed to Federated. For example, this alert will trigger when a new Active Directory Federated Service (ADFS) TrustedRealm object, such as a signing certificate, is added to the domain. Modification to domain federation settings should be rare. Confirm the added or modified target domain/URL is legitimate administrator behavior. To understand why an authorized user may update settings for a federated domain in Office 365, Azure, or Intune, see: https://docs.microsoft.com/office365/troubleshoot/active-directory/update-federated-domain-office-365. For details on security realms that accept security tokens, see the ADFS Proxy Protocol (MS-ADFSPP) specification: https://docs.microsoft.com/openspecs/windows_protocols/ms-adfspp/e7b9ea73-1980-4318-96a6-da559486664b. For further information on AuditLogs please see https://docs.microsoft.com/azure/active-directory/reports-monitoring/reference-audit-activities.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/ADFSDomainTrustMods.yaml"
+  },
+  {
+   "id": "1ff56009-db01-4615-8211-d4fda21da02d",
+   "title": "Microsoft Entra ID Role Management Permission Grant",
+   "severity": "high",
+   "mitre": [
+    "T1078.004",
+    "T1098.003"
+   ],
+   "source": "entra_audit",
+   "search": "properties.category=\"ApplicationManagement\" properties.loggedByService=\"Core Directory\" operationName IN (\"Add delegated permission grant\", \"Add app role assignment to service principal\") | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetType | spath input=TargetResource path=displayName output=TargetDisplayName | spath input=TargetResource path=modifiedProperties{} output=Prop | where lower(TargetType)=\"serviceprincipal\" AND isnotnull(TargetDisplayName) AND mvcount(Prop)>0 | eval PermissionGrant=mvmap(Prop,if(in(lower(json_extract(Prop,\"displayName\")),\"approle.value\",\"delegatedpermissiongrant.scope\"),trim(json_extract(Prop,\"newValue\"),\"\\\"\"),null())), TargetAppDisplayName=mvmap(Prop,if(lower(json_extract(Prop,\"displayName\"))=\"serviceprincipal.displayname\",trim(json_extract(Prop,\"newValue\"),\"\\\"\"),null())), TargetAppServicePrincipalId=mvmap(Prop,if(lower(json_extract(Prop,\"displayName\"))=\"serviceprincipal.objectid\",trim(json_extract(Prop,\"newValue\"),\"\\\"\"),null())) | where isnotnull(PermissionGrant) AND isnotnull(TargetAppDisplayName) AND isnotnull(TargetAppServicePrincipalId) | mvexpand PermissionGrant | search PermissionGrant=\"*RoleManagement.ReadWrite.Directory*\" | mvexpand TargetAppDisplayName | mvexpand TargetAppServicePrincipalId | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress'), InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1), Result='properties.result' | spath path=properties.targetResources{} output=TargetResources | spath path=properties.additionalDetails{} output=AdditionalDetails | table _time operationName Result PermissionGrant TargetAppDisplayName TargetAppServicePrincipalId InitiatingAppName InitiatingAppServicePrincipalId InitiatingUserPrincipalName InitiatingAadUserId InitiatingIpAddress TargetResources AdditionalDetails correlationId InitiatingAccountName InitiatingAccountUPNSuffix",
+   "description": "Identifies when the Microsoft Graph RoleManagement.ReadWrite.Directory (Delegated or Application) permission is granted to a service principal. This permission allows an application to read and manage the role-based access control (RBAC) settings for your company's directory. An adversary could use this permission to add an Microsoft Entra ID object to an Admin directory role and escalate privileges. Ref : https://docs.microsoft.com/graph/permissions-reference#role-management-permissions Ref : https://docs.microsoft.com/graph/api/directoryrole-post-members?view=graph-rest-1.0&tabs=http'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/AzureADRoleManagementPermissionGrant.yaml"
+  },
+  {
+   "id": "132fdff4-c044-4855-a390-c1b71e0f833b",
+   "title": "Azure RBAC (Elevate Access)",
+   "severity": "high",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "entra_audit",
+   "search": "properties.category=\"AzureRBACRoleManagementElevateAccess\" properties.activityDisplayName=\"User has elevated their access to User Access Administrator for their Azure Resources\" | eval TimeGenerated=time, Actor='properties.initiatedBy.user.userPrincipalName', OperationName=operationName, IPAddress='properties.initiatedBy.user.ipAddress', Result='properties.result', LoggedByService='properties.loggedByService' | table TimeGenerated Actor OperationName IPAddress Result LoggedByService",
+   "description": "Detects when a Global Administrator elevates access to all subscriptions and management groups in a tenant. When a Global Administrator elevates access they are assigned the User Access Administrator role at root scope. This Microsoft Sentinel Analytic Rule monitors who has elevated access in your tenant so that admins can take appropriate action. Learn more (https://learn.microsoft.com/en-us/azure/role-based-access-control/elevate-access-global-admin?tabs=azure-portal)'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/AzureRBAC.yaml"
+  },
+  {
+   "id": "218f60de-c269-457a-b882-9966632b9dc6",
+   "title": "Bulk Changes to Privileged Account Permissions",
+   "severity": "high",
+   "mitre": [
+    "T1078.004"
+   ],
+   "source": "entra_audit",
+   "search": "properties.category=\"RoleManagement\" (properties.activityDisplayName=\"*Add eligible member to role*\" OR properties.activityDisplayName=\"*Add member to role*\") | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetType | where lower(TargetType)=\"user\" | spath input=TargetResource path=userPrincipalName output=TargetUserPrincipalName | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=PropertyName | where lower(PropertyName)=\"role.displayname\" | spath input=Property path=newValue output=RoleName | eval RoleName=trim(RoleName,\"\\\"\") | where like(lower(RoleName),\"%admin%\") | eval TimeWindow=_time | bin TimeWindow span=1h | eventstats dc(TargetUserPrincipalName) as dcount_TargetUserPrincipalName by TimeWindow | where dcount_TargetUserPrincipalName>9 | eval InitiatedByUser=coalesce('properties.initiatedBy.user.userPrincipalName',\"\"), InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=coalesce(nullif('properties.initiatedBy.user.ipAddress',\"\"),'properties.initiatedBy.app.ipAddress') | eval TargetName=mvindex(split(TargetUserPrincipalName,\"@\"),0), TargetUPNSuffix=mvindex(split(TargetUserPrincipalName,\"@\"),1), InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1)",
+   "description": "Identifies when changes to multiple users permissions are changed at once. Investigate immediately if not a planned change. This setting could enable an attacker access to Azure subscriptions in your environment. Ref : https://docs.microsoft.com/azure/active-directory/fundamentals/security-operations-privileged-identity-management'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/BulkChangestoPrivilegedAccountPermissions.yaml"
+  },
+  {
+   "id": "e3368079-a2c0-4f1c-9fb7-287e907393ef",
+   "title": "Conditional Access - A Conditional Access Device platforms condition has changed (the Device platforms condition can be spoofed)",
+   "severity": "low",
+   "mitre": [
+    "T1562.007"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Update conditional access policy\" | spath path=properties.targetResources{0}.modifiedProperties{0}.oldValue output=OldPolicy | spath path=properties.targetResources{0}.modifiedProperties{0}.newValue output=NewPolicy | spath path=properties.targetResources{0}.displayName output=policy | eval excludePlatformsOld=json_extract(OldPolicy,\"conditions.platforms.excludePlatforms\"), excludePlatformsNew=json_extract(NewPolicy,\"conditions.platforms.excludePlatforms\") | where coalesce(excludePlatformsOld,\"null\")!=coalesce(excludePlatformsNew,\"null\") | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy,\"@\"),0), upnSuffix=mvindex(split(modifiedBy,\"@\"),1), result='properties.result', TimeGenerated=_time, OperationName=operationName | table TimeGenerated OperationName policy modifiedBy accountName upnSuffix result excludePlatformsOld excludePlatformsNew | sort 0 - TimeGenerated",
+   "description": "A Conditional Access Device platforms condition has changed (the Device platforms condition can be spoofed) in Entra ID.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20A%20Conditional%20Access%20Device%20platforms%20condition%20has%20changed%20(the%20Device%20platforms%20condition%20can%20be%20spoofed).yaml"
+  },
+  {
+   "id": "0990a481-3bc8-4682-838c-313918dd858c",
+   "title": "Conditional Access - A Conditional Access app exclusion has changed",
+   "severity": "low",
+   "mitre": [
+    "T1071"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Update conditional access policy\" | spath path=properties.targetResources{0}.modifiedProperties{0}.oldValue output=oldValue | spath path=properties.targetResources{0}.modifiedProperties{0}.newValue output=newValue | spath input=oldValue path=conditions.applications.excludeApplications output=excludeApplicationsOld | spath input=newValue path=conditions.applications.excludeApplications output=excludeApplicationsNew | where coalesce(excludeApplicationsOld, \"\")!=coalesce(excludeApplicationsNew, \"\") | spath path=properties.targetResources{0}.displayName output=policy | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy, \"@\"), 0), upnSuffix=mvindex(split(modifiedBy, \"@\"), 1), result='properties.result', TimeGenerated=_time, OperationName=operationName | sort 0 - TimeGenerated | table TimeGenerated OperationName policy modifiedBy accountName upnSuffix result excludeApplicationsOld excludeApplicationsNew",
+   "description": "A Conditional Access app exclusion has changed in Entra ID.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20A%20Conditional%20Access%20app%20exclusion%20has%20changed.yaml"
+  },
+  {
+   "id": "2e96fa64-ac4d-4c92-b79e-e9c54b5d8230",
+   "title": "Conditional Access - A Conditional Access policy was deleted",
+   "severity": "low",
+   "mitre": [
+    "T1562.007"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Delete conditional access policy\" | spath path=properties.targetResources{0}.displayName output=policy | spath path=properties.targetResources{0}.modifiedProperties{0}.oldValue output=oldPolicy | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy, \"@\"), 0), upnSuffix=mvindex(split(modifiedBy, \"@\"), 1), result='properties.result', TimeGenerated=_time, OperationName=operationName | sort 0 - TimeGenerated | table TimeGenerated OperationName policy modifiedBy accountName upnSuffix result oldPolicy",
+   "description": "A Conditional Access policy was deleted from Entra ID.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20A%20Conditional%20Access%20policy%20was%20deleted.yaml"
+  },
+  {
+   "id": "40702da1-ae8a-4e46-ac1f-9327ca6ef588",
+   "title": "Conditional Access - A Conditional Access policy was disabled",
+   "severity": "low",
+   "mitre": [
+    "T1562.007"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Update conditional access policy\" | spath path=properties.targetResources{0}.modifiedProperties{0}.oldValue output=oldValue | spath path=properties.targetResources{0}.modifiedProperties{0}.newValue output=newValue | spath input=oldValue path=state output=stateOld | spath input=newValue path=state output=stateNew | where stateOld=\"enabled\" AND stateNew=\"disabled\" | spath path=properties.targetResources{0}.displayName output=policy | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy,\"@\"),0), upnSuffix=mvindex(split(modifiedBy,\"@\"),1), result='properties.result', TimeGenerated=_time, OperationName=operationName | sort 0 - TimeGenerated | table TimeGenerated OperationName policy modifiedBy accountName upnSuffix result stateOld stateNew",
+   "description": "A Conditional Access policy was disabled in Entra ID.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20A%20Conditional%20Access%20policy%20was%20disabled.yaml"
+  },
+  {
+   "id": "5588de32-73b1-40b9-bddc-4d9e74051859",
+   "title": "Conditional Access - A Conditional Access policy was put into report-only mode",
+   "severity": "low",
+   "mitre": [
+    "T1562.007"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Update conditional access policy\" | spath path=properties.targetResources{0}.modifiedProperties{0}.oldValue output=oldValue | spath path=properties.targetResources{0}.modifiedProperties{0}.newValue output=newValue | spath input=oldValue path=state output=stateOld | spath input=newValue path=state output=stateNew | where stateOld=\"enabled\" AND stateNew=\"enabledForReportingButNotEnforced\" | spath path=properties.targetResources{0}.displayName output=policy | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy,\"@\"),0), upnSuffix=mvindex(split(modifiedBy,\"@\"),1), result='properties.result', TimeGenerated=_time, OperationName=operationName | sort 0 - TimeGenerated | table TimeGenerated OperationName policy modifiedBy accountName upnSuffix result stateOld stateNew",
+   "description": "A Conditional Access policy was put into report-only mode in Entra ID.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20A%20Conditional%20Access%20policy%20was%20put%20into%20report-only%20mode.yaml"
+  },
+  {
+   "id": "ccca6b88-a7b6-41c9-9be2-fc3daeb65b26",
+   "title": "Conditional Access - A Conditional Access policy was updated",
+   "severity": "low",
+   "mitre": [
+    "T1562"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Update conditional access policy\" | spath path=properties.targetResources{0}.displayName output=policy | spath path=properties.targetResources{0}.modifiedProperties{0}.oldValue output=oldPolicy | spath path=properties.targetResources{0}.modifiedProperties{0}.newValue output=newPolicy | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy,\"@\"),0), upnSuffix=mvindex(split(modifiedBy,\"@\"),1), Result='properties.result', TimeGenerated=_time, OperationName=operationName | table TimeGenerated OperationName policy modifiedBy accountName upnSuffix oldPolicy newPolicy Result",
+   "description": "A Conditional Access policy was updated in Entra ID.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20A%20Conditional%20Access%20policy%20was%20updated.yaml"
+  },
+  {
+   "id": "2ce7f00d-3b3c-41b9-ae9a-b79c19d2394e",
+   "title": "Conditional Access - A Conditional Access user/group/role exclusion has changed",
+   "severity": "high",
+   "mitre": [
+    "T1078",
+    "T1098"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Update conditional access policy\" | spath path=properties.targetResources{0}.displayName output=policy | spath path=properties.targetResources{0}.modifiedProperties{0}.oldValue output=oldPolicy | spath path=properties.targetResources{0}.modifiedProperties{0}.newValue output=newPolicy | eval excludeUsersOld=coalesce(json_extract(oldPolicy,\"conditions.users.excludeUsers\"),\"\"), excludeGroupsOld=coalesce(json_extract(oldPolicy,\"conditions.users.excludeGroups\"),\"\"), excludeRolesOld=coalesce(json_extract(oldPolicy,\"conditions.users.excludeRoles\"),\"\"), excludeUsersNew=coalesce(json_extract(newPolicy,\"conditions.users.excludeUsers\"),\"\"), excludeGroupsNew=coalesce(json_extract(newPolicy,\"conditions.users.excludeGroups\"),\"\"), excludeRolesNew=coalesce(json_extract(newPolicy,\"conditions.users.excludeRoles\"),\"\") | where excludeUsersOld!=excludeUsersNew OR excludeGroupsOld!=excludeGroupsNew OR excludeRolesOld!=excludeRolesNew | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy,\"@\"),0), upnSuffix=mvindex(split(modifiedBy,\"@\"),1), result='properties.result', TimeGenerated=_time, OperationName=operationName | sort 0 - TimeGenerated | table TimeGenerated OperationName policy modifiedBy accountName upnSuffix result excludeUsersOld excludeUsersNew excludeGroupsOld excludeGroupsNew excludeRolesOld excludeRolesNew",
+   "description": "A Conditional Access user/group/role exclusion has changed in Azure AD.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20A%20Conditional%20Access%20usergrouprole%20exclusion%20has%20changed.yaml"
+  },
+  {
+   "id": "0459a1b5-909d-4783-9e27-24536b05a47f",
+   "title": "Conditional Access - A new Conditional Access policy was created",
+   "severity": "low",
+   "mitre": [
+    "T1562.007"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Add conditional access policy\" | spath path=properties.targetResources{0}.displayName output=policy | spath path=properties.targetResources{0}.modifiedProperties{0}.newValue output=newPolicy | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy,\"@\"),0), upnSuffix=mvindex(split(modifiedBy,\"@\"),1), result='properties.result' | table _time operationName policy modifiedBy accountName upnSuffix result newPolicy | sort 0 - _time",
+   "description": "A new Conditional Access policy was created in Entra ID.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20A%20new%20Conditional%20Access%20policy%20was%20created.yaml"
+  },
+  {
+   "id": "c385944b-17b9-4b2b-921e-0e8d0341a675",
+   "title": "Conditional Access - Dynamic Group Exclusion Changes",
+   "severity": "high",
+   "mitre": [
+    "T1484"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Update group\" | spath path=properties.additionalDetails{0}.value output=membershipType | spath path=properties.targetResources{0}.displayName output=DynamicGroupName | where membershipType=\"DynamicMembership\" AND in(DynamicGroupName,\"Group1\",\"Group2\") | spath path=properties.targetResources{0}.modifiedProperties{0}.oldValue output=oldRule | spath path=properties.targetResources{0}.modifiedProperties{0}.newValue output=newRule | eval modifiedBy='properties.initiatedBy.user.userPrincipalName', accountName=mvindex(split(modifiedBy,\"@\"),0), upnSuffix=mvindex(split(modifiedBy,\"@\"),1), result='properties.result', oldRule=coalesce(oldRule,\"\"), newRule=coalesce(newRule,\"\") | where oldRule!=newRule | table _time operationName DynamicGroupName modifiedBy accountName upnSuffix result oldRule newRule | sort 0 - _time",
+   "description": "// Detects changes to Dynamic Membership Rules for specified groups (often used in CA exclusions)",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Conditional%20Access%20-%20Dynamic%20Group%20Exclusion%20Changes.yaml"
+  },
+  {
+   "id": "757e6a79-6d23-4ae6-9845-4dac170656b5",
+   "title": "Cross-tenant Access Settings Organization Added",
+   "severity": "medium",
+   "mitre": [
+    "T1078.004",
+    "T1087.004",
+    "T1136.003"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"*Add a partner to cross-tenant access setting*\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetResourceType | where lower(TargetResourceType)=\"policy\" | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=PropertyName | where lower(PropertyName)=\"tenantid\" | spath input=Property path=newValue output=PropertyValue | eval ExtTenantIDAdded=trim(PropertyValue,\"\\\"\") | where NOT in(ExtTenantIDAdded,\"List of expected tenant IDs\",\"Tenant ID 2\") | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table _time operationName correlationId ExtTenantIDAdded InitiatingAppName InitiatingAppServicePrincipalId InitiatingUserPrincipalName InitiatingAadUserId InitiatingIpAddress InitiatingAccountName InitiatingAccountUPNSuffix",
+   "description": "Organizations are added in the Cross-tenant Access Settings to control communication inbound or outbound for users and applications. This detection notifies when an Organization is added other than the list that is supposed to exist from the Microsoft Entra ID Cross-tenant Access Settings.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Cross-tenantAccessSettingsOrganizationAdded.yaml"
+  },
+  {
+   "id": "eb8a9c1c-f532-4630-817c-1ecd8a60ed80",
+   "title": "Cross-tenant Access Settings Organization Deleted",
+   "severity": "medium",
+   "mitre": [
+    "T1078.004",
+    "T1087.004",
+    "T1136.003"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"*Delete partner specific cross-tenant access setting*\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetResourceType | where lower(TargetResourceType)=\"policy\" | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=PropertyDisplayName | where lower(PropertyDisplayName)=\"tenantid\" | spath input=Property path=oldValue output=PropertyOldValue | eval ExtTenantDeleted=trim(coalesce(PropertyOldValue,\"\"),\"\\\"\"), InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1)",
+   "description": "Organizations are added in the Cross-tenant Access Settings to control communication inbound or outbound for users and applications. This detection notifies when an Organization is deleted from the Microsoft Entra ID Cross-tenant Access Settings.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Cross-tenantAccessSettingsOrganizationDeleted.yaml"
+  },
+  {
+   "id": "c895c5b9-0fc6-40ce-9830-e8818862f2d5",
+   "title": "Cross-tenant Access Settings Organization Inbound Collaboration Settings Changed",
+   "severity": "medium",
+   "mitre": [
+    "T1078.004",
+    "T1087.004",
+    "T1136.003"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"*Update a partner cross-tenant access setting*\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetResourceType | where lower(TargetResourceType)=\"policy\" | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=PropertyDisplayName | where lower(PropertyDisplayName)=\"b2bcollaborationinbound\" | spath input=Property path=oldValue output=PropertyOldValue | spath input=Property path=newValue output=PropertyNewValue | eval PremodifiedInboundSettings=trim(coalesce(PropertyOldValue,\"\"),\"\\\"\"), ModifiedInboundSettings=trim(coalesce(PropertyNewValue,\"\"),\"\\\"\") | where PremodifiedInboundSettings!=ModifiedInboundSettings | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1)",
+   "description": "Organizations are added in the Cross-tenant Access Settings to control communication inbound or outbound for users and applications. This detection notifies when Organization Inbound Collaboration Settings are changed for \"Users & Groups\" and for \"Applications\".'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Cross-tenantAccessSettingsOrganizationInboundCollaborationSettingsChanged.yaml"
+  },
+  {
+   "id": "276d5190-38de-4eb2-9933-b3b72f4a5737",
+   "title": "Cross-tenant Access Settings Organization Inbound Direct Settings Changed",
+   "severity": "medium",
+   "mitre": [
+    "T1078.004",
+    "T1087.004",
+    "T1136.003"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"*Update a partner cross-tenant access setting*\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetResourceType | where lower(TargetResourceType)=\"policy\" | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=PropertyDisplayName | where lower(PropertyDisplayName)=\"b2bdirectconnectinbound\" | spath input=Property path=oldValue output=PropertyOldValue | spath input=Property path=newValue output=PropertyNewValue | eval PremodifiedInboundSettings=trim(coalesce(PropertyOldValue,\"\"),\"\\\"\"), ModifiedInboundSettings=trim(coalesce(PropertyNewValue,\"\"),\"\\\"\") | where PremodifiedInboundSettings!=ModifiedInboundSettings | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(isnotnull('properties.initiatedBy.user.ipAddress') AND len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1)",
+   "description": "Organizations are added in the Cross-tenant Access Settings to control communication inbound or outbound for users and applications. This detection notifies when Organization Inbound Direct Settings are changed for \"Users & Groups\" and for \"Applications\".'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Cross-tenantAccessSettingsOrganizationInboundDirectSettingsChanged.yaml"
+  },
+  {
+   "id": "229f71ba-d83b-42a5-b83b-11a641049ed1",
+   "title": "Cross-tenant Access Settings Organization Outbound Collaboration Settings Changed",
+   "severity": "medium",
+   "mitre": [
+    "T1078.004",
+    "T1087.004",
+    "T1136.003"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"*Update a partner cross-tenant access setting*\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetResourceType | where lower(TargetResourceType)=\"policy\" | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=PropertyDisplayName | where lower(PropertyDisplayName)=\"b2bcollaborationoutbound\" | spath input=Property path=oldValue output=PropertyOldValue | spath input=Property path=newValue output=PropertyNewValue | eval PremodifiedOutboundSettings=trim(coalesce(PropertyOldValue,\"\"),\"\\\"\"), ModifiedOutboundSettings=trim(coalesce(PropertyNewValue,\"\"),\"\\\"\") | where PremodifiedOutboundSettings!=ModifiedOutboundSettings | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(isnotnull('properties.initiatedBy.user.ipAddress') AND len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1)",
+   "description": "Organizations are added in the Cross-tenant Access Settings to control communication inbound or outbound for users and applications. This detection notifies when Organization Outbound Collaboration Settings are changed for \"Users & Groups\" and for \"Applications\".'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Cross-tenantAccessSettingsOrganizationOutboundCollaborationSettingsChanged.yaml"
+  },
+  {
+   "id": "0101e08d-99cd-4a97-a9e0-27649c4369ad",
+   "title": "Cross-tenant Access Settings Organization Outbound Direct Settings Changed",
+   "severity": "medium",
+   "mitre": [
+    "T1078.004",
+    "T1087.004",
+    "T1136.003"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"*Update a partner cross-tenant access setting*\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetResourceType | where lower(TargetResourceType)=\"policy\" | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=PropertyName | where lower(PropertyName)=\"b2bdirectconnectoutbound\" | spath input=Property path=oldValue output=OldValue | spath input=Property path=newValue output=NewValue | eval PremodifiedOutboundSettings=trim(coalesce(OldValue,\"\"),\"\\\"\"), ModifiedOutboundSettings=trim(coalesce(NewValue,\"\"),\"\\\"\") | where PremodifiedOutboundSettings!=ModifiedOutboundSettings | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval InitiatingAccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatingAccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1)",
+   "description": "Organizations are added in the Cross-tenant Access Settings to control communication inbound or outbound for users and applications. This detection notifies when Organization Outbound Direct Settings are changed for \"Users & Groups\" and for \"Applications\".'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/Cross-tenantAccessSettingsOrganizationOutboundDirectSettingsChanged.yaml"
+  },
+  {
+   "id": "43df1e4c-61f8-4ab8-bc86-65eca7ecab9a",
+   "title": "End-user consent to app with mailbox and offline access delegated scopes",
+   "severity": "high",
+   "mitre": [
+    "T1528"
+   ],
+   "source": "entra_audit",
+   "search": "properties.loggedByService=\"Core Directory\" properties.category=\"ApplicationManagement\" operationName=\"Consent to application\" properties.targetResources{}.modifiedProperties{}.newValue=\"*offline_access*\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetType | where lower(TargetType)=\"serviceprincipal\" | spath input=TargetResource path=displayName output=AppDisplayName | spath input=TargetResource path=id output=ServicePrincipalId | eval ServicePrincipalId=lower(ServicePrincipalId) | spath input=TargetResource path=modifiedProperties{} output=ModifiedProperty | mvexpand ModifiedProperty | spath input=ModifiedProperty path=displayName output=PropertyName | where lower(PropertyName)=\"consentaction.permissions\" | spath input=ModifiedProperty path=newValue output=ConsentFull | eval ConsentFull=trim(ConsentFull,\"\\\"\") | rex field=ConsentFull \"ConsentType: (?<GrantConsentType>.*?), Scope: (?<GrantScope>.*?)\\x5d\" | eval GrantScopes=split(GrantScope,\" \") | where GrantConsentType!=\"AllPrincipals\" AND isnotnull(mvfind(GrantScopes,\"^offline_access$\")) AND isnotnull(mvfind(GrantScopes,\"^(Mail\\.Read|Mail\\.ReadWrite|Mail\\.Send|MailboxSettings\\.ReadWrite)$\")) | spath path=properties.additionalDetails{} output=AdditionalDetail | eval GrantUserAgent=mvindex(mvmap(AdditionalDetail,if(lower(spath(AdditionalDetail,\"key\"))=\"user-agent\",spath(AdditionalDetail,\"value\"),null())),0) | eval TimeGenerated=_time, GrantInitiatedByUserPrincipalName='properties.initiatedBy.user.userPrincipalName', GrantInitiatedByAadUserId='properties.initiatedBy.user.id', GrantIpAddress=coalesce(nullif('properties.initiatedBy.user.ipAddress',\"\"),'properties.initiatedBy.app.ipAddress'), OperationName=operationName, CorrelationId=correlationId | eval Name=mvindex(split(GrantInitiatedByUserPrincipalName,\"@\"),0), UPNSuffix=mvindex(split(GrantInitiatedByUserPrincipalName,\"@\"),1) | table TimeGenerated GrantConsentType GrantScope GrantInitiatedByUserPrincipalName GrantInitiatedByAadUserId AppDisplayName ServicePrincipalId GrantIpAddress GrantUserAgent OperationName ConsentFull CorrelationId Name UPNSuffix",
+   "description": "Identifies an illicit consent grant where a non-admin user consents to an application requesting high-risk delegated mailbox permissions (Mail.Read, Mail.ReadWrite, Mail.Send or MailboxSettings.ReadWrite) together with offline_access. offline_access returns a long-lived refresh token, so a single successful end-user consent gives an attacker-controlled application durable, silent read/send access to the victim mailbox without re-prompting for MFA. This is a common precursor to business email compromise (BEC), mailbox exfiltration and internal phishing. This rule complements \"Suspicious application consent for offline access\": it drops the known-application allowlist join and instead pins the high-fidelity scope combination, and it additionally covers mailbox write/send scopes (Mail.ReadWrite, Mail.Send, MailboxSettings.ReadWrite), not only read. For AuditLogs schema see https://learn.microsoft.com/azure/active-directory/reports-monitoring/reference-audit-activities.",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/EndUserConsentMailboxOfflineAccess.yaml"
+  },
+  {
+   "id": "54e22fed-0ec6-4fb2-8312-2a3809a93f63",
+   "title": "full_access_as_app Granted To Application",
+   "severity": "medium",
+   "mitre": [
+    "T1550.001"
+   ],
+   "source": "entra_audit",
+   "search": "properties.loggedByService=\"Core Directory\" properties.category=\"ApplicationManagement\" operationName=\"Consent to application\" \"*full_access_as_app*\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=displayName output=OAuthAppName | spath input=TargetResource path=modifiedProperties{} output=ModifiedProperties | eval AdminConsent=mvmap(ModifiedProperties,if(lower(spath(ModifiedProperties,\"displayName\"))=\"consentcontext.isadminconsent\",spath(ModifiedProperties,\"newValue\"),null())), Permissions=mvmap(ModifiedProperties,if(lower(spath(ModifiedProperties,\"displayName\"))=\"consentaction.permissions\",spath(ModifiedProperties,\"newValue\"),null())), AppId=mvmap(ModifiedProperties,if(lower(spath(ModifiedProperties,\"displayName\"))=\"targetid.serviceprincipalnames\",spath(ModifiedProperties,\"newValue\"),null())) | spath path=properties.additionalDetails{} output=AdditionalDetails | eval InitiatingUserAgent=mvmap(AdditionalDetails,if(lower(spath(AdditionalDetails,\"key\"))=\"user-agent\",replace(spath(AdditionalDetails,\"value\"),\"\\\"\",\"\"),null())) | where isnotnull(AdminConsent) AND isnotnull(Permissions) AND isnotnull(AppId) AND isnotnull(InitiatingUserAgent) | mvexpand AdminConsent | mvexpand Permissions | mvexpand AppId | mvexpand InitiatingUserAgent | rex field=Permissions \"ConsentType: (?<GrantConsentType>.*?), Scope: (?<GrantScope1>.*?),\" | where lower(GrantScope1)=\"full_access_as_app\" | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval GrantInitiatedBy=if(len(InitiatingUserPrincipalName)>0,InitiatingUserPrincipalName,InitiatingAppName), Name=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), UPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table _time OAuthAppName AppId AdminConsent Permissions InitiatingUserPrincipalName InitiatingAadUserId InitiatingAppName InitiatingAppServicePrincipalId InitiatingIpAddress InitiatingUserAgent GrantScope1 GrantConsentType GrantInitiatedBy Name UPNSuffix",
+   "description": "This detection looks for the full_access_as_app permission being granted to an OAuth application with Admin Consent. This permission provide access to all Exchange mailboxes via the EWS API can could be exploited to access sensitive data by being added to a compromised application. The application granted this permission should be reviewed to ensure that it is absolutely necessary for the applications function. Ref: https://learn.microsoft.com/graph/auth-limit-mailbox-access'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/ExchangeFullAccessGrantedToApp.yaml"
+  },
+  {
+   "id": "6ab1f7b2-61b8-442f-bc81-96afe7ad8c53",
+   "title": "Guest accounts added in Entra ID Groups other than the ones specified",
+   "severity": "high",
+   "mitre": [
+    "T1078.004",
+    "T1087.004",
+    "T1136.003"
+   ],
+   "source": "entra_audit",
+   "search": "operationName IN (\"Add member to group\", \"Add owner to group\") | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=targetType | where lower(targetType)=\"user\" | spath input=TargetResource path=userPrincipalName output=InvitedUserPrincipalName | eval InvitedUserPrincipalName=trim(InvitedUserPrincipalName,\"\\\"\") | where like(lower(InvitedUserPrincipalName),\"%custom domain name#%\") OR like(lower(InvitedUserPrincipalName),\"%#ext#%\") | spath input=TargetResource path=modifiedProperties{} output=Properties | eval AADGroup=mvmap(Properties,if(lower(spath(Properties,\"displayName\"))=\"group.displayname\",trim(spath(Properties,\"newValue\"),\"\\\"\"),null())), AADGroupId=mvmap(Properties,if(lower(spath(Properties,\"displayName\"))=\"group.objectid\",trim(spath(Properties,\"newValue\"),\"\\\"\"),null())) | where isnotnull(AADGroup) AND isnotnull(AADGroupId) | mvexpand AADGroup | mvexpand AADGroupId | where NOT in(AADGroupId,\"List with Custom AAD GROUP OBJECT ID 1\",\"Custom AAD GROUP OBJECT ID 2\") | eval Name=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), UPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1), InvitedUserName=mvindex(split(InvitedUserPrincipalName,\"@\"),0), InvitedUPNSuffix=mvindex(split(InvitedUserPrincipalName,\"@\"),1) | table _time operationName InitiatingAppName InitiatingAppServicePrincipalId InitiatingUserPrincipalName InitiatingAadUserId InitiatingIpAddress InvitedUserPrincipalName AADGroup AADGroupId Name UPNSuffix InvitedUserName InvitedUPNSuffix correlationId tenantId",
+   "description": "Guest Accounts are added in the Organization Tenants to perform various tasks i.e projects execution, support etc.. This detection notifies when guest users are added to Microsoft Entra ID Groups other than the ones specified and poses a risk to gain access to sensitive apps or data.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/GuestAccountsAddedinAADGroupsOtherThanTheOnesSpecified.yaml"
+  },
+  {
+   "id": "a8cc6d5c-4e7e-4b48-b4ac-d8a116c62a8b",
+   "title": "MFA Spamming followed by Successful login",
+   "severity": "high",
+   "mitre": [
+    "T1110"
+   ],
+   "source": "entra_signin",
+   "search": "properties.authenticationRequirement=\"multiFactorAuthentication\" | spath path=properties.authenticationDetails{} output=AuthenticationDetail | mvexpand AuthenticationDetail | spath input=AuthenticationDetail path=authenticationStepResultDetail output=AuthResult | eval UserPrincipalName=coalesce('properties.userPrincipalName',\"\"), IPAddress=coalesce('properties.ipAddress',\"\"), OS='properties.deviceDetail.operatingSystem', Browser='properties.deviceDetail.browser', State=coalesce('properties.location.state',\"\"), City=coalesce('properties.location.city',\"\"), Region=coalesce('properties.location.countryOrRegion',\"\") | stats count(eval(AuthResult=\"MFA denied; user declined the authentication\" OR AuthResult=\"MFA denied; user did not respond to mobile app notification\")) AS FailedAttempts count(eval(AuthResult=\"MFA successfully completed\")) AS SuccessfulAttempts values(OS) AS InvolvedOS values(Browser) AS InvolvedBrowser min(_time) AS StartTime max(_time) AS EndTime BY UserPrincipalName IPAddress State City Region | eval AuthenticationWindow=EndTime-StartTime, InvolvedOS=mvindex(InvolvedOS,0,4) | where FailedAttempts>10 AND AuthenticationWindow<=300 AND SuccessfulAttempts>=1 | eval Name=mvindex(split(UserPrincipalName,\"@\"),0), UPNSuffix=mvindex(split(UserPrincipalName,\"@\"),1)",
+   "description": "Identifies MFA Spamming followed by Successful logins and by a successful authentication within a given time window. Default Failure count is 10 and 1 successful login with default Time Window is 5 minutes.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/MFASpammingfollowedbySuccessfullogin.yaml"
+  },
+  {
+   "id": "2560515c-07d1-434e-87fb-ebe3af267760",
+   "title": "Mail.Read Permissions Granted to Application",
+   "severity": "medium",
+   "mitre": [
+    "T1098"
+   ],
+   "source": "entra_audit",
+   "search": "((properties.category=\"ApplicationManagement\" (properties.activityDisplayName=\"*Add delegated permission grant*\" OR properties.activityDisplayName=\"*Add app role assignment to service principal*\") properties.result=\"success\" (properties.initiatedBy.user.userPrincipalName=\"*@*\" OR properties.initiatedBy.app.displayName=\"*@*\")) OR properties.activityDisplayName=\"*Consent to application*\") | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetType | spath input=TargetResource path=displayName output=TargetDisplayName | where lower(TargetType)=\"serviceprincipal\" | eval IsConsent=if(like(lower('properties.activityDisplayName'),\"%consent to application%\"),1,0), ConsentTarget=if(IsConsent=1,TargetResource,null()) | eventstats values(ConsentTarget) AS ConsentTargets BY correlationId | where IsConsent=0 AND isnotnull(TargetDisplayName) | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=DisplayName | spath input=Property path=newValue output=PermissionValue | where lower(DisplayName)=\"delegatedpermissiongrant.scope\" | eval Permissions=trim(PermissionValue,\"\\\"\") | where like(lower(Permissions),\"%mail.read%\") OR like(lower(Permissions),\"%mail.readwrite%\") | spath path=properties.additionalDetails{} output=AdditionalDetail | mvexpand AdditionalDetail | spath input=AdditionalDetail path=key output=DetailKey | where lower(DetailKey)=\"user-agent\" | spath input=AdditionalDetail path=value output=InitiatingUserAgent | eval ConsentTargets=coalesce(ConsentTargets,\"{}\") | mvexpand ConsentTargets | spath input=ConsentTargets path=displayName output=AppName | spath input=ConsentTargets path=id output=AppId | eval TimeGenerated=_time, OperationName=operationName, InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingIpAddress=coalesce(nullif('properties.initiatedBy.user.ipAddress',\"\"),'properties.initiatedBy.app.ipAddress'), PermissionsAddedTo=TargetDisplayName, CorrelationId=correlationId, Name=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), UPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table TimeGenerated OperationName InitiatingUserPrincipalName InitiatingAadUserId InitiatingAppName InitiatingAppServicePrincipalId InitiatingIpAddress InitiatingUserAgent PermissionsAddedTo Permissions AppName AppId CorrelationId Name UPNSuffix",
+   "description": "This query look for applications that have been granted (Delegated or App/Role) permissions to Read Mail (Permissions field has Mail.Read) and subsequently has been consented to. This can help identify applications that have been abused to gain access to mailboxes.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/MailPermissionsAddedToApplication.yaml"
+  },
+  {
+   "id": "79566f41-df67-4e10-a703-c38a6213afd8",
+   "title": "New access credential added to Application or Service Principal",
+   "severity": "medium",
+   "mitre": [
+    "T1550.001"
+   ],
+   "source": "entra_audit",
+   "search": "(operationName=\"*Add service principal*\" OR operationName=\"*Certificates and secrets management*\") properties.result=\"success\" (properties.initiatedBy.user.userPrincipalName=\"*@*\" OR properties.initiatedBy.app.displayName=\"*@*\") | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=targetType | where lower(targetType)=\"application\" | spath input=TargetResource path=displayName output=targetDisplayName | spath input=TargetResource path=id output=targetId | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=propertyName | where lower(propertyName)=\"keydescription\" | spath input=Property path=newValue output=newValue | spath input=Property path=oldValue output=oldValue | spath input=newValue path={} output=new_value_set | spath input=oldValue path={} output=old_value_set | where mvcount(old_value_set)>0 AND mvcount(new_value_set)>0 | eval old_key_hashes=mvmap(old_value_set,md5(old_value_set)) | eval diff=mvmap(new_value_set,if(isnull(mvfind(old_key_hashes,\"^\".md5(new_value_set).\"$\")),new_value_set,null())) | where mvcount(diff)>0 | eval diff=mvindex(diff,0) | rex field=diff \"KeyIdentifier=(?<keyIdentifier>.*?),KeyType=(?<keyType>.*?),KeyUsage=(?<keyUsage>.*?),DisplayName=(?<keyDisplayName>.*?)\\x5d\" | where lower(keyUsage)=\"verify\" | spath path=properties.additionalDetails{} output=AdditionalDetail | mvexpand AdditionalDetail | spath input=AdditionalDetail path=key output=detailKey | where lower(detailKey)=\"user-agent\" | spath input=AdditionalDetail path=value output=UserAgent | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval Name=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), UPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table _time operationName InitiatingAppName InitiatingAppServicePrincipalId InitiatingUserPrincipalName InitiatingAadUserId InitiatingIpAddress UserAgent targetDisplayName targetId targetType keyDisplayName keyType keyUsage keyIdentifier correlationId tenantId Name UPNSuffix",
+   "description": "This will alert when an admin or app owner account adds a new credential to an Application or Service Principal where a verify KeyCredential was already present for the app. If a threat actor obtains access to an account with sufficient privileges and adds the alternate authentication material triggering this event, the threat actor can now authenticate as the Application or Service Principal using this credential. Additional information on OAuth Credential Grants can be found in RFC 6749 Section 4.4 or https://docs.microsoft.com/azure/active-directory/develop/v2-oauth2-client-creds-grant-flow For further information on AuditLogs please see https://docs.microsoft.com/azure/active-directory/reports-monitoring/reference-audit-activities.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/NewAppOrServicePrincipalCredential.yaml"
+  },
+  {
+   "id": "4f42b94f-b210-42d1-a023-7fa1c51d969f",
+   "title": "New onmicrosoft domain added to tenant",
+   "severity": "medium",
+   "mitre": [
+    "T1585.003"
+   ],
+   "source": "entra_audit",
+   "search": "properties.operationType=\"Add\" properties.result=\"success\" (operationName=\"Add verified domain\" OR operationName=\"Add unverified domain\") | spath path=properties.targetResources{0}.displayName output=DomainAdded | search DomainAdded=\"*onmicrosoft*\" | eval InitiatingUser='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIp='properties.initiatedBy.user.ipAddress', InitiatingApp='properties.initiatedBy.app.displayName', InitiatingSPID='properties.initiatedBy.app.servicePrincipalId' | eval ActionInitiatedBy=if(len(InitiatingUser)>0,InitiatingUser,coalesce(InitiatingApp,\"\").\" - \".coalesce(InitiatingSPID,\"\")), UserName=mvindex(split(InitiatingUser,\"@\"),0), UPNSuffix=mvindex(split(InitiatingUser,\"@\"),1) | table _time operationName DomainAdded ActionInitiatedBy InitiatingIp InitiatingUser InitiatingAadUserId InitiatingApp InitiatingSPID UserName UPNSuffix correlationId",
+   "description": "This detection looks for new onmicrosoft domains being added to a tenant. An attacker who compromises a tenant may register a new onmicrosoft domain in order to masquerade as a service provider for launching phishing campaigns. Domain additions are not a common occurrence and users should validate that the domain was added by a legitimate user, with a legitimate purpose.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/NewOnmicrosoftDomainAdded.yaml"
+  },
+  {
+   "id": "7d7e20f8-3384-4b71-811c-f5e950e8306c",
+   "title": "PIM Elevation Request Rejected",
+   "severity": "high",
+   "mitre": [
+    "T1078.004"
+   ],
+   "source": "entra_audit",
+   "search": "properties.activityDisplayName=\"Add member to role request denied (PIM activation)\" | spath path=properties.initiatedBy.user output=InitiatingUserObject | where isnotnull(InitiatingUserObject) AND len(InitiatingUserObject)>0 AND InitiatingUserObject!=\"null\" | spath path=properties.targetResources{} output=ResourceItems | eval RoleItem=ResourceItems | mvexpand RoleItem | spath input=RoleItem path=type output=RoleType | where lower(RoleType)=\"role\" | spath input=RoleItem path=displayName output=Role | eval Role=trim(Role,\"\\\"\") | mvexpand ResourceItems | spath input=ResourceItems path=type output=UserType | where lower(UserType)=\"user\" | spath input=ResourceItems path=userPrincipalName output=TargetUserPrincipalName | eval TargetUserPrincipalName=trim(TargetUserPrincipalName,\"\\\"\"), InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress') | eval TargetName=mvindex(split(TargetUserPrincipalName,\"@\"),0), TargetUPNSuffix=mvindex(split(TargetUserPrincipalName,\"@\"),1), InitiatedByName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatedByUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table _time TargetUserPrincipalName Role operationName properties.result properties.resultReason InitiatingAppName InitiatingAppServicePrincipalId InitiatingUserPrincipalName InitiatingAadUserId InitiatingIpAddress TargetName TargetUPNSuffix InitiatedByName InitiatedByUPNSuffix correlationId",
+   "description": "Identifies when a user is rejected for a privileged role elevation via PIM. Monitor rejections for indicators of attacker compromise of the requesting account. Ref : https://docs.microsoft.com/azure/active-directory/fundamentals/security-operations-privileged-identity-management'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/PIMElevationRequestRejected.yaml"
+  },
+  {
+   "id": "269435e3-1db8-4423-9dfc-9bf59997da1c",
+   "title": "Privileged Role Assigned Outside PIM",
+   "severity": "low",
+   "mitre": [
+    "T1078.004"
+   ],
+   "source": "entra_audit",
+   "search": "(category=\"RoleManagement\" OR properties.category=\"RoleManagement\") (operationName=\"*Add member to role outside of PIM*\" OR (properties.loggedByService=\"Core Directory\" operationName=\"Add member to role\")) | where like(lower(operationName), \"%add member to role outside of pim%\") OR (coalesce(identity, \"\")!=\"MS-PIM\" AND coalesce(identity, \"\")!=\"MS-PIM-Fairfax\") | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetResourceType | where lower(TargetResourceType)=\"user\" | spath input=TargetResource path=userPrincipalName output=TargetUserPrincipalName | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(isnotnull('properties.initiatedBy.user.ipAddress') AND len('properties.initiatedBy.user.ipAddress')>0, 'properties.initiatedBy.user.ipAddress', 'properties.initiatedBy.app.ipAddress') | eval TargetName=mvindex(split(TargetUserPrincipalName,\"@\"),0), TargetUPNSuffix=mvindex(split(TargetUserPrincipalName,\"@\"),1), InitiatedByName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatedByUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table _time operationName category identity correlationId TargetUserPrincipalName TargetName TargetUPNSuffix InitiatingAppName InitiatingAppServicePrincipalId InitiatingUserPrincipalName InitiatingAadUserId InitiatingIpAddress InitiatedByName InitiatedByUPNSuffix",
+   "description": "Identifies a privileged role being assigned to a user outside of PIM Ref : https://docs.microsoft.com/azure/active-directory/fundamentals/security-operations-privileged-accounts#things-to-monitor-1'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/PrivlegedRoleAssignedOutsidePIM.yaml"
+  },
+  {
+   "id": "3a3c6835-0086-40ca-b033-a93bf26d878f",
+   "title": "Suspicious Entra ID Joined Device Update",
+   "severity": "medium",
+   "mitre": [
+    "T1528"
+   ],
+   "source": "entra_audit",
+   "search": "operationName=\"Update device\" | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetType | where lower(TargetType)=\"device\" | spath input=TargetResource path=id output=DeviceId | spath input=TargetResource path=modifiedProperties{} output=ModifiedProperties | eval PropertyNames=mvmap(ModifiedProperties,lower(spath(ModifiedProperties,\"displayName\"))) | eval NameIndex=mvfind(PropertyNames,\"^clouddisplayname$\"), ComplianceIndex=mvfind(PropertyNames,\"^iscompliant$\"), TrustIndex=mvfind(PropertyNames,\"^targetid\\.devicetrusttype$\"), UpdatedIndex=mvfind(PropertyNames,\"^included updated properties$\") | where isnotnull(NameIndex) AND isnotnull(ComplianceIndex) AND isnotnull(TrustIndex) AND isnotnull(UpdatedIndex) | eval NameProperty=mvindex(ModifiedProperties,NameIndex), ComplianceProperty=mvindex(ModifiedProperties,ComplianceIndex), TrustProperty=mvindex(ModifiedProperties,TrustIndex), UpdatedProperty=mvindex(ModifiedProperties,UpdatedIndex) | eval OldDeviceName=coalesce(spath(spath(NameProperty,\"oldValue\"),\"{0}\"),\"\"), NewDeviceName=coalesce(spath(spath(NameProperty,\"newValue\"),\"{0}\"),\"\"), OldComplianceState=spath(spath(ComplianceProperty,\"oldValue\"),\"{0}\"), NewComplianceState=spath(spath(ComplianceProperty,\"newValue\"),\"{0}\"), OldTrustType=coalesce(spath(TrustProperty,\"oldValue\"),\"\"), NewTrustType=spath(TrustProperty,\"newValue\"), UpdatedProperties=spath(UpdatedProperty,\"newValue\") | eval UpdatedPropertiesCount=mvcount(split(UpdatedProperties,\",\")) | where OldDeviceName!=NewDeviceName AND lower(OldComplianceState)=\"true\" AND lower(NewComplianceState)=\"false\" AND NewTrustType=\"\\\"AzureAd\\\"\" AND OldTrustType!=\"\\\"Workplace\\\"\" AND UpdatedPropertiesCount>1 | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress'), AADOperationType='properties.aadOperationType' | eval InitiatedByName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatedByUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table _time DeviceId NewDeviceName OldDeviceName NewComplianceState OldComplianceState InitiatingUserPrincipalName InitiatingAadUserId InitiatingAppName InitiatingAppServicePrincipalId InitiatingIpAddress AADOperationType OldTrustType NewTrustType UpdatedProperties UpdatedPropertiesCount InitiatedByName InitiatedByUPNSuffix",
+   "description": "This query looks for suspicious updates to an Microsoft Entra ID joined device where the device name is changed and the device falls out of compliance. This could occur when a threat actor updates the details of an Autopilot provisioned device using a stolen device ticket, in order to access certificates and keys. Ref: https://dirkjanm.io/assets/raw/Insomnihack%20Breaking%20and%20fixing%20Azure%20AD%20device%20identity%20security.pdf'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/SuspiciousAADJoinedDeviceUpdate.yaml"
+  },
+  {
+   "id": "746ddb63-f51b-4563-b449-a8b13cf302ec",
+   "title": "User Assigned New Privileged Role",
+   "severity": "high",
+   "mitre": [
+    "T1078.004"
+   ],
+   "source": "entra_audit",
+   "search": "properties.category=\"RoleManagement\" (properties.activityDisplayName=\"*Add eligible member to role*\" OR properties.activityDisplayName=\"*Add member to role*\") | eval AADOperationType=coalesce('properties.operationType','properties.aadOperationType','properties.aADOperationType') | where in(AADOperationType,\"Assign\",\"AssignEligibleRole\",\"CreateRequestGrantedRole\",\"CreateRequestPermanentEligibleRole\",\"CreateRequestPermanentGrantedRole\") | spath path=properties.targetResources{} output=TargetResourceSubject | eval TargetResourceRole=TargetResourceSubject | mvexpand TargetResourceSubject | spath input=TargetResourceSubject path=type output=SubjectType | where in(lower(SubjectType),\"user\",\"serviceprincipal\") | spath input=TargetResourceSubject path=displayName output=SubjectDisplayName | spath input=TargetResourceSubject path=userPrincipalName output=SubjectUPN | eval Target=if(lower(SubjectType)=\"serviceprincipal\",SubjectDisplayName,SubjectUPN) | spath input=TargetResourceSubject path=modifiedProperties{} output=subjectProps | mvexpand TargetResourceRole | spath input=TargetResourceRole path=type output=RoleType | where lower(RoleType)=\"role\" | spath input=TargetResourceRole path=displayName output=RoleDisplayName | eval HasSubjectProps=if(coalesce(mvcount(subjectProps),0)>0,1,0), Property=if(HasSubjectProps=1,subjectProps,\"{}\") | mvexpand Property | spath input=Property path=displayName output=PropertyName | spath input=Property path=newValue output=PropertyValue | where HasSubjectProps=0 OR lower(PropertyName)=\"role.displayname\" | eval RoleName=trim(if(HasSubjectProps=1,PropertyValue,RoleDisplayName),\"\\\"\") | where like(lower(RoleName),\"%admin%\") | eval InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=coalesce(nullif('properties.initiatedBy.user.ipAddress',\"\"),'properties.initiatedBy.app.ipAddress'), Initiator=coalesce(nullif(InitiatingAppName,\"\"),InitiatingUserPrincipalName,\"\"), Result='properties.result', OperationName=operationName | where Initiator!=\"MS-PIM\" AND Initiator!=\"MS-PIM-Fairfax\" | bin _time span=1h | fillnull value=\"-\" OperationName RoleName Target Initiator InitiatingUserPrincipalName InitiatingAadUserId InitiatingAppName InitiatingAppServicePrincipalId InitiatingIpAddress Result | stats count by _time OperationName RoleName Target Initiator InitiatingUserPrincipalName InitiatingAadUserId InitiatingAppName InitiatingAppServicePrincipalId InitiatingIpAddress Result | eval TargetName=mvindex(split(Target,\"@\"),0), TargetUPNSuffix=mvindex(split(Target,\"@\"),1), InitiatorName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), InitiatorUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1) | table _time OperationName RoleName Target Initiator InitiatingUserPrincipalName InitiatingAadUserId InitiatingAppName InitiatingAppServicePrincipalId InitiatingIpAddress Result TargetName TargetUPNSuffix InitiatorName InitiatorUPNSuffix",
+   "description": "Identifies when a new eligible or active privileged role is assigned to a user. Does not alert on PIM activations. Any account eligible for a role is now being given privileged access. If the assignment is unexpected or into a role that isn't the responsibility of the account holder, investigate. Ref : https://docs.microsoft.com/azure/active-directory/fundamentals/security-operations-privileged-accounts#things-to-monitor-1'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/UserAssignedNewPrivilegedRole.yaml"
+  },
+  {
+   "id": "4d94d4a9-dc96-410a-8dea-4d4d4584188b",
+   "title": "User added to Microsoft Entra ID Privileged Groups",
+   "severity": "medium",
+   "mitre": [
+    "T1078",
+    "T1098"
+   ],
+   "source": "entra_audit",
+   "search": "properties.category=\"RoleManagement\" operationName IN (\"Add member to role\", \"Add eligible member to role\") | spath path=properties.targetResources{} output=TargetResource | mvexpand TargetResource | spath input=TargetResource path=type output=TargetType | where lower(TargetType)=\"user\" | spath input=TargetResource path=userPrincipalName output=TargetUserPrincipalName | spath input=TargetResource path=modifiedProperties{} output=Property | mvexpand Property | spath input=Property path=displayName output=DisplayName | spath input=Property path=newValue output=GroupName | where lower(DisplayName)=\"role.wellknownobjectname\" | eval DisplayName=trim(DisplayName,\"\\\"\"), GroupName=trim(GroupName,\"\\\"\") | where in(lower(GroupName),\"useraccountadmins\",\"privilegedroleadmins\",\"tenantadmins\",\"privilegedauthenticationadmins\") | eval TimeGenerated=time, AADOperationType='properties.operationType', Category='properties.category', OperationName=operationName, AADTenantId=tenantId, InitiatingAppId='properties.initiatedBy.app.appId', InitiatingAppName='properties.initiatedBy.app.displayName', InitiatingAppServicePrincipalId='properties.initiatedBy.app.servicePrincipalId', InitiatingAppServicePrincipalName='properties.initiatedBy.app.servicePrincipalName', InitiatingUserPrincipalName='properties.initiatedBy.user.userPrincipalName', InitiatingAadUserId='properties.initiatedBy.user.id', InitiatingIpAddress=if(len('properties.initiatedBy.user.ipAddress')>0,'properties.initiatedBy.user.ipAddress','properties.initiatedBy.app.ipAddress'), InitiatingUserRoles='properties.initiatedBy.user.roles{}' | eval AccountName=mvindex(split(InitiatingUserPrincipalName,\"@\"),0), AccountUPNSuffix=mvindex(split(InitiatingUserPrincipalName,\"@\"),1), TargetName=mvindex(split(TargetUserPrincipalName,\"@\"),0), TargetUPNSuffix=mvindex(split(TargetUserPrincipalName,\"@\"),1) | table TimeGenerated AADOperationType Category OperationName AADTenantId InitiatingUserPrincipalName InitiatingAadUserId InitiatingAppId InitiatingAppName InitiatingAppServicePrincipalName InitiatingAppServicePrincipalId InitiatingIpAddress DisplayName GroupName InitiatingUserRoles TargetUserPrincipalName AccountName AccountUPNSuffix TargetName TargetUPNSuffix",
+   "description": "This will alert when a user is added to any of the Privileged Groups. For further information on AuditLogs please see https://docs.microsoft.com/azure/active-directory/reports-monitoring/reference-audit-activities. For Administrator role permissions in Microsoft Entra ID please see https://docs.microsoft.com/azure/active-directory/users-groups-roles/directory-assign-admin-roles'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20Entra%20ID/Analytic%20Rules/UseraddedtoPrivilgedGroups.yaml"
+  },
+  {
+   "id": "88f453ff-7b9e-45bb-8c12-4058ca5e44ee",
+   "title": "Microsoft Entra ID Hybrid Health AD FS New Server",
+   "severity": "medium",
+   "mitre": [
+    "T1578"
+   ],
+   "source": "azure_activity",
+   "search": "category=\"Administrative\" resourceId=\"*/providers/Microsoft.ADHybridHealthService/*\" resourceId=\"*AdFederationService*\" operationName=\"Microsoft.ADHybridHealthService/services/servicemembers/action\" | eval AppId='identity.claims.appid', AccountName='identity.claims.name', Caller=coalesce('identity.claims.name','properties.caller'), Name=mvindex(split(Caller,\"@\"),0), UPNSuffix=mvindex(split(Caller,\"@\"),1)",
+   "description": "This detection uses AzureActivity logs (Administrative category) to identify the creation or update of a server instance in an Microsoft Entra ID Hybrid Health AD FS service. A threat actor can create a new AD Health ADFS service and create a fake server instance to spoof AD FS signing logs. There is no need to compromise an on-premises AD FS server. This can be done programmatically via HTTP requests to Azure. More information in this blog: https://o365blog.com/post/hybridhealthagent/'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Azure%20Activity/Analytic%20Rules/AADHybridHealthADFSNewServer.yaml"
+  },
+  {
+   "id": "86a036b2-3686-42eb-b417-909fc0867771",
+   "title": "Microsoft Entra ID Hybrid Health AD FS Service Delete",
+   "severity": "medium",
+   "mitre": [
+    "T1578.003"
+   ],
+   "source": "azure_activity",
+   "search": "category=\"Administrative\" resourceId=\"*/providers/Microsoft.ADHybridHealthService/*\" resourceId=\"*AdFederationService*\" operationName=\"Microsoft.ADHybridHealthService/services/delete\" | eval AppId='identity.claims.appid', AccountName='identity.claims.name', Caller=coalesce('identity.claims.name','properties.caller'), Name=mvindex(split(Caller,\"@\"),0), UPNSuffix=mvindex(split(Caller,\"@\"),1)",
+   "description": "This detection uses AzureActivity logs (Administrative category) to identify the deletion of an Microsoft Entra ID Hybrid Health AD FS service instance in a tenant. A threat actor can create a new AD Health ADFS service and create a fake server to spoof AD FS signing logs. The health AD FS service can then be deleted after it is no longer needed via HTTP requests to Azure. More information is available in this blog https://o365blog.com/post/hybridhealthagent/'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Azure%20Activity/Analytic%20Rules/AADHybridHealthADFSServiceDelete.yaml"
+  },
+  {
+   "id": "d9938c3b-16f9-444d-bc22-ea9a9110e0fd",
+   "title": "Microsoft Entra ID Hybrid Health AD FS Suspicious Application",
+   "severity": "medium",
+   "mitre": [
+    "T1528",
+    "T1550"
+   ],
+   "source": "azure_activity",
+   "search": "category=\"Administrative\" resourceId=\"*Microsoft.ADHybridHealthService*AdFederationService*\" (operationName=\"Microsoft.ADHybridHealthService/services/servicemembers/action\" OR operationName=\"Microsoft.ADHybridHealthService/services/delete\") | eval AppId=coalesce('identity.claims.appid',\"\"), AccountName='identity.claims.name', Caller=coalesce('identity.claims.name','properties.caller') | where NOT in(AppId,\"cf6d7e68-f018-4e0a-a7b3-126e053fb88d\",\"cb1056e2-e479-49de-ae31-7812af012ed8\") | eval Name=mvindex(split(Caller,\"@\"),0), UPNSuffix=mvindex(split(Caller,\"@\"),1)",
+   "description": "This detection uses AzureActivity logs (Administrative category) to identify a suspicious application adding a server instance to an Microsoft Entra ID Hybrid Health AD FS service or deleting the AD FS service instance. Usually the Microsoft Entra ID Connect Health Agent application with ID cf6d7e68-f018-4e0a-a7b3-126e053fb88d and ID cb1056e2-e479-49de-ae31-7812af012ed8 is used to perform those operations.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Azure%20Activity/Analytic%20Rules/AADHybridHealthADFSSuspApp.yaml"
+  },
+  {
+   "id": "68c89998-8052-4c80-a1f6-9d81060b6d57",
+   "title": "Azure Machine Learning Write Operations",
+   "severity": "low",
+   "mitre": [
+    "T1059",
+    "T1078",
+    "T1496"
+   ],
+   "source": "azure_activity",
+   "search": "operationName=\"MICROSOFT.MACHINELEARNINGSERVICES/*write*\" NOT operationName=\"*MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE*\" properties.entity=* | where len('properties.entity')>0 | eval Caller=coalesce('identity.claims.name','properties.caller'), LLM=mvindex(split('properties.entity',\"/\"),-1), SubscriptionName=mvindex(split(hierarchy,\"/\"),-2), SubscriptionId=coalesce(mvindex(split(hierarchy,\"/\"),-1),mvindex(split(resourceId,\"/\"),2)), ResourceGroup=mvindex(split(resourceId,\"/\"),4) | dedup time SubscriptionName ResourceGroup SubscriptionId Caller callerIpAddress operationName LLM resourceId keepempty=true | table time SubscriptionName ResourceGroup SubscriptionId Caller callerIpAddress operationName LLM resourceId",
+   "description": "Shows the most prevalent users who perform write operations on Azure Machine Learning resources. List the common source IP address for each of those accounts. If an operation is not from those IP addresses, it may be worthy of investigation.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Azure%20Activity/Analytic%20Rules/Machine_Learning_Creation.yaml"
+  },
+  {
+   "id": "6d7214d9-4a28-44df-aafb-0910b9e6ae3e",
+   "title": "New CloudShell User",
+   "severity": "low",
+   "mitre": [
+    "T1059"
+   ],
+   "source": "azure_activity",
+   "search": "resourceId=\"*/resourceGroups/*cloud-shell*/*\" ((operationName=\"Microsoft.Storage/storageAccounts/listKeys/action\" resultType=\"Success\") OR operationName=\"Microsoft.Storage/storageAccounts/write\") | eval Caller=coalesce('identity.claims.name','properties.caller'), ResourceGroup=mvindex(split(resourceId,\"/\"),4), SubscriptionId=mvindex(split(resourceId,\"/\"),2), TimeKey=_time | where like(lower(ResourceGroup),\"%cloud-shell%\") AND isnotnull(Caller) | bin TimeKey span=3m | eval IsWrite=if(lower(operationName)=\"microsoft.storage/storageaccounts/write\",1,0), WriteIP=if(IsWrite=1,coalesce(callerIpAddress,\"unknown\"),null()) | eventstats values(WriteIP) as UserIP by Caller TimeKey | where IsWrite=0 AND isnotnull(UserIP) | mvexpand UserIP | eval AzureIP=callerIpAddress, OperationList=operationName.\" , Microsoft.Storage/storageAccounts/write\", Name=mvindex(split(Caller,\"@\"),0), UPNSuffix=mvindex(split(Caller,\"@\"),1) | table TimeKey Caller ResourceGroup SubscriptionId tenantId AzureIP UserIP category OperationList Name UPNSuffix",
+   "description": "Identifies when a user creates an Azure CloudShell for the first time. Monitor this activity to ensure only the expected users are using CloudShell.'",
+   "reference": "https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Azure%20Activity/Analytic%20Rules/New-CloudShell-User.yaml"
+  }
+ ]
+}

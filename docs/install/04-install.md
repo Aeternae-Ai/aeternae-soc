@@ -1,0 +1,224 @@
+[Contents](README.md) | [Back: 1. Before you start](03-before-you-start.md) | [Next: 3. Setup, section by section](05-setup-section-by-section.md)
+
+## 2. Install
+
+
+### 2.1 Download and compare
+
+1. From the Releases page (https://github.com/Aeternae-Ai/aeternae-soc/releases) take two files: `aeternae-soc-community-0.11.0.tgz` (the app, about 6 MB) and `SHA256SUMS.txt`. For Windows machines
+   also `aeternae-sysmon-0.11.0.zip` (1.9, step 2).
+2. Do not unpack the app. Splunk wants the `.tgz` file as it is. Some browsers unpack or rename it: the name has to end in `.tgz`.
+3. Compare the checksum. It is a long number worked out from the content of the file. If one bit differs, the number is another one.
+
+| System | Command | What you want to see |
+|---|---|---|
+| Linux, macOS | `sha256sum -c SHA256SUMS.txt --ignore-missing` | `aeternae-soc-community-0.11.0.tgz: OK` |
+| Windows PowerShell | `Get-FileHash aeternae-soc-community-0.11.0.tgz` | The same number as in `SHA256SUMS.txt` (large or small letters do not matter) |
+
+If the numbers differ, delete the file and download it again. If they differ again, do not install it.
+
+
+### 2.2 Install in Splunk Web
+
+1. Sign in to Splunk Web as an admin.
+2. At the top left open **Apps > Manage Apps** (or the gear next to **Apps**).
+3. Press **Install app from file** at the top right.
+4. **Choose File**, take the `.tgz`, press **Upload**. Leave "Upgrade app" empty on the first installation.
+5. Splunk says that the app was installed. It may ask for a restart. Either way, go on with 2.3.
+
+On the command line it is one line: `splunk install app aeternae-soc-community-0.11.0.tgz`.
+
+| If Splunk says | Then |
+|---|---|
+| The file is too large | Install on the command line. |
+| The app already exists | You have it already: go to 2.7. |
+| The file is not a valid package | The browser unpacked it. Download again, or use the command line. |
+
+
+### 2.3 Restart, and why
+
+Press **Settings > Server controls > Restart Splunk**, also when Splunk does not ask for it.
+
+* The app has a small door of its own, called **the gate**, that serves people who may see one client only. Splunk reads such parts
+  only when it starts.
+* The new indexes and the queue's storage are there for certain after a restart.
+
+After about two minutes sign in again. If Splunk Web does not come back after ten, look into `$SPLUNK_HOME/var/log/splunk/splunkd.log`.
+
+
+### 2.4 First opening
+
+Open **Apps > Aeternae SOC**. As long as nobody has finished the setup, Splunk shows a short note that the app is not set up yet, with a button that
+leads to Setup, or it opens Setup directly.
+
+What happens at this first opening, without a click:
+
+* The page scans which logs arrived in the last 7 days.
+* It switches on every log source it found data for. It does so at each opening until you press **Finish setup and open the Command center**
+  (2.6). A source that you switched off by hand stays off; its state reads "off by hand".
+* It then compares the field names of your logs with what the detections need. The list fills from the top. This can take some minutes.
+
+You can leave the page while it works and come back.
+
+
+### 2.5 "Set everything up and check it"
+
+This button stands at the top of **Setup > Data**. Press it once now. You may press it again at any time: it repeats what is missing. A log source that you switched
+off by hand stays off. A pack that comes with the app and that you removed is installed again.
+Plan 5 to 15 minutes on a small server and keep the page open; the line next to the button says where it is.
+
+```text
+  [Set everything up and check it]
+        |
+        v
+  1 of 3: looking at your data...
+        |   scans your logs, switches on every source that has data
+        |   if Splunk's add-on for Windows or Sysmon is installed:
+        |   switches on "Work alongside" (3.2)
+        v
+  2 of 3: installing the packs that come with the app...
+        |   Okta customer detections (48), Panther analysis rules (162)
+        |   each detection is tried on your Splunk; what fails is parked
+        v
+  3 of 3: comparing this install with the build...
+        |   Common Information Model add-on there?  yes: switches 7 searches on
+        |                                           no:  leaves them off
+        |   lets your Splunk read each detection search
+        |   counts, compares, looks at the last 24 hours
+        v
+  the report, one line for each check:  as built | needs you | differs
+```
+
+**What it changes in Splunk**, so that you can answer when somebody asks:
+
+| Change | Where |
+|---|---|
+| The definition of the search macros of the log sources it switches on | `local/macros.conf` of the app |
+| The packs' detections and searches (names begin with `AETHP`) | KV store, `local/savedsearches.conf` of the app |
+| The seven data-model searches on or off | `local/savedsearches.conf` of the app |
+| Only with Splunk's Common Information Model add-on: six macros of that add-on that say in which indexes it looks, and only those that are empty | `local/macros.conf` of the add-on |
+| The report itself | KV collection `aeth_settings`, record `first_run` |
+
+**The report.** What differs stands at the top in full, then what needs you. What is as built is folded into one line, for example
+"9 other checks as built. Checked 24.12.2026, 10:15:03." Click it to see the rest. **Copy the report** puts all of it on the clipboard as text.
+
+| Result | Meaning |
+|---|---|
+| **as built** | The same as where the app was made, or a number that is allowed to differ. |
+| **needs you** | Not a fault. Something only you can do or decide. |
+| **differs** | Something is not as it should be. Read the sentence next to it. |
+
+Every line, and what to do:
+
+| Check | What it looks at | If it is not "as built" |
+|---|---|---|
+| **App** | Version and build of the installed app against the page | "this page belongs to ...": reload the page with Ctrl+F5. If it stays, install the package again and restart. |
+| **Splunk** | Your Splunk's version | "needs you" on everything but 9.0.0. It means: not tried there. Read the other lines with more care. |
+| **Detection catalogue** | 7,770 detections in the lookup `aeth_detections` | Another number means that the package was not installed whole. Install it again. |
+| **Scheduled searches** | 516 searches are there | "switched off (held for a client split, or switched off by hand)": somebody disabled some. Look under Settings > Searches, reports, and alerts, app Aeternae SOC. |
+| **Searches Splunk accepts** | Your Splunk's own parser reads every search | "are refused by this Splunk": these detections do not run. The first four are named with Splunk's reason. Report it with your Splunk version. "Could not be checked": press the button again. |
+| **Storage** | 21 collections in the KV store | "Missing KV collections": restart Splunk once. If they stay missing, the KV store is not running (part 5). |
+| **Detections that are switched on** | How many detections of the catalogue are live on this Splunk | Always "as built". The number grows with every log source that is switched on. A detection finds something only when its log arrives: see the list of log sources (3.2). |
+| **Data** | The result of the scan | Always "as built". Read it: "Found data for 31 sources" is good, 0 means that no log is there yet. |
+| **Packs** | Installed packs with "N live, N parked" | Always "as built". |
+| **Last 24 hours** | Runs of the detections that failed or were skipped | "runs of the detections failed or were skipped": open **Detect > Engine health** (part 5). |
+| **Data-model detections** | The 129 detections that need Splunk's Common Information Model add-on | "needs you" until it is installed: Apps > Find more apps, search for "Splunk Common Information Model", sign in with your splunk.com account. Then press the button again. |
+| **Splunk add-ons** | Only when Splunk's Windows or Sysmon add-on is there | "Could not set "Work alongside"": press its button further down (3.2). |
+| **Okta System Log** | Only when it is set up | Shows the last message of the Okta collector (3.2). |
+
+At the end the line next to the button says one of these:
+
+| Message | Meaning |
+|---|---|
+| "This install matches the build." | Done. |
+| "This install matches the build; 2 things need you." | Done. Two lines are for you. |
+| "3 things differ from the build, listed below." | Read these lines first. |
+| "Stopped: ... Nothing was undone; press it again." | One step failed, the reason stands there. What was done stays done. |
+
+
+### 2.6 The first ten minutes after it
+
+| Do | Where | Why |
+|---|---|---|
+| Type your organisation's name | Setup > Data, **Name of this site**, then **Scan again** (it saves the field) | It stands in the top bar and on every alert. |
+| Say who works the queue | Setup > Access, **SOC roles**, **Save access** | As shipped: `admin` and `power`. |
+| Press **Finish setup and open the Command center** | Setup > Data | Tells Splunk that the app is set up, so it opens on the Command center from now on. |
+| Look at **Detect > Engine health** after an hour | | "Failed or skipped runs" should be 0. |
+
+Everything else in Setup can wait: tickets, AI, keys, clients.
+
+
+### 2.7 Upgrade from an older version
+
+**What is kept, what is replaced:**
+
+| Kept | Replaced by the new version |
+|---|---|
+| Alerts, notes, tickets, tasks, tunings, mutes, switches, clients (KV store) | The shipped detections and their searches |
+| Your settings and keys | The pages and scripts |
+| Which log sources are on, and field mappings (folder `local`) | Everything in the folder `default` |
+| Packs you installed and your own alerts | The files of the shipped packs (not the installed ones) |
+| The indexes and what is in them | |
+
+**Steps:**
+
+1. Write a backup. In the search page: `| aethbackup action=run`. The answer names the file.
+2. Read `CHANGELOG.md` of the new version. Lines that begin with "Do once" are for you.
+3. Compare the checksum (2.1).
+4. **Apps > Manage Apps > Install app from file**, choose the new file, **tick "Upgrade app"**, **Upload**.
+5. Restart Splunk (**Settings > Server controls**).
+6. Reload every open page of the app with Ctrl+F5. Browsers keep old scripts.
+7. **Setup > Data**: press **Set everything up and check it** again. It installs newer versions of the packs that come with the app and compares. Sources that you switched off by hand stay off.
+8. **Setup > Access**: press **Save access** once. Splunk keeps old permission lists over an upgrade; this writes today's.
+9. If you use the AI: **Setup > AI**, **Test the models**.
+10. If you have clients: **Setup > Clients**, **Save clients** when the page says that macros are not written yet.
+
+**To go back**, install the older package the same way, with "Upgrade app" ticked, and restart. If the records themselves were damaged, bring them back
+from the backup (3.13).
+
+
+### 2.8 Remove it completely
+
+Do it in this order. The first three steps cannot be done any more once the app is gone.
+
+1. **Undo what the Optimizer changed.** Detect > Optimizer, part "Done", **Undo** on each entry. These are settings of Splunk's own inputs. They stay after the app is gone.
+2. **Remove groups and client roles** if you made any: Setup > Users, **Delete** on each group; then Settings > Roles, delete the roles that
+   begin with `aeth_client_` and the role `aeth_analyst`.
+3. **Indexes that Setup made** (for clients, or for the test data) are defined inside this app's folder, in `local/indexes.conf`. If you want to keep
+   their data, copy these definitions into another app's `indexes.conf` first. Without a definition Splunk can neither search them nor take in new events for them.
+4. Remove the app: `splunk remove app aeternae_threat_hunting`, or delete the folder `$SPLUNK_HOME/etc/apps/aeternae_threat_hunting`.
+5. Restart Splunk. At that restart it also drops the KV store collections of an app that is gone, so the queue goes with the app.
+6. What is left on the disk, delete it by hand when you do not need it any more:
+
+| Left over | Where |
+|---|---|
+| Evidence and audit trail | `$SPLUNK_DB/aeth_audit` |
+| Status lines, Okta log | `$SPLUNK_DB/aeternae` |
+| Test data | `$SPLUNK_DB/aeth_attackdata` |
+| Backups of the queue. They hold everything your analysts wrote | `$SPLUNK_HOME/var/aeternae_backup` |
+| Files of an unfinished test data installation | `$SPLUNK_HOME/var/spool/aeternae_attackdata` |
+| Six macros in the Common Information Model add-on that now read `(index=*)` | Settings > Advanced search > Search macros, app Splunk_SA_CIM |
+
+`$SPLUNK_DB` is `$SPLUNK_HOME/var/lib/splunk`, unless somebody moved it. Sysmon and the audit settings on your Windows machines are not touched.
+
+
+### 2.9 Emergency stop
+
+From the gentle step to the hard one:
+
+| Problem | Do this | What stops |
+|---|---|---|
+| The AI does something you do not want | As admin: **AI** button at the bottom right, one click on the badge **Burnout: ON**. Or Setup > AI, **Burnout mode** Off | The AI works no more alerts by itself. |
+| One detection floods the queue | On the alert: **Switch rule off** | That detection opens no more alerts. |
+| One kind of log is too much for the server | Setup > Data, **Switch off** at that source | Its detections find nothing any more and cost next to nothing. |
+| The whole server is too slow | Apps > Manage Apps, line "Aeternae SOC", **Disable** | All searches of the app stop. Alerts, settings and logs stay. **Enable** brings it back. |
+| Splunk Web does not answer | On the command line: `splunk disable app aeternae_threat_hunting`, then `splunk restart` | The same. |
+
+One warning about **Disable**: while the app is disabled, Splunk ignores its files, also the definitions of the indexes that Setup made for clients.
+Events for these indexes are refused in that time. Your own indexes, `wineventlog` for example, are not affected.
+
+---
+
+[Contents](README.md) | [Back: 1. Before you start](03-before-you-start.md) | [Next: 3. Setup, section by section](05-setup-section-by-section.md)
+
+Aeternae SOC Community Edition, version 0.11.0 build 175. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

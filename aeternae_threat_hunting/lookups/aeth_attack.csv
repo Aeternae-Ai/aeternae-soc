@@ -1,0 +1,707 @@
+technique,technique_name,tactic,tactic_order,tactics,platforms,is_sub,parent
+T1001,Data Obfuscation,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,0,T1001
+T1001.001,Junk Data,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,1,T1001
+T1001.002,Steganography,Command and Control,13,Command and Control,Linux|macOS|Windows|ESXi,1,T1001
+T1001.003,Protocol or Service Impersonation,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,1,T1001
+T1003,OS Credential Dumping,Credential Access,9,Credential Access,Linux|macOS|Windows,0,T1003
+T1003.001,LSASS Memory,Credential Access,9,Credential Access,Windows,1,T1003
+T1003.002,Security Account Manager,Credential Access,9,Credential Access,Windows,1,T1003
+T1003.003,NTDS,Credential Access,9,Credential Access,Windows,1,T1003
+T1003.004,LSA Secrets,Credential Access,9,Credential Access,Windows,1,T1003
+T1003.005,Cached Domain Credentials,Credential Access,9,Credential Access,Windows|Linux,1,T1003
+T1003.006,DCSync,Credential Access,9,Credential Access,Windows,1,T1003
+T1003.007,Proc Filesystem,Credential Access,9,Credential Access,Linux,1,T1003
+T1003.008,/etc/passwd and /etc/shadow,Credential Access,9,Credential Access,Linux,1,T1003
+T1005,Data from Local System,Collection,12,Collection,ESXi|Linux|macOS|Network Devices|Windows,0,T1005
+T1006,Direct Volume Access,Stealth,7,Stealth,Network Devices|Windows,0,T1006
+T1007,System Service Discovery,Discovery,10,Discovery,Linux|macOS|Windows,0,T1007
+T1008,Fallback Channels,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,0,T1008
+T1010,Application Window Discovery,Discovery,10,Discovery,Linux|macOS|Windows,0,T1010
+T1011,Exfiltration Over Other Network Medium,Exfiltration,14,Exfiltration,Linux|macOS|Windows,0,T1011
+T1011.001,Exfiltration Over Bluetooth,Exfiltration,14,Exfiltration,Linux|macOS|Windows,1,T1011
+T1012,Query Registry,Discovery,10,Discovery,Windows,0,T1012
+T1014,Rootkit,Stealth,7,Stealth,Linux|macOS|Windows,0,T1014
+T1016,System Network Configuration Discovery,Discovery,10,Discovery,ESXi|Linux|macOS|Network Devices|Windows,0,T1016
+T1016.001,Internet Connection Discovery,Discovery,10,Discovery,Windows|Linux|macOS|ESXi,1,T1016
+T1016.002,Wi-Fi Discovery,Discovery,10,Discovery,Linux|Windows|macOS,1,T1016
+T1018,Remote System Discovery,Discovery,10,Discovery,ESXi|Linux|macOS|Network Devices|Windows,0,T1018
+T1020,Automated Exfiltration,Exfiltration,14,Exfiltration,Linux|macOS|Network Devices|Windows,0,T1020
+T1020.001,Traffic Duplication,Exfiltration,14,Exfiltration,Network Devices|IaaS,1,T1020
+T1021,Remote Services,Lateral Movement,11,Lateral Movement,Linux|macOS|Windows|IaaS|ESXi,0,T1021
+T1021.001,Remote Desktop Protocol,Lateral Movement,11,Lateral Movement,Windows,1,T1021
+T1021.002,SMB/Windows Admin Shares,Lateral Movement,11,Lateral Movement,Windows,1,T1021
+T1021.003,Distributed Component Object Model,Lateral Movement,11,Lateral Movement,Windows,1,T1021
+T1021.004,SSH,Lateral Movement,11,Lateral Movement,ESXi|Linux|macOS|Windows,1,T1021
+T1021.005,VNC,Lateral Movement,11,Lateral Movement,Linux|Windows|macOS,1,T1021
+T1021.006,Windows Remote Management,Lateral Movement,11,Lateral Movement,Windows,1,T1021
+T1021.007,Cloud Services,Lateral Movement,11,Lateral Movement,IaaS|Identity Provider|Office Suite|SaaS,1,T1021
+T1021.008,Direct Cloud VM Connections,Lateral Movement,11,Lateral Movement,IaaS,1,T1021
+T1025,Data from Removable Media,Collection,12,Collection,Linux|macOS|Windows,0,T1025
+T1027,Obfuscated Files or Information,Stealth,7,Stealth,ESXi|Linux|macOS|Network Devices|Windows,0,T1027
+T1027.001,Binary Padding,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.002,Software Packing,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.003,Steganography,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.004,Compile After Delivery,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.005,Indicator Removal from Tools,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.006,HTML Smuggling,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.007,Dynamic API Resolution,Stealth,7,Stealth,Windows,1,T1027
+T1027.008,Stripped Payloads,Stealth,7,Stealth,Linux|macOS|Network Devices|Windows,1,T1027
+T1027.009,Embedded Payloads,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.010,Command Obfuscation,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.011,Fileless Storage,Stealth,7,Stealth,Linux|Windows,1,T1027
+T1027.012,LNK Icon Smuggling,Stealth,7,Stealth,Windows,1,T1027
+T1027.013,Encrypted/Encoded File,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.014,Polymorphic Code,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.015,Compression,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.016,Junk Code Insertion,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.017,SVG Smuggling,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1027.018,Invisible Unicode,Stealth,7,Stealth,Linux|macOS|Windows,1,T1027
+T1029,Scheduled Transfer,Exfiltration,14,Exfiltration,Linux|macOS|Windows,0,T1029
+T1030,Data Transfer Size Limits,Exfiltration,14,Exfiltration,Linux|macOS|Windows|ESXi,0,T1030
+T1033,System Owner/User Discovery,Discovery,10,Discovery,Linux|macOS|Network Devices|Windows,0,T1033
+T1036,Masquerading,Stealth,7,Stealth,Containers|ESXi|Linux|macOS|Windows,0,T1036
+T1036.001,Invalid Code Signature,Stealth,7,Stealth,macOS|Windows,1,T1036
+T1036.002,Right-to-Left Override,Stealth,7,Stealth,Linux|macOS|Windows,1,T1036
+T1036.003,Rename Legitimate Utilities,Stealth,7,Stealth,Linux|macOS|Windows,1,T1036
+T1036.004,Masquerade Task or Service,Stealth,7,Stealth,Linux|macOS|Windows,1,T1036
+T1036.005,Match Legitimate Resource Name or Location,Stealth,7,Stealth,Containers|ESXi|Linux|macOS|Windows,1,T1036
+T1036.006,Space after Filename,Stealth,7,Stealth,Linux|macOS,1,T1036
+T1036.007,Double File Extension,Stealth,7,Stealth,Windows,1,T1036
+T1036.008,Masquerade File Type,Stealth,7,Stealth,Linux|macOS|Windows,1,T1036
+T1036.009,Break Process Trees,Stealth,7,Stealth,Linux|macOS,1,T1036
+T1036.010,Masquerade Account Name,Stealth,7,Stealth,Containers|IaaS|Identity Provider|Linux|macOS|Office Suite|SaaS|Windows,1,T1036
+T1036.011,Overwrite Process Arguments,Stealth,7,Stealth,Linux,1,T1036
+T1036.012,Browser Fingerprint,Stealth,7,Stealth,Linux|macOS|Windows,1,T1036
+T1037,Boot or Logon Initialization Scripts,Persistence,5,Persistence|Privilege Escalation,ESXi|Linux|macOS|Network Devices|Windows,0,T1037
+T1037.001,Logon Script (Windows),Persistence,5,Persistence|Privilege Escalation,Windows,1,T1037
+T1037.002,Login Hook,Persistence,5,Persistence|Privilege Escalation,macOS,1,T1037
+T1037.003,Network Logon Script,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1037
+T1037.004,RC Scripts,Persistence,5,Persistence|Privilege Escalation,macOS|Linux|Network Devices|ESXi,1,T1037
+T1037.005,Startup Items,Persistence,5,Persistence|Privilege Escalation,macOS,1,T1037
+T1039,Data from Network Shared Drive,Collection,12,Collection,Linux|macOS|Windows,0,T1039
+T1040,Network Sniffing,Credential Access,9,Credential Access|Discovery,IaaS|Linux|macOS|Network Devices|Windows,0,T1040
+T1041,Exfiltration Over C2 Channel,Exfiltration,14,Exfiltration,ESXi|Linux|macOS|Windows,0,T1041
+T1046,Network Service Discovery,Discovery,10,Discovery,Containers|IaaS|Linux|macOS|Network Devices|Windows,0,T1046
+T1047,Windows Management Instrumentation,Execution,4,Execution,Windows,0,T1047
+T1048,Exfiltration Over Alternative Protocol,Exfiltration,14,Exfiltration,ESXi|IaaS|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,0,T1048
+T1048.001,Exfiltration Over Symmetric Encrypted Non-C2 Protocol,Exfiltration,14,Exfiltration,Linux|macOS|Windows|ESXi,1,T1048
+T1048.002,Exfiltration Over Asymmetric Encrypted Non-C2 Protocol,Exfiltration,14,Exfiltration,ESXi|Linux|macOS|Windows,1,T1048
+T1048.003,Exfiltration Over Unencrypted Non-C2 Protocol,Exfiltration,14,Exfiltration,ESXi|Linux|macOS|Network Devices|Windows,1,T1048
+T1049,System Network Connections Discovery,Discovery,10,Discovery,ESXi|IaaS|Linux|macOS|Network Devices|Windows,0,T1049
+T1052,Exfiltration Over Physical Medium,Exfiltration,14,Exfiltration,Linux|macOS|Windows,0,T1052
+T1052.001,Exfiltration over USB,Exfiltration,14,Exfiltration,Linux|Windows|macOS,1,T1052
+T1053,Scheduled Task/Job,Execution,4,Execution|Persistence|Privilege Escalation,Containers|ESXi|Linux|macOS|Network Devices|Windows,0,T1053
+T1053.002,At,Execution,4,Execution|Persistence|Privilege Escalation,Windows|Linux|macOS,1,T1053
+T1053.003,Cron,Execution,4,Execution|Persistence|Privilege Escalation,Linux|macOS|ESXi,1,T1053
+T1053.005,Scheduled Task,Execution,4,Execution|Persistence|Privilege Escalation,Windows,1,T1053
+T1053.006,Systemd Timers,Execution,4,Execution|Persistence|Privilege Escalation,Linux,1,T1053
+T1053.007,Container Orchestration Job,Execution,4,Execution|Persistence|Privilege Escalation,Containers,1,T1053
+T1055,Process Injection,Privilege Escalation,6,Privilege Escalation|Stealth,Linux|macOS|Windows,0,T1055
+T1055.001,Dynamic-link Library Injection,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1055.002,Portable Executable Injection,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1055.003,Thread Execution Hijacking,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1055.004,Asynchronous Procedure Call,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1055.005,Thread Local Storage,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1055.008,Ptrace System Calls,Privilege Escalation,6,Privilege Escalation|Stealth,Linux,1,T1055
+T1055.009,Proc Memory,Privilege Escalation,6,Privilege Escalation|Stealth,Linux,1,T1055
+T1055.011,Extra Window Memory Injection,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1055.012,Process Hollowing,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1055.013,Process Doppelgänging,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1055.014,VDSO Hijacking,Privilege Escalation,6,Privilege Escalation|Stealth,Linux,1,T1055
+T1055.015,ListPlanting,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1055
+T1056,Input Capture,Credential Access,9,Credential Access|Collection,Linux|macOS|Network Devices|Windows,0,T1056
+T1056.001,Keylogging,Credential Access,9,Credential Access|Collection,Linux|macOS|Network Devices|Windows,1,T1056
+T1056.002,GUI Input Capture,Credential Access,9,Credential Access|Collection,Linux|macOS|Windows,1,T1056
+T1056.003,Web Portal Capture,Credential Access,9,Credential Access|Collection,Linux|macOS|Windows,1,T1056
+T1056.004,Credential API Hooking,Credential Access,9,Credential Access|Collection,Windows|Linux|macOS,1,T1056
+T1057,Process Discovery,Discovery,10,Discovery,ESXi|Linux|macOS|Network Devices|Windows,0,T1057
+T1059,Command and Scripting Interpreter,Execution,4,Execution,Containers|ESXi|IaaS|Identity Provider|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,0,T1059
+T1059.001,PowerShell,Execution,4,Execution,Windows|Linux|macOS,1,T1059
+T1059.002,AppleScript,Execution,4,Execution,macOS,1,T1059
+T1059.003,Windows Command Shell,Execution,4,Execution,Windows,1,T1059
+T1059.004,Unix Shell,Execution,4,Execution,ESXi|Linux|macOS|Network Devices,1,T1059
+T1059.005,Visual Basic,Execution,4,Execution,Linux|macOS|Windows,1,T1059
+T1059.006,Python,Execution,4,Execution,ESXi|Linux|macOS|Windows,1,T1059
+T1059.007,JavaScript,Execution,4,Execution,Linux|macOS|Windows,1,T1059
+T1059.008,Network Device CLI,Execution,4,Execution,Network Devices,1,T1059
+T1059.009,Cloud API,Execution,4,Execution,IaaS|Identity Provider|Office Suite|SaaS,1,T1059
+T1059.010,AutoHotKey & AutoIT,Execution,4,Execution,Windows,1,T1059
+T1059.011,Lua,Execution,4,Execution,Linux|Network Devices|Windows|macOS,1,T1059
+T1059.012,Hypervisor CLI,Execution,4,Execution,ESXi,1,T1059
+T1059.013,Container CLI/API,Execution,4,Execution,Containers,1,T1059
+T1068,Exploitation for Privilege Escalation,Privilege Escalation,6,Privilege Escalation,Containers|Linux|macOS|Windows,0,T1068
+T1069,Permission Groups Discovery,Discovery,10,Discovery,Containers|IaaS|Identity Provider|Linux|macOS|Office Suite|SaaS|Windows,0,T1069
+T1069.001,Local Groups,Discovery,10,Discovery,Linux|macOS|Windows,1,T1069
+T1069.002,Domain Groups,Discovery,10,Discovery,Linux|macOS|Windows,1,T1069
+T1069.003,Cloud Groups,Discovery,10,Discovery,SaaS|IaaS|Office Suite|Identity Provider,1,T1069
+T1070,Indicator Removal,Stealth,7,Stealth,Containers|ESXi|Linux|macOS|Network Devices|Office Suite|Windows,0,T1070
+T1070.003,Clear Command History,Stealth,7,Stealth,ESXi|Linux|macOS|Network Devices|Windows,1,T1070
+T1070.004,File Deletion,Stealth,7,Stealth,ESXi|Linux|macOS|Windows,1,T1070
+T1070.005,Network Share Connection Removal,Stealth,7,Stealth,Windows,1,T1070
+T1070.006,Timestomp,Stealth,7,Stealth,ESXi|Linux|macOS|Windows,1,T1070
+T1070.007,Clear Network Connection History and Configurations,Stealth,7,Stealth,Linux|macOS|Windows|Network Devices,1,T1070
+T1070.008,Clear Mailbox Data,Stealth,7,Stealth,Linux|macOS|Office Suite|Windows,1,T1070
+T1070.009,Clear Persistence,Stealth,7,Stealth,ESXi|Linux|macOS|Windows,1,T1070
+T1070.010,Relocate Malware,Stealth,7,Stealth,Linux|macOS|Network Devices|Windows,1,T1070
+T1071,Application Layer Protocol,Command and Control,13,Command and Control,Linux|macOS|Windows|Network Devices|ESXi,0,T1071
+T1071.001,Web Protocols,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,1,T1071
+T1071.002,File Transfer Protocols,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,1,T1071
+T1071.003,Mail Protocols,Command and Control,13,Command and Control,Linux|macOS|Network Devices|Windows,1,T1071
+T1071.004,DNS,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,1,T1071
+T1071.005,Publish/Subscribe Protocols,Command and Control,13,Command and Control,macOS|Linux|Windows|Network Devices,1,T1071
+T1072,Software Deployment Tools,Execution,4,Execution|Lateral Movement,Linux|macOS|Network Devices|SaaS|Windows,0,T1072
+T1074,Data Staged,Collection,12,Collection,ESXi|IaaS|Linux|macOS|Windows,0,T1074
+T1074.001,Local Data Staging,Collection,12,Collection,ESXi|Linux|macOS|Windows,1,T1074
+T1074.002,Remote Data Staging,Collection,12,Collection,ESXi|IaaS|Linux|macOS|Windows,1,T1074
+T1078,Valid Accounts,Initial Access,3,Initial Access|Persistence|Privilege Escalation|Stealth,Containers|ESXi|IaaS|Identity Provider|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,0,T1078
+T1078.001,Default Accounts,Initial Access,3,Initial Access|Persistence|Privilege Escalation|Stealth,Containers|ESXi|IaaS|Identity Provider|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,1,T1078
+T1078.002,Domain Accounts,Initial Access,3,Initial Access|Persistence|Privilege Escalation|Stealth,ESXi|Linux|macOS|Windows,1,T1078
+T1078.003,Local Accounts,Initial Access,3,Initial Access|Persistence|Privilege Escalation|Stealth,Containers|ESXi|Linux|macOS|Network Devices|Windows,1,T1078
+T1078.004,Cloud Accounts,Initial Access,3,Initial Access|Persistence|Privilege Escalation|Stealth,IaaS|Identity Provider|Office Suite|SaaS,1,T1078
+T1080,Taint Shared Content,Lateral Movement,11,Lateral Movement,Windows|SaaS|Linux|macOS|Office Suite,0,T1080
+T1082,System Information Discovery,Discovery,10,Discovery,ESXi|IaaS|Linux|macOS|Network Devices|Windows,0,T1082
+T1083,File and Directory Discovery,Discovery,10,Discovery,ESXi|Linux|macOS|Network Devices|Windows,0,T1083
+T1087,Account Discovery,Discovery,10,Discovery,ESXi|IaaS|Identity Provider|Linux|macOS|Office Suite|SaaS|Windows,0,T1087
+T1087.001,Local Account,Discovery,10,Discovery,ESXi|Linux|macOS|Windows,1,T1087
+T1087.002,Domain Account,Discovery,10,Discovery,Linux|macOS|Windows,1,T1087
+T1087.003,Email Account,Discovery,10,Discovery,Windows|Office Suite,1,T1087
+T1087.004,Cloud Account,Discovery,10,Discovery,IaaS|Identity Provider|Office Suite|SaaS,1,T1087
+T1090,Proxy,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,0,T1090
+T1090.001,Internal Proxy,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,1,T1090
+T1090.002,External Proxy,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,1,T1090
+T1090.003,Multi-hop Proxy,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,1,T1090
+T1090.004,Domain Fronting,Command and Control,13,Command and Control,Linux|macOS|Windows|ESXi,1,T1090
+T1091,Replication Through Removable Media,Initial Access,3,Initial Access|Lateral Movement,Windows,0,T1091
+T1092,Communication Through Removable Media,Command and Control,13,Command and Control,Linux|macOS|Windows,0,T1092
+T1095,Non-Application Layer Protocol,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,0,T1095
+T1098,Account Manipulation,Persistence,5,Persistence|Privilege Escalation,Containers|ESXi|IaaS|Identity Provider|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,0,T1098
+T1098.001,Additional Cloud Credentials,Persistence,5,Persistence|Privilege Escalation,IaaS|Identity Provider|SaaS,1,T1098
+T1098.002,Additional Email Delegate Permissions,Persistence,5,Persistence|Privilege Escalation,Windows|Office Suite,1,T1098
+T1098.003,Additional Cloud Roles,Persistence,5,Persistence|Privilege Escalation,IaaS|Identity Provider|Office Suite|SaaS,1,T1098
+T1098.004,SSH Authorized Keys,Persistence,5,Persistence|Privilege Escalation,ESXi|IaaS|Linux|macOS|Network Devices,1,T1098
+T1098.005,Device Registration,Persistence,5,Persistence|Privilege Escalation,Windows|Identity Provider,1,T1098
+T1098.006,Additional Container Cluster Roles,Persistence,5,Persistence|Privilege Escalation,Containers,1,T1098
+T1098.007,Additional Local or Domain Groups,Persistence,5,Persistence|Privilege Escalation,Windows|macOS|Linux,1,T1098
+T1102,Web Service,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,0,T1102
+T1102.001,Dead Drop Resolver,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,1,T1102
+T1102.002,Bidirectional Communication,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,1,T1102
+T1102.003,One-Way Communication,Command and Control,13,Command and Control,Linux|macOS|Windows|ESXi,1,T1102
+T1104,Multi-Stage Channels,Command and Control,13,Command and Control,Linux|macOS|Windows|ESXi,0,T1104
+T1105,Ingress Tool Transfer,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,0,T1105
+T1106,Native API,Execution,4,Execution,Linux|macOS|Windows,0,T1106
+T1110,Brute Force,Credential Access,9,Credential Access,Containers|ESXi|IaaS|Identity Provider|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,0,T1110
+T1110.001,Password Guessing,Credential Access,9,Credential Access,Containers|ESXi|IaaS|Identity Provider|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,1,T1110
+T1110.002,Password Cracking,Credential Access,9,Credential Access,Identity Provider|Linux|macOS|Network Devices|Office Suite|Windows,1,T1110
+T1110.003,Password Spraying,Credential Access,9,Credential Access,Containers|ESXi|IaaS|Identity Provider|Linux|Network Devices|Office Suite|SaaS|Windows|macOS,1,T1110
+T1110.004,Credential Stuffing,Credential Access,9,Credential Access,Containers|ESXi|IaaS|Identity Provider|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,1,T1110
+T1111,Multi-Factor Authentication Interception,Credential Access,9,Credential Access,Linux|macOS|Windows,0,T1111
+T1112,Modify Registry,Persistence,5,Persistence|Defense Impairment,Windows,0,T1112
+T1113,Screen Capture,Collection,12,Collection,Linux|macOS|Windows,0,T1113
+T1114,Email Collection,Collection,12,Collection,Windows|macOS|Linux|Office Suite,0,T1114
+T1114.001,Local Email Collection,Collection,12,Collection,Windows,1,T1114
+T1114.002,Remote Email Collection,Collection,12,Collection,Office Suite|Windows,1,T1114
+T1114.003,Email Forwarding Rule,Collection,12,Collection,Linux|macOS|Office Suite|Windows,1,T1114
+T1115,Clipboard Data,Collection,12,Collection,Linux|macOS|Windows,0,T1115
+T1119,Automated Collection,Collection,12,Collection,IaaS|Linux|macOS|Office Suite|SaaS|Windows,0,T1119
+T1120,Peripheral Device Discovery,Discovery,10,Discovery,Linux|macOS|Windows,0,T1120
+T1123,Audio Capture,Collection,12,Collection,Linux|macOS|Windows,0,T1123
+T1124,System Time Discovery,Discovery,10,Discovery,ESXi|Linux|macOS|Network Devices|Windows,0,T1124
+T1125,Video Capture,Collection,12,Collection,Linux|macOS|Windows,0,T1125
+T1127,Trusted Developer Utilities Proxy Execution,Execution,4,Execution|Stealth,Windows,0,T1127
+T1127.001,MSBuild,Execution,4,Execution|Stealth,Windows,1,T1127
+T1127.002,ClickOnce,Execution,4,Execution|Stealth,Windows,1,T1127
+T1127.003,JamPlus,Execution,4,Execution|Stealth,Windows,1,T1127
+T1129,Shared Modules,Execution,4,Execution,Linux|macOS|Windows,0,T1129
+T1132,Data Encoding,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,0,T1132
+T1132.001,Standard Encoding,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,1,T1132
+T1132.002,Non-Standard Encoding,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,1,T1132
+T1133,External Remote Services,Initial Access,3,Initial Access|Persistence,Containers|Linux|macOS|Windows,0,T1133
+T1134,Access Token Manipulation,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,0,T1134
+T1134.001,Token Impersonation/Theft,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1134
+T1134.002,Create Process with Token,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1134
+T1134.003,Make and Impersonate Token,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1134
+T1134.004,Parent PID Spoofing,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1134
+T1134.005,SID-History Injection,Privilege Escalation,6,Privilege Escalation|Stealth,Windows,1,T1134
+T1135,Network Share Discovery,Discovery,10,Discovery,Linux|macOS|Windows,0,T1135
+T1136,Create Account,Persistence,5,Persistence,Windows|IaaS|Linux|macOS|Network Devices|Containers|SaaS|Office Suite|Identity Provider|ESXi,0,T1136
+T1136.001,Local Account,Persistence,5,Persistence,Containers|ESXi|Linux|macOS|Network Devices|Windows,1,T1136
+T1136.002,Domain Account,Persistence,5,Persistence,Linux|macOS|Windows,1,T1136
+T1136.003,Cloud Account,Persistence,5,Persistence,IaaS|SaaS|Office Suite|Identity Provider,1,T1136
+T1137,Office Application Startup,Persistence,5,Persistence,Windows|Office Suite,0,T1137
+T1137.001,Office Template Macros,Persistence,5,Persistence,Office Suite|Windows,1,T1137
+T1137.002,Office Test,Persistence,5,Persistence,Windows|Office Suite,1,T1137
+T1137.003,Outlook Forms,Persistence,5,Persistence,Windows|Office Suite,1,T1137
+T1137.004,Outlook Home Page,Persistence,5,Persistence,Windows|Office Suite,1,T1137
+T1137.005,Outlook Rules,Persistence,5,Persistence,Windows|Office Suite,1,T1137
+T1137.006,Add-ins,Persistence,5,Persistence,Windows|Office Suite,1,T1137
+T1140,Deobfuscate/Decode Files or Information,Stealth,7,Stealth,ESXi|Linux|macOS|Windows,0,T1140
+T1176,Software Extensions,Persistence,5,Persistence,Linux|macOS|Windows,0,T1176
+T1176.001,Browser Extensions,Persistence,5,Persistence,Linux|Windows|macOS,1,T1176
+T1176.002,IDE Extensions,Persistence,5,Persistence,Linux|macOS|Windows,1,T1176
+T1185,Browser Session Hijacking,Collection,12,Collection,Windows,0,T1185
+T1187,Forced Authentication,Credential Access,9,Credential Access,Windows,0,T1187
+T1189,Drive-by Compromise,Initial Access,3,Initial Access,Identity Provider|Linux|macOS|Windows,0,T1189
+T1190,Exploit Public-Facing Application,Initial Access,3,Initial Access,Containers|ESXi|IaaS|Linux|macOS|Network Devices|Windows,0,T1190
+T1195,Supply Chain Compromise,Initial Access,3,Initial Access,Linux|Windows|macOS|SaaS,0,T1195
+T1195.001,Compromise Software Dependencies and Development Tools,Initial Access,3,Initial Access,Linux|macOS|Windows,1,T1195
+T1195.002,Compromise Software Supply Chain,Initial Access,3,Initial Access,Linux|Windows|macOS,1,T1195
+T1195.003,Compromise Hardware Supply Chain,Initial Access,3,Initial Access,Linux|macOS|Windows,1,T1195
+T1197,BITS Jobs,Execution,4,Execution|Persistence|Stealth,Windows,0,T1197
+T1199,Trusted Relationship,Initial Access,3,Initial Access,IaaS|Identity Provider|Linux|macOS|Office Suite|SaaS|Windows,0,T1199
+T1200,Hardware Additions,Initial Access,3,Initial Access,Windows|Linux|macOS,0,T1200
+T1201,Password Policy Discovery,Discovery,10,Discovery,Windows|Linux|macOS|IaaS|Network Devices|Identity Provider|SaaS|Office Suite,0,T1201
+T1202,Indirect Command Execution,Stealth,7,Stealth,Windows,0,T1202
+T1203,Exploitation for Client Execution,Execution,4,Execution,Linux|macOS|Windows,0,T1203
+T1204,User Execution,Execution,4,Execution,Linux|Windows|macOS|IaaS|Containers,0,T1204
+T1204.001,Malicious Link,Execution,4,Execution,Linux|macOS|Windows,1,T1204
+T1204.002,Malicious File,Execution,4,Execution,Linux|macOS|Windows,1,T1204
+T1204.003,Malicious Image,Execution,4,Execution,IaaS|Containers,1,T1204
+T1204.004,Malicious Copy and Paste,Execution,4,Execution,Linux|macOS|Windows,1,T1204
+T1204.005,Malicious Library,Execution,4,Execution,Linux|macOS|Windows,1,T1204
+T1205,Traffic Signaling,Persistence,5,Persistence|Stealth|Command and Control,Linux|macOS|Network Devices|Windows,0,T1205
+T1205.001,Port Knocking,Persistence,5,Persistence|Stealth|Command and Control,Linux|macOS|Network Devices|Windows,1,T1205
+T1205.002,Socket Filters,Persistence,5,Persistence|Stealth|Command and Control,Linux|macOS|Windows,1,T1205
+T1207,Rogue Domain Controller,Defense Impairment,8,Defense Impairment,Windows,0,T1207
+T1210,Exploitation of Remote Services,Lateral Movement,11,Lateral Movement,Linux|Windows|macOS|ESXi,0,T1210
+T1211,Exploitation for Stealth,Stealth,7,Stealth,Linux|Windows|macOS|SaaS|IaaS,0,T1211
+T1212,Exploitation for Credential Access,Credential Access,9,Credential Access,Linux|Windows|macOS|Identity Provider,0,T1212
+T1213,Data from Information Repositories,Collection,12,Collection,Linux|Windows|macOS|SaaS|IaaS|Office Suite,0,T1213
+T1213.001,Confluence,Collection,12,Collection,SaaS,1,T1213
+T1213.002,Sharepoint,Collection,12,Collection,Office Suite|Windows,1,T1213
+T1213.003,Code Repositories,Collection,12,Collection,SaaS,1,T1213
+T1213.004,Customer Relationship Management Software,Collection,12,Collection,SaaS,1,T1213
+T1213.005,Messaging Applications,Collection,12,Collection,Office Suite|SaaS,1,T1213
+T1213.006,Databases,Collection,12,Collection,IaaS|Linux|macOS|SaaS|Windows,1,T1213
+T1216,System Script Proxy Execution,Stealth,7,Stealth,Windows,0,T1216
+T1216.001,PubPrn,Stealth,7,Stealth,Windows,1,T1216
+T1216.002,SyncAppvPublishingServer,Stealth,7,Stealth,Windows,1,T1216
+T1217,Browser Information Discovery,Discovery,10,Discovery,Linux|macOS|Windows,0,T1217
+T1218,System Binary Proxy Execution,Stealth,7,Stealth,Linux|macOS|Windows,0,T1218
+T1218.001,Compiled HTML File,Stealth,7,Stealth,Windows,1,T1218
+T1218.002,Control Panel,Stealth,7,Stealth,Windows,1,T1218
+T1218.003,CMSTP,Stealth,7,Stealth,Windows,1,T1218
+T1218.004,InstallUtil,Stealth,7,Stealth,Windows,1,T1218
+T1218.005,Mshta,Stealth,7,Stealth,Windows,1,T1218
+T1218.007,Msiexec,Stealth,7,Stealth,Windows,1,T1218
+T1218.008,Odbcconf,Stealth,7,Stealth,Windows,1,T1218
+T1218.009,Regsvcs/Regasm,Stealth,7,Stealth,Windows,1,T1218
+T1218.010,Regsvr32,Stealth,7,Stealth,Windows,1,T1218
+T1218.011,Rundll32,Stealth,7,Stealth,Windows,1,T1218
+T1218.012,Verclsid,Stealth,7,Stealth,Windows,1,T1218
+T1218.013,Mavinject,Stealth,7,Stealth,Windows,1,T1218
+T1218.014,MMC,Stealth,7,Stealth,Windows,1,T1218
+T1218.015,Electron Applications,Stealth,7,Stealth,Linux|macOS|Windows,1,T1218
+T1219,Remote Access Tools,Command and Control,13,Command and Control,Linux|macOS|Windows,0,T1219
+T1219.001,IDE Tunneling,Command and Control,13,Command and Control,Linux|macOS|Windows,1,T1219
+T1219.002,Remote Desktop Software,Command and Control,13,Command and Control,Linux|macOS|Windows,1,T1219
+T1219.003,Remote Access Hardware,Command and Control,13,Command and Control,Linux|macOS|Windows,1,T1219
+T1220,XSL Script Processing,Stealth,7,Stealth,Windows,0,T1220
+T1221,Template Injection,Stealth,7,Stealth,Windows,0,T1221
+T1222,File and Directory Permissions Modification,Defense Impairment,8,Defense Impairment,ESXi|Linux|macOS|Windows,0,T1222
+T1222.001,Windows Permissions,Defense Impairment,8,Defense Impairment,Windows,1,T1222
+T1222.002,Linux and Mac Permissions,Defense Impairment,8,Defense Impairment,Linux|macOS,1,T1222
+T1480,Execution Guardrails,Stealth,7,Stealth,ESXi|Linux|macOS|Windows,0,T1480
+T1480.001,Environmental Keying,Stealth,7,Stealth,Linux|Windows|macOS,1,T1480
+T1480.002,Mutual Exclusion,Stealth,7,Stealth,Linux|macOS|Windows,1,T1480
+T1482,Domain Trust Discovery,Discovery,10,Discovery,Windows,0,T1482
+T1484,Domain or Tenant Policy Modification,Privilege Escalation,6,Privilege Escalation|Defense Impairment,Windows|Identity Provider,0,T1484
+T1484.001,Group Policy Modification,Privilege Escalation,6,Privilege Escalation|Defense Impairment,Windows,1,T1484
+T1484.002,Trust Modification,Privilege Escalation,6,Privilege Escalation|Defense Impairment,Identity Provider|Windows,1,T1484
+T1485,Data Destruction,Impact,15,Impact,Containers|ESXi|IaaS|Linux|macOS|Windows,0,T1485
+T1485.001,Lifecycle-Triggered Deletion,Impact,15,Impact,IaaS,1,T1485
+T1486,Data Encrypted for Impact,Impact,15,Impact,ESXi|IaaS|Linux|macOS|Windows,0,T1486
+T1489,Service Stop,Impact,15,Impact,ESXi|IaaS|Linux|macOS|Windows,0,T1489
+T1490,Inhibit System Recovery,Impact,15,Impact,Containers|ESXi|IaaS|Linux|macOS|Network Devices|Windows,0,T1490
+T1491,Defacement,Impact,15,Impact,Windows|IaaS|Linux|macOS|ESXi,0,T1491
+T1491.001,Internal Defacement,Impact,15,Impact,ESXi|Linux|macOS|Windows,1,T1491
+T1491.002,External Defacement,Impact,15,Impact,Windows|IaaS|Linux|macOS,1,T1491
+T1495,Firmware Corruption,Impact,15,Impact,Linux|macOS|Network Devices|Windows,0,T1495
+T1496,Resource Hijacking,Impact,15,Impact,Windows|IaaS|Linux|macOS|Containers|SaaS,0,T1496
+T1496.001,Compute Hijacking,Impact,15,Impact,Windows|IaaS|Linux|macOS|Containers,1,T1496
+T1496.002,Bandwidth Hijacking,Impact,15,Impact,Linux|Windows|macOS|IaaS|Containers,1,T1496
+T1496.003,SMS Pumping,Impact,15,Impact,SaaS,1,T1496
+T1496.004,Cloud Service Hijacking,Impact,15,Impact,SaaS,1,T1496
+T1497,Virtualization/Sandbox Evasion,Stealth,7,Stealth|Discovery,Linux|macOS|Windows,0,T1497
+T1497.001,System Checks,Stealth,7,Stealth|Discovery,Linux|macOS|Windows,1,T1497
+T1497.002,User Activity Based Checks,Stealth,7,Stealth|Discovery,Linux|macOS|Windows,1,T1497
+T1497.003,Time Based Checks,Stealth,7,Stealth|Discovery,Linux|macOS|Windows,1,T1497
+T1498,Network Denial of Service,Impact,15,Impact,Windows|IaaS|Linux|macOS|Containers,0,T1498
+T1498.001,Direct Network Flood,Impact,15,Impact,Windows|IaaS|Linux|macOS,1,T1498
+T1498.002,Reflection Amplification,Impact,15,Impact,Windows|IaaS|Linux|macOS,1,T1498
+T1499,Endpoint Denial of Service,Impact,15,Impact,Windows|Linux|macOS|Containers|IaaS,0,T1499
+T1499.001,OS Exhaustion Flood,Impact,15,Impact,Linux|macOS|Windows,1,T1499
+T1499.002,Service Exhaustion Flood,Impact,15,Impact,Windows|IaaS|Linux|macOS,1,T1499
+T1499.003,Application Exhaustion Flood,Impact,15,Impact,Windows|IaaS|Linux|macOS,1,T1499
+T1499.004,Application or System Exploitation,Impact,15,Impact,Windows|IaaS|Linux|macOS,1,T1499
+T1505,Server Software Component,Persistence,5,Persistence,Windows|Linux|macOS|Network Devices|ESXi,0,T1505
+T1505.001,SQL Stored Procedures,Persistence,5,Persistence,Windows|Linux,1,T1505
+T1505.002,Transport Agent,Persistence,5,Persistence,Linux|Windows,1,T1505
+T1505.003,Web Shell,Persistence,5,Persistence,Linux|macOS|Network Devices|Windows,1,T1505
+T1505.004,IIS Components,Persistence,5,Persistence,Windows,1,T1505
+T1505.005,Terminal Services DLL,Persistence,5,Persistence,Windows,1,T1505
+T1505.006,vSphere Installation Bundles,Persistence,5,Persistence,ESXi,1,T1505
+T1518,Software Discovery,Discovery,10,Discovery,ESXi|IaaS|Linux|macOS|Windows,0,T1518
+T1518.001,Security Software Discovery,Discovery,10,Discovery,IaaS|Linux|macOS|Windows,1,T1518
+T1518.002,Backup Software Discovery,Discovery,10,Discovery,Windows|macOS|Linux,1,T1518
+T1525,Implant Internal Image,Persistence,5,Persistence,IaaS|Containers,0,T1525
+T1526,Cloud Service Discovery,Discovery,10,Discovery,IaaS|Identity Provider|Office Suite|SaaS,0,T1526
+T1528,Steal Application Access Token,Credential Access,9,Credential Access,Containers|IaaS|Identity Provider|Office Suite|SaaS,0,T1528
+T1529,System Shutdown/Reboot,Impact,15,Impact,ESXi|Linux|macOS|Network Devices|Windows,0,T1529
+T1530,Data from Cloud Storage,Collection,12,Collection,IaaS|Office Suite|SaaS,0,T1530
+T1531,Account Access Removal,Impact,15,Impact,Linux|macOS|Windows|SaaS|IaaS|Office Suite|ESXi,0,T1531
+T1534,Internal Spearphishing,Lateral Movement,11,Lateral Movement,Linux|macOS|Office Suite|SaaS|Windows,0,T1534
+T1535,Unused/Unsupported Cloud Regions,Stealth,7,Stealth,IaaS,0,T1535
+T1537,Transfer Data to Cloud Account,Exfiltration,14,Exfiltration,IaaS|Office Suite|SaaS,0,T1537
+T1538,Cloud Service Dashboard,Discovery,10,Discovery,IaaS|SaaS|Office Suite|Identity Provider,0,T1538
+T1539,Steal Web Session Cookie,Credential Access,9,Credential Access,Linux|macOS|Office Suite|SaaS|Windows,0,T1539
+T1542,Pre-OS Boot,Persistence,5,Persistence|Stealth,Linux|macOS|Network Devices|Windows,0,T1542
+T1542.001,System Firmware,Persistence,5,Persistence|Stealth,Network Devices|Windows,1,T1542
+T1542.002,Component Firmware,Persistence,5,Persistence|Stealth,Windows|Linux|macOS,1,T1542
+T1542.003,Bootkit,Persistence,5,Persistence|Stealth,Linux|Windows,1,T1542
+T1542.004,ROMMONkit,Persistence,5,Persistence|Stealth,Network Devices,1,T1542
+T1542.005,TFTP Boot,Persistence,5,Persistence|Stealth,Network Devices,1,T1542
+T1543,Create or Modify System Process,Persistence,5,Persistence|Privilege Escalation,Containers|Linux|macOS|Windows,0,T1543
+T1543.001,Launch Agent,Persistence,5,Persistence|Privilege Escalation,macOS,1,T1543
+T1543.002,Systemd Service,Persistence,5,Persistence|Privilege Escalation,Linux,1,T1543
+T1543.003,Windows Service,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1543
+T1543.004,Launch Daemon,Persistence,5,Persistence|Privilege Escalation,macOS,1,T1543
+T1543.005,Container Service,Persistence,5,Persistence|Privilege Escalation,Containers,1,T1543
+T1546,Event Triggered Execution,Persistence,5,Persistence|Privilege Escalation,Linux|macOS|Windows|SaaS|IaaS|Office Suite,0,T1546
+T1546.001,Change Default File Association,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.002,Screensaver,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.003,Windows Management Instrumentation Event Subscription,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.004,Unix Shell Configuration Modification,Persistence,5,Persistence|Privilege Escalation,Linux|macOS,1,T1546
+T1546.005,Trap,Persistence,5,Persistence|Privilege Escalation,macOS|Linux,1,T1546
+T1546.006,LC_LOAD_DYLIB Addition,Persistence,5,Persistence|Privilege Escalation,macOS,1,T1546
+T1546.007,Netsh Helper DLL,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.008,Accessibility Features,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.009,AppCert DLLs,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.010,AppInit DLLs,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.011,Application Shimming,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.012,Image File Execution Options Injection,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.013,PowerShell Profile,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.014,Emond,Persistence,5,Persistence|Privilege Escalation,macOS,1,T1546
+T1546.015,Component Object Model Hijacking,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1546
+T1546.016,Installer Packages,Persistence,5,Persistence|Privilege Escalation,Linux|macOS|Windows,1,T1546
+T1546.017,Udev Rules,Persistence,5,Persistence|Privilege Escalation,Linux,1,T1546
+T1546.018,Python Startup Hooks,Persistence,5,Persistence|Privilege Escalation,Linux|macOS|Windows,1,T1546
+T1547,Boot or Logon Autostart Execution,Persistence,5,Persistence|Privilege Escalation,Linux|macOS|Windows|Network Devices,0,T1547
+T1547.001,Registry Run Keys / Startup Folder,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.002,Authentication Package,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.003,Time Providers,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.004,Winlogon Helper DLL,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.005,Security Support Provider,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.006,Kernel Modules and Extensions,Persistence,5,Persistence|Privilege Escalation,macOS|Linux,1,T1547
+T1547.007,Re-opened Applications,Persistence,5,Persistence|Privilege Escalation,macOS,1,T1547
+T1547.008,LSASS Driver,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.009,Shortcut Modification,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.010,Port Monitors,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.012,Print Processors,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.013,XDG Autostart Entries,Persistence,5,Persistence|Privilege Escalation,Linux,1,T1547
+T1547.014,Active Setup,Persistence,5,Persistence|Privilege Escalation,Windows,1,T1547
+T1547.015,Login Items,Persistence,5,Persistence|Privilege Escalation,macOS,1,T1547
+T1548,Abuse Elevation Control Mechanism,Privilege Escalation,6,Privilege Escalation,Linux|macOS|Windows|IaaS|Office Suite|Identity Provider,0,T1548
+T1548.001,Setuid and Setgid,Privilege Escalation,6,Privilege Escalation,Linux|macOS,1,T1548
+T1548.002,Bypass User Account Control,Privilege Escalation,6,Privilege Escalation,Windows,1,T1548
+T1548.003,Sudo and Sudo Caching,Privilege Escalation,6,Privilege Escalation,Linux|macOS,1,T1548
+T1548.004,Elevated Execution with Prompt,Privilege Escalation,6,Privilege Escalation,macOS,1,T1548
+T1548.005,Temporary Elevated Cloud Access,Privilege Escalation,6,Privilege Escalation,IaaS|Office Suite|Identity Provider,1,T1548
+T1548.006,TCC Manipulation,Privilege Escalation,6,Privilege Escalation,macOS,1,T1548
+T1550,Use Alternate Authentication Material,Lateral Movement,11,Lateral Movement,Containers|IaaS|Identity Provider|Linux|Office Suite|SaaS|Windows,0,T1550
+T1550.001,Application Access Token,Lateral Movement,11,Lateral Movement,Containers|IaaS|Identity Provider|Office Suite|SaaS,1,T1550
+T1550.002,Pass the Hash,Lateral Movement,11,Lateral Movement,Windows,1,T1550
+T1550.003,Pass the Ticket,Lateral Movement,11,Lateral Movement,Windows,1,T1550
+T1550.004,Web Session Cookie,Lateral Movement,11,Lateral Movement,IaaS|Office Suite|SaaS,1,T1550
+T1552,Unsecured Credentials,Credential Access,9,Credential Access,Windows|SaaS|IaaS|Linux|macOS|Containers|Network Devices|Office Suite|Identity Provider,0,T1552
+T1552.001,Credentials In Files,Credential Access,9,Credential Access,Containers|IaaS|Linux|macOS|Windows,1,T1552
+T1552.002,Credentials in Registry,Credential Access,9,Credential Access,Windows,1,T1552
+T1552.003,Shell History,Credential Access,9,Credential Access,Linux|macOS|Windows,1,T1552
+T1552.004,Private Keys,Credential Access,9,Credential Access,Linux|macOS|Network Devices|Windows,1,T1552
+T1552.005,Cloud Instance Metadata API,Credential Access,9,Credential Access,IaaS,1,T1552
+T1552.006,Group Policy Preferences,Credential Access,9,Credential Access,Windows,1,T1552
+T1552.007,Container API,Credential Access,9,Credential Access,Containers,1,T1552
+T1552.008,Chat Messages,Credential Access,9,Credential Access,SaaS|Office Suite,1,T1552
+T1553,Subvert Trust Controls,Defense Impairment,8,Defense Impairment,Linux|macOS|Windows,0,T1553
+T1553.001,Gatekeeper Bypass,Defense Impairment,8,Defense Impairment,macOS,1,T1553
+T1553.002,Code Signing,Defense Impairment,8,Defense Impairment,macOS|Windows,1,T1553
+T1553.003,SIP and Trust Provider Hijacking,Defense Impairment,8,Defense Impairment,Windows,1,T1553
+T1553.004,Install Root Certificate,Defense Impairment,8,Defense Impairment,Linux|macOS|Windows,1,T1553
+T1553.005,Mark-of-the-Web Bypass,Defense Impairment,8,Defense Impairment,Windows,1,T1553
+T1553.006,Code Signing Policy Modification,Defense Impairment,8,Defense Impairment,macOS|Windows,1,T1553
+T1554,Compromise Host Software Binary,Persistence,5,Persistence,ESXi|Linux|macOS|Windows,0,T1554
+T1555,Credentials from Password Stores,Credential Access,9,Credential Access,IaaS|Linux|macOS|Windows,0,T1555
+T1555.001,Keychain,Credential Access,9,Credential Access,macOS,1,T1555
+T1555.002,Securityd Memory,Credential Access,9,Credential Access,Linux|macOS,1,T1555
+T1555.003,Credentials from Web Browsers,Credential Access,9,Credential Access,Linux|macOS|Windows,1,T1555
+T1555.004,Windows Credential Manager,Credential Access,9,Credential Access,Windows,1,T1555
+T1555.005,Password Managers,Credential Access,9,Credential Access,Linux|macOS|Windows,1,T1555
+T1555.006,Cloud Secrets Management Stores,Credential Access,9,Credential Access,IaaS,1,T1555
+T1556,Modify Authentication Process,Persistence,5,Persistence|Defense Impairment|Credential Access,IaaS|Identity Provider|Linux|macOS|Network Devices|Office Suite|SaaS|Windows,0,T1556
+T1556.001,Domain Controller Authentication,Persistence,5,Persistence|Defense Impairment|Credential Access,Windows,1,T1556
+T1556.002,Password Filter DLL,Persistence,5,Persistence|Defense Impairment|Credential Access,Windows,1,T1556
+T1556.003,Pluggable Authentication Modules,Persistence,5,Persistence|Defense Impairment|Credential Access,Linux|macOS,1,T1556
+T1556.004,Network Device Authentication,Persistence,5,Persistence|Defense Impairment|Credential Access,Network Devices,1,T1556
+T1556.005,Reversible Encryption,Persistence,5,Persistence|Defense Impairment|Credential Access,Windows,1,T1556
+T1556.006,Multi-Factor Authentication,Persistence,5,Persistence|Defense Impairment|Credential Access,IaaS|Identity Provider|Linux|macOS|Office Suite|SaaS|Windows,1,T1556
+T1556.007,Hybrid Identity,Persistence,5,Persistence|Defense Impairment|Credential Access,IaaS|Identity Provider|Office Suite|SaaS|Windows,1,T1556
+T1556.008,Network Provider DLL,Persistence,5,Persistence|Defense Impairment|Credential Access,Windows,1,T1556
+T1556.009,Conditional Access Policies,Persistence,5,Persistence|Defense Impairment|Credential Access,IaaS|Identity Provider,1,T1556
+T1557,Adversary-in-the-Middle,Credential Access,9,Credential Access|Collection,Linux|macOS|Network Devices|Windows,0,T1557
+T1557.001,Name Resolution Poisoning and SMB Relay,Credential Access,9,Credential Access|Collection,Windows,1,T1557
+T1557.002,ARP Cache Poisoning,Credential Access,9,Credential Access|Collection,Linux|Windows|macOS,1,T1557
+T1557.003,DHCP Spoofing,Credential Access,9,Credential Access|Collection,Linux|Windows|macOS,1,T1557
+T1557.004,Evil Twin,Credential Access,9,Credential Access|Collection,Network Devices,1,T1557
+T1558,Steal or Forge Kerberos Tickets,Credential Access,9,Credential Access,Linux|macOS|Windows,0,T1558
+T1558.001,Golden Ticket,Credential Access,9,Credential Access,Windows,1,T1558
+T1558.002,Silver Ticket,Credential Access,9,Credential Access,Windows,1,T1558
+T1558.003,Kerberoasting,Credential Access,9,Credential Access,Windows,1,T1558
+T1558.004,AS-REP Roasting,Credential Access,9,Credential Access,Windows,1,T1558
+T1558.005,Ccache Files,Credential Access,9,Credential Access,Linux|macOS,1,T1558
+T1559,Inter-Process Communication,Execution,4,Execution,Linux|macOS|Windows,0,T1559
+T1559.001,Component Object Model,Execution,4,Execution,Windows,1,T1559
+T1559.002,Dynamic Data Exchange,Execution,4,Execution,Windows,1,T1559
+T1559.003,XPC Services,Execution,4,Execution,macOS,1,T1559
+T1560,Archive Collected Data,Collection,12,Collection,Linux|macOS|Windows,0,T1560
+T1560.001,Archive via Utility,Collection,12,Collection,Linux|macOS|Windows,1,T1560
+T1560.002,Archive via Library,Collection,12,Collection,Linux|macOS|Windows,1,T1560
+T1560.003,Archive via Custom Method,Collection,12,Collection,Linux|macOS|Windows,1,T1560
+T1561,Disk Wipe,Impact,15,Impact,Linux|macOS|Windows|Network Devices,0,T1561
+T1561.001,Disk Content Wipe,Impact,15,Impact,Linux|macOS|Network Devices|Windows,1,T1561
+T1561.002,Disk Structure Wipe,Impact,15,Impact,Linux|macOS|Network Devices|Windows,1,T1561
+T1563,Remote Service Session Hijacking,Lateral Movement,11,Lateral Movement,Linux|macOS|Windows,0,T1563
+T1563.001,SSH Hijacking,Lateral Movement,11,Lateral Movement,Linux|macOS,1,T1563
+T1563.002,RDP Hijacking,Lateral Movement,11,Lateral Movement,Windows,1,T1563
+T1564,Hide Artifacts,Stealth,7,Stealth,ESXi|Linux|macOS|Office Suite|Windows,0,T1564
+T1564.001,Hidden Files and Directories,Stealth,7,Stealth,Linux|macOS|Windows,1,T1564
+T1564.002,Hidden Users,Stealth,7,Stealth,Linux|macOS|Windows,1,T1564
+T1564.003,Hidden Window,Stealth,7,Stealth,Linux|macOS|Windows,1,T1564
+T1564.004,NTFS File Attributes,Stealth,7,Stealth,Windows,1,T1564
+T1564.005,Hidden File System,Stealth,7,Stealth,Linux|macOS|Windows,1,T1564
+T1564.006,Run Virtual Instance,Stealth,7,Stealth,ESXi|Linux|macOS|Windows,1,T1564
+T1564.007,VBA Stomping,Stealth,7,Stealth,Linux|macOS|Windows,1,T1564
+T1564.008,Email Hiding Rules,Stealth,7,Stealth,Windows|Linux|macOS|Office Suite,1,T1564
+T1564.009,Resource Forking,Stealth,7,Stealth,macOS,1,T1564
+T1564.010,Process Argument Spoofing,Stealth,7,Stealth,Windows,1,T1564
+T1564.011,Ignore Process Interrupts,Stealth,7,Stealth,Linux|macOS|Windows,1,T1564
+T1564.012,File/Path Exclusions,Stealth,7,Stealth,Linux|macOS|Windows,1,T1564
+T1564.013,Bind Mounts,Stealth,7,Stealth,Linux,1,T1564
+T1564.014,Extended Attributes,Stealth,7,Stealth,Linux|macOS,1,T1564
+T1565,Data Manipulation,Impact,15,Impact,Linux|macOS|Windows,0,T1565
+T1565.001,Stored Data Manipulation,Impact,15,Impact,Linux|macOS|Windows,1,T1565
+T1565.002,Transmitted Data Manipulation,Impact,15,Impact,Linux|macOS|Windows,1,T1565
+T1565.003,Runtime Data Manipulation,Impact,15,Impact,Linux|macOS|Windows,1,T1565
+T1566,Phishing,Initial Access,3,Initial Access,Identity Provider|Linux|macOS|Office Suite|SaaS|Windows,0,T1566
+T1566.001,Spearphishing Attachment,Initial Access,3,Initial Access,Linux|macOS|Windows,1,T1566
+T1566.002,Spearphishing Link,Initial Access,3,Initial Access,Identity Provider|Linux|macOS|Office Suite|SaaS|Windows,1,T1566
+T1566.003,Spearphishing via Service,Initial Access,3,Initial Access,Linux|macOS|Windows,1,T1566
+T1566.004,Spearphishing Voice,Initial Access,3,Initial Access,Linux|macOS|Windows|Identity Provider,1,T1566
+T1567,Exfiltration Over Web Service,Exfiltration,14,Exfiltration,ESXi|Linux|macOS|Office Suite|SaaS|Windows,0,T1567
+T1567.001,Exfiltration to Code Repository,Exfiltration,14,Exfiltration,ESXi|Linux|macOS|Windows,1,T1567
+T1567.002,Exfiltration to Cloud Storage,Exfiltration,14,Exfiltration,ESXi|Linux|macOS|Windows,1,T1567
+T1567.003,Exfiltration to Text Storage Sites,Exfiltration,14,Exfiltration,Linux|macOS|Windows|ESXi,1,T1567
+T1567.004,Exfiltration Over Webhook,Exfiltration,14,Exfiltration,ESXi|Linux|macOS|Office Suite|SaaS|Windows,1,T1567
+T1568,Dynamic Resolution,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,0,T1568
+T1568.001,Fast Flux DNS,Command and Control,13,Command and Control,Linux|macOS|Windows|ESXi,1,T1568
+T1568.002,Domain Generation Algorithms,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,1,T1568
+T1568.003,DNS Calculation,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,1,T1568
+T1569,System Services,Execution,4,Execution,Windows|macOS|Linux,0,T1569
+T1569.001,Launchctl,Execution,4,Execution,macOS,1,T1569
+T1569.002,Service Execution,Execution,4,Execution,Windows,1,T1569
+T1569.003,Systemctl,Execution,4,Execution,Linux,1,T1569
+T1570,Lateral Tool Transfer,Lateral Movement,11,Lateral Movement,ESXi|Linux|macOS|Windows,0,T1570
+T1571,Non-Standard Port,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,0,T1571
+T1572,Protocol Tunneling,Command and Control,13,Command and Control,ESXi|Linux|macOS|Windows,0,T1572
+T1573,Encrypted Channel,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,0,T1573
+T1573.001,Symmetric Cryptography,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,1,T1573
+T1573.002,Asymmetric Cryptography,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,1,T1573
+T1574,Hijack Execution Flow,Execution,4,Execution|Stealth,Linux|macOS|Windows,0,T1574
+T1574.001,DLL,Execution,4,Execution|Stealth,Windows,1,T1574
+T1574.004,Dylib Hijacking,Execution,4,Execution|Stealth,macOS,1,T1574
+T1574.005,Executable Installer File Permissions Weakness,Execution,4,Execution|Stealth,Windows,1,T1574
+T1574.006,Dynamic Linker Hijacking,Execution,4,Execution|Stealth,Linux|macOS,1,T1574
+T1574.007,Path Interception by PATH Environment Variable,Execution,4,Execution|Stealth,Linux|macOS|Windows,1,T1574
+T1574.008,Path Interception by Search Order Hijacking,Execution,4,Execution|Stealth,Windows,1,T1574
+T1574.009,Path Interception by Unquoted Path,Execution,4,Execution|Stealth,Windows,1,T1574
+T1574.010,Services File Permissions Weakness,Execution,4,Execution|Stealth,Windows,1,T1574
+T1574.011,Services Registry Permissions Weakness,Execution,4,Execution|Stealth,Windows,1,T1574
+T1574.012,COR_PROFILER,Execution,4,Execution|Stealth,Windows,1,T1574
+T1574.013,KernelCallbackTable,Execution,4,Execution|Stealth,Windows,1,T1574
+T1574.014,AppDomainManager,Execution,4,Execution|Stealth,Windows,1,T1574
+T1578,Modify Cloud Compute Infrastructure,Defense Impairment,8,Defense Impairment,IaaS,0,T1578
+T1578.001,Create Snapshot,Defense Impairment,8,Defense Impairment,IaaS,1,T1578
+T1578.002,Create Cloud Instance,Defense Impairment,8,Defense Impairment,IaaS,1,T1578
+T1578.003,Delete Cloud Instance,Defense Impairment,8,Defense Impairment,IaaS,1,T1578
+T1578.004,Revert Cloud Instance,Defense Impairment,8,Defense Impairment,IaaS,1,T1578
+T1578.005,Modify Cloud Compute Configurations,Defense Impairment,8,Defense Impairment,IaaS,1,T1578
+T1580,Cloud Infrastructure Discovery,Discovery,10,Discovery,IaaS,0,T1580
+T1583,Acquire Infrastructure,Resource Development,2,Resource Development,PRE,0,T1583
+T1583.001,Domains,Resource Development,2,Resource Development,PRE,1,T1583
+T1583.002,DNS Server,Resource Development,2,Resource Development,PRE,1,T1583
+T1583.003,Virtual Private Server,Resource Development,2,Resource Development,PRE,1,T1583
+T1583.004,Server,Resource Development,2,Resource Development,PRE,1,T1583
+T1583.005,Botnet,Resource Development,2,Resource Development,PRE,1,T1583
+T1583.006,Web Services,Resource Development,2,Resource Development,PRE,1,T1583
+T1583.007,Serverless,Resource Development,2,Resource Development,PRE,1,T1583
+T1583.008,Malvertising,Resource Development,2,Resource Development,PRE,1,T1583
+T1584,Compromise Infrastructure,Resource Development,2,Resource Development,PRE,0,T1584
+T1584.001,Domains,Resource Development,2,Resource Development,PRE,1,T1584
+T1584.002,DNS Server,Resource Development,2,Resource Development,PRE,1,T1584
+T1584.003,Virtual Private Server,Resource Development,2,Resource Development,PRE,1,T1584
+T1584.004,Server,Resource Development,2,Resource Development,PRE,1,T1584
+T1584.005,Botnet,Resource Development,2,Resource Development,PRE,1,T1584
+T1584.006,Web Services,Resource Development,2,Resource Development,PRE,1,T1584
+T1584.007,Serverless,Resource Development,2,Resource Development,PRE,1,T1584
+T1584.008,Network Devices,Resource Development,2,Resource Development,PRE,1,T1584
+T1585,Establish Accounts,Resource Development,2,Resource Development,PRE,0,T1585
+T1585.001,Social Media Accounts,Resource Development,2,Resource Development,PRE,1,T1585
+T1585.002,Email Accounts,Resource Development,2,Resource Development,PRE,1,T1585
+T1585.003,Cloud Accounts,Resource Development,2,Resource Development,PRE,1,T1585
+T1586,Compromise Accounts,Resource Development,2,Resource Development,PRE,0,T1586
+T1586.001,Social Media Accounts,Resource Development,2,Resource Development,PRE,1,T1586
+T1586.002,Email Accounts,Resource Development,2,Resource Development,PRE,1,T1586
+T1586.003,Cloud Accounts,Resource Development,2,Resource Development,PRE,1,T1586
+T1587,Develop Capabilities,Resource Development,2,Resource Development,PRE,0,T1587
+T1587.001,Malware,Resource Development,2,Resource Development,PRE,1,T1587
+T1587.002,Code Signing Certificates,Resource Development,2,Resource Development,PRE,1,T1587
+T1587.003,Digital Certificates,Resource Development,2,Resource Development,PRE,1,T1587
+T1587.004,Exploits,Resource Development,2,Resource Development,PRE,1,T1587
+T1588,Obtain Capabilities,Resource Development,2,Resource Development,PRE,0,T1588
+T1588.001,Malware,Resource Development,2,Resource Development,PRE,1,T1588
+T1588.002,Tool,Resource Development,2,Resource Development,PRE,1,T1588
+T1588.003,Code Signing Certificates,Resource Development,2,Resource Development,PRE,1,T1588
+T1588.004,Digital Certificates,Resource Development,2,Resource Development,PRE,1,T1588
+T1588.005,Exploits,Resource Development,2,Resource Development,PRE,1,T1588
+T1588.006,Vulnerabilities,Resource Development,2,Resource Development,PRE,1,T1588
+T1588.007,Artificial Intelligence,Resource Development,2,Resource Development,PRE,1,T1588
+T1589,Gather Victim Identity Information,Reconnaissance,1,Reconnaissance,PRE,0,T1589
+T1589.001,Credentials,Reconnaissance,1,Reconnaissance,PRE,1,T1589
+T1589.002,Email Addresses,Reconnaissance,1,Reconnaissance,PRE,1,T1589
+T1589.003,Employee Names,Reconnaissance,1,Reconnaissance,PRE,1,T1589
+T1590,Gather Victim Network Information,Reconnaissance,1,Reconnaissance,PRE,0,T1590
+T1590.001,Domain Properties,Reconnaissance,1,Reconnaissance,PRE,1,T1590
+T1590.002,DNS,Reconnaissance,1,Reconnaissance,PRE,1,T1590
+T1590.003,Network Trust Dependencies,Reconnaissance,1,Reconnaissance,PRE,1,T1590
+T1590.004,Network Topology,Reconnaissance,1,Reconnaissance,PRE,1,T1590
+T1590.005,IP Addresses,Reconnaissance,1,Reconnaissance,PRE,1,T1590
+T1590.006,Network Security Appliances,Reconnaissance,1,Reconnaissance,PRE,1,T1590
+T1591,Gather Victim Org Information,Reconnaissance,1,Reconnaissance,PRE,0,T1591
+T1591.001,Determine Physical Locations,Reconnaissance,1,Reconnaissance,PRE,1,T1591
+T1591.002,Business Relationships,Reconnaissance,1,Reconnaissance,PRE,1,T1591
+T1591.003,Identify Business Tempo,Reconnaissance,1,Reconnaissance,PRE,1,T1591
+T1591.004,Identify Roles,Reconnaissance,1,Reconnaissance,PRE,1,T1591
+T1592,Gather Victim Host Information,Reconnaissance,1,Reconnaissance,PRE,0,T1592
+T1592.001,Hardware,Reconnaissance,1,Reconnaissance,PRE,1,T1592
+T1592.002,Software,Reconnaissance,1,Reconnaissance,PRE,1,T1592
+T1592.003,Firmware,Reconnaissance,1,Reconnaissance,PRE,1,T1592
+T1592.004,Client Configurations,Reconnaissance,1,Reconnaissance,PRE,1,T1592
+T1593,Search Open Websites/Domains,Reconnaissance,1,Reconnaissance,PRE,0,T1593
+T1593.001,Social Media,Reconnaissance,1,Reconnaissance,PRE,1,T1593
+T1593.002,Search Engines,Reconnaissance,1,Reconnaissance,PRE,1,T1593
+T1593.003,Code Repositories,Reconnaissance,1,Reconnaissance,PRE,1,T1593
+T1594,Search Victim-Owned Websites,Reconnaissance,1,Reconnaissance,PRE,0,T1594
+T1595,Active Scanning,Reconnaissance,1,Reconnaissance,PRE,0,T1595
+T1595.001,Scanning IP Blocks,Reconnaissance,1,Reconnaissance,PRE,1,T1595
+T1595.002,Vulnerability Scanning,Reconnaissance,1,Reconnaissance,PRE,1,T1595
+T1595.003,Wordlist Scanning,Reconnaissance,1,Reconnaissance,PRE,1,T1595
+T1596,Search Open Technical Databases,Reconnaissance,1,Reconnaissance,PRE,0,T1596
+T1596.001,DNS/Passive DNS,Reconnaissance,1,Reconnaissance,PRE,1,T1596
+T1596.002,WHOIS,Reconnaissance,1,Reconnaissance,PRE,1,T1596
+T1596.003,Digital Certificates,Reconnaissance,1,Reconnaissance,PRE,1,T1596
+T1596.004,CDNs,Reconnaissance,1,Reconnaissance,PRE,1,T1596
+T1596.005,Scan Databases,Reconnaissance,1,Reconnaissance,PRE,1,T1596
+T1597,Search Closed Sources,Reconnaissance,1,Reconnaissance,PRE,0,T1597
+T1597.001,Threat Intel Vendors,Reconnaissance,1,Reconnaissance,PRE,1,T1597
+T1597.002,Purchase Technical Data,Reconnaissance,1,Reconnaissance,PRE,1,T1597
+T1598,Phishing for Information,Reconnaissance,1,Reconnaissance,PRE,0,T1598
+T1598.001,Spearphishing Service,Reconnaissance,1,Reconnaissance,PRE,1,T1598
+T1598.002,Spearphishing Attachment,Reconnaissance,1,Reconnaissance,PRE,1,T1598
+T1598.003,Spearphishing Link,Reconnaissance,1,Reconnaissance,PRE,1,T1598
+T1598.004,Spearphishing Voice,Reconnaissance,1,Reconnaissance,PRE,1,T1598
+T1599,Network Boundary Bridging,Defense Impairment,8,Defense Impairment,Network Devices,0,T1599
+T1599.001,Network Address Translation Traversal,Defense Impairment,8,Defense Impairment,Network Devices,1,T1599
+T1600,Weaken Encryption,Defense Impairment,8,Defense Impairment,Network Devices,0,T1600
+T1600.001,Reduce Key Space,Defense Impairment,8,Defense Impairment,Network Devices,1,T1600
+T1600.002,Disable Crypto Hardware,Defense Impairment,8,Defense Impairment,Network Devices,1,T1600
+T1601,Modify System Image,Defense Impairment,8,Defense Impairment,Network Devices,0,T1601
+T1601.001,Patch System Image,Defense Impairment,8,Defense Impairment,Network Devices,1,T1601
+T1601.002,Downgrade System Image,Defense Impairment,8,Defense Impairment,Network Devices,1,T1601
+T1602,Data from Configuration Repository,Collection,12,Collection,Network Devices,0,T1602
+T1602.001,SNMP (MIB Dump),Collection,12,Collection,Network Devices,1,T1602
+T1602.002,Network Device Configuration Dump,Collection,12,Collection,Network Devices,1,T1602
+T1606,Forge Web Credentials,Credential Access,9,Credential Access,SaaS|Windows|macOS|Linux|IaaS|Office Suite|Identity Provider,0,T1606
+T1606.001,Web Cookies,Credential Access,9,Credential Access,Linux|macOS|Windows|SaaS|IaaS,1,T1606
+T1606.002,SAML Tokens,Credential Access,9,Credential Access,SaaS|Windows|IaaS|Office Suite|Identity Provider,1,T1606
+T1608,Stage Capabilities,Resource Development,2,Resource Development,PRE,0,T1608
+T1608.001,Upload Malware,Resource Development,2,Resource Development,PRE,1,T1608
+T1608.002,Upload Tool,Resource Development,2,Resource Development,PRE,1,T1608
+T1608.003,Install Digital Certificate,Resource Development,2,Resource Development,PRE,1,T1608
+T1608.004,Drive-by Target,Resource Development,2,Resource Development,PRE,1,T1608
+T1608.005,Link Target,Resource Development,2,Resource Development,PRE,1,T1608
+T1608.006,SEO Poisoning,Resource Development,2,Resource Development,PRE,1,T1608
+T1608.007,AI Result Poisoning,Resource Development,2,Resource Development,PRE,1,T1608
+T1609,Container Administration Command,Execution,4,Execution,Containers,0,T1609
+T1610,Deploy Container,Execution,4,Execution,Containers,0,T1610
+T1611,Escape to Host,Privilege Escalation,6,Privilege Escalation,Windows|Linux|Containers|ESXi,0,T1611
+T1612,Build Image on Host,Stealth,7,Stealth,Containers,0,T1612
+T1613,Container and Resource Discovery,Discovery,10,Discovery,Containers,0,T1613
+T1614,System Location Discovery,Discovery,10,Discovery,IaaS|Linux|macOS|Windows,0,T1614
+T1614.001,System Language Discovery,Discovery,10,Discovery,Linux|macOS|Windows,1,T1614
+T1615,Group Policy Discovery,Discovery,10,Discovery,Windows,0,T1615
+T1619,Cloud Storage Object Discovery,Discovery,10,Discovery,IaaS,0,T1619
+T1620,Reflective Code Loading,Stealth,7,Stealth,Linux|macOS|Windows,0,T1620
+T1621,Multi-Factor Authentication Request Generation,Credential Access,9,Credential Access,Windows|Linux|macOS|IaaS|SaaS|Office Suite|Identity Provider,0,T1621
+T1622,Debugger Evasion,Stealth,7,Stealth|Discovery,Linux|macOS|Windows,0,T1622
+T1647,Plist File Modification,Defense Impairment,8,Defense Impairment,macOS,0,T1647
+T1648,Serverless Execution,Execution,4,Execution,SaaS|IaaS|Office Suite,0,T1648
+T1649,Steal or Forge Authentication Certificates,Credential Access,9,Credential Access,Windows|Linux|macOS|Identity Provider,0,T1649
+T1650,Acquire Access,Resource Development,2,Resource Development,PRE,0,T1650
+T1651,Cloud Administration Command,Execution,4,Execution,IaaS,0,T1651
+T1652,Device Driver Discovery,Discovery,10,Discovery,Linux|macOS|Windows,0,T1652
+T1653,Power Settings,Persistence,5,Persistence,Windows|Linux|macOS|Network Devices,0,T1653
+T1654,Log Enumeration,Discovery,10,Discovery,ESXi|IaaS|Linux|macOS|Windows,0,T1654
+T1657,Financial Theft,Impact,15,Impact,Linux|macOS|Office Suite|SaaS|Windows,0,T1657
+T1659,Content Injection,Initial Access,3,Initial Access|Command and Control,Linux|macOS|Windows,0,T1659
+T1665,Hide Infrastructure,Command and Control,13,Command and Control,ESXi|Linux|macOS|Network Devices|Windows,0,T1665
+T1666,Modify Cloud Resource Hierarchy,Defense Impairment,8,Defense Impairment,IaaS,0,T1666
+T1667,Email Bombing,Impact,15,Impact,Linux|Office Suite|Windows|macOS,0,T1667
+T1668,Exclusive Control,Persistence,5,Persistence,Linux|macOS|Windows,0,T1668
+T1669,Wi-Fi Networks,Initial Access,3,Initial Access,Linux|Network Devices|Windows|macOS,0,T1669
+T1671,Cloud Application Integration,Persistence,5,Persistence,Office Suite|SaaS,0,T1671
+T1673,Virtual Machine Discovery,Discovery,10,Discovery,ESXi|Linux|macOS|Windows,0,T1673
+T1674,Input Injection,Execution,4,Execution,Windows|macOS|Linux,0,T1674
+T1675,ESXi Administration Command,Execution,4,Execution,ESXi,0,T1675
+T1677,Poisoned Pipeline Execution,Execution,4,Execution,SaaS,0,T1677
+T1678,Delay Execution,Stealth,7,Stealth,Linux|macOS|Windows,0,T1678
+T1679,Selective Exclusion,Stealth,7,Stealth,Windows,0,T1679
+T1680,Local Storage Discovery,Discovery,10,Discovery,ESXi|IaaS|Linux|macOS|Windows,0,T1680
+T1681,Search Threat Vendor Data,Reconnaissance,1,Reconnaissance,PRE,0,T1681
+T1682,Query Public AI Services,Reconnaissance,1,Reconnaissance,PRE,0,T1682
+T1683,Generate Content,Resource Development,2,Resource Development,PRE,0,T1683
+T1683.001,Written Content,Resource Development,2,Resource Development,PRE,1,T1683
+T1683.002,Audio-Visual Content,Resource Development,2,Resource Development,PRE,1,T1683
+T1684,Social Engineering,Stealth,7,Stealth,Linux|macOS|Office Suite|SaaS|Windows,0,T1684
+T1684.001,Impersonation,Stealth,7,Stealth,Linux|macOS|Office Suite|SaaS|Windows,1,T1684
+T1684.002,Email Spoofing,Stealth,7,Stealth,Linux|macOS|Office Suite|Windows,1,T1684
+T1685,Disable or Modify Tools,Defense Impairment,8,Defense Impairment,Containers|ESXi|IaaS|Linux|macOS|Network Devices|Windows,0,T1685
+T1685.001,Disable or Modify Windows Event Log,Defense Impairment,8,Defense Impairment,Windows,1,T1685
+T1685.002,Disable or Modify Cloud Log,Defense Impairment,8,Defense Impairment,IaaS|SaaS|Identity Provider|Office Suite,1,T1685
+T1685.003,Modify or Spoof Tool UI,Defense Impairment,8,Defense Impairment,Linux|macOS|Windows,1,T1685
+T1685.004,Disable or Modify Linux Audit System Log,Defense Impairment,8,Defense Impairment,Linux,1,T1685
+T1685.005,Clear Windows Event Logs,Defense Impairment,8,Defense Impairment,Windows,1,T1685
+T1685.006,Clear Linux or Mac System Logs,Defense Impairment,8,Defense Impairment,Linux|macOS,1,T1685
+T1685.007,Impair Autonomous Defenses,Defense Impairment,8,Defense Impairment,Windows|SaaS,1,T1685
+T1686,Disable or Modify System Firewall,Defense Impairment,8,Defense Impairment,ESXi|Linux|macOS|Network Devices|Windows,0,T1686
+T1686.001,Cloud Firewall,Defense Impairment,8,Defense Impairment,IaaS,1,T1686
+T1686.002,Network Device Firewall,Defense Impairment,8,Defense Impairment,Network Devices,1,T1686
+T1686.003,Windows Host Firewall,Defense Impairment,8,Defense Impairment,Windows,1,T1686
+T1687,Exploitation for Defense Impairment,Defense Impairment,8,Defense Impairment,IaaS|Linux|macOS|SaaS|Windows,0,T1687
+T1688,Safe Mode Boot,Defense Impairment,8,Defense Impairment,Windows,0,T1688
+T1689,Downgrade Attack,Defense Impairment,8,Defense Impairment,macOS|Windows|Linux,0,T1689
+T1690,Prevent Command History Logging,Defense Impairment,8,Defense Impairment,ESXi|Linux|macOS|Network Devices|Windows,0,T1690
+T1696,Anti-Automation Evasion,Stealth,7,Stealth,SaaS,0,T1696
+T1696.001,Automate CAPTCHA Completion,Stealth,7,Stealth,SaaS,1,T1696
+T1696.002,Avoid CAPTCHA,Stealth,7,Stealth,SaaS,1,T1696
+T1697,Steal Application Specific Passwords,Credential Access,9,Credential Access,Office Suite|Identity Provider|SaaS,0,T1697
+T1698,Indirect Prompt Injection,Execution,4,Execution,Windows|SaaS,0,T1698
+T1699,Direct Prompt Injection,Execution,4,Execution,Windows|SaaS,0,T1699
+T1700,AI-Enabled Exfiltration,Exfiltration,14,Exfiltration,Windows|SaaS,0,T1700

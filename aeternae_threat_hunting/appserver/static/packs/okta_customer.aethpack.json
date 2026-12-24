@@ -1,0 +1,706 @@
+{
+ "aeth_pack": 1,
+ "id": "okta_customer",
+ "name": "Okta customer detections",
+ "version": "2026.12.24",
+ "author": "Okta",
+ "license": "Apache-2.0",
+ "homepage": "https://github.com/okta/customer-detections",
+ "description": "Okta's own detections and hunts for the Okta System Log: admin console abuse, MFA downgrade and fatigue, API tokens, session hijacking, identity provider changes. Converted from Okta's filters and Splunk searches; not yet run against real Okta data here.",
+ "sources": {
+  "okta": {
+   "label": "Okta System Log (Splunk Add-on for Okta Identity Cloud)",
+   "find": "sourcetype=\"OktaIM2:log\" OR sourcetype=\"okta:im2:log\""
+  }
+ },
+ "detections": [
+  {
+   "id": "access_to_admin_console_denied",
+   "title": "Access to Admin Console Denied",
+   "severity": "medium",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.session.access_admin_app\" AND outcome.result=\"FAILURE\"",
+   "description": "Detects when an attempt was made to access the Okta Admin Console but failed. Adversaries may try to access the Okta Admin Console after compromising an Okta admin but get denied due to policy constraints.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/access_to_admin_console_denied.yml",
+   "falsepositives": "Legitimate administrative users causing a failure due to user-error. Enhance this detection looking for multiple instances of this occurring from the same source.",
+   "author": "Okta"
+  },
+  {
+   "id": "admin_console_login_weak_mfa",
+   "title": "Access to Admin Console with Weak MFA Factor",
+   "severity": "medium",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.authentication.verify\" AND outcome.result=\"SUCCESS\" AND (target{}.displayName=\"*Okta Admin Console*\" OR target{}.displayName=\"*Okta Administration*\") AND (target{}.detailEntry.MethodTypeUsed=\"password\" OR target{}.detailEntry.MethodTypeUsed=\"email\" OR target{}.detailEntry.MethodTypeUsed=\"sms\" OR target{}.detailEntry.MethodTypeUsed=\"security_question\") AND NOT (target{}.detailEntry.MethodTypeUsed=\"signed_nonce\" OR target{}.detailEntry.MethodTypeUsed=\"otp\" OR target{}.detailEntry.MethodTypeUsed=\"webauthn\" OR target{}.detailEntry.MethodTypeUsed=\"idp\" OR target{}.detailEntry.MethodTypeUsed=\"push\" OR target{}.detailEntry.MethodTypeUsed=\"totp\" OR target{}.detailEntry.MethodTypeUsed=\"duo\")",
+   "description": "Detects when a user accesses the Okta Admin Console with a weak MFA factor such as password, email, sms, or security question. Adversaries may try to access the Okta Admin Console after compromising an Okta admin but get denied due to policy constraints.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/admin_console_login_weak_mfa.yml",
+   "falsepositives": "Legitimate administrative users require a break glass solution to access the Okta Admin Console.",
+   "author": "Datadog, Okta"
+  },
+  {
+   "id": "api_token_excessive_network_access",
+   "title": "API Token Excessive Network Access",
+   "severity": "medium",
+   "mitre": [
+    "T1134"
+   ],
+   "source": "okta",
+   "search": "(eventType=\"system.api_token.create\" OR eventType=\"system.api_token.update\") AND debugContext.debugData.networkConnection=\"ANYWHERE\"",
+   "description": "Detects when an Okta API token is created or updated to allow access from any IP address. For example, network restrictions are set to 'ANYWHERE' or are excluded. Okta API tokens are highly sensitive credentials and should always be restricted by network zones. An unrestricted token, even read-only, poses a significant security risk. Unrestricted tokens could be used for data exfiltration or to execute administrative actions from anywhere globally if compromised.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/api_token_excessive_network_access.yml",
+   "falsepositives": "Legitimate administrative misconfiguration where an administrator did not realize the security implications of setting the network restriction to \"ANYWHERE.\"",
+   "author": "Okta"
+  },
+  {
+   "id": "authentication_policy_mfa_downgrade",
+   "title": "Authentication Policy MFA Downgrade",
+   "severity": "medium",
+   "mitre": [
+    "T1556.006"
+   ],
+   "source": "okta",
+   "search": "eventType=\"policy.rule.update\" AND outcome.result=SUCCESS | spath target{} output=targets | eval PolicyRuleChanges=mvindex(targets,1) | spath input=PolicyRuleChanges path=displayName output=policy_changed | spath input=PolicyRuleChanges path=id output=policy_rule_id | spath input=PolicyRuleChanges path=changeDetails.from.policyRuleActionJson output=change_from | spath input=PolicyRuleChanges path=changeDetails.to.policyRuleActionJson output=change_to | spath input=change_from path=\"appSignOn.verificationMethod.factorMode\" output=from_factor | spath input=change_to path=\"appSignOn.verificationMethod.factorMode\" output=to_factor | where from_factor = \"2FA\" AND to_factor = \"1FA\" | stats values(actor.id) as user_id values(actor.alternateId) as username values(client.ipAddress) as src_ip values(client.userAgent.rawUserAgent) as user_agent values(from_factor) as original_factor values(to_factor) as changed_to_factor values(change_from) as full_original_policy values(change_to) as full_policy_changed_to by policy_changed policy_rule_id",
+   "description": "Detects when an Okta Administrator changes an authentication policy from requiring 2FA to only requiring 1FA. An adversary with access to a compromised Okta Admin account may try to downgrade MFA for certain applications such as password managers to bypass MFA.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/authentication_policy_mfa_downgrade.yml",
+   "falsepositives": "Approved changes to authentication policies where downgrading MFA is expected",
+   "author": "Okta"
+  },
+  {
+   "id": "detect_aitm_phishing_using_okta_fastpass",
+   "title": "Okta AiTM Phishing Detection with FastPass",
+   "severity": "medium",
+   "mitre": [
+    "T1539",
+    "T1557",
+    "T1566"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.authentication.auth_via_mfa\" AND outcome.result=\"FAILURE\" AND outcome.reason=\"FastPass declined phishing attempt\"",
+   "description": "Detects when a user enrolled in FastPass fails to authenticate via a real-time AiTM phishing proxy. An adversary may attempt to compromise a user via AiTM phishing infrastructure, Okta Fastpass logs an event when it suspects an authentication is occurring through a phishing proxy.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/detect_aitm_phishing_using_okta_fastpass.yml",
+   "falsepositives": "Planned and approved offensive security engagements",
+   "author": "Okta"
+  },
+  {
+   "id": "device_enrolled_with_nonstandard_hostname",
+   "title": "Device Enrolled with Non-Standard Hostname",
+   "severity": "medium",
+   "mitre": [
+    "T1078",
+    "T1556.006"
+   ],
+   "source": "okta",
+   "search": "eventType IN (\"device.user.add\", \"device.enrollment.create\") | spath \"target{}.displayName\" output=\"hostname\" | spath \"target{}.detailEntry.managed\" output=\"managed\" | spath \"target{}.detailEntry.osPlatform\" output=\"OS\" | spath \"target{}.detailEntry.osVersion\" output=\"OS_Version\" | where NOT match(hostname, \"<insert your standard hostname nomenclature regex here>\") | stats values(published) as timestamp values(displayMessage) as message values(actor.id) as actor_id values(actor.alternateId) as username values(client.ipAddress) as source_ip values(OS) as OS values(OS_Version) as OS_Version values(managed) as managed_device by hostname",
+   "description": "Detects when a new device is enrolled by a user that doesn't follow standard hostname nomenclature used in the organization. An adversary with access to a compromised account may enroll their own device to leverage as MFA. This device does not often follow standard hostname nomenclature used in the organization.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/device_enrolled_with_nonstandard_hostname.yml",
+   "falsepositives": "Mobile phone hostnames that aren't expected to follow any sort of hostname standard. Tune this rule to exclude mobile devices.; Legitimate BYOD or personal devices that a user enrolls.",
+   "author": "Okta"
+  },
+  {
+   "id": "device_registered_to_multiple_users",
+   "title": "Device Registered to Multiple Users",
+   "severity": "medium",
+   "mitre": [
+    "T1556.006"
+   ],
+   "source": "okta",
+   "search": "eventType=\"device.user.add\" | spath \"target{}.detailEntry.oktaDeviceId\" output=\"device_id\" | spath \"target{}.displayName\" output=\"device_name\" | stats values(device_name) as device_name dc(actor.id) as distinct_user_count values(client.ipAddress) as source_ip values(actor.alternateId) as username by device_id | where distinct_user_count >= 2",
+   "description": "Detects when the same device is registered for MFA to multiple users. An adversary may register their own MFA devices, often leveraging the same device for multiple compromised accounts.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/device_registered_to_multiple_users.yml",
+   "falsepositives": "Customer identity accounts that leverage a shared phone.; Service accounts leveraging a shared device.",
+   "author": "Okta"
+  },
+  {
+   "id": "fastpass_auth_via_suspicious_binary",
+   "title": "FastPass Auth via Suspicious Binary",
+   "severity": "medium",
+   "mitre": [
+    "T1604"
+   ],
+   "source": "okta",
+   "search": "debugContext.debugData.factor=\"SIGNED_NONCE\" AND outcome.result=\"SUCCESS\" AND authenticationContext.authenticatorContext.bindingMethod=\"LOOPBACK\" AND (authenticationContext.authenticatorContext.validationStatus=\"NO_SIGNATURE\" OR NOT (authenticationContext.authenticatorContext.binaryIdentifier=\"*Edge*\" OR authenticationContext.authenticatorContext.binaryIdentifier=\"*Chrome*\" OR authenticationContext.authenticatorContext.binaryIdentifier=\"*firefox*\" OR authenticationContext.authenticatorContext.binaryIdentifier=\"*Safari*\" OR authenticationContext.authenticatorContext.binaryIdentifier=\"*Brave*\" OR authenticationContext.authenticatorContext.binaryIdentifier=\"*Microsoft*\"))",
+   "description": "Detects suspicious binaries authenticating successfully via Okta Fastpass. An adversary with access to a compromised device may proxy fastpass auths through the compromised device to gain access to Okta. Note: This detection relies on the use of Okta Fastpass in your environment.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/fastpass_auth_via_suspicious_binary.yml",
+   "falsepositives": "Corporate approved binaries. Consider baselining the authenticationContext.authenticatorContext.binaryIdentifier used in your environment, and alert on everything else.",
+   "author": "Okta"
+  },
+  {
+   "id": "itp_brute_force",
+   "title": "ITP Push Bombing",
+   "severity": "medium",
+   "mitre": [
+    "T1621"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.risk.detect\" AND debugContext.debugData.risk=\"*detectionName=Brute Force Attack, reasons=MFA brute force*\"",
+   "description": "Identity Threat Protection (ITP) has detected a push bomb or MFA fatigue attack and logged the event with event type user.risk.detect.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/itp_brute_force.yml",
+   "falsepositives": "A user rejects the push notification multiple times for various reasons.",
+   "author": "Okta"
+  },
+  {
+   "id": "itp_suspected_session_hijacking",
+   "title": "ITP Suspected Session Hijacking",
+   "severity": "medium",
+   "mitre": [
+    "T1185",
+    "T1539"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.risk.detect\" AND debugContext.debugData.risk=\"*reasons=Associated sessionId is suspected to be hijacked*\"",
+   "description": "Identity Threat Protection (ITP) has detected potential session hijacking and logged the event with event type user.risk.detect.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/itp_suspected_session_hijacking.yml",
+   "falsepositives": "Session context changes by IP from a user's telecom provider to company owned VPNs/Gateways. Exclude these in the entity risk policy.",
+   "author": "Okta"
+  },
+  {
+   "id": "itp_user_risk_changed_to_high",
+   "title": "ITP User Risk Changed to High",
+   "severity": "medium",
+   "mitre": [
+    "T1586"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.risk.detect\" AND debugContext.debugData.risk=\"* level=HIGH*\"",
+   "description": "Identity Threat Protection (ITP) has elevated a user's risk to HIGH and logged the event with event type user.risk.detect. This detection relies on properly configured Entity Risk Policies to elevate risk to high under certain conditions acceptable for your business.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/itp_user_risk_changed_to_high.yml",
+   "falsepositives": "Various false positives may exist for the detections listed in the references section. Okta admins should ensure the entity risk policy is properly configured to handle these potential FPs.",
+   "author": "Okta"
+  },
+  {
+   "id": "log_stream_tampering",
+   "title": "Log Stream Tampering",
+   "severity": "medium",
+   "mitre": [
+    "T1562.008"
+   ],
+   "source": "okta",
+   "search": "eventType=\"system.log_stream.lifecycle*\"",
+   "description": "Detects Okta log stream configuration changes such as deactivation, creation or deletion. An adversary with access to an Okta Administrator may attempt to disable log streams to a SIEM in order to prevent detection of their activities.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/log_stream_tampering.yml",
+   "falsepositives": "Approved changes to log streams where changing a log stream is expected.; This query can be further filtered to only look at disable, deletion or update events.",
+   "author": "Okta"
+  },
+  {
+   "id": "mismatch_between_source_and_response_okta_verify_push",
+   "title": "Mismatch Between Source and Response for Verify Push Request",
+   "severity": "medium",
+   "mitre": [
+    "T1621"
+   ],
+   "source": "okta",
+   "search": "eventType IN (system.push.send_factor_verify_push) OR (eventType IN (user.authentication.auth_via_mfa) debugContext.debugData.factor=\"OKTA_VERIFY_PUSH\") | eval groupby='authenticationContext.externalSessionId' | eval group_push_time=_time | bin span=2s group_push_time | fillnull value=NULL | stats min(_time) as _time by authenticationContext.externalSessionId eventType debugContext.debugData.factor outcome.result actor.alternateId client.device client.ipAddress client.userAgent.rawUserAgent debugContext.debugData.behaviors group_push_time groupby | iplocation client.ipAddress | fields - lat, lon, group_push_time | stats min(_time) as _time dc(client.ipAddress) as dc_ip sum(eval(if(eventType=\"system.push.send_factor_verify_push\" AND 'outcome.result'=\"SUCCESS\",1,0))) as total_pushes sum(eval(if(eventType=\"user.authentication.auth_via_mfa\" AND 'outcome.result'=\"SUCCESS\",1,0))) as total_successes sum(eval(if(eventType=\"user.authentication.auth_via_mfa\" AND 'outcome.result'=\"FAILURE\",1,0))) as total_rejected sum(eval(if(eventType=\"system.push.send_factor_verify_push\" AND 'debugContext.debugData.behaviors' LIKE \"%New Device=POSITIVE%\",1,0))) as suspect_device_from_source sum(eval(if(eventType=\"system.push.send_factor_verify_push\" AND 'debugContext.debugData.behaviors' LIKE \"%New IP=POSITIVE%\",1,0))) as suspect_ip_from_source values(eval(if(eventType=\"system.push.send_factor_verify_push\",'client.ipAddress',\"\"))) as src values(eval(if(eventType=\"user.authentication.auth_via_mfa\",'client.ipAddress',\"\"))) as dest values(*) as * by groupby | eval ratio = round(total_successes/total_pushes,2) | search ((ratio < 0.5 AND total_pushes > 2) OR (total_rejected > 0)) AND dc_ip > 1 AND suspect_device_from_source > 0 AND suspect_ip_from_source > 0",
+   "description": "Detects when an adversary has stolen a user password attempts to trick a user into accepting a Okta Verify Push request. The following detection identified variations in client-based values for source and response events to identify suspicious request behavior. The detection is enhanced if the org is evaluating behavior conditions in the authentication policies using Okta Behavior Detection.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/mismatch_between_source_and_response_okta_verify_push.yml",
+   "falsepositives": "Depends on how aggressive the ratio is, tune to fit your environment after establishing baselines.",
+   "author": "Okta"
+  },
+  {
+   "id": "multiple_admin_privileges_revoked",
+   "title": "Multiple Administrator Privileges Revoked by One Actor",
+   "severity": "medium",
+   "mitre": [
+    "T1531"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.account.privilege.revoke\" AND outcome.result=SUCCESS | eval revoked_user=mvindex('target{}.alternateId', 0) | sort 0 _time | streamstats time_window=6h dc(revoked_user) as distinct_admins values(revoked_user) as revoked_users by actor.alternateId | where distinct_admins >= 3 | stats max(distinct_admins) as distinct_admins values(revoked_users) as revoked_users values(client.ipAddress) as src_ip values(client.userAgent.rawUserAgent) as user_agent min(_time) as first_seen max(_time) as last_seen by actor.alternateId",
+   "description": "Detects one actor revoking administrator privileges from several administrators in a short period. Okta records each revocation as a user.account.privilege.revoke event, both when a role is removed from an administrator and when an administrator is deactivated. An adversary who controls an administrator account may remove the other administrators to block response and recovery, and to stay in control of the org (MITRE T1531, Account Access Removal). The System Log filter below matches every successful revocation. The threshold is applied in your SIEM: alert when one actor revokes privileges from 3 or more distinct administrators within 6 hours. A single revocation is covered by new_super_admin_added_or_removed.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/multiple_admin_privileges_revoked.yml",
+   "falsepositives": "Planned offboarding or an administrator clean-up that removes several administrators at once. Confirm against the change or offboarding request, and raise the threshold or the window if this is routine in your org.; Okta's own processes and approved automation (for example expiry of time-bound administrator roles, or an identity governance or provisioning integration) can revoke several administrators and are recorded under a system or service actor. Confirm the actor, then exclude it or give it a higher threshold.; A role restructuring project that moves administrators to different roles. Confirm with the project owner and review the roles removed in the event.",
+   "author": "Okta"
+  },
+  {
+   "id": "multiple_failed_requests_to_access_okta_applications",
+   "title": "Multiple Failed Requests to Access Okta Applications",
+   "severity": "medium",
+   "mitre": [
+    "T1538",
+    "T1550.004"
+   ],
+   "source": "okta",
+   "search": "target{}.type=AppInstance (eventType=policy.evaluate_sign_on outcome.result=CHALLENGE) OR (eventType=user.authentication.sso outcome.result=SUCCESS) | eval targets=mvzip('target{}.type', 'target{}.displayName', \": \") | eval targets=mvfilter(targets LIKE \"AppInstance%\") | stats count min(_time) as _time values(outcome.result) as outcome.result dc(eval(if(eventType=\"policy.evaluate_sign_on\",targets,NULL))) as total_challenges sum(eval(if(eventType=\"user.authentication.sso\",1,0))) as total_successes by authenticationContext.externalSessionId targets actor.alternateId client.ipAddress | search total_challenges > 0 | stats min(_time) as _time values(*) as * sum(total_challenges) as total_challenges sum(total_successes) as total_successes values(eval(if('outcome.result'=\"SUCCESS\",targets,NULL))) as success_apps values(eval(if('outcome.result'!=\"SUCCESS\",targets,NULL))) as no_success_apps by authenticationContext.externalSessionId actor.alternateId client.ipAddress | fillnull | eval ratio=round(total_successes/total_challenges,2), severity=\"HIGH\", mitre_technique_id=\"T1538\", description='actor.alternateId'. \" from \" . 'client.ipAddress' . \" seen opening \" . total_challenges . \" chiclets/apps with \" . total_successes . \" challenges successfully passed\" | fields - count, targets | search ratio < 0.5 total_challenges > 2",
+   "description": "Detects an adversary attempting to reuse a stolen web session cookie in an org with well-configured authentication policies triggering failed policy evaluation events. Looks for multiple attempts to open app chiclets with no successful response to an authentication challenge. This detection assumes authentication policies are setup to require re-authentication on every access, especially for high impact applications.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/multiple_failed_requests_to_access_okta_applications.yml",
+   "falsepositives": "Depends on how aggressive the ratio is, tune to fit your environment after establishing baselines.",
+   "author": "Okta"
+  },
+  {
+   "id": "new_ad_agent_created",
+   "title": "New AD Agent Created",
+   "severity": "medium",
+   "mitre": [
+    "T1556.007"
+   ],
+   "source": "okta",
+   "search": "eventType=\"system.agent.ad.create\"",
+   "description": "Detects when a new Active Directory (AD) agent is created in Okta. This may indicate an adversary has compromised an Okta admin account and is attempting to create a new AD agent to facilitate further access or persistence within an environment. The eventType \"system.ad_agent.created\" is logged when a new AD agent is created. This detection is particularly relevant for environments where AD integration is NOT generally used for delegated user management and authentication.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/new_ad_agent_created.yml",
+   "falsepositives": "Legitimate administrative activity by an authorized user creating a new AD agent for legitimate purposes.",
+   "author": "Datadog, Okta"
+  },
+  {
+   "id": "new_api_token_created",
+   "title": "New Okta API Token Created",
+   "severity": "medium",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "okta",
+   "search": "eventType=\"system.api_token.create\"",
+   "description": "Detects a new Okta API token being created by an Okta Administrator. An adversary with access to an Okta Administrative account may create an API token to maintain persistence in the environment.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/new_api_token_created.yml",
+   "falsepositives": "Legitimate new Okta API tokens being created for approved integrations",
+   "author": "Okta"
+  },
+  {
+   "id": "new_idp_created",
+   "title": "Creation of a new Okta Identity Provider",
+   "severity": "medium",
+   "mitre": [
+    "T1078",
+    "T1550"
+   ],
+   "source": "okta",
+   "search": "eventType=\"system.idp.lifecycle.create\"",
+   "description": "Detects creation of an external identity provider. Threat actors may configure a second Identity Provider to act as an \"impersonation app\" to access applications within the compromised Org on behalf of other users. This second Identity Provider, also controlled by the attacker, would act as a “source” IdP in an inbound federation relationship (sometimes called “Org2Org”) with the target.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/new_idp_created.yml",
+   "falsepositives": "Legitimate new IDPs being created, should be very rare; To alert on all events relating to an IDP leverage this query - eventType sw \"system.idp.lifecycle\"",
+   "author": "Okta"
+  },
+  {
+   "id": "new_super_admin_added_or_removed",
+   "title": "New Okta Super or Organization Admin Created or Removed",
+   "severity": "medium",
+   "mitre": [
+    "T1078",
+    "T1098"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.account.privilege*\" AND ((debugContext.debugData.privilegeRevoked=\"*Super administrator*\" OR debugContext.debugData.privilegeRevoked=\"*Organization administrator*\") OR (debugContext.debugData.privilegeGranted=\"*Super administrator*\" OR debugContext.debugData.privilegeGranted=\"*Organization administrator*\"))",
+   "description": "Detects when an Okta Super or Organization Administrator is either created or removed An adversary with access to an Okta Administrator my attempt to either: 1 - Create a new super administrator account for themselves to maintain persistence. 2 - Revoke all other super administrator privileges to prevent response actions from being taken. 3 - Use the super or organization administrator account to create API tokens to maintain persistence. 4 - Use the super or organization administrator account to alter global session or app sign-in policies for defense evasion.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/new_super_admin_added_or_removed.yml",
+   "falsepositives": "Onboarding or offboarding legitimate Okta administrators or service accounts.; To focus on creation events filter on eventType user.account.privilege.grant, for revocation user.account.privilege.revoke.",
+   "author": "Datadog, Okta"
+  },
+  {
+   "id": "oauth_client_secret_read",
+   "title": "OAuth Client Secret Read",
+   "severity": "medium",
+   "mitre": [
+    "T1528"
+   ],
+   "source": "okta",
+   "search": "eventType=\"app.oauth2.client.read_client_secret\"",
+   "description": "Detects an application's oauth client secret being read. An adversary with access to an Okta Administrator may attempt to read an application's client secret to perform impersonation, token theft or replay attacks.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/oauth_client_secret_read.yml",
+   "falsepositives": "Approved changes where a client secret is expected to be copied/viewed for example when setting up the Okta connector in Okta Workflows.",
+   "author": "Okta"
+  },
+  {
+   "id": "oauth_mismatched_redirect_uri",
+   "title": "Oauth Mismatched Redirect URI",
+   "severity": "medium",
+   "mitre": [
+    "T1528"
+   ],
+   "source": "okta",
+   "search": "eventType=\"app.oauth2.token.grant\" AND outcome.reason=\"mismatched_redirect_uri\" AND outcome.result=\"FAILURE\"",
+   "description": "Detects an unexpected redirect when granting oauth tokens. An adversary leveraging phishing infrastructure to compromise users may issue redirects to the phishing domain during the oauth flow.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/oauth_mismatched_redirect_uri.yml",
+   "falsepositives": "Expected redirect URIs should be excluded.; Approved phishing engagements.",
+   "author": "Okta"
+  },
+  {
+   "id": "okta_ioc_protection_status_changed",
+   "title": "Okta IoC Protection Status Changed",
+   "severity": "medium",
+   "mitre": [
+    "T1562.001"
+   ],
+   "source": "okta",
+   "search": "eventType=\"security.ioc_protection.status.update\"",
+   "description": "Detects when IoC Protection is enabled or disabled. When it is disabled, Okta still logs detections of known malicious infrastructure but no longer blocks those requests or ends the associated sessions automatically.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/okta_ioc_protection_status_changed.yml",
+   "falsepositives": "Legitimate, pre-approved changes by Okta admins to enable or disable the feature.",
+   "author": "Okta"
+  },
+  {
+   "id": "okta_threat_intel_detection",
+   "title": "Okta Threat Intelligence Detection",
+   "severity": "medium",
+   "mitre": [
+    "T1078",
+    "T1566"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.risk.detect\" AND debugContext.debugData.risk=\"*detectionName=Okta Threat Intelligence*\"",
+   "description": "Okta has detected a hit against known malicious infrastructure from Okta Threat Intelligence.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/okta_threat_intel_detection.yml",
+   "falsepositives": "Rare, as only high-confidence indicators are used and shared infrastructure is excluded. If a flagged source looks legitimate, open a support case with Okta Support and include the System Log event details.",
+   "author": "Okta"
+  },
+  {
+   "id": "opa_password_changed_oob",
+   "title": "OPA Server Account Password Changed Out of Band",
+   "severity": "medium",
+   "mitre": [
+    "T1098",
+    "T1556.006"
+   ],
+   "source": "okta",
+   "search": "eventType=\"pam.server_account.password_change.out_of_band\"",
+   "description": "Detects when a server account password is altered via a method other than OPA scheduled rotation. Adversaries may attempt to bypass OPA based server access such as MFA.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/opa_password_changed_oob.yml",
+   "falsepositives": "An admin may manually change the server account password in the event that the OPA scheduled password rotation had failed.",
+   "author": "Okta"
+  },
+  {
+   "id": "phone_number_registered_to_multiple_users",
+   "title": "Phone Number Registered to Multiple Users",
+   "severity": "medium",
+   "mitre": [
+    "T1556.006"
+   ],
+   "source": "okta",
+   "search": "eventType=\"system.sms.send_phone_verification_message\" | eval targets=mvzip('target{}.type', 'target{}.id', \": \") | eval targets=mvfilter(targets LIKE \"MobilePhone%\") | stats dc(actor.id) as distinct_user_count values(client.ipAddress) as source_ip values(actor.alternateId) as username by targets | where distinct_user_count >= 2",
+   "description": "Detects when a phone number is registered to multiple users. An adversary may register the same SMS phone number as MFA to multiple accounts they have compromised in order to maintain persistence. This detections requires the Okta org to allow SMS as an MFA factor.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/phone_number_registered_to_multiple_users.yml",
+   "falsepositives": "Customer identity accounts that leverage a shared phone; Service accounts leveraging a shared device",
+   "author": "Okta"
+  },
+  {
+   "id": "protected_action_settings_update",
+   "title": "Protected Action Settings Update",
+   "severity": "medium",
+   "mitre": [
+    "T1484"
+   ],
+   "source": "okta",
+   "search": "eventType=\"security.protected_action.settings.update\"",
+   "description": "Detects any Okta protected action settings update. This activity could indicate an adversary has elevated their access and is taking actions on objectives. Protected actions settings updates are typically rare, and often require an approved change request.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/protected_action_settings_update.yml",
+   "falsepositives": "An approved change request by an authorized administrator.",
+   "author": "Okta"
+  },
+  {
+   "id": "protected_action_super_admin_password_reset",
+   "title": "Protected Action Super Admin Password Reset",
+   "severity": "medium",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "okta",
+   "search": "eventType=\"security.protected_action.attempt\" AND (target{}.id=\"RESET_PASSWORD_ON_SUPER_ADMIN\" OR target{}.id=\"EXPIRE_PASSWORD_ON_SUPER_ADMIN\")",
+   "description": "Detects when a password reset or password expiry is attempted on an Okta Super Administrator account as a protected action. The event fires once when the admin is challenged (outcome CHALLENGE) and again when the action is allowed (outcome ALLOW). This activity is extremely rare and could indicate an adversary attempting to gain unauthorized access to a highly privileged account.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/protected_action_super_admin_password_reset.yml",
+   "falsepositives": "An approved and documented password reset by an authorized administrator.",
+   "author": "Okta"
+  },
+  {
+   "id": "rapid_application_access",
+   "title": "Rapid Okta Application Access",
+   "severity": "medium",
+   "mitre": [
+    "T1538"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.authentication.sso\" AND debugContext.debugData.initiationType=\"IDP_INITIATED\" AND outcome.result=\"SUCCESS\" | eval targets=mvzip('target{}.type', 'target{}.alternateId', \": \") | eval targets=mvfilter(targets LIKE \"AppInstance%\") | bin _time span=1m | stats values(targets) as appname dc(targets) as app_count values(client.ipAddress) as source_ip values(client.userAgent.rawUserAgent) as UserAgent by actor.id actor.alternateId _time | where app_count >= 10",
+   "description": "Detects a single user accessing more than 10 distinct applications within 1 minute. An adversary after gaining initial access may immediately try and open as many applications as possible from the Okta Dashboard before sessions expire.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/rapid_application_access.yml",
+   "falsepositives": "Potential automation setups where a service account is expected to be rapidly accessing applications.; Legitimate end users rapid accessing applications - you can further enrich this by only looking at applications accessed from an anonymizer.",
+   "author": "Okta"
+  },
+  {
+   "id": "request_to_access_admin_console_from_new_device_or_ip",
+   "title": "Request to access Admin Console from new device or IP",
+   "severity": "medium",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "okta",
+   "search": "eventType=\"policy.evaluate_sign_on\" AND target{}.displayName=\"Okta Admin Console\" AND ((debugContext.debugData.behaviors=\"*New Device=POSITIVE*\" AND debugContext.debugData.behaviors=\"*New IP=POSITIVE*\") OR (debugContext.debugData.logOnlySecurityData=\"*\\\"New Device\\\":\\\"POSITIVE\\\"*\" OR debugContext.debugData.logOnlySecurityData=\"*\\\"New IP\\\":\\\"POSITIVE\\\"*\"))",
+   "description": "Detects when a user accesses the Okta Admin Console from a new device or IP. An adversary may compromise an administrative account and attempt to access the admin console from a new IP or device.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/request_to_access_admin_console_from_new_device_or_ip.yml",
+   "falsepositives": "Okta Admins leveraging a new legitimate corporate device.; Okta Admins logging into the admin console from a new legitimate IP.",
+   "author": "Okta"
+  },
+  {
+   "id": "successful_authentication_via_new_device_and_proxy",
+   "title": "User Authenticates from a New Device through a Proxy",
+   "severity": "medium",
+   "mitre": [
+    "T1078",
+    "T1566"
+   ],
+   "source": "okta",
+   "search": "eventType=\"*user.authentication*\" AND outcome.result=\"SUCCESS\" AND securityContext.isProxy=\"true\" AND actor.alternateId!=\"system@okta.com\" AND (debugContext.debugData.behaviors=\"*New Device=POSITIVE*\" AND debugContext.debugData.behaviors=\"*New Geo-Location=POSITIVE*\")",
+   "description": "Detects successful user authentication events, using a new device, from IPs that Okta identifies as proxies in locations not associated with the user's typical behavior. An adversary may attempt to login with compromised credentials from a known anonymizer with an unrecognized device.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/successful_authentication_via_new_device_and_proxy.yml",
+   "falsepositives": "Corporate environments may leverage common VPN providers.; Potential false positives in IP reputation from our service provider.; Review abnormal authentication patterns from the same source IP.",
+   "author": "Datadog, Okta"
+  },
+  {
+   "id": "suspicious_use_of_an_okta_session_cookie",
+   "title": "Suspicious Use of an Okta Session Cookie",
+   "severity": "medium",
+   "mitre": [
+    "T1539"
+   ],
+   "source": "okta",
+   "search": "eventType IN (policy.evaluate_sign_on) outcome.result IN (ALLOW, SUCCESS) | stats earliest(_time) as _time values(client.ipAddress) as src_ip values(client.userAgent.rawUserAgent) as user_agent values(client.userAgent.os) as userAgentOS_list values(client.userAgent.browser) as userAgentBrowser_list values(device.os_platform) as okta_device_os dc(client.userAgent.browser) as dc_userAgentBrowser dc(client.userAgent.os) as dc_userAgentOS dc(client.ipAddress) as dc_src_ip values(outcome.reason) as reason by debugContext.debugData.dtHash actor.alternateId | where dc_src_ip>1 AND (dc_userAgentOS>1 OR dc_userAgentBrowser>1)",
+   "description": "Detects when an IP and browser or OS changes mid-session. An adversary that has stolen an Okta cookie may attempt to import it into their own device & browser in order to access the account. This detection looks for one or more policy evaluation events in which multiple client values (IP, UA, etc.) change associated to the same Device Token for a specific user.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/suspicious_use_of_an_okta_session_cookie.yml",
+   "falsepositives": "Environment specific use cases or automations.",
+   "author": "Okta"
+  },
+  {
+   "id": "threat_insight_high_unknown_users",
+   "title": "Threat Insight Alert - Login Failure with High Unknown Users",
+   "severity": "medium",
+   "mitre": [
+    "T1110.004"
+   ],
+   "source": "okta",
+   "search": "eventType=\"security.threat.detected\" AND outcome.reason=\"*Login failures with high unknown users count*\"",
+   "description": "Detects multiple login failures with high unknown user counts from the same IP across one or more Okta orgs. An adversary may leverage known breached credentials to try and spray Okta tenants.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/threat_insight_high_unknown_users.yml",
+   "falsepositives": "Should be rare, certain automation setups might trigger this detection.",
+   "author": "Okta"
+  },
+  {
+   "id": "threat_insight_password_spray",
+   "title": "ThreatInsight - Password Spray",
+   "severity": "medium",
+   "mitre": [
+    "T1110.003"
+   ],
+   "source": "okta",
+   "search": "eventType=\"security.threat.detected\" AND outcome.reason=\"*Password Spray*\"",
+   "description": "Detects failed password events across multiple user accounts.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/threat_insight_password_spray.yml",
+   "falsepositives": "Should be rare, certain automation setups might trigger this detection.",
+   "author": "Okta"
+  },
+  {
+   "id": "traffic_from_known_malicious_infra",
+   "title": "Traffic Detected from Known Malicious Infrastructure (IoC Protection)",
+   "severity": "medium",
+   "mitre": [
+    "T1078",
+    "T1557",
+    "T1566"
+   ],
+   "source": "okta",
+   "search": "eventType=\"security.threat.ioc.detect\"",
+   "description": "Detects inbound authentication traffic associated with known phishing and account takeover infrastructure curated by Okta Threat Intelligence.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/traffic_from_known_malicious_infra.yml",
+   "falsepositives": "Rare, as only high-confidence indicators are used and shared infrastructure is excluded. If a flagged source looks legitimate, open a support case with Okta Support and include the System Log event details.",
+   "author": "Okta"
+  },
+  {
+   "id": "user_denied_access_due_to_session_binding",
+   "title": "User Denied Access due to Session Binding",
+   "severity": "medium",
+   "mitre": [
+    "T1539"
+   ],
+   "source": "okta",
+   "search": "eventType=\"security.session.detect_client_roaming\"",
+   "description": "Detects violations of Okta's built-in ASN binding feature for administrative sessions. This feature is enabled by default and fires an event when it detects an ASN change mid-session for administrators. An adversary may steal okta session cookies for an administrative session and import them onto their own device connected to a separate ASN.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/user_denied_access_due_to_session_binding.yml",
+   "falsepositives": "If connected to a VPN and have a Proxy agent installed on the machine (Netskope, Zscaler), initially ASN assigned by VPN provider, and the proxy agent also tries to assign an ASN.",
+   "author": "Okta"
+  },
+  {
+   "id": "user_reported_suspicious_activity",
+   "title": "User Reported Suspicious Activity",
+   "severity": "medium",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.account.report_suspicious_activity_by_enduser\"",
+   "description": "Detects when an end user clicks \"Report Suspicious Activity\" on an Okta notification or in the recent activity dashboard. Alerting on this event will help streamline end user suspicious activity alerts directly to security teams for investigation and incident response.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/detections/user_reported_suspicious_activity.yml",
+   "falsepositives": "End users reporting suspicious activity that is legitimate.",
+   "author": "Okta"
+  },
+  {
+   "id": "hunt_hunt_ad_user_imported",
+   "title": "Hunt on Users Imported from Active Directory",
+   "severity": "low",
+   "mitre": [
+    "T1136.003"
+   ],
+   "source": "okta",
+   "search": "eventType=\"system.agent.ad.import_user\"",
+   "description": "Detects when an Okta AD Agent is used to import a user into the Okta environment. This may indicate an adversary has established a new Active Directory (AD) agent and imported users to facilitate further access or persistence within an environment. Therefore, this hunting rule can be utilised to query for imported users, in correlation with the \"New AD Agent Created\" detection rule. This hunting rule is particularly relevant for environments where AD integration is NOT generally used for delegated user management and authentication. Known authorized AD Agents may be excluded from the rule, in order to limit noise from benign activity.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_ad_user_imported.yml",
+   "falsepositives": "Legitimate importing of users from Active Directory (AD) by an authorized AD Agent for legitimate purposes, such as onboarding new employees or synchronizing user accounts.",
+   "author": "Datadog, Okta"
+  },
+  {
+   "id": "hunt_hunt_api_activity",
+   "title": "Hunt on Unexpected API Activity",
+   "severity": "low",
+   "mitre": [
+    "T1069",
+    "T1078",
+    "T1098"
+   ],
+   "source": "okta",
+   "search": "transaction.detail.requestApiTokenId=* AND (outcome.result=\"SUCCESS\" OR outcome.result=\"ALLOW\")",
+   "description": "Detects events initiated through the Okta API. An adversary may compromise credentials and attempt enumeration, modification of user accounts or other sensitive data, or move laterally across connected applications.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_api_activity.yml",
+   "falsepositives": "Okta administrator or service account is used to perform legitimate API activity.; Group query results to understand user account, user agent, and geo-location behaviors to validate all API activity is expected.; Further tuning can be done by looking at where the event is coming from a known proxy or by correlating with your threat intelligence feeds.",
+   "author": "Datadog, Okta"
+  },
+  {
+   "id": "hunt_hunt_app_password_reveal",
+   "title": "Hunt on Application Password Reveals",
+   "severity": "low",
+   "mitre": [
+    "T1555"
+   ],
+   "source": "okta",
+   "search": "eventType=\"application.user_membership.show_password\"",
+   "description": "Detects when a password is revealed for an application within the Okta Dashboard An adversary with access to a compromised Okta Dashboard may reveal plaintext passwords for applications. Detection opportunities: Multiple password reveals across x number of unique applications in a limited time frame. Password reveals from known proxy IPs.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_app_password_reveal.yml",
+   "falsepositives": "Legitimate password reveal events for various reasons.",
+   "author": "Okta"
+  },
+  {
+   "id": "hunt_hunt_authentication_policy_denies",
+   "title": "Hunt on Authentication Policy Blocks",
+   "severity": "low",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "okta",
+   "search": "eventType=\"policy.evaluate_sign_on\" AND outcome.result=\"DENY\"",
+   "description": "Detects when an authentication is blocked via the Okta Authentication Policy. An adversary with access to a compromised user may attempt to authenticate to applications but get denied due to restrictions in the authentication policy.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_authentication_policy_denies.yml",
+   "falsepositives": "Legitimate failed policy evaluations due to various reasons.",
+   "author": "Okta"
+  },
+  {
+   "id": "hunt_hunt_cloud_infra_access",
+   "title": "Hunt on User Access to Cloud Infrastructure from a New Device",
+   "severity": "low",
+   "mitre": [
+    "T1078"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.authentication.sso\" AND outcome.result=\"SUCCESS\" AND target{}.type=\"AppInstance\" AND debugContext.debugData.behaviors=\"*New Device=POSITIVE*\" AND (target{}.displayName=\"*aws*\" OR target{}.displayName=\"*amazon*\" OR target{}.displayName=\"*gcp*\" OR target{}.displayName=\"*google*\" OR target{}.displayName=\"*azure*\")",
+   "description": "Detects authentication events to cloud infrastructure related applications from a new device. An adversary may attempt to access critical cloud infrastructure after compromising a user account to move laterally within a corporate environment.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_cloud_infra_access.yml",
+   "falsepositives": "Customer users accessing cloud infrastructure from a new device due to device upgrades, onboarding, or other legitimate reasons.; Tune this rule to include your Okta application naming conventions for corporate cloud environments.; Further tuning can be done by looking at if the action is coming from a known proxy.",
+   "author": "Datadog, Okta"
+  },
+  {
+   "id": "hunt_hunt_failed_identity_verification",
+   "title": "Hunt on Identity Verification Failures",
+   "severity": "low",
+   "mitre": [
+    "T1556.006",
+    "T1656"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.identity_verification\" AND outcome.result=\"DENY\"",
+   "description": "Detects when an ID Proofing attempt failed. Adversaries may try to bypass ID Verification in order to reset a password, enroll a factor for a user with admin permissions, or unlock an account.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_identity_verification.yml",
+   "falsepositives": "Selfie image verification may timeout and the user may need to retry for IDV to complete successfully.",
+   "author": "Okta"
+  },
+  {
+   "id": "hunt_hunt_failed_number_challenge",
+   "title": "Hunt on Failed Number Challenge",
+   "severity": "low",
+   "mitre": [
+    "T1621"
+   ],
+   "source": "okta",
+   "search": "debugContext.debugData.pushWithNumberChallengeResponseType=\"OV_WITH_CHALLENGE_RESPONSE_INVALID\"",
+   "description": "Detects possible account takeover attempts when a user failed the number challenge during push notification in Okta Verify. This detection requires number challenge to be enabled and used.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml",
+   "falsepositives": "End users clicking the wrong Okta Verify number challenge during legitimate login activity.",
+   "author": "Okta"
+  },
+  {
+   "id": "hunt_hunt_mfa_abandonment",
+   "title": "Hunt on MFA Abandonment",
+   "severity": "low",
+   "mitre": [
+    "T1621"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.authentication.auth_via_mfa\" AND (outcome.result=\"UNANSWERED\" OR outcome.result=\"ABANDONED\")",
+   "description": "Detects MFA events that were abandoned. If an MFA prompt is not accepted or completed after a set period of time, it will be abandoned. An adversary with access to compromised passwords may try to push bomb the victim hoping they accept the MFA prompt. Note: This is currently early access (as of April 10th, 2025) and must be enabled under \"Settings > Features\" in the admin console.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_mfa_abandonment.yml",
+   "falsepositives": "Users not responding to legitimate MFA prompts; Further filter this to look for multiple instances against a single account or events from known proxies.",
+   "author": "Okta"
+  },
+  {
+   "id": "hunt_hunt_on_factor_resets",
+   "title": "Hunt on Factor Resets",
+   "severity": "low",
+   "mitre": [
+    "T1556.006"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.mfa.factor.reset_all\"",
+   "description": "Detects MFA factors being resets. An adversary may reset MFA factors after compromising an account to ensure they can persistently re-authenticate.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_on_factor_resets.yml",
+   "falsepositives": "Legitimate factor resets when a user receives a new device. Exclude any commonalities relating to your environment and hunt for suspicious mfa resets.",
+   "author": "Okta"
+  },
+  {
+   "id": "hunt_hunt_rejected_mfa_pushes",
+   "title": "Hunt on rejected MFA pushes",
+   "severity": "low",
+   "mitre": [
+    "T1621"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.authentication.auth_via_mfa\" AND debugContext.debugData.pushOnlyResponseType=\"OV_RESPONSE_DENY\"",
+   "description": "Detects when an Okta Verify push notification is rejected. An adversary with compromised credentials may try to push bomb the victim until they accept the MFA push.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_rejected_mfa_pushes.yml",
+   "falsepositives": "End users accidentally pressing the wrong button during a push notification",
+   "author": "Okta"
+  },
+  {
+   "id": "hunt_hunt_rich_client_abuse",
+   "title": "Hunt on Rich Client Authentication Abuse",
+   "severity": "low",
+   "mitre": [
+    "T1110"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.authentication.auth_via_richclient\"",
+   "description": "Detects when a user attempts to use Rich Client Authentication to authenticate to Okta. Rich Client Authentication (basic authentication) is typically performed by an adversary in an attempt to bypass MFA and other security controls/policies, which may facilitate several brute force techniques. Basic Authentication, in the Office 365 suite, is a legacy authentication mechanism that relies solely on username and password. It has proven ineffective and is not recommended for modern IT environments, especially when authentication flows are exposed to the internet. This hunt is designed to look for activity where Rich Client Authentication is being abused, especially where basic authentication has been disabled.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_rich_client_abuse.yml",
+   "falsepositives": "Legacy Microsoft applications, such as Office 2010 and lower, attempting to perform basic authentication.",
+   "author": "Datadog, Okta"
+  },
+  {
+   "id": "hunt_hunt_sign_in_attempts_from_proxies",
+   "title": "Hunt on Sign-in Attempts from Anonymizer Proxies",
+   "severity": "low",
+   "mitre": [
+    "T1078",
+    "T1566"
+   ],
+   "source": "okta",
+   "search": "eventType=\"user.session.start\" AND securityContext.isProxy=\"true\"",
+   "description": "Detects login attempts from IPs that Okta identifies as anonymizers. An adversary may attempt to login with compromised credentials from a known anonymizer.",
+   "reference": "https://github.com/okta/customer-detections/blob/master/hunts/hunt_sign_in_attempts_from_proxies.yml",
+   "falsepositives": "Customer identity environments where usage of common VPN providers is expected.; Potential false positives in IP reputation from our service provider.",
+   "author": "Okta"
+  }
+ ]
+}

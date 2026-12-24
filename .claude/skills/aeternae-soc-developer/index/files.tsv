@@ -1,0 +1,298 @@
+.cursorrules	.cursorrules	1		Rules file that Cursor reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check.
+.gitattributes	.gitattributes	1		Keeps git from changing the line endings of `LICENSE`, so that its checksum stays the same on Windows.
+bug.md	.github/ISSUE_TEMPLATE/bug.md	1		GitHub issue form for reporting a page, detection, command or setting that does not work as described.
+config.yml	.github/ISSUE_TEMPLATE/config.yml	1		Turns off blank GitHub issues and sends reporters of security holes to the private advisory form.
+detection.md	.github/ISSUE_TEMPLATE/detection.md	1		GitHub issue form for a detection that is noisy, never fires or is wrong, asking for its id and a cleaned example event.
+idea.md	.github/ISSUE_TEMPLATE/idea.md	1		GitHub issue form where a user proposes something that is missing or could be simpler.
+tried-it.md	.github/ISSUE_TEMPLATE/tried-it.md	1		GitHub issue form for reporting how the app works on a Splunk, system or data source nobody has reported yet.
+copilot-instructions.md	.github/copilot-instructions.md	1		Rules file that GitHub Copilot reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check.
+pull_request_template.md	.github/pull_request_template.md	1		GitHub pull request form with the checklist a contributor fills in: tests, app check, no private data, branding kept.
+tests.yml	.github/workflows/tests.yml	1		GitHub Actions workflow that runs the offline tests and the app checks on every pull request and push to main.
+.gitignore	.gitignore	1		Keeps the local settings folder, local metadata and Python caches out of the repository.
+.windsurfrules	.windsurfrules	1		Rules file that Windsurf reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check.
+AGENTS.md	AGENTS.md	1		Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built.
+BRANDING.md	BRANDING.md	1		States the AETERNAE service mark and logo terms that every copy of the app must keep; the source file headers point to it.
+CHANGELOG.md	CHANGELOG.md	1		Version history, newest first, including the steps an admin has to take once after installing a version.
+CLAUDE.md	CLAUDE.md	1		Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check.
+CODE_OF_CONDUCT.md	CODE_OF_CONDUCT.md	1		Short rules for how contributors and users of the project treat each other.
+CONTRIBUTING.md	CONTRIBUTING.md	1		Tells would-be contributors the ground rules and how to send changes or reports.
+GEMINI.md	GEMINI.md	1		Rules file that Gemini reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check.
+LICENSE	LICENSE	1		The unchanged text of the GNU General Public License, version 3. Its SHA-256 is written into every source file and checked by the build and by the app.
+LICENSING.md	LICENSING.md	1		Explains to users and contributors which licence applies to the app's own code and to each part taken from others.
+NOTICE.md	NOTICE.md	1		Lists the third-party projects whose detections, data and files the app carries, with their licences, for anyone redistributing it.
+PACKS.md	PACKS.md	1		Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack.
+README.md	README.md	1		Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up.
+SECURITY.md	SECURITY.md	1		Tells finders of a security hole how to report it in private.
+TENANCY.md	TENANCY.md	1		Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow.
+TICKETS.md	TICKETS.md	1		Tells admins which ticket systems work with Escalate to ticket and how to describe another one.
+README.md	aeternae_threat_hunting/README.md	1		README shipped inside the Splunk app: what each page is for, for the admin and analysts who install it.
+alert_actions.conf.spec	aeternae_threat_hunting/README/alert_actions.conf.spec	1		Declares to Splunk the settings of the aeth_queue alert action that detections use to send results to the triage queue.
+inputs.conf.spec	aeternae_threat_hunting/README/inputs.conf.spec	1		Declares to Splunk the settings of the `aeth_osint` modular input, which downloads the free threat lists.
+aeth_detections.js	aeternae_threat_hunting/appserver/static/aeth_detections.js	1		Script of the Detections page: a click on a row opens that detection's description, licence and search at the foot of the window.
+aeth_emblem.jpg	aeternae_threat_hunting/appserver/static/aeth_emblem.jpg	1		Aeternae emblem that dashboard.js shows in the brand bar on every page; its hash is checked by aethbrand.
+aeth_jobs.css	aeternae_threat_hunting/appserver/static/aeth_jobs.css	1		Style sheet of the Job board, also loaded by the Tuning page.
+aeth_jobs.js	aeternae_threat_hunting/appserver/static/aeth_jobs.js	1		Script of the Job board: tasks in the aeth_jobs collection in three columns, tied to alerts and narrowed by client.
+aeth_logo.jpg	aeternae_threat_hunting/appserver/static/aeth_logo.jpg	1		Aeternae Research logo that dashboard.css draws on the app's pages; its hash is checked by aethbrand.
+aeth_manifest.json	aeternae_threat_hunting/appserver/static/aeth_manifest.json	1		Build summary (build number, detection counts, collections) that the pipeline writes and the Setup page's pack script reads.
+aeth_optimize.css	aeternae_threat_hunting/appserver/static/aeth_optimize.css	1		Style sheet of the Optimizer page, loaded by aeth_optimize.xml.
+aeth_optimize.js	aeternae_threat_hunting/appserver/static/aeth_optimize.js	1		Script of the Optimizer page: shows what floods Splunk and, through the aethoptimize command, applies or undoes a change.
+aeth_packs.js	aeternae_threat_hunting/appserver/static/aeth_packs.js	1		Script of the Setup page's Detection packs part: checks, installs and removes pack files without a restart.
+aeth_ticket_systems.json	aeternae_threat_hunting/appserver/static/aeth_ticket_systems.json	1		Ticket systems described as data, read by aeth_ticket.py and the Setup page so that adding one needs no code.
+aeth_triage.css	aeternae_threat_hunting/appserver/static/aeth_triage.css	1		Style sheet of the Triage queue page, loaded by aeth_triage.xml.
+aeth_triage.js	aeternae_threat_hunting/appserver/static/aeth_triage.js	1		Script of the Triage queue page: analysts claim, close, mute, note and escalate alerts, and every change is audited.
+aeth_tuning.js	aeternae_threat_hunting/appserver/static/aeth_tuning.js	1		Script of the Tuning page: lists exclusions, switched-off detections and mutes, per client, each with Undo.
+aeth_wordmark.jpg	aeternae_threat_hunting/appserver/static/aeth_wordmark.jpg	1		Aeternae wordmark image of the brand set; the pipeline's brand hash list covers it and aethbrand checks it.
+dashboard.css	aeternae_threat_hunting/appserver/static/dashboard.css	1		App-wide dark theme that Splunk loads on every dashboard of the app.
+dashboard.js	aeternae_threat_hunting/appserver/static/dashboard.js	1		Script that Splunk loads on every dashboard: draws the brand bar with the open-alert counts that link to the triage queue.
+index.json	aeternae_threat_hunting/appserver/static/packs/index.json	1		List of the shipped detection packs that the Setup page's pack script offers for installation.
+mitre_car.aethpack.json	aeternae_threat_hunting/appserver/static/packs/mitre_car.aethpack.json	1		Shipped pack of MITRE Cyber Analytics Repository hunting searches over Sysmon, installed from Setup.
+okta_customer.aethpack.json	aeternae_threat_hunting/appserver/static/packs/okta_customer.aethpack.json	1		Shipped pack of Okta's detections and hunts for the Okta System Log, installed from Setup.
+panther_analysis.aethpack.json	aeternae_threat_hunting/appserver/static/packs/panther_analysis.aethpack.json	1		Shipped pack of Panther's AWS CloudTrail, Okta and GitHub rules rewritten as Splunk searches, installed from Setup.
+sentinel_cloud.aethpack.json	aeternae_threat_hunting/appserver/static/packs/sentinel_cloud.aethpack.json	1		Shipped pack of draft conversions of Microsoft Sentinel rules for Entra ID, Microsoft 365 and Azure, installed from Setup.
+setup_token.css	aeternae_threat_hunting/appserver/static/setup_token.css	1		Style sheet of the Setup page, loaded by aeternae_setup.xml.
+setup_token.js	aeternae_threat_hunting/appserver/static/setup_token.js	1		Script of the Setup page: data discovery, clients, access, keys, tickets, AI assistant, detection packs, test data and the other settings, saved in this Splunk.
+aeth_access.py	aeternae_threat_hunting/bin/aeth_access.py	1		Shared module the commands and the gate use to decide which clients a caller works and which admin keys they may use.
+aeth_ai.py	aeternae_threat_hunting/bin/aeth_ai.py	1		The aethai search command: AI questions about alerts, model tests and the burnout-mode triage shift, with limits.
+aeth_backup.py	aeternae_threat_hunting/bin/aeth_backup.py	1		The aethbackup command: writes, lists, restores and purges compressed copies of the app's KV collections; a nightly search runs it.
+aeth_brand.py	aeternae_threat_hunting/bin/aeth_brand.py	1		The aethbrand command that every dashboard runs to check that the brand files still match the shipped hashes.
+aeth_data.py	aeternae_threat_hunting/bin/aeth_data.py	1		The aethdata command: installs Splunk's attack_data test bed in batches from the Setup page.
+aeth_gate.py	aeternae_threat_hunting/bin/aeth_gate.py	1		REST endpoint /services/aeth/gate that gives client-restricted users only their own clients' queue records.
+aeth_hudson.py	aeternae_threat_hunting/bin/aeth_hudson.py	1		The aethhudson command: pulls Hudson Rock infostealer records for the configured domains and tests the key.
+aeth_mine.py	aeternae_threat_hunting/bin/aeth_mine.py	1		The aethmine command: keeps only the rows whose alert the searching user may see, for audit and evidence searches.
+aeth_okta.py	aeternae_threat_hunting/bin/aeth_okta.py	1		Scripted input that collects the Okta System Log every two minutes and prints it as OktaIM2:log events.
+aeth_optimize.py	aeternae_threat_hunting/bin/aeth_optimize.py	1		The aethoptimize command behind the Optimizer page: measures what floods Splunk, applies a fix and undoes it.
+aeth_osint.py	aeternae_threat_hunting/bin/aeth_osint.py	1		Modular input that downloads public threat lists and IP-to-network data into lookups used for enrichment.
+aeth_q.py	aeternae_threat_hunting/bin/aeth_q.py	1		The aethq command: reads a queue collection narrowed to the clients of the user who runs the search.
+aeth_queue.py	aeternae_threat_hunting/bin/aeth_queue.py	1		Alert action aeth_queue: turns detection results into alerts, evidence and audit events per entity and client.
+aeth_replay.py	aeternae_threat_hunting/bin/aeth_replay.py	1		Admin command aethreplay: runs detections before and after a change and compares the results they return.
+aeth_ticket.py	aeternae_threat_hunting/bin/aeth_ticket.py	1		The aethticket command: opens, comments, closes and reads tickets for an alert in the configured ticket system.
+aethenrich.py	aeternae_threat_hunting/bin/aethenrich.py	1		The aethenrich command: looks up IPs, hashes and domains in AbuseIPDB, GreyNoise, VirusTotal and Shodan on demand.
+LICENSE	aeternae_threat_hunting/bin/lib/splunklib/LICENSE	1		Apache License 2.0 text that covers the bundled Splunk SDK for Python.
+__init__.py	aeternae_threat_hunting/bin/lib/splunklib/__init__.py	1		Package start of the bundled Splunk SDK for Python: logging set-up shared by its modules.
+binding.py	aeternae_threat_hunting/bin/lib/splunklib/binding.py	1		Splunk SDK module: low-level calls to the Splunk REST API, with authentication, paths and URL encoding.
+client.py	aeternae_threat_hunting/bin/lib/splunklib/client.py	1		Splunk SDK module: object interface to Splunk endpoints such as KV collections and stored passwords, used by the app's commands.
+data.py	aeternae_threat_hunting/bin/lib/splunklib/data.py	1		Splunk SDK module that parses the Atom XML replies of splunkd into Python structures.
+__init__.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/__init__.py	1		Splunk SDK: exports the classes for writing modular inputs; the app's own inputs do not import it.
+argument.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/argument.py	1		Splunk SDK modular input class that describes one input argument in the scheme.
+event.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/event.py	1		Splunk SDK modular input class for one event and its XML form.
+event_writer.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/event_writer.py	1		Splunk SDK modular input class that writes events and log messages to Splunk.
+input_definition.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/input_definition.py	1		Splunk SDK modular input class that parses the input configuration Splunk passes on stdin.
+scheme.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/scheme.py	1		Splunk SDK modular input class that builds the XML scheme describing an input to Splunk.
+script.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/script.py	1		Splunk SDK base class for a modular input script: scheme, validation and event streaming.
+utils.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/utils.py	1		Splunk SDK utility functions for comparing and parsing modular input XML.
+validation_definition.py	aeternae_threat_hunting/bin/lib/splunklib/modularinput/validation_definition.py	1		Splunk SDK modular input class that parses the request to validate a new input's settings.
+results.py	aeternae_threat_hunting/bin/lib/splunklib/results.py	1		Splunk SDK module that reads search results from Splunk as a stream.
+__init__.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/__init__.py	1		Splunk SDK package for custom search commands; the app's aeth commands import their base classes from it.
+decorators.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/decorators.py	1		Splunk SDK decorators that declare a search command's configuration and options.
+environment.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/environment.py	1		Splunk SDK module that finds the app's folder and sets up logging for a search command.
+eventing_command.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/eventing_command.py	1		Splunk SDK base class for commands that filter or reorder events on the search head.
+external_search_command.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/external_search_command.py	1		Splunk SDK class that lets a search command start another program in its place.
+generating_command.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/generating_command.py	1		Splunk SDK base class for commands that produce rows themselves, as most aeth commands do.
+internals.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/internals.py	1		Splunk SDK internals of the search command protocol: reading input, parsing options and writing records.
+reporting_command.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/reporting_command.py	1		Splunk SDK base class for transforming commands with map and reduce phases.
+search_command.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/search_command.py	1		Splunk SDK base class of every search command: the chunked protocol, options, service connection and dispatch.
+streaming_command.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/streaming_command.py	1		Splunk SDK base class for commands that change events one by one, such as enrichment.
+validators.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/validators.py	1		Splunk SDK classes that check and convert the values of search command options.
+six.py	aeternae_threat_hunting/bin/lib/splunklib/six.py	1		The six library (MIT licence) bundled in the Splunk SDK so its code runs on Python 2 and 3.
+analyst.md	aeternae_threat_hunting/bin/souls/analyst.md	1		Default AI profile, a general SOC assistant, that aeth_ai.py loads for analysts' questions.
+debug_engineer.md	aeternae_threat_hunting/bin/souls/debug_engineer.md	1		AI profile for a Splunk engineer who fixes searches and the app; aeth_ai.py loads it as a system prompt.
+malware_analyst.md	aeternae_threat_hunting/bin/souls/malware_analyst.md	1		AI profile for malware analysis of alerts and samples, loaded by aeth_ai.py as a system prompt.
+threat_hunter.md	aeternae_threat_hunting/bin/souls/threat_hunter.md	1		AI profile for hypothesis-driven threat hunting, loaded by aeth_ai.py as a system prompt.
+triage_analyst.md	aeternae_threat_hunting/bin/souls/triage_analyst.md	1		AI profile of a senior queue analyst that aeth_ai.py uses for burnout-mode triage.
+aeth_brand.json	aeternae_threat_hunting/default/aeth_brand.json	1		SHA-256 hashes of the brand images and the mark's details that aethbrand compares the installed files with.
+alert_actions.conf	aeternae_threat_hunting/default/alert_actions.conf	1		Registers the aeth_queue alert action and its default severity, entity, rule and de-duplication settings.
+app.conf	aeternae_threat_hunting/default/app.conf	1		Identifies the app to Splunk: name, label, author, version, build and Setup page.
+collections.conf	aeternae_threat_hunting/default/collections.conf	1		Defines the KV store collections that hold alerts, notes, clients, tickets, tuning, jobs and the other app state.
+commands.conf	aeternae_threat_hunting/default/commands.conf	1		Registers the aeth search commands and the Python script behind each.
+default.xml	aeternae_threat_hunting/default/data/ui/nav/default.xml	1		Menu bar of the app: the order and grouping of its pages, with the Command center as start page.
+aeternae_bots.xml	aeternae_threat_hunting/default/data/ui/views/aeternae_bots.xml	1		BOTS v3 lab page: hunting practice panels on Splunk's public Boss of the SOC data set.
+aeternae_overview.xml	aeternae_threat_hunting/default/data/ui/views/aeternae_overview.xml	1		Telemetry page: shows whether the important Windows logs arrive and what Defender found.
+aeternae_setup.xml	aeternae_threat_hunting/default/data/ui/views/aeternae_setup.xml	1		Setup page layout, section by section, driven by setup_token.js and aeth_packs.js.
+aeth_attack.xml	aeternae_threat_hunting/default/data/ui/views/aeth_attack.xml	1		ATT&CK coverage page: which MITRE techniques have live, waiting, parked or no detection.
+aeth_detections.xml	aeternae_threat_hunting/default/data/ui/views/aeth_detections.xml	1		Detections page: every detection, whether it runs here and why not; aeth_detections.js adds the detail view.
+aeth_health.xml	aeternae_threat_hunting/default/data/ui/views/aeth_health.xml	1		Engine health page: whether detections, queue, feeds and threat lists work, before a quiet queue is trusted.
+aeth_investigate.xml	aeternae_threat_hunting/default/data/ui/views/aeth_investigate.xml	1		Investigate page: searches every source for one host, user, address, file, hash or domain.
+aeth_jobs.xml	aeternae_threat_hunting/default/data/ui/views/aeth_jobs.xml	1		Job board page that loads aeth_jobs.js for tasks of people and the AI.
+aeth_optimize.xml	aeternae_threat_hunting/default/data/ui/views/aeth_optimize.xml	1		Optimizer page that loads aeth_optimize.js to show and switch off noise sources.
+aeth_osint.xml	aeternae_threat_hunting/default/data/ui/views/aeth_osint.xml	1		OSINT page: joins threat lists, network owners and countries to the site's logs and looks up single addresses.
+aeth_service.xml	aeternae_threat_hunting/default/data/ui/views/aeth_service.xml	1		Service report page: pick-up and close times and alert counts per client, for SOC leads and handover.
+aeth_soc.xml	aeternae_threat_hunting/default/data/ui/views/aeth_soc.xml	1		Command center, the start page: open alerts, what is firing and the health of engine and data.
+aeth_sources.xml	aeternae_threat_hunting/default/data/ui/views/aeth_sources.xml	1		Data sources page: which log sources are switched on and how many detections run or wait on each.
+aeth_triage.xml	aeternae_threat_hunting/default/data/ui/views/aeth_triage.xml	1		Triage queue page that loads aeth_triage.js, where analysts decide on alerts.
+aeth_tuning.xml	aeternae_threat_hunting/default/data/ui/views/aeth_tuning.xml	1		Tuning page that loads aeth_tuning.js to review and undo exclusions, mutes and switched-off detections.
+eventtypes.conf	aeternae_threat_hunting/default/eventtypes.conf	1		Event types that place the app's Windows, Sysmon and web events into CIM data models where the CIM add-on is installed.
+indexes.conf	aeternae_threat_hunting/default/indexes.conf	1		Defines the indexes aeth_audit and aeternae and how long aeth_audit keeps data.
+inputs.conf	aeternae_threat_hunting/default/inputs.conf	1		Schedules the downloads of the free threat lists and the Okta collector script.
+macros.conf	aeternae_threat_hunting/default/macros.conf	1		Search macros: client resolution, log source macros and imported ESCU macros that detections, pages and reports use.
+props.conf	aeternae_threat_hunting/default/props.conf	1		Parsing and search-time field rules for the app's source types and for Windows, Sysmon and web logs.
+restmap.conf	aeternae_threat_hunting/default/restmap.conf	1		Registers the gate REST endpoint, /services/aeth/gate, handled by aeth_gate.py.
+savedsearches.conf	aeternae_threat_hunting/default/savedsearches.conf	1		Saved searches: detection packs, scheduled upkeep jobs and the hunting reports used by pages and analysts.
+tags.conf	aeternae_threat_hunting/default/tags.conf	1		CIM tags for the app's event types, so that CIM data models pick up the events.
+transforms.conf	aeternae_threat_hunting/default/transforms.conf	1		Lookup definitions and field extraction transforms that searches, macros and props refer to.
+web.conf	aeternae_threat_hunting/default/web.conf	1		Exposes the gate endpoint through Splunk Web so the app's pages can reach it.
+workflow_actions.conf	aeternae_threat_hunting/default/workflow_actions.conf	1		Field menu actions in Search that open Investigate, OSINT or the triage queue for a host, user or address.
+aeth_attack.csv	aeternae_threat_hunting/lookups/aeth_attack.csv	1		MITRE ATT&CK technique and tactic names that the ATT&CK coverage, Command center, Detections, Triage and Setup pages join on.
+aeth_attack_manifest.csv	aeternae_threat_hunting/lookups/aeth_attack_manifest.csv	1		List of attack_data files (path, size, sourcetype, source) that the aethdata command downloads for the test bed.
+aeth_client_map.csv	aeternae_threat_hunting/lookups/aeth_client_map.csv	1		Shipped placeholder for the client rules (index, host, sourcetype, server) read by the aeth_client macros until Setup writes its own file.
+aeth_detections.csv	aeternae_threat_hunting/lookups/aeth_detections.csv	1		Detection catalogue (id, source, licence, status, search) behind the Detections page, pack searches, triage, tuning, tickets and AI.
+aeth_field_synonyms.csv	aeternae_threat_hunting/lookups/aeth_field_synonyms.csv	1		Candidate field names per detection field (field, candidates) that the Setup page uses to match a source's real fields.
+aeth_known_data.csv	aeternae_threat_hunting/lookups/aeth_known_data.csv	1		Documented fields of common sourcetypes and their add-ons, used by the Setup page and the pipeline's field profiles.
+aeth_source_fields.csv	aeternae_threat_hunting/lookups/aeth_source_fields.csv	1		Field names each log source macro's detections filter on (macro, field, rules), used by Setup and the pipeline's profiles.
+aeth_sources.csv	aeternae_threat_hunting/lookups/aeth_sources.csv	1		One row per log source macro with vendor and detection counts, read by Setup, the Data sources, Command center and Detections pages and AI.
+aeth_tests.csv	aeternae_threat_hunting/lookups/aeth_tests.csv	1		Unit test searches of the original rules (rule id, expected rows, search) that the pipeline writes and runs during validation.
+aeth_unsplittable.csv	aeternae_threat_hunting/lookups/aeth_unsplittable.csv	1		Detections whose results cannot be split by client (rule id, reason); the Setup page reads it when it sets up clients.
+escu_3cx_ioc_domains.csv	aeternae_threat_hunting/lookups/escu_3cx_ioc_domains.csv	1		ESCU lookup (domain, isIOC) used by the 3CX supply chain network indicator detection.
+escu_ace_access_rights_lookup.csv	aeternae_threat_hunting/lookups/escu_ace_access_rights_lookup.csv	1		ESCU lookup (access right string and meaning) used by the Windows Active Directory ACL change detections.
+escu_ace_flag_lookup.csv	aeternae_threat_hunting/lookups/escu_ace_flag_lookup.csv	1		ESCU lookup (ACE flag and meaning) used by the Windows Active Directory ACL change detections.
+escu_ace_type_lookup.csv	aeternae_threat_hunting/lookups/escu_ace_type_lookup.csv	1		ESCU lookup (ACE type and meaning) used by the Windows Active Directory ACL change detections.
+escu_advanced_audit_policy_guids.csv	aeternae_threat_hunting/lookups/escu_advanced_audit_policy_guids.csv	1		ESCU lookup (category, subcategory, GUID) used by the detections of disabled Windows audit policies.
+escu_agentic_attack_framework_user_agents.csv	aeternae_threat_hunting/lookups/escu_agentic_attack_framework_user_agents.csv	1		ESCU lookup (user agent pattern, framework) used by the HTTP agentic attack framework user agent detection.
+escu_applockereventcodes.csv	aeternae_threat_hunting/lookups/escu_applockereventcodes.csv	1		ESCU lookup (event code, description) used by the Windows AppLocker detections.
+escu_asr_rules.csv	aeternae_threat_hunting/lookups/escu_asr_rules.csv	1		ESCU lookup (rule id and name) used by the Windows Defender ASR event and registry detections.
+escu_attacker_tools.csv	aeternae_threat_hunting/lookups/escu_attacker_tools.csv	1		ESCU lookup (tool file name, description) used by the Attacker Tools On Endpoint detection.
+escu_baseline_blocked_outbound_connections.csv	aeternae_threat_hunting/lookups/escu_baseline_blocked_outbound_connections.csv	1		ESCU lookup (empty baseline of blocked counts per source) used by the AWS blocked outbound traffic spike detection.
+escu_brandMonitoring_lookup.csv	aeternae_threat_hunting/lookups/escu_brandMonitoring_lookup.csv	1		ESCU lookup (empty list of look-alike domains) used by the email and web brand abuse detections.
+escu_browser_app_list.csv	aeternae_threat_hunting/lookups/escu_browser_app_list.csv	1		ESCU lookup (browser process and data path) used by detections of access to browser credential stores.
+escu_browser_process_and_path.csv	aeternae_threat_hunting/lookups/escu_browser_process_and_path.csv	1		ESCU lookup (browser process and valid path) used by the Windows Hosts File Access detection.
+escu_builtin_groups_lookup.csv	aeternae_threat_hunting/lookups/escu_builtin_groups_lookup.csv	1		ESCU lookup (group code and name) used by the Windows Active Directory ACL change detections.
+escu_char_conversion_matrix.csv	aeternae_threat_hunting/lookups/escu_char_conversion_matrix.csv	1		ESCU lookup (character, binary, hex and base64 values) used by the aeth_escu_base64decode macro.
+escu_cisco_secure_firewall_filetype_lookup.csv	aeternae_threat_hunting/lookups/escu_cisco_secure_firewall_filetype_lookup.csv	1		ESCU lookup (file type id, name, description) used by the Cisco Secure Firewall file detections.
+escu_cisco_snort_ids_to_threat_mapping.csv	aeternae_threat_hunting/lookups/escu_cisco_snort_ids_to_threat_mapping.csv	1		ESCU lookup (Snort signature id to threat) used by the Cisco Secure Firewall intrusion-by-threat detection.
+escu_domain_admins.csv	aeternae_threat_hunting/lookups/escu_domain_admins.csv	1		ESCU lookup (one column of admin user names) used by the Windows domain admin impersonation detection; edit it for your site.
+escu_domain_controllers.csv	aeternae_threat_hunting/lookups/escu_domain_controllers.csv	1		ESCU lookup (account name, isDC) used by Kerberos, Zerologon and PrivExchange detections; it holds an example entry to replace.
+escu_dynamic_dns_providers_default.csv	aeternae_threat_hunting/lookups/escu_dynamic_dns_providers_default.csv	1		ESCU lookup (domain pattern of dynamic DNS providers) used by the detection of hosts contacting dynamic DNS domains.
+escu_dynamic_dns_providers_local.csv	aeternae_threat_hunting/lookups/escu_dynamic_dns_providers_local.csv	1		ESCU lookup (empty list for your own dynamic DNS domains) used by the dynamic DNS domain detection.
+escu_file_sharing_domains_lookup.csv	aeternae_threat_hunting/lookups/escu_file_sharing_domains_lookup.csv	1		ESCU lookup (domain pattern, description) used by the Cisco firewall connection to file sharing domain detection.
+escu_hijacklibs.csv	aeternae_threat_hunting/lookups/escu_hijacklibs.csv	1		ESCU lookup (library names prone to DLL hijacking) used by the DLL search order hijacking hunt.
+escu_hijacklibs_loaded.csv	aeternae_threat_hunting/lookups/escu_hijacklibs_loaded.csv	1		ESCU lookup (library, excluded paths, technique) used by the known abused DLL created or loaded detections.
+escu_is_net_windows_file.csv	aeternae_threat_hunting/lookups/escu_is_net_windows_file.csv	1		ESCU lookup (file name and original name of .NET binaries) used by the .NET binary in non-standard path detection.
+escu_is_suspicious_file_extension_lookup.csv	aeternae_threat_hunting/lookups/escu_is_suspicious_file_extension_lookup.csv	1		ESCU lookup (file name pattern, suspicious) used by the suspicious email attachment extension detection.
+escu_is_windows_system_file.csv	aeternae_threat_hunting/lookups/escu_is_windows_system_file.csv	1		ESCU lookup (file name of Windows system files) used by the detection of system processes run from unexpected places.
+escu_linux_tool_discovery_process.csv	aeternae_threat_hunting/lookups/escu_linux_tool_discovery_process.csv	1		ESCU lookup (discovery command patterns) used by the Suspicious Linux Discovery Commands detection.
+escu_local_file_inclusion_paths.csv	aeternae_threat_hunting/lookups/escu_local_file_inclusion_paths.csv	1		ESCU lookup (file inclusion path pattern) used by the Kubernetes Nginx ingress LFI detection.
+escu_lolbas_file_path.csv	aeternae_threat_hunting/lookups/escu_lolbas_file_path.csv	1		ESCU lookup (LOLBAS file name and expected path) used by the detection of LOLBAS run outside their expected path.
+escu_loldrivers.csv	aeternae_threat_hunting/lookups/escu_loldrivers.csv	1		ESCU lookup (vulnerable driver name and reference) used by the Windows vulnerable driver installed or loaded detections.
+escu_malicious_powershell_strings.csv	aeternae_threat_hunting/lookups/escu_malicious_powershell_strings.csv	1		ESCU lookup (command pattern, toolkit) used by the detections of malicious strings in PowerShell.
+escu_malware_user_agents.csv	aeternae_threat_hunting/lookups/escu_malware_user_agents.csv	1		ESCU lookup (user agent pattern, malware) used by the HTTP malware user agent detection.
+escu_msad_guid_lookup.csv	aeternae_threat_hunting/lookups/escu_msad_guid_lookup.csv	1		ESCU lookup (Active Directory GUID and display name) used by the Windows Active Directory ACL change detections.
+escu_nirsoft_utilities_lookup.csv	aeternae_threat_hunting/lookups/escu_nirsoft_utilities_lookup.csv	1		ESCU lookup (original file name, description) used by the NirSoft utility detections.
+escu_oast_domains.csv	aeternae_threat_hunting/lookups/escu_oast_domains.csv	1		ESCU lookup (out-of-band testing domains and services) used by the HTTP request with out-of-band testing domain detection.
+escu_privileged_azure_ad_roles.csv	aeternae_threat_hunting/lookups/escu_privileged_azure_ad_roles.csv	1		ESCU lookup (role name and template id) used by the Azure AD and O365 privileged role assignment detections.
+escu_prohibited_apps_launching_cmd.csv	aeternae_threat_hunting/lookups/escu_prohibited_apps_launching_cmd.csv	1		ESCU lookup (parent applications that should not start cmd) used by the detection of prohibited applications spawning cmd.
+escu_pua_named_pipes.csv	aeternae_threat_hunting/lookups/escu_pua_named_pipes.csv	1		ESCU lookup (pipe name pattern, tool) used by the Windows PUA Named Pipe detection.
+escu_pua_user_agents.csv	aeternae_threat_hunting/lookups/escu_pua_user_agents.csv	1		ESCU lookup (user agent, tool) used by the HTTP PUA user agent detection.
+escu_ransomware_extensions_lookup.csv	aeternae_threat_hunting/lookups/escu_ransomware_extensions_lookup.csv	1		ESCU lookup (extension pattern, ransomware name) used by the Common Ransomware Extensions detection.
+escu_ransomware_notes_lookup.csv	aeternae_threat_hunting/lookups/escu_ransomware_notes_lookup.csv	1		ESCU lookup (ransom note file name) used by the Common Ransomware Notes detection.
+escu_remote_access_software.csv	aeternae_threat_hunting/lookups/escu_remote_access_software.csv	1		ESCU lookup (application, match pattern, domain, file names) used by the remote access software usage detections.
+escu_renamed_lolbas_binaries.csv	aeternae_threat_hunting/lookups/escu_renamed_lolbas_binaries.csv	1		ESCU lookup (original file name, description) used by the renamed LOLBAS binary detection.
+escu_renamed_popular_3rd_party_binaries.csv	aeternae_threat_hunting/lookups/escu_renamed_popular_3rd_party_binaries.csv	1		ESCU lookup (original file name, description) used by the renamed third-party software detection.
+escu_renamed_windows_command_interpreter_binaries.csv	aeternae_threat_hunting/lookups/escu_renamed_windows_command_interpreter_binaries.csv	1		ESCU lookup (original file name, description) used by the renamed command interpreter detection.
+escu_rmm_user_agents.csv	aeternae_threat_hunting/lookups/escu_rmm_user_agents.csv	1		ESCU lookup (user agent, tool) used by the HTTP RMM user agent detection.
+escu_scripting_tools_user_agents.csv	aeternae_threat_hunting/lookups/escu_scripting_tools_user_agents.csv	1		ESCU lookup (tool, user agent pattern) used by the HTTP scripting tool user agent detection.
+escu_security_services_lookup.csv	aeternae_threat_hunting/lookups/escu_security_services_lookup.csv	1		ESCU lookup (service name, description) used by the detection of attempts to stop a security service.
+escu_sslbl_ssl_certificate_blacklist.csv	aeternae_threat_hunting/lookups/escu_sslbl_ssl_certificate_blacklist.csv	1		ESCU lookup (certificate SHA1, reason) used by the Cisco firewall blacklisted certificate detection.
+escu_suspicious_c2_named_pipes.csv	aeternae_threat_hunting/lookups/escu_suspicious_c2_named_pipes.csv	1		ESCU lookup (pipe name pattern, tool) used by the Windows suspicious C2 named pipe detection.
+escu_suspicious_c2_user_agents.csv	aeternae_threat_hunting/lookups/escu_suspicious_c2_user_agents.csv	1		ESCU lookup (user agent pattern, tool) used by the HTTP C2 framework user agent detection.
+escu_suspicious_named_pipes.csv	aeternae_threat_hunting/lookups/escu_suspicious_named_pipes.csv	1		ESCU lookup (pipe name pattern, tool, type) used by the Windows Suspicious Named Pipe detection.
+escu_suspicious_ports_list.csv	aeternae_threat_hunting/lookups/escu_suspicious_ports_list.csv	1		ESCU lookup (port, comment, confidence) used by the Cisco NVM outbound connection to suspicious port detection.
+escu_suspicious_rmm_named_pipes.csv	aeternae_threat_hunting/lookups/escu_suspicious_rmm_named_pipes.csv	1		ESCU lookup (pipe name pattern, tool) used by the Windows RMM Named Pipe detection.
+escu_threat_snort_count.csv	aeternae_threat_hunting/lookups/escu_threat_snort_count.csv	1		ESCU lookup (threat, number of Snort signatures) used by the Cisco firewall intrusion-by-threat detection.
+escu_typo_squatted_python_packages.csv	aeternae_threat_hunting/lookups/escu_typo_squatted_python_packages.csv	1		ESCU lookup (look-alike package name, official address) used by the Cisco NVM typosquatted Python package detection.
+escu_windows_protocol_handlers.csv	aeternae_threat_hunting/lookups/escu_windows_protocol_handlers.csv	1		ESCU lookup (protocol handler pattern) used by the Windows Identify Protocol Handlers detection.
+escu_windows_suspicious_services.csv	aeternae_threat_hunting/lookups/escu_windows_suspicious_services.csv	1		ESCU lookup (service name, path, tool, severity) used by the suspicious service name detection.
+escu_windows_suspicious_tasks.csv	aeternae_threat_hunting/lookups/escu_windows_suspicious_tasks.csv	1		ESCU lookup (task name, command, tool, severity) used by the suspicious scheduled task name and command detections.
+default.meta	aeternae_threat_hunting/metadata/default.meta	1		Sets who may read and write the app's objects and which of them are shared with other Splunk apps.
+appIcon.png	aeternae_threat_hunting/static/appIcon.png	1		App icon that Splunk shows for the app; aethbrand checks its hash.
+appIconAlt.png	aeternae_threat_hunting/static/appIconAlt.png	1		Alternate app icon for Splunk; its hash is checked by aethbrand.
+appIconAlt_2x.png	aeternae_threat_hunting/static/appIconAlt_2x.png	1		High resolution alternate app icon; its hash is checked by aethbrand.
+appIcon_2x.png	aeternae_threat_hunting/static/appIcon_2x.png	1		High resolution app icon for Splunk; its hash is checked by aethbrand.
+appLogo.png	aeternae_threat_hunting/static/appLogo.png	1		App logo that Splunk shows in its bar inside the app; aethbrand checks its hash.
+appLogo_2x.png	aeternae_threat_hunting/static/appLogo_2x.png	1		High resolution app logo for Splunk; its hash is checked by aethbrand.
+screenshot.png	aeternae_threat_hunting/static/screenshot.png	1		Picture of the app for Splunk's app pages and the top of the README; its hash is checked by aethbrand.
+README.md	docs/README.md	1		The way into the documentation: which book or skill answers which question.
+STORY.md	docs/STORY.md	1		Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product.
+Apache-2.0.txt	licenses/Apache-2.0.txt	1		Apache License 2.0 text, covering the parts taken from projects under it, shipped with the app package.
+CC-BY-4.0.txt	licenses/CC-BY-4.0.txt	1		Creative Commons Attribution 4.0 text, covering material such as the SwiftOnSecurity Sysmon configuration.
+CC0-1.0.txt	licenses/CC0-1.0.txt	1		Creative Commons CC0 1.0 public domain dedication for third-party material released under it.
+DRL-1.1.md	licenses/DRL-1.1.md	1		Detection Rule License 1.1 text, covering the Sigma detection rules the app converts.
+MIT-Microsoft-Azure-Sentinel.txt	licenses/MIT-Microsoft-Azure-Sentinel.txt	1		MIT licence of Microsoft's Azure Sentinel rules, from which the sentinel_cloud pack is converted.
+MIT-six.txt	licenses/MIT-six.txt	1		MIT licence of the six library bundled inside the Splunk SDK.
+MIT-sysmon-modular.txt	licenses/MIT-sysmon-modular.txt	1		MIT licence of sysmon-modular, the source of the fuller Sysmon configuration.
+MITRE-ATTACK.txt	licenses/MITRE-ATTACK.txt	1		MITRE's licence for the ATT&CK names and technique data the app uses.
+NOTICE-MITRE-CAR.txt	licenses/NOTICE-MITRE-CAR.txt	1		MITRE's Apache 2.0 notice for the Cyber Analytics Repository analytics in the mitre_car pack.
+mitre_car.aethpack.json	packs/mitre_car.aethpack.json	1		Source copy of the MITRE Cyber Analytics Repository pack that is copied into the app's pack shelf.
+okta_customer.aethpack.json	packs/okta_customer.aethpack.json	1		Source copy of the pack converted from Okta's customer detections, copied into the app's pack shelf.
+panther_analysis.aethpack.json	packs/panther_analysis.aethpack.json	1		Source copy of the pack rewritten from Panther's rules, copied into the app's pack shelf.
+sentinel_cloud.aethpack.json	packs/sentinel_cloud.aethpack.json	1		Source copy of the pack converted from Microsoft Sentinel cloud rules, copied into the app's pack shelf.
+.gitignore	pipeline/.gitignore	1		Keeps the pipeline's local settings, state folder and Python caches out of the repository.
+ASTRA_GPT_INSTRUCTIONS.md	pipeline/ASTRA_GPT_INSTRUCTIONS.md	1		Instructions to paste into a GPT so that it works on task bundles exported by the pipeline.
+README.md	pipeline/README.md	1		Explains to developers how the pipeline turns open rule sets and Aeternae's rules into validated detections.
+RULE_WRITING.md	pipeline/RULE_WRITING.md	1		Guide for writing Aeternae's original detections as Sigma YAML with unit tests.
+__init__.py	pipeline/aeth_pipeline/__init__.py	1		Empty file that makes aeth_pipeline a Python package.
+__main__.py	pipeline/aeth_pipeline/__main__.py	1		Command line of the detection pipeline: fetch, convert, validate, build, pack and related commands.
+build.py	pipeline/aeth_pipeline/build.py	1		Writes the app's generated parts: detection catalogue, macros, detection pack searches and lookups.
+escu_import.py	pipeline/aeth_pipeline/escu_import.py	1		Imports Splunk Security Content detections and renames their macros to aeth_escu names.
+lint.py	pipeline/aeth_pipeline/lint.py	1		Checks and unit-tests the original rules before they are converted.
+llm.py	pipeline/aeth_pipeline/llm.py	1		Chat client for the optional model providers; keys come from environment variables.
+logsources.py	pipeline/aeth_pipeline/logsources.py	1		Table of log source macros and field renames that lets converted detections run in any environment.
+package.py	pipeline/aeth_pipeline/package.py	1		Makes the installable .tgz of the app with notices and licences, reproducibly.
+packs.py	pipeline/aeth_pipeline/packs.py	1		Checks detection pack files and converts Sigma, Okta and other rule folders into packs.
+profiles.py	pipeline/aeth_pipeline/profiles.py	1		Maps field names seen in real data to the names detections filter on, with a model's help.
+replay.py	pipeline/aeth_pipeline/replay.py	1		Plans a comparison of changed detections before and after, which the aethreplay command then runs.
+schema.py	pipeline/aeth_pipeline/schema.py	1		Lists the field names a rule may use for each log source; lint and conversion rely on it.
+sigma_convert.py	pipeline/aeth_pipeline/sigma_convert.py	1		Converts SigmaHQ and original Sigma rules into SPL over the log source macros.
+sigma_eval.py	pipeline/aeth_pipeline/sigma_eval.py	1		Small offline Sigma matcher that unit-tests rules against sample events without Splunk.
+splunk.py	pipeline/aeth_pipeline/splunk.py	1		Splunk REST client with token authentication that the pipeline uses to validate searches.
+tenancy.py	pipeline/aeth_pipeline/tenancy.py	1		Rewrites detection searches so that every result row keeps its client.
+texts.py	pipeline/aeth_pipeline/texts.py	1		Keeps detection descriptions and false-positive notes whole, cutting only runaway texts at sentence ends.
+worker.py	pipeline/aeth_pipeline/worker.py	1		Resumable queue of model jobs whose answers are accepted only after the same checks as imported rules.
+config.example.toml	pipeline/config.example.toml	1		Example pipeline settings that a developer copies to config.toml; keys come from environment variables.
+requirements.txt	pipeline/requirements.txt	1		Python packages the pipeline needs: pySigma, its Splunk backend and PyYAML.
+vendor_case.py	pipeline/tools/astra_packs/vendor_case.py	1		Restores the vendor's capitalisation of field names in converted Panther rules and tests, used by assemble.py.
+README.md	pipeline/tools/attack_data/README.md	1		Explains how developers build the attack_data test bed of real events.
+build_manifest.py	pipeline/tools/attack_data/build_manifest.py	1		Lists the attack_data files that have a sourcetype, with size and source, as a manifest.
+fetch_attack_data.py	pipeline/tools/attack_data/fetch_attack_data.py	1		Downloads the attack_data files in the manifest, resuming where it stopped.
+browser_validate.js	pipeline/tools/browser_validate.js	1		Validator pasted into the browser console that checks converted detections when port 8089 is unreachable.
+README.md	sysmon/README.md	1		Tells users how the scripts here install Sysmon with a configuration that fits the Windows detections.
+install-sysmon.cmd	sysmon/install-sysmon.cmd	1		Asks for administrator rights and runs install-sysmon.ps1.
+install-sysmon.ps1	sysmon/install-sysmon.ps1	1		Installs Sysmon with the SwiftOnSecurity configuration and turns on the Task Scheduler log.
+sysmonconfig-export.xml	sysmon/sysmonconfig-export.xml	1		SwiftOnSecurity Sysmon configuration (CC BY 4.0) that install-sysmon.ps1 applies.
+sysmonconfig-modular.xml	sysmon/sysmonconfig-modular.xml	1		sysmon-modular configuration by Olaf Hartong that the upgrade script switches Sysmon to.
+upgrade-sysmon-config.cmd	sysmon/upgrade-sysmon-config.cmd	1		Asks for administrator rights and runs upgrade-sysmon-config.ps1.
+upgrade-sysmon-config.ps1	sysmon/upgrade-sysmon-config.ps1	1		Switches an installed Sysmon to the fuller sysmon-modular configuration and keeps the old one.
+run_all.sh	tests/run_all.sh	1		Runs every offline check (Python tests, page logic, syntax and view XML) for developers and CI.
+splunk_parser_9_0_0.json	tests/splunk_parser_9_0_0.json	1		What the search parser of Splunk 9.0.0 answered for 19 searches, recorded for the test of the AI's search tool.
+test_0106.py	tests/test_0106.py	1		Static checks that hold on to page code and configuration fixes made in 0.10.6.
+test_0113.py	tests/test_0113.py	1		Regression tests for the hand fixes of 0.10.13.
+test_0114.py	tests/test_0114.py	1		Regression tests for the decisions of 0.10.14 and the command side of the gate.
+test_access.py	tests/test_access.py	1		Tests aeth_access.py: a caller's clients, admin keys for analysts, the audit outbox and aethai's use of them.
+test_ai.py	tests/test_ai.py	1		Offline tests of the aethai command and the burnout-mode limits.
+test_backup.py	tests/test_backup.py	1		Tests the aethbackup command: what is written, kept, restored and purged.
+test_data.py	tests/test_data.py	1		Tests the attack_data test bed installer and its limits.
+test_discover.js	tests/test_discover.js	1		Tests with Node the data discovery matching of the Setup page script.
+test_fixpass.py	tests/test_fixpass.py	1		Regression tests for defects fixed in the queue action, AI and Hudson Rock commands.
+test_gate.py	tests/test_gate.py	1		Tests who gets which records from the gate, against a stand-in Splunk.
+test_governor.py	tests/test_governor.py	1		Tests the noise governor and mutes of the queue action.
+test_hudson.py	tests/test_hudson.py	1		Tests the Hudson Rock command's handling of records.
+test_jobboard.py	tests/test_jobboard.py	1		Runs job board tasks from the board to the result against stand-ins for each AI provider and for Splunk: done, waiting, declined, stopped, another model.
+test_licence.py	tests/test_licence.py	1		Checks the licence guard: the original licence text, the notice and the rules in every file, a second stamping changes nothing, and what the installed app says when the licence or a notice is missing.
+test_okta.py	tests/test_okta.py	1		Tests the Okta collector's address check, paging and handling of Okta's answers.
+test_optimize.py	tests/test_optimize.py	1		Tests the Optimizer command's measurements, filters and undo against a made-up day of logs.
+test_optimize_ui.js	tests/test_optimize_ui.js	1		Tests the Optimizer page script with Node.
+test_packs.py	tests/test_packs.py	1		Tests the offline pack checker and the converters in packs.py.
+test_pipeline.py	tests/test_pipeline.py	1		Offline tests of the pipeline's conversion and gating code.
+test_python_versions.py	tests/test_python_versions.py	1		Checks that the app's commands run on the Python versions supported Splunk releases bring.
+test_queue.py	tests/test_queue.py	1		Tests the queue alert action against a fake splunkd.
+test_replay.py	tests/test_replay.py	1		Tests the replay plan and the aethreplay command.
+test_tenancy.py	tests/test_tenancy.py	1		Tests the client-preserving rewrite of detection searches and the pack builder.
+test_tenancy_policy.py	tests/test_tenancy_policy.py	1		Tests per-client tuning, mutes, switched-off detections and client lifecycle in the queue action.
+test_tenancy_queue.py	tests/test_tenancy_queue.py	1		Tests client resolution and per-client alert splitting in the queue action.
+test_tenancy_services.py	tests/test_tenancy_services.py	1		Tests per-client tickets, Hudson Rock records and AI shares.
+test_tenancy_volume.py	tests/test_tenancy_volume.py	1		Tests the queue action at high volume: no caps, batched saves and fallbacks.
+test_texts.py	tests/test_texts.py	1		Tests that descriptions and false-positive notes reach the app whole.
+test_ticket.py	tests/test_ticket.py	1		Offline tests of the ticket escalation command.
+test_ticket_systems.py	tests/test_ticket_systems.py	1		Checks the shipped ticket system descriptions and the generic provider that carries them out.
+test_tuning.py	tests/test_tuning.py	1		Tests that tuning exclusions apply as intended in the queue action.
+test_views.py	tests/test_views.py	1		Checks the dashboards' promises to readers, such as column names, time format and captions.
+test_worker.py	tests/test_worker.py	1		Tests the pipeline's model job queue with a fake Splunk.
+check_app.py	tools/check_app.py	1		Checks the app folder or package offline against AppInspect-like rules; developers and CI run it.

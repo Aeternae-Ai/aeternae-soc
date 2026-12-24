@@ -1,0 +1,129 @@
+# When something does not work
+
+From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+
+## 5. When something does not work
+
+### 5.1 Four questions that solve most of it
+
+1. **Does the log arrive?** `| tstats count where index=* by index sourcetype` over the last hour.
+2. **Is the source switched on, in the right index?** Setup > Data, the list.
+3. **Did the searches run?** Detect > Engine health, "Failed or skipped runs".
+4. **Did the queue take the hits?** The search below. Each run of a detection that found something leaves one line there.
+
+```text
+index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" earliest=-24h
+```
+
+A line reads: "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opened: 0 group(s) muted, 4 row(s) removed by tuning ...". It says what became an alert and what your own mutes and exclusions held back.
+
+### 5.2 No alerts, or too few
+
+| You see | Likely reason | How to check | What to do |
+|---|---|---|---|
+| No alerts at all, on the first day | The first hour is not over, or nothing happened | Engine health, **Runs**: is it growing? | Wait for two full hours. Then the fire drill (4.8). |
+| No alerts at all, logs missing | The forwarder does not send | Question 1 above. On the machine: is the service "SplunkForwarder" running? | Start it. Check port 9997, the firewall, `outputs.conf`. |
+| No alerts at all, Splunk Free | Splunk Free triggers no alerts | Settings > Licensing | Another licence (1.4). The searches can still be run by hand. |
+| Setup > Data: "Found data for 0 sources" | Logs are older than the look back, or in a format the app does not know | Question 1 with a longer time | A longer **Look back**, or "Data no detection reads yet" (3.2). |
+| Setup > Data: **on, no data seen** | No source type that the app knows for this source came in during the look back, in any index. (Known logs in another index show as **on** with the button **Add new index**.) | The table "Data no detection reads yet"; a longer look back | Get the log in (1.8 to 1.11), or map a source type of another name to the source. |
+| Setup > Data: **found, off** | Nobody switched it on | | **Switch on**. |
+| Windows logs arrive, Windows detections find nothing | Splunk's add-on for Windows or Sysmon gives the source types other names | Setup > Data, "Splunk's own add-ons" | **Switch "Work alongside" on**. |
+| "29 of 54 seen" in the column Fields | These events are not recorded, or the fields have other names | Hold the mouse over it | **Map**, or switch on more auditing (1.9). |
+| Programs are logged without their command line | The registry setting is missing | An event 4688 with an empty "Process Command Line" | 1.9, step 1, second line. A group policy may take it back. |
+| Sysmon events are there, but no fields | Collected as text, not as XML | The event begins with a date and not with `<Event` | `renderXml = true` on that input, restart the forwarder. |
+| Detections page: "ready: starts when its log source is switched on in Setup" | It waits. 1,660 do as shipped | Detect > Detections, "Why the others are not running" | Normal, if you do not have that log. Else Setup > Data. |
+| "ready: starts when the CIM add-on is installed and Setup has switched it on" | 129 detections need Splunk's Common Information Model add-on | | Install it, then **Set everything up and check it**. |
+| Detections page: "parked" with a reason | It did not pass its checks | The column **Why** | Nothing. 637 are parked as shipped. |
+| One detection that should have fired did not | Muted, excluded, switched off, or the event is older than 65 minutes | Detect > Tuning. Detections, click it, **Run its search over the last 7 days** | Undo on Tuning. If the search finds it, the event came too late: check the clocks. |
+| Everything is an hour or more behind | A machine's clock or time zone is wrong | `index=wineventlog \| eval late=_indextime-_time \| stats median(late) by host` | Set the clock. The number should be under 60 seconds. |
+| "Engine: a noisy detection was silenced" | The noise governor switched it off | Detect > Tuning | **Restore**, then add an exclusion. Or a higher number (3.3). |
+| Triage shows nothing, a colleague sees alerts | Your user has no SOC role | Setup > Users, column **Sees** | Put them in a SOC group (3.4). |
+
+### 5.3 Splunk itself
+
+| You see | Likely reason | How to check | What to do |
+|---|---|---|---|
+| "Could not read the ... settings (HTTP 503). Saving is off..." in several sections | The KV store is down | `splunk show kvstore-status`; the file `$SPLUNK_HOME/var/log/splunk/mongod.log` | Restart Splunk. Then disk full? Certificate of Splunk ended? Port 8191 taken? |
+| Report: "Missing KV collections: ..." | The same, or no restart after the installation | | Restart once. If they stay missing: KV store. |
+| Triage: "The queue could not be read." | KV store down, or no right to read it | Open Setup > Access as admin: "The alert queue is locked to ..." | Restart, or give the user a SOC role. |
+| Alert "SOC engine problem": "No detection pack finished in the last 70 minutes" | Splunk was off, the app was disabled, or the scheduler hangs | Engine health, **Runs** | After a restart it is over by itself: close it. Else restart Splunk. |
+| The same alert: "... detection pack runs were skipped in the last 70 minutes: Splunk cannot keep up." | Too many searches for this machine | Engine health, "failing and slowest first" | See the next line. |
+| **Failed or skipped runs** is red | Too little CPU, or one search takes very long | `index=_internal sourcetype=scheduler status=skipped app=aeternae_threat_hunting \| stats count by reason` | Optimizer first. Then switch off sources you do not need. Then more cores. |
+| **Longest run** over 120 seconds | One log is very large | The table below it names the log | Thin out that log (Optimizer). |
+| **Queue errors** is not 0 | The alert action failed | The search in 5.1, with `log_level=ERROR` | "failed: ..." names it. Usually the KV store at that moment. |
+| Alert text: "... ALERT(S) NOT SAVED" in that log | The KV store refused | The same | As above. The detection will find it again only if it happens again. |
+| Splunk shows a licence warning | More logs than the licence allows | Settings > Licensing | Optimizer: **What makes the noise**. Change something the same day. |
+| Alert "Engine: the logs are on course to use up the licence" | Today is a loud day | Optimizer, "Where the logs come from" | Find the source the alert names. |
+| Alert "Engine: a log source is flooding" | A source sent five times its usual hour | Optimizer, **Check now** | A new program, a loop, or an attack. Look before you filter. |
+| Alert "Engine: a log was read twice" | Splunk lost its place in a log after a restart of its reader | | Nothing. Counts over those hours are too high. |
+| Report: "are refused by this Splunk" | Your Splunk version reads a search in another way | The sentence names up to four searches | Report it with your version. The others run. |
+| "Splunk 9.4.2. This build was tested on 9.0.0 only" | Your version is newer | | Not an error. |
+| Setup is not in the menu | You are not admin | Your name, top right > Preferences | Sign in as admin. |
+| "You need the admin role", "HTTP 403" | The same | | The same. |
+| Buttons do nothing, the page looks broken after an upgrade | The browser has old scripts | | Ctrl+F5 on each page. Then log out and in. |
+| "unknown search command 'aethoptimize'" or another `aeth...` | Splunk was not restarted after the installation | | Restart once. |
+| "Groups are not available yet", "The gate is not running" | The same | Setup > Access, **Check** | Restart once. |
+| Threat lists: status "error", "URLError" or "HTTP 403" | No way out, or the maker refused | Engine health, **Threat lists** | Open the address (1.7). The last good copy stays in use. |
+
+### 5.4 AI and the job board
+
+| You see | Likely reason | How to check | What to do |
+|---|---|---|---|
+| "AI assist is not set up yet: choose a provider and save a key on the Setup page" | Nothing chosen | Setup > AI | 3.9, step by step. |
+| "no API key saved for ...: add it in Setup > AI assistant" | The key of this provider is missing. It may be the second provider, for the job board | Setup > AI, both groups | Save its key. |
+| "no model chosen for ...: pick one in Setup > AI assistant" | The key is there, the model is not | The same | Choose, save, test. |
+| The chat works, but tasks wait | The job board has a model of its own, and that one fails | The line above the board names it. **Test the models** | Correct it in Setup. The tasks go on by themselves. |
+| "swarm waiting", "Next try about ..." | The provider failed a moment ago | The reason stands on the card | Cure the reason, then **Try now**. |
+| "swarm stopped" | Ten failures, or the model declined the task | Click the card, read "Swarm conversation" | Another model, or **Give to the swarm** again. |
+| "The run on this task stopped without finishing." | Splunk was restarted, or the run took over 30 minutes | | **Give to the swarm** again. |
+| "answered HTTP 401" | Wrong key | The provider's page | New key, save, test. |
+| "answered HTTP 429", "quota", "credit balance" | Limit or credit used up | The provider's cost page | Pay in, or fewer **Alerts per run**. |
+| "declined to answer" | The model's own safety rules | | Another model for that work. OpenAI: Daybreak. |
+| The AI box answers without having searched | The model cannot call tools (often a small local one) | No list "checked:" under the answer | Another model. |
+| Burnout mode is on and nothing happens | All open alerts have an owner or were looked at before | Triage, column owner; the AI's verdict on the alert | Normal. It takes only new ones. |
+| It works for the admin, not for the analyst: "you are not assigned to a client" or no key | The sealed copy of the keys is missing, or the user has no SOC role | Setup > Access, **Keys for analysts: Check** | Correct what the line says. |
+
+### 5.5 Tickets and mail
+
+| You see | Likely reason | How to check | What to do |
+|---|---|---|---|
+| "Jira is not set up: fill in the Jira URL and project key on the Setup page" | Fields are empty | Setup > Tickets | Fill in, save, check. |
+| "Jira API token is missing: save it on the Setup page" | No token saved | The same | Type it, save. |
+| "the ticket destination was changed and its token was not saved with it" | The address was changed, the token not | The same | Type the token, save. |
+| "webhook answered HTTP 400" | The other side wants another shape | Its own log | See the shape in 3.7. |
+| "failed: Splunk could not send the email (...)" | Splunk's mail settings | The test in 3.8 | Correct them there. |
+| No mail comes and there is no error | It is in the spam folder, or the sender is refused later | The mail server's log | Allow the sender. |
+| The link in the ticket does not open | **Splunk Web address** is `127.0.0.1` or a short name | Setup > Tickets | Type the address your colleagues use. |
+| "client users may not open or update tickets here (Setup > Access)" | Not ticked for client logins | Setup > Access | Tick "open and update tickets". |
+
+### 5.6 Packs, clients, test data
+
+| You see | Likely reason | How to check | What to do |
+|---|---|---|---|
+| "This pack cannot be installed" | The file is not a pack, or something is missing in it | The list below that line | See "Making and installing packs". |
+| Many detections of a pack are parked | "Too noisy here", "Fails its own test", "Splunk does not accept the search" | Click "N parked" | Too noisy: **Try the parked ones again** on a quiet day, or tune the pack. |
+| "Not installed: could not schedule a search: ..." | Splunk refused one search | The rest of the message | Remove the half installed pack, try again. |
+| A pack is live but never finds anything | Its log is not there | "Reads: ..." on its line | Collect that log. |
+| A client user sees nothing | They hold neither the client's role nor a group | Setup > Users, column **Sees** | Put them into the client's group. |
+| A client user sees their alerts, but no logs | Their role may not search the index | Settings > Roles, the client's role, Indexes | Setup > Access, **Create or update the role**. |
+| "The queue could not be read." for a client user | The gate is not running | Setup > Access, **Check** | Restart Splunk once. |
+| A client user sees other clients' logs in Search | They also hold `user` or `power` | Setup > Users, the warning | **Leave only the group roles**. |
+| All alerts carry the site's name, not the client's | The client's index is not on its line, or **Save clients** was not pressed | Setup > Clients | Correct, save. Old alerts keep their label. |
+| Test data: "stopped: this licence is too small for the test data" | The licence is 1 GB a day or less | The line "Licence today" | Not possible with this licence (3.12). |
+
+### 5.7 Asking for help
+
+Before you write, collect this. It answers the first three questions you would get:
+
+```text
+  App version and build     Apps > Manage Apps, or the report of 2.5
+  Splunk version, system    Help > About
+  Licence kind              Settings > Licensing
+  The report                Setup > Data, "Copy the report"
+  The message, word by word
+  What you did just before it
+  What the page Engine health shows in its first two rows
+```
+
+Leave out names, addresses, host names and log lines that are yours. A question or a fault goes to the project's page as an issue. A security hole
+never does: `SECURITY.md` says how to report it. Nobody has promised an answer by a certain day.

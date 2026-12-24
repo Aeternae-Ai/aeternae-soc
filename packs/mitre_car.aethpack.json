@@ -1,0 +1,620 @@
+{
+ "aeth_pack": 1,
+ "id": "mitre_car",
+ "name": "MITRE Cyber Analytics Repository",
+ "version": "2026.12.24",
+ "author": "The MITRE Corporation",
+ "license": "Apache-2.0",
+ "homepage": "https://car.mitre.org",
+ "description": "MITRE CAR analytics that come with a Splunk search over Sysmon. They are hunting analytics, not tuned alerts: expect several to be parked as too noisy until they are tuned for your hosts.",
+ "sources": {
+  "sysmon": {
+   "label": "Microsoft Sysmon",
+   "uses": "aeth_escu_src_sysmon"
+  }
+ },
+ "detections": [
+  {
+   "id": "CAR-2013-05-004",
+   "title": "Execution with AT",
+   "severity": "low",
+   "mitre": [
+    "T1053",
+    "T1053.002"
+   ],
+   "source": "sysmon",
+   "search": "Image=\"C:\\\\Windows\\\\*\\\\at.exe\"|stats values(CommandLine) as \"Command Lines\" by ComputerName",
+   "description": "In order to gain persistence (https://attack.mitre.org/tactics/TA0003/), privilege escalation (https://attack.mitre.org/tactics/TA0004/), or remote execution (https://attack.mitre.org/tactics/TA0002/), an adversary may use the Windows built-in command AT (at.exe) to schedule a command (https://attack.mitre.org/techniques/T1053/002) to be run at a specified time, date, and even host. This method has been used by adversaries and administrators alike. Its use may lead to detection of compromised hosts and compromised users if it is used to move laterally. The built-in Windows tool schtasks.exe ([CAR-2013-08-001](../CAR-2013-08-001)) offers greater flexibility when creating, modifying, and enumerating tasks. For these reasons, schtasks.exe is more commonly used by administrators, tools/scripts, and power users.",
+   "reference": "https://car.mitre.org/analytics/CAR-2013-05-004/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2013-05-009",
+   "title": "Running executables with same hash and different names",
+   "severity": "low",
+   "mitre": [
+    "T1036",
+    "T1036.003"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1|stats dc(Hashes) as Num_Hashes values(Hashes) as \"Hashes\" by Image|where Num_Hashes > 1",
+   "description": "Executables are generally not renamed, thus a given hash of an executable should only have ever one name. Identifying instances where multiple process names share the same hash may find cases where tools are copied by attackers to different folders or hosts to avoid detection (https://attack.mitre.org/tactics/TA0005). Although this analytic was initially based on MD5 hashes, it is equally applicable to any hashing convention. ### Output Description A list of hashes and the different executables associated with each one",
+   "reference": "https://car.mitre.org/analytics/CAR-2013-05-009/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2013-07-001",
+   "title": "Suspicious Arguments",
+   "severity": "low",
+   "mitre": [
+    "T1003",
+    "T1003.001",
+    "T1021",
+    "T1105"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (CommandLine=\"* -R * -pw*\" OR CommandLine=\"* -pw * *@*\" OR CommandLine=\"*sekurlsa*\" OR CommandLine=\"* -hp *\" OR CommandLine=\"* a *\")",
+   "description": "Malicious actors may rename built-in commands or external tools, such as those provided by SysInternals, to better blend in (https://attack.mitre.org/tactics/TA0005) with the environment. In those cases, the file path name is arbitrary and may blend in well with the background. If the arguments are closely inspected, it may be possible to infer what tools are running and understand what an adversary is doing. When any legitimate software shares the same command lines, it must be whitelisted according to the expected parameters. Any tool of interest with commonly known command line usage can be detecting by command line analysis. Known substrings of command lines include - PuTTY - port forwarding `-R * -pw` - secure copy (scp) `-pw * * *@*` - mimikatz `sekurlsa::` - RAR `* -hp *` - Archive`* a *` Additionally, it may be useful to find IP addresses in the command line - `\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}` Logically this analytic makes use of [CAR-2014-03-005](../CAR-2014-03-005).",
+   "reference": "https://car.mitre.org/analytics/CAR-2013-07-001/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2013-07-001_2",
+   "title": "Suspicious Arguments (2)",
+   "severity": "low",
+   "mitre": [
+    "T1003",
+    "T1003.001",
+    "T1021",
+    "T1105"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 |regex CommandLine=\".*\\b(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}\\b.*\"",
+   "description": "Malicious actors may rename built-in commands or external tools, such as those provided by SysInternals, to better blend in (https://attack.mitre.org/tactics/TA0005) with the environment. In those cases, the file path name is arbitrary and may blend in well with the background. If the arguments are closely inspected, it may be possible to infer what tools are running and understand what an adversary is doing. When any legitimate software shares the same command lines, it must be whitelisted according to the expected parameters. Any tool of interest with commonly known command line usage can be detecting by command line analysis. Known substrings of command lines include - PuTTY - port forwarding `-R * -pw` - secure copy (scp) `-pw * * *@*` - mimikatz `sekurlsa::` - RAR `* -hp *` - Archive`* a *` Additionally, it may be useful to find IP addresses in the command line - `\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}` Logically this analytic makes use of [CAR-2014-03-005](../CAR-2014-03-005).",
+   "reference": "https://car.mitre.org/analytics/CAR-2013-07-001/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2014-04-003",
+   "title": "Powershell Execution",
+   "severity": "low",
+   "mitre": [
+    "T1059",
+    "T1059.001"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 Image=\"C:\\\\Windows\\\\*\\\\powershell.exe\" ParentImage!=\"C:\\\\Windows\\\\explorer.exe\"|stats values(CommandLine) as \"Command Lines\" values(ParentImage) as \"Parent Images\" by ComputerName",
+   "description": "PowerShell (https://attack.mitre.org/techniques/T1059/001/) is a scripting environment included with Windows that is used by both attackers and administrators. Execution of PowerShell scripts in most Windows versions is opaque and not typically secured by antivirus which makes using PowerShell an easy way to circumvent security measures. This analytic detects execution of PowerShell scripts. Powershell can be used to hide monitored command line execution such as: - `net use` - `sc start`",
+   "reference": "https://car.mitre.org/analytics/CAR-2014-04-003/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2014-05-002",
+   "title": "Services launching Cmd",
+   "severity": "low",
+   "mitre": [
+    "T1543",
+    "T1543.003"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 Image=\"C:\\\\Windows\\\\*\\\\cmd.exe\" ParentImage=\"C:\\\\Windows\\\\*\\\\services.exe\"",
+   "description": "Windows runs the Service Control Manager (https://en.wikipedia.org/wiki/Service_Control_Manager) (SCM) within the process `services.exe`. Windows launches services as independent processes or DLL loads within a svchost.exe (https://en.wikipedia.org/wiki/svchost.exe) group. To be a legitimate service, a process (or DLL) must have the appropriate service entry point SvcMain (https://msdn.microsoft.com/en-us/library/windows/desktop/ms687414.aspx). If an application does not have the entry point, then it will timeout (default is 30 seconds) and the process will be killed. To survive the timeout, adversaries and red teams (https://www.operationblockbuster.com/wp-content/uploads/2016/02/Operation-Blockbuster-RAT-and-Staging-Report.pdf) can create services that direct to `cmd.exe` with the flag `/c`, followed by the desired command. The `/c` flag causes the command shell to run a command and immediately exit. As a result, the desired program will remain running and it will report an error starting the service. This analytic will catch that command prompt instance that is used to launch the actual malicious executable. Additionally, the children and descendants of services.exe will run as a SYSTEM user by default. Thus, services are a convenient way for an adversary to gain Persistence (https://attack.mitre.org/tactics/TA0003) and Privilege Escalation (https://attack.mitre.org/tactics/TA0004).",
+   "reference": "https://car.mitre.org/analytics/CAR-2014-05-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2014-11-008",
+   "title": "Command Launched from WinLogon",
+   "severity": "low",
+   "mitre": [
+    "T1546",
+    "T1546.008"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 ParentImage=\"C:\\\\Windows\\\\*\\\\winlogon.exe\" Image=\"C:\\\\Windows\\\\*\\\\cmd.exe\"",
+   "description": "An adversary can use accessibility features (https://attack.mitre.org/techniques/T1546/008) (Ease of Access), such as StickyKeys or Utilman, to launch a command shell from the logon screen and gain SYSTEM access. Since an adversary does not have physical access to the machine, this technique must be run within Remote Desktop (https://attack.mitre.org/techniques/T1021/001). To prevent an adversary from getting to the login screen without first authenticating, Network-Level Authentication (NLA) must be enabled. If a debugger is set up for one of the accessibility features, then it will intercept the process launch of the feature and instead execute a new command line. This analytic looks for instances of `cmd.exe` or `powershell.exe` launched directly from the logon process, `winlogon.exe`. It should be used in tandem with [CAR-2014-11-003](../CAR-2014-11-003), which detects the accessibility programs in the command line. Several accessibility programs can be run using the Ease of Access center - `sethc.exe` handles StickyKeys - `utilman.exe` is the Ease of Access menu - `osk.exe` runs the On-Screen Keyboard - `narrator.exe` reads screen text over audio - `magnify.exe` magnifies the view of the screen near the cursor",
+   "reference": "https://car.mitre.org/analytics/CAR-2014-11-008/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2016-03-001",
+   "title": "Host Discovery Commands",
+   "severity": "low",
+   "mitre": [
+    "T1007",
+    "T1016",
+    "T1033",
+    "T1057",
+    "T1069",
+    "T1069.001",
+    "T1069.002",
+    "T1082",
+    "T1087",
+    "T1087.001",
+    "T1087.002"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=\"C:\\\\Windows\\\\*\\\\hostname.exe\" OR Image=\"C:\\\\Windows\\\\*\\\\ipconfig.exe\" OR Image=\"C:\\\\Windows\\\\*\\\\net.exe\" OR Image=\"C:\\\\Windows\\\\*\\\\quser.exe\" OR Image=\"C:\\\\Windows\\\\*\\\\qwinsta.exe\" OR (Image=\"C:\\\\Windows\\\\*\\\\sc.exe\" AND (CommandLine=\"* query *\" OR CommandLine=\"* qc *\")) OR Image=\"C:\\\\Windows\\\\*\\\\systeminfo.exe\" OR Image=\"C:\\\\Windows\\\\*\\\\tasklist.exe\" OR Image=\"C:\\\\Windows\\\\*\\\\whoami.exe\")|stats values(Image) as \"Images\" values(CommandLine) as \"Command Lines\" by ComputerName",
+   "description": "When entering on a host for the first time, an adversary may try to discover (https://attack.mitre.org/tactics/TA0007) information about the host. There are several built-in Windows commands that can be used to learn about the software configurations, active users, administrators, and networking configuration. These commands should be monitored to identify when an adversary is learning information about the system and environment. The information returned may impact choices an adversary can make when establishing persistence (https://attack.mitre.org/tactics/TA0003), escalating privileges (https://attack.mitre.org/tactics/TA0004), or moving laterally (https://attack.mitre.org/tactics/TA0008). Because these commands are built in, they may be run frequently by power users or even by normal users. Thus, an analytic looking at this information should have well-defined white- or blacklists, and should consider looking at an anomaly detection approach, so that this information can be learned dynamically. Within the built-in Windows Commands: - `hostname` - `ipconfig` - `net` - `quser` - `qwinsta` - `sc` with flags `query`, `queryex`, `qc` - `systeminfo` - `tasklist` - `dsquery` - `whoami` **Note** `dsquery` is only pre-existing on Windows servers.",
+   "reference": "https://car.mitre.org/analytics/CAR-2016-03-001/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2016-03-002",
+   "title": "Create Remote Process via WMIC",
+   "severity": "low",
+   "mitre": [
+    "T1047"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 Image=\"C:\\\\Windows\\\\*\\\\wmic.exe\" CommandLine=\"* process call create *\"|search CommandLine=\"* /node:*\"",
+   "description": "Adversaries may use Windows Management Instrumentation (https://attack.mitre.org/techniques/T1047) (WMI) to move laterally, by launching executables remotely.The analytic [CAR-2014-12-001](../CAR-2014-12-001) describes how to detect these processes with network traffic monitoring and process monitoring on the target host. However, if the command line utility `wmic.exe` is used on the source host, then it can additionally be detected on an analytic. The command line on the source host is constructed into something like `wmic.exe /node:\"\\<hostname\\>\" process call create \"\\<command line\\>\"`. It is possible to also connect via IP address, in which case the string `\"\\<hostname\\>\"` would instead look like `IP Address`. Although this analytic was created after [CAR-2014-12-001](../CAR-2014-12-001), it is a much simpler (although more limited) approach. Processes can be created remotely via WMI in a few other ways, such as more direct API access or the built-in utility PowerShell (https://attack.mitre.org/T1059/001).",
+   "reference": "https://car.mitre.org/analytics/CAR-2016-03-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2016-04-002",
+   "title": "User Activity from Clearing Event Logs",
+   "severity": "low",
+   "mitre": [
+    "T1070",
+    "T1070.001"
+   ],
+   "source": "sysmon",
+   "search": "sourcetype= __your__windows__sysmon__sourcetype EventCode=1 (Image=*wevtutil* CommandLine=*cl* (CommandLine=*System* OR CommandLine=*Security* OR CommandLine=*Setup* OR CommandLine=*Application*) OR Clear-EventLog OR Limit-EventLog OR (Remove-Item AND .evtx) OR Remove-EventLog)",
+   "description": "It is unlikely that event log data would be cleared during normal operations, and it is likely that malicious attackers may try to cover their tracks by clearing an event log. When an event log gets cleared, it is suspicious. 1. This is often done using `wevtutil`, a legitimate tool provided by Microsoft. This action interferes with event collection and notification, and may lead to a security event going undetected, thereby potentially leading to further compromise of the network. 2. Alerting when a `Clear Event Log` is generated could point to this intruder technique. Centrally collecting events has the added benefit of making it much harder for attackers to cover their tracks. Event Forwarding permits sources to forward multiple copies of a collected event to multiple collectors, thus enabling redundant event collection. Using a redundant event collection model can minimize the single point of failure risk. 3. Attackers may set the option of the sources of events with `Limit-EventLog -LogName Security -OverflowAction DoNotOverwrite` to not delete old Evenlog when the .evtx is full. By default the Security Log size is configured with the minimum value of 20 480KB (~23 000 EventLog). So if this option is enabled, all the new EventLogs will be automatically deleted. We can detect this behavior with the Security EventLog 1104. 4. Attackers may delete .evtx with `del C:\\Windows\\System32\\winevt\\logs\\Security.evtx` or `Remove-Item C:\\Windows\\System32\\winevt\\logs\\Security.evtx` after having disabled and stopped the Eventlog service. As the EventLog service is disabled and stopped, the .evtx files are no longer used by this service and can be deleted. The new EventLog will be Unavailable until the configuration is reset. 5. Attackers may use the powershell command `Remove-EventLog -LogName Security` to unregister source of events that are part of Windows (Application, Security…). This command deletes the security EventLog (which also generates EventId 1102) but the new Eventlogs are still recorded until the system is rebooted . After the System is rebooted, the Security log is unregistered and doesn’t log any new Eventlog. However logs generated between the command and the reboot are still available in the .evtx file.",
+   "reference": "https://car.mitre.org/analytics/CAR-2016-04-002/",
+   "author": "MITRE/NSA, Cyware Labs, Lucas Heiligenstein"
+  },
+  {
+   "id": "CAR-2019-04-001",
+   "title": "UAC Bypass",
+   "severity": "low",
+   "mitre": [
+    "T1548",
+    "T1548.002"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 IntegrityLevel=High|search (ParentCommandLine=\"\\\"c:\\\\windows\\\\system32\\\\dism.exe\\\"*\"\"*.xml\" AND Image!=\"c:\\\\users\\\\*\\\\appdata\\\\local\\\\temp\\\\*\\\\dismhost.exe\") OR ParentImage=c:\\\\windows\\\\system32\\\\fodhelper.exe OR (CommandLine=\"\\\"c:\\\\windows\\\\system32\\\\wusa.exe\\\"*/quiet*\" AND User!=NOT_TRANSLATED AND CurrentDirectory=c:\\\\windows\\\\system32\\\\ AND ParentImage!=c:\\\\windows\\\\explorer.exe) OR CommandLine=\"*.exe\\\"*cleanmgr.exe /autoclean*\" OR (ParentImage=\"c:\\\\windows\\\\*dccw.exe\" AND Image!=\"c:\\\\windows\\\\system32\\\\cttune.exe\") OR Image=\"c:\\\\program files\\\\windows media player\\\\osk.exe\" OR ParentImage=\"c:\\\\windows\\\\system32\\\\slui.exe\"|eval PossibleTechniques=case(like(lower(ParentCommandLine),\"%c:\\\\windows\\\\system32\\\\dism.exe%\"), \"UACME #23\", like(lower(Image),\"c:\\\\program files\\\\windows media player\\\\osk.exe\"), \"UACME #32\", like(lower(ParentImage),\"c:\\\\windows\\\\system32\\\\fodhelper.exe\"), \"UACME #33\", like(lower(CommandLine),\"%.exe\\\"%cleanmgr.exe /autoclean%\"), \"UACME #34\", like(lower(Image),\"c:\\\\windows\\\\system32\\\\wusa.exe\"), \"UACME #36\", like(lower(ParentImage),\"c:\\\\windows\\\\%dccw.exe\"), \"UACME #37\", like(lower(ParentImage),\"c:\\\\windows\\\\system32\\\\slui.exe\"), \"UACME #45\")",
+   "description": "Bypassing user account control (UAC Bypass) is generally done by piggybacking on a system process that has auto-escalate privileges. This analytic looks to detect those cases as described by the open-source UACME (https://github.com/hfiref0x/UACME) tool.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-04-001/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2019-04-002",
+   "title": "Generic Regsvr32",
+   "severity": "low",
+   "mitre": [
+    "T1218",
+    "T1218.010"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 regsvr32.exe | search ParentImage=\"*regsvr32.exe\" AND Image!=\"*regsvr32.exe*\"",
+   "description": "Regsvr32 can be used to execute arbitrary code in the context of a Windows signed binary, which can be used to bypass application whitelisting. This analytic looks for suspicious usage of the tool. It's not likely that you'll get millions of hits, but it does occur during normal activity so some form of baselining would be necessary for this to be an alerting analytic. Alternatively, it can be used for hunt by looking for new or anomalous DLLs manually.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-04-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2019-04-002_2",
+   "title": "Generic Regsvr32 (2)",
+   "severity": "low",
+   "mitre": [
+    "T1218",
+    "T1218.010"
+   ],
+   "source": "sysmon",
+   "search": "earliest=-d@d latest=now() EventCode=1 regsvr32.exe | search ParentImage=\"*regsvr32.exe\" AND Image!=\"*regsvr32.exe*\" | search NOT [ search index=__your_sysmon_data__ earliest=-60d@d latest=-30d@d EventCode=1 regsvr32.exe | search ParentImage=\"*regsvr32.exe\" AND Image!=\"*regsvr32.exe*\" | dedup CommandLine | fields CommandLine ]",
+   "description": "Regsvr32 can be used to execute arbitrary code in the context of a Windows signed binary, which can be used to bypass application whitelisting. This analytic looks for suspicious usage of the tool. It's not likely that you'll get millions of hits, but it does occur during normal activity so some form of baselining would be necessary for this to be an alerting analytic. Alternatively, it can be used for hunt by looking for new or anomalous DLLs manually.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-04-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2019-04-002_3",
+   "title": "Generic Regsvr32 (3)",
+   "severity": "low",
+   "mitre": [
+    "T1218",
+    "T1218.010"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (ParentImage=\"C:\\\\Windows\\\\System32\\\\regsvr32.exe\" OR ParentImage=\"C:\\\\Windows\\\\SysWOW64\\\\regsvr32.exe\") AND Image!=\"C:\\\\Windows\\\\System32\\\\regsvr32.exe\" AND Image!=\"C:\\\\Windows\\\\SysWOW64\\\\regsvr32.exe\" AND Image!=\"C:\\\\WINDOWS\\\\System32\\\\regsvr32.exe\" AND Image!=\"C:\\\\WINDOWS\\\\SysWOW64\\\\regsvr32.exe\" AND Image!=\"C:\\\\Windows\\\\SysWOW64\\\\WerFault.exe\" AND Image!=\"C:\\\\Windows\\\\System32\\\\wevtutil.exe\" AND Image!=\"C:\\\\Windows\\\\System32\\\\WerFault.exe\"|stats values(ComputerName) as \"Computer Name\" values(ParentCommandLine) as \"Parent Command Line\" count(Image) as ImageCount by Image",
+   "description": "Regsvr32 can be used to execute arbitrary code in the context of a Windows signed binary, which can be used to bypass application whitelisting. This analytic looks for suspicious usage of the tool. It's not likely that you'll get millions of hits, but it does occur during normal activity so some form of baselining would be necessary for this to be an alerting analytic. Alternatively, it can be used for hunt by looking for new or anomalous DLLs manually.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-04-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2019-04-002_4",
+   "title": "Generic Regsvr32 (4)",
+   "severity": "low",
+   "mitre": [
+    "T1218",
+    "T1218.010"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=7 (Image=\"C:\\\\Windows\\\\System32\\\\regsvr32.exe\" OR Image=\"C:\\\\Windows\\\\SysWOW64\\\\regsvr32.exe\") Signed=false ImageLoaded!=\"C:\\\\Program Files*\" ImageLoaded!=\"C:\\\\Windows\\\\*\"|stats values(ComputerName) as \"Computer Name\" count(ImageLoaded) as ImageLoadedCount by ImageLoaded",
+   "description": "Regsvr32 can be used to execute arbitrary code in the context of a Windows signed binary, which can be used to bypass application whitelisting. This analytic looks for suspicious usage of the tool. It's not likely that you'll get millions of hits, but it does occur during normal activity so some form of baselining would be necessary for this to be an alerting analytic. Alternatively, it can be used for hunt by looking for new or anomalous DLLs manually.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-04-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2019-04-003",
+   "title": "Squiblydoo",
+   "severity": "low",
+   "mitre": [
+    "T1218",
+    "T1218.010"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 regsvr32.exe scrobj.dll | search Image=\"*regsvr32.exe\"",
+   "description": "Squiblydoo is a specific usage of regsvr32.dll to load a COM scriptlet directly from the internet and execute it in a way that bypasses application whitelisting. It can be seen by looking for regsvr32.exe executions that load the scrobj.dll (which execute the COM scriptlet) or, if that is too noisy, those that also load content directly via HTTP or HTTPS. Squiblydoo was first written up by Casey Smith at Red Canary, though that blog post is no longer accessible.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-04-003/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2019-04-004",
+   "title": "Credential Dumping via Mimikatz",
+   "severity": "low",
+   "mitre": [
+    "T1003",
+    "T1003.001"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=10 TargetImage=\"C:\\\\WINDOWS\\\\system32\\\\lsass.exe\" (GrantedAccess=0x1410 OR GrantedAccess=0x1010 OR GrantedAccess=0x1438 OR GrantedAccess=0x143a OR GrantedAccess=0x1418) CallTrace=\"C:\\\\windows\\\\SYSTEM32\\\\ntdll.dll+*|C:\\\\windows\\\\System32\\\\KERNELBASE.dll+20edd|UNKNOWN(*)\" | table _time hostname user SourceImage GrantedAccess",
+   "description": "Credential dumpers like Mimikatz can be loaded into memory and from there read data from another processes. This analytic looks for instances where processes are requesting specific permissions to read parts of the LSASS process in order to detect when credential dumping is occurring. One weakness is that all current implementations are “overtuned” to look for common access patterns used by Mimikatz. *This requires information about process access, e.g. Sysmon Event ID 10. That currently doesn’t have a CAR data model mapping, since we currently lack any open/access actions for Processes. If this changes, we will update the data model requirements.*",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-04-004/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2019-07-002",
+   "title": "Lsass Process Dump via Procdump",
+   "severity": "low",
+   "mitre": [
+    "T1003",
+    "T1003.001"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 Image=\"*\\\\procdump*.exe\" CommandLine=\"*lsass*\"",
+   "description": "ProcDump (https://docs.microsoft.com/en-us/sysinternals/downloads/procdump) is a sysinternal command-line utility whose primary purpose is monitoring an application for CPU spikes and generating crash dumps during a spike that an administrator or developer can use to determine the cause of the spike. ProcDump may be used to dump the memory space of lsass.exe to disk for processing with a credential access tool such as Mimikatz. This is performed by launching procdump.exe as a privileged user with command line options indicating that lsass.exe should be dumped to a file with an arbitrary name. Note - the CAR data model currently does not support process access actions, so the pseudocode implementation is based around process creates.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-07-002/",
+   "author": "Kaushal Parikh/Cyware Labs, Tony Lambert/Red Canary, MITRE"
+  },
+  {
+   "id": "CAR-2019-07-002_2",
+   "title": "Lsass Process Dump via Procdump (2)",
+   "severity": "low",
+   "mitre": [
+    "T1003",
+    "T1003.001"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=10 TargetImage=\"C:\\\\WINDOWS\\\\system32\\\\lsass.exe\" GrantedAccess=\"0x1FFFFF\" (\"procdump\")",
+   "description": "ProcDump (https://docs.microsoft.com/en-us/sysinternals/downloads/procdump) is a sysinternal command-line utility whose primary purpose is monitoring an application for CPU spikes and generating crash dumps during a spike that an administrator or developer can use to determine the cause of the spike. ProcDump may be used to dump the memory space of lsass.exe to disk for processing with a credential access tool such as Mimikatz. This is performed by launching procdump.exe as a privileged user with command line options indicating that lsass.exe should be dumped to a file with an arbitrary name. Note - the CAR data model currently does not support process access actions, so the pseudocode implementation is based around process creates.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-07-002/",
+   "author": "Kaushal Parikh/Cyware Labs, Tony Lambert/Red Canary, MITRE"
+  },
+  {
+   "id": "CAR-2019-08-001",
+   "title": "Credential Dumping via Windows Task Manager",
+   "severity": "low",
+   "mitre": [
+    "T1003",
+    "T1003.001"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=11 TargetFilename=\"*lsass*.dmp\" Image=\"C:\\\\Windows\\\\*\\\\taskmgr.exe\"",
+   "description": "The Windows Task Manager may be used to dump the memory space of `lsass.exe` to disk for processing with a credential access tool such as Mimikatz. This is performed by launching Task Manager as a privileged user, selecting `lsass.exe`, and clicking \"Create dump file\". This saves a dump file to disk with a deterministic name that includes the name of the process being dumped. This requires filesystem data to determine whether files have been created.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-08-001/",
+   "author": "Tony Lambert/Red Canary"
+  },
+  {
+   "id": "CAR-2019-08-002",
+   "title": "Active Directory Dumping via NTDSUtil",
+   "severity": "low",
+   "mitre": [
+    "T1003",
+    "T1003.003"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=11 TargetFilename=\"*ntds.dit\" Image=\"*ntdsutil.exe\"",
+   "description": "The NTDSUtil tool may be used to dump a Microsoft Active Directory database to disk for processing with a credential access tool such as Mimikatz. This is performed by launching `ntdsutil.exe` as a privileged user with command line arguments indicating that media should be created for offline Active Directory installation and specifying a folder path. This process will create a copy of the Active Directory database, `ntds.dit`, to the specified folder path. This requires filesystem data to determine whether files have been created.",
+   "reference": "https://car.mitre.org/analytics/CAR-2019-08-002/",
+   "author": "Tony Lambert/Red Canary"
+  },
+  {
+   "id": "CAR-2020-05-001",
+   "title": "MiniDump of LSASS",
+   "severity": "low",
+   "mitre": [
+    "T1003",
+    "T1003.003"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=10 TargetImage=\"C:\\\\windows\\\\system32\\\\lsass.exe\" (CallTrace=\"*dbghelp.dll*\" OR CallTrace=\"*dbgcore.dll*\")| table _time host SourceProcessId SourceImage",
+   "description": "This analytic detects the minidump variant of credential dumping where a process opens lsass.exe in order to extract credentials using the Win32 API call MiniDumpWriteDump (https://docs.microsoft.com/en-us/windows/win32/api/minidumpapiset/nf-minidumpapiset-minidumpwritedump). Tools like SafetyKatz (https://github.com/GhostPack/SafetyKatz), SafetyDump (https://github.com/m0rv4i/SafetyDump), and Outflank-Dumpert (https://github.com/outflanknl/Dumpert) default to this variant and may be detected by this analytic, though keep in mind that not all options for using those tools will result in this specific behavior. The analytic is based on a Sigma analytic (https://github.com/NVISO-BE/sigma-public/blob/master/rules/windows/sysmon/sysmon_lsass_memdump.yml) contributed by Samir Bousseaden and written up in a blog on MENASEC (https://blog.menasec.net/2019/02/threat-hunting-21-procdump-or-taskmgr.html). It looks for a call trace that includes either dbghelp.dll or dbgcore.dll, which export the relevant functions/permissions to perform the dump. It also detects using the Windows Task Manager (taskmgr.exe) to dump lsass, which is described in [CAR-2019-08-001](/analytics/CAR-2019-08-001/). In this iteration of the Sigma analytic, the `GrantedAccess` filter isn't included because it didn't seem to filter out any false positives and introduces the potential for evasion. This analytic was tested both in a lab and in a production environment with a very low false-positive rate. werfault.exe and tasklist.exe, both standard Windows processes, showed up multiple times as false positives. NOTE - this analytic has no corresponding pseudocode implementation because the CAR data model doesn't currently support process access events.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-05-001/",
+   "author": "Cyber National Mission Force (CNMF)"
+  },
+  {
+   "id": "CAR-2020-05-003",
+   "title": "Rare LolBAS Command Lines",
+   "severity": "low",
+   "mitre": [
+    "T1012",
+    "T1112",
+    "T1547",
+    "T1547.001",
+    "T1574",
+    "T1574.011"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (OriginalFileName = At.exe OR OriginalFileName = Atbroker.exe OR OriginalFileName = Bash.exe OR OriginalFileName = Bitsadmin.exe OR OriginalFileName = Certutil.exe OR OriginalFileName = Cmd.exe OR OriginalFileName = Cmdkey.exe OR OriginalFileName = Cmstp.exe OR OriginalFileName = Control.exe OR OriginalFileName = Csc.exe OR OriginalFileName = Cscript.exe OR OriginalFileName = Dfsvc.exe OR OriginalFileName = Diskshadow.exe OR OriginalFileName = Dnscmd.exe OR OriginalFileName = Esentutl.exe OR OriginalFileName = Eventvwr.exe OR OriginalFileName = Expand.exe OR OriginalFileName = Extexport.exe OR OriginalFileName = Extrac32.exe OR OriginalFileName = Findstr.exe OR OriginalFileName = Forfiles.exe OR OriginalFileName = Ftp.exe OR OriginalFileName = Gpscript.exe OR OriginalFileName = Hh.exe OR OriginalFileName = Ie4uinit.exe OR OriginalFileName = Ieexec.exe OR OriginalFileName = Infdefaultinstall.exe OR OriginalFileName = Installutil.exe OR OriginalFileName = Jsc.exe OR OriginalFileName = Makecab.exe OR OriginalFileName = Mavinject.exe OR OriginalFileName = Microsoft.Workflow.r.exe OR OriginalFileName = Mmc.exe OR OriginalFileName = Msbuild.exe OR OriginalFileName = Msconfig.exe OR OriginalFileName = Msdt.exe OR OriginalFileName = Mshta.exe OR OriginalFileName = Msiexec.exe OR OriginalFileName = Odbcconf.exe OR OriginalFileName = Pcalua.exe OR OriginalFileName = Pcwrun.exe OR OriginalFileName = Presentationhost.exe OR OriginalFileName = Print.exe OR OriginalFileName = Reg.exe OR OriginalFileName = Regasm.exe OR OriginalFileName = Regedit.exe OR OriginalFileName = Register-cimprovider.exe OR OriginalFileName = Regsvcs.exe OR OriginalFileName = Regsvr32.exe OR OriginalFileName = Replace.exe OR OriginalFileName = Rpcping.exe OR OriginalFileName = Rundll32.exe OR OriginalFileName = Runonce.exe OR OriginalFileName = Runscripthelper.exe OR OriginalFileName = Sc.exe OR OriginalFileName = Schtasks.exe OR OriginalFileName = Scriptrunner.exe OR OriginalFileName = SyncAppvPublishingServer.exe OR OriginalFileName = Tttracer.exe OR OriginalFileName = Verclsid.exe OR OriginalFileName = Wab.exe OR OriginalFileName = Wmic.exe OR OriginalFileName = Wscript.exe OR OriginalFileName = Wsreset.exe OR OriginalFileName = Xwizard.exe OR OriginalFileName = Advpack.dll OR OriginalFileName = Comsvcs.dll OR OriginalFileName = Ieadvpack.dll OR OriginalFileName = Ieaframe.dll OR OriginalFileName = Mshtml.dll OR OriginalFileName = Pcwutl.dll OR OriginalFileName = Setupapi.dll OR OriginalFileName = Shdocvw.dll OR OriginalFileName = Shell32.dll OR OriginalFileName = Syssetup.dll OR OriginalFileName = Url.dll OR OriginalFileName = Zipfldr.dll OR OriginalFileName = Appvlp.exe OR OriginalFileName = Bginfo.exe OR OriginalFileName = Cdb.exe OR OriginalFileName = csi.exe OR OriginalFileName = Devtoolslauncher.exe OR OriginalFileName = dnx.exe OR OriginalFileName = Dxcap.exe OR OriginalFileName = Excel.exe OR OriginalFileName = Mftrace.exe OR OriginalFileName = Msdeploy.exe OR OriginalFileName = msxsl.exe OR OriginalFileName = Powerpnt.exe OR OriginalFileName = rcsi.exe OR OriginalFileName = Sqler.exe OR OriginalFileName = Sqlps.exe OR OriginalFileName = SQLToolsPS.exe OR OriginalFileName = Squirrel.exe OR OriginalFileName = te.exe OR OriginalFileName = Tracker.exe OR OriginalFileName = Update.exe OR OriginalFileName = vsjitdebugger.exe OR OriginalFileName = Winword.exe OR OriginalFileName = Wsl.exe OR OriginalFileName = CL_Mutexverifiers.ps1 OR OriginalFileName = CL_Invocation.ps1 OR OriginalFileName = Manage-bde.wsf OR OriginalFileName = Pubprn.vbs OR OriginalFileName = Slmgr.vbs OR OriginalFileName = Syncappvpublishingserver.vbs OR OriginalFileName = winrm.vbs OR OriginalFileName = Pester.bat)|eval CommandLine=lower(CommandLine)|eventstats count(process) as procCount by process|eventstats avg(procCount) as avg stdev(procCount) as stdev|eval lowerBound=(avg-stdev*1.5)|eval isOutlier=if((procCount < lowerBound),1,0)|where isOutlier=1|table host, Image, ParentImage, CommandLine, ParentCommandLine, procCount",
+   "description": "LoLBAS (https://lolbas-project.github.io/) are binaries and scripts that are built in to Windows, frequently are signed by Microsoft, and may be used by an attacker. Some LoLBAS are used very rarely and it might be possible to alert every time they're used (this would depend on your environment), but many others are very common and can't be simply alerted on. This analytic takes all instances of LoLBAS execution and then looks for instances of command lines that are not normal in the environment. This can detect attackers (which will tend to need the binaries for something different than normal usage) but will also tend to have false positives. The analytic needs to be tuned. The `1.5` in the query is the number of standard deviations away to look. It can be tuned up to filter out more noise and tuned down to get more results. This means it is probably best as a hunting analytic when you have analysts looking at the screen and able to tune the analytic up and down, because the threshold may not be stable for very long. Note - this analytic is related to [CAR-2013-04-002](/analytics/CAR-2013-04-002), but differs by looking for a different set of binaries and also looking at standard deviation across command lines of these binaries instead of their execution within a short time window.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-05-003/",
+   "author": "Cyber National Mission Force (CNMF)"
+  },
+  {
+   "id": "CAR-2020-08-001",
+   "title": "NTFS Alternate Data Stream Execution - System Utilities",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 Image=C:\\\\Windows\\\\*\\\\powershell.exe|regex CommandLine=\"Invoke-CimMethod\\s+-ClassName\\s+Win32_Process\\s+-MethodName\\s+Create.*\\b(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)|-ep bypass\\s+-\\s+<.*\\b(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)|-command.*Get-Content.*-Stream.*Set-Content.*start-process .*(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because they can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using system utilities such as powershell.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-001/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-001_2",
+   "title": "NTFS Alternate Data Stream Execution - System Utilities (2)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 Image=C:\\\\Windows\\\\*\\\\wmic.exe | regex CommandLine=\"process call create.*\\\"(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because they can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using system utilities such as powershell.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-001/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-001_3",
+   "title": "NTFS Alternate Data Stream Execution - System Utilities (3)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 Image=C:\\\\Windows\\\\*\\\\rundll32.exe | regex CommandLine=\"\\\"?(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)?\\\"?,\\w+\\|(advpack\\.dll\\|ieadvpack\\.dll),RegisterOCX\\s+(\\w+\\.\\w+):(\\w+(\\.\\w+)?)\\|(shdocvw\\.dll\\|ieframe\\.dll),OpenURL.*(\\w+\\.\\w+):(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because they can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using system utilities such as powershell.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-001/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-001_4",
+   "title": "NTFS Alternate Data Stream Execution - System Utilities (4)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=C:\\\\Windows\\\\*\\\\wscript.exe OR Image=C:\\\\Windows\\\\*\\\\cscript.exe) | regex CommandLine=\"(?<!\\/)\\b\\w+(\\.\\w+)?:\\w+(\\.\\w+)?$\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because they can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using system utilities such as powershell.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-001/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-002",
+   "title": "NTFS Alternate Data Stream Execution - LOLBAS",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=C:\\\\Windows\\System32\\\\control.exe OR Image=C:\\\\Windows\\SysWOW64\\\\control.exe) | regex CommandLine=\"(\\w+(\\.\\w+)?):(\\w+\\.dll)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because their contents can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using Living off the Land Binaries and Scripts (LOLBAS).",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-002_2",
+   "title": "NTFS Alternate Data Stream Execution - LOLBAS (2)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=\"C:\\\\Program Files\\\\Microsoft Office\\\\root\\\\Client\\\\AppVLP.exe\" OR Image=\"C:\\\\Program Files (x86)\\\\Microsoft Office\\\\root\\\\Client\\\\AppVLP.exe\") | regex CommandLine=\"(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because their contents can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using Living off the Land Binaries and Scripts (LOLBAS).",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-002_3",
+   "title": "NTFS Alternate Data Stream Execution - LOLBAS (3)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=C:\\\\Windows\\\\System32\\\\cmd.exe OR Image=C:\\\\Windows\\\\SysWOW64\\\\cmd.exe) | regex CommandLine=\"-\\s+<.*\\b(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because their contents can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using Living off the Land Binaries and Scripts (LOLBAS).",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-002_4",
+   "title": "NTFS Alternate Data Stream Execution - LOLBAS (4)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=C:\\\\Windows\\\\System32\\\\ftp.exe OR Image=C:\\\\Windows\\\\SysWOW64\\\\ftp.exe) | regex CommandLine=\"-s:(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because their contents can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using Living off the Land Binaries and Scripts (LOLBAS).",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-002_5",
+   "title": "NTFS Alternate Data Stream Execution - LOLBAS (5)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=C:\\\\Windows\\\\System32\\\\bash.exe OR C:\\\\Windows\\\\SysWOW64\\\\bash.exe) | regex CommandLine=\"-c.*(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because their contents can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using Living off the Land Binaries and Scripts (LOLBAS).",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-002_6",
+   "title": "NTFS Alternate Data Stream Execution - LOLBAS (6)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=C:\\\\Windows\\\\System32\\\\mavinject.exe OR C:\\\\Windows\\\\SysWOW64\\\\mavinject.exe) | regex CommandLine=\"\\d+\\s+\\/INJECTRUNNING.*\\b(\\w+(\\.\\w+)?):(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because their contents can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using Living off the Land Binaries and Scripts (LOLBAS).",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-08-002_7",
+   "title": "NTFS Alternate Data Stream Execution - LOLBAS (7)",
+   "severity": "low",
+   "mitre": [
+    "T1564",
+    "T1564.004"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=1 (Image=C:\\\\Windows\\\\System32\\\\bitsadmin.exe OR C:\\\\Windows\\\\SysWOW64\\\\bitsadmin.exe) | regex CommandLine=\"\\/create.*\\/addfile.*\\/SetNotifyCmdLine.*\\b(\\w+\\.\\w+):(\\w+(\\.\\w+)?)\"",
+   "description": "NTFS Alternate Data Streams (ADSs) may be used by adversaries as a means of evading security tools by storing malicious data or binaries in file attribute metadata. ADSs are also powerful because their contents can be directly executed by various Windows tools; accordingly, this analytic looks at common ways of executing ADSs using Living off the Land Binaries and Scripts (LOLBAS).",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-08-002/",
+   "author": "MITRE"
+  },
+  {
+   "id": "CAR-2020-09-001",
+   "title": "Scheduled Task - FileAccess",
+   "severity": "low",
+   "mitre": [
+    "T1053",
+    "T1053.005"
+   ],
+   "source": "sysmon",
+   "search": "EventCode=11 Image!=\"C:\\\\WINDOWS\\\\system32\\\\svchost.exe\" (TargetFilename=\"C:\\\\Windows\\\\System32\\\\Tasks\\\\ *\" OR TargetFilename=\"C:\\\\Windows\\\\Tasks\\\\*\")",
+   "description": "In order to gain persistence, privilege escalation, or remote execution, an adversary may use the Windows Task Scheduler to schedule a command to be run at a specified time, date, and even host. Task Scheduler stores tasks as files in two locations - C:\\Windows\\Tasks (legacy) or C:\\Windows\\System32\\Tasks. Accordingly, this analytic looks for the creation of task files in these two locations.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-09-001/",
+   "author": "Olaf Hartong"
+  },
+  {
+   "id": "CAR-2020-09-002",
+   "title": "Component Object Model Hijacking",
+   "severity": "low",
+   "mitre": [
+    "T1546",
+    "T1546.015"
+   ],
+   "source": "sysmon",
+   "search": "(EventCode=12 OR EventCode=13 OR EventCode=14) TargetObject=\"*\\\\Software\\\\Classes\\\\CLSID\\\\*\"",
+   "description": "Adversaries may establish persistence or escalate privileges by executing malicious content triggered by hijacked references to Component Object Model (COM) objects. This is typically done by replacing COM object registry entries under the HKEY_CURRENT_USER\\Software\\Classes\\CLSID or HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID keys. Accordingly, this analytic looks for any changes under these keys.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-09-002/",
+   "author": "Olaf Hartong"
+  },
+  {
+   "id": "CAR-2020-09-005",
+   "title": "AppInit DLLs",
+   "severity": "low",
+   "mitre": [
+    "T1546",
+    "T1546.010"
+   ],
+   "source": "sysmon",
+   "search": "(EventCode=12 OR EventCode=13 OR EventCode=14) (TargetObject=\"*\\\\SOFTWARE\\\\Microsoft\\\\Windows NT\\\\CurrentVersion\\\\Windows\\\\Appinit_Dlls\\\\*\" OR TargetObject=\"*\\\\SOFTWARE\\\\Wow6432Node\\\\Microsoft\\\\Windows NT\\\\CurrentVersion\\\\Windows\\\\Appinit_Dlls\\\\*\")",
+   "description": "Adversaries may establish persistence and/or elevate privileges by executing malicious content triggered by AppInit DLLs loaded into processes. Dynamic-link libraries (DLLs) that are specified in the AppInit_DLLs value in the Registry keys `HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows` or `HKEY_LOCAL_MACHINE\\Software\\Wow6432Node\\Microsoft\\Windows NT\\CurrentVersion\\Windows` are loaded by user32.dll into every process that loads user32.dll. These values can be abused to obtain elevated privileges by causing a malicious DLL to be loaded and run in the context of separate processes. Accordingly, this analytic looks for modifications to these registry keys that may be indicative of this type of abuse.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-09-005/",
+   "author": "Olaf Hartong"
+  },
+  {
+   "id": "CAR-2020-11-011",
+   "title": "Registry Edit from Screensaver",
+   "severity": "low",
+   "mitre": [
+    "T1546",
+    "T1546.002"
+   ],
+   "source": "sysmon",
+   "search": "(EventCode=12 OR EventCode=13 OR EventCode=14) TargetObject=\"*\\\\Software\\\\Policies\\\\Microsoft\\\\Windows\\\\Control Panel\\\\Desktop\\\\SCRNSAVE.EXE\"",
+   "description": "Adversaries may use screensaver files to run malicious code. This analytic triggers on suspicious edits to the screensaver registry keys, which dictate which .scr file the screensaver runs.",
+   "reference": "https://car.mitre.org/analytics/CAR-2020-11-011/",
+   "author": "Olaf Hartong"
+  },
+  {
+   "id": "CAR-2021-01-003",
+   "title": "Clearing Windows Logs with Wevtutil",
+   "severity": "low",
+   "mitre": [
+    "T1070",
+    "T1070.001"
+   ],
+   "source": "sysmon",
+   "search": "sourcetype= __your__windows__sysmon__sourcetype EventCode=1 Image=*wevtutil* CommandLine=*cl* (CommandLine=*System* OR CommandLine=*Security* OR CommandLine=*Setup* OR CommandLine=*Application*)",
+   "description": "In an attempt to clear traces after compromising a machine, threat actors often try to clear Windows Event logs. This is often done using “wevtutil”, a legitimate tool provided by Microsoft. This action interferes with event collection and notification, and may lead to a security event going undetected, thereby potentially leading to further compromise of the network.",
+   "reference": "https://car.mitre.org/analytics/CAR-2021-01-003/",
+   "author": "Cyware Labs"
+  },
+  {
+   "id": "CAR-2021-02-002",
+   "title": "Get System Elevation",
+   "severity": "low",
+   "mitre": [
+    "T1548"
+   ],
+   "source": "sysmon",
+   "search": "(ParentImage=\"C:\\\\Windows\\\\System32\\\\services.exe\" Image=\"C:\\\\Windows\\\\System32\\\\cmd.exe\" (CommandLine=\"*echo*\" AND CommandLine=\"*\\\\pipe\\\\*\")) OR (Image=\"C:\\\\Windows\\\\System32\\\\rundll32.exe\" CommandLine=\"*,a /p:*\")",
+   "description": "Cyber actors frequently escalate to the SYSTEM account after gaining entry to a Windows host, to enable them to carry out various attacks more effectively. Tools such as Meterpreter, Cobalt Strike, and Empire carry out automated steps to \"Get System\", which is the same as switching over to the System user account. Most of these tools utilize multiple techniques to try and attain SYSTEM: in the first technique, they create a named pipe and connects an instance of cmd.exe to it, which allows them to impersonate the security context of cmd.exe, which is SYSTEM. In the second technique, a malicious DLL is injected into a process that is running as SYSTEM; the injected DLL steals the SYSTEM token and applies it where necessary to escalate privileges. This analytic looks for both of these techniques.",
+   "reference": "https://car.mitre.org/analytics/CAR-2021-02-002/",
+   "author": "Sebastien Damaye"
+  },
+  {
+   "id": "CAR-2021-02-002_2",
+   "title": "Get System Elevation (2)",
+   "severity": "low",
+   "mitre": [
+    "T1548"
+   ],
+   "source": "sysmon",
+   "search": "(Image=\"C:\\\\Windows\\\\System32\\\\cmd.exe\" OR CommandLine=\"*%COMSPEC%*\") (CommandLine=\"*echo*\" AND CommandLine=\"*\\pipe\\*\")",
+   "description": "Cyber actors frequently escalate to the SYSTEM account after gaining entry to a Windows host, to enable them to carry out various attacks more effectively. Tools such as Meterpreter, Cobalt Strike, and Empire carry out automated steps to \"Get System\", which is the same as switching over to the System user account. Most of these tools utilize multiple techniques to try and attain SYSTEM: in the first technique, they create a named pipe and connects an instance of cmd.exe to it, which allows them to impersonate the security context of cmd.exe, which is SYSTEM. In the second technique, a malicious DLL is injected into a process that is running as SYSTEM; the injected DLL steals the SYSTEM token and applies it where necessary to escalate privileges. This analytic looks for both of these techniques.",
+   "reference": "https://car.mitre.org/analytics/CAR-2021-02-002/",
+   "author": "Sebastien Damaye"
+  },
+  {
+   "id": "CAR-2021-04-001",
+   "title": "Common Windows Process Masquerading",
+   "severity": "low",
+   "mitre": [
+    "T1036",
+    "T1036.005"
+   ],
+   "source": "sysmon",
+   "search": "source=\"XmlWinEventLog:Microsoft-Windows-Sysmon/Operational\" AND ( (process_name=svchost.exe AND NOT (process_path=\"C:\\\\Windows\\\\System32\\\\svchost.exe\" OR process_path=\"C:\\\\Windows\\\\SysWow64\\\\svchost.exe\")) OR (process_name=smss.exe AND NOT process_path=\"C:\\\\Windows\\\\System32\\\\smss.exe\") OR (process_name=wininit.exe AND NOT process_path=\"C:\\\\Windows\\\\System32\\\\wininit.exe\") OR (process_name=taskhost.exe AND NOT process_path=\"C:\\\\Windows\\\\System32\\\\taskhost.exe\") OR (process_name=lasass.exe AND NOT process_path=\"C:\\\\Windows\\\\System32\\\\lsass.exe\") OR (process_name=winlogon.exe AND NOT process_path=\"C:\\\\Windows\\\\System32\\\\winlogon.exe\") OR (process_name=csrss.exe AND NOT process_path=\"C:\\\\Windows\\\\System32\\\\csrss.exe\") OR (process_name=services.exe AND NOT process_path=\"C:\\\\Windows\\\\System32\\\\services.exe\") OR (process_name=lsm.exe AND NOT process_path=\"C:\\\\Windows\\\\System32\\\\lsm.exe\") OR (process_name=explorer.exe AND NOT process_path=\"C:\\\\Windows\\\\explorer.exe\") )",
+   "description": "Masquerading (T1036) (https://attack.mitre.org/techniques/T1036/) is defined by ATT&CK as follows: \"Masquerading occurs when the name or location of an object, legitimate or malicious, is manipulated or abused for the sake of evading defenses and observation. This may include manipulating file metadata, tricking users into misidentifying the file type, and giving legitimate task or service names.\" Malware authors often use this technique to hide malicious executables behind legitimate Windows executable names (e.g. `lsass.exe`, `svchost.exe`, etc). There are several sub-techniques, but this analytic focuses on Match Legitimate Name or Location (https://attack.mitre.org/techniques/T1036/005/) only. **Analytic Methodology** With process monitoring, hunt for processes matching these criteria: * process name is `svchost.exe`, `smss.exe`, `wininit.exe`, `taskhost.exe`, etc. * process path is not `C:\\Windows\\System32\\` or `C:\\Windows\\SysWow64\\` Examples (true positive): `C:\\Users\\administrator\\svchost.exe` To make sure the rule doesn't miss cases where the executable would be started from a sub-folder of these locations, the entire path is checked for the process path. The below example should be considered as suspicious: `C:\\Windows\\System32\\srv\\svchost.exe`",
+   "reference": "https://car.mitre.org/analytics/CAR-2021-04-001/",
+   "author": "Sebastien Damaye"
+  }
+ ]
+}
