@@ -33,6 +33,27 @@ Everything else is said below as what it is: tried, checked on paper, or not tri
 **An endpoint sensor of our own is coming, as a separate commercial product.** It is not in here, it is not open source and will not be, and it is not ready yet. Trial runs will come
 soon: write to **director@aeternaeresearch.com** to get on the waiting list. Nothing in the Community Edition depends on it.
 
+## Working with an AI assistant
+
+This repository teaches an AI assistant how the app works, so that it can help you install it, search the queue, write detections or change the code
+without guessing. Six skills are in `.claude/skills/`. Start with **`aeternae-soc`**: it is the index and sends you to the right one.
+
+| Skill | For |
+|---|---|
+| [aeternae-soc](.claude/skills/aeternae-soc/SKILL.md) | the index: what you want, which skill, which page. Start here. |
+| [aeternae-soc-setup](.claude/skills/aeternae-soc-setup/SKILL.md) | installing, setting up, repairing |
+| [aeternae-soc-queries](.claude/skills/aeternae-soc-queries/SKILL.md) | searches over alerts, notes, tickets, tunings and the audit trail; reports |
+| [aeternae-soc-detections](.claude/skills/aeternae-soc-detections/SKILL.md) | detection packs, alerts of your own, Sigma rules; checks a pack file |
+| [aeternae-soc-clients](.claude/skills/aeternae-soc-clients/SKILL.md) | several organisations in one app |
+| [aeternae-soc-developer](.claude/skills/aeternae-soc-developer/SKILL.md) | changing, reviewing and testing the source |
+
+Claude Code finds them by itself when you open this repository. For the Claude app, take the `.skill` files from the Releases page. Other assistants
+can be pointed at the folder ([more](docs/README.md#skills-the-same-knowledge-for-an-ai-assistant)).
+
+`AGENTS.md` describes the insides, for people and for coding agents; its rules hold for both. `CLAUDE.md`, `GEMINI.md`, `.cursorrules` and
+`.windsurfrules` are there for the assistants that look for those files. A change made with an assistant is checked like any other:
+`sh tests/run_all.sh` before you send it in.
+
 ## What you need
 
 | | |
