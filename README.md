@@ -3,6 +3,8 @@
 A security operations centre inside your own Splunk, free for everyone, by Aeternae Research. This is the public edition: all of it is here, under the
 GNU General Public License, version 3, and **issues, fixes and new detections are welcome** ("Help" and "Helping", below).
 
+**[Join us on Discord](https://discord.gg/V7rcbYpMHk)** to ask, talk or show what you built. Faults go into an [issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose), so that they are not lost.
+
 <!-- PICTURE: put docs/pictures/command-center.png in place and replace the line below with
      ![The Command center: open alerts, what is firing, what is waiting](docs/pictures/command-center.png)
      Take it from a Splunk that holds only test data (Setup > Test data), never from real logs. -->
@@ -191,7 +193,8 @@ the saved search **AETH Backup - Delete old closed alerts**.
 
 * A question, or something is broken: open an issue. Say which version (`default/app.conf`), which Splunk and which operating
   system, and leave out names, addresses and log lines that are yours.
-* A security hole: never as an issue. `SECURITY.md` says how.
+* A quick question, or company: [Discord](https://discord.gg/V7rcbYpMHk). The same goes there: no names, keys or log lines of real systems.
+* A security hole: never as an issue, and not on Discord. `SECURITY.md` says how.
 * How to install it, set it up and get it running again: the [installation and setup manual](docs/install/README.md).
 * How it is built, down to every search and function: the [application atlas](docs/atlas/README.md). All documents: [docs/](docs/README.md).
 * With an AI assistant: six skills in `.claude/skills/` teach it the app; `aeternae-soc` is the index of the others ([which ones](docs/README.md#skills-the-same-knowledge-for-an-ai-assistant)).

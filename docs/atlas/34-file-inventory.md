@@ -27,7 +27,7 @@
 | `LICENSING.md` | 62 | 4,350 | `cf31481f3f8ce221` | 2026-12-20 17:04:12 | Explains to users and contributors which licence applies to the app's own code and to each part taken from others. |
 | `NOTICE.md` | 53 | 4,355 | `4cc1d920154d03dd` | 2026-12-20 17:04:12 | Lists the third-party projects whose detections, data and files the app carries, with their licences, for anyone redistributing it. |
 | `PACKS.md` | 138 | 9,628 | `1851f8a3206144d5` | 2026-12-22 09:25:16 | Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack. |
-| `README.md` | 218 | 17,060 | `f4874deeb0ba0632` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
+| `README.md` | 221 | 17,431 | `91eaa42b941d339d` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
 | `SECURITY.md` | 32 | 1,972 | `c23394a6f240f860` | 2026-12-21 20:44:32 | Tells finders of a security hole how to report it in private. |
 | `TENANCY.md` | 370 | 28,003 | `dbc1814829637199` | 2026-12-20 23:41:48 | Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow. |
 | `TICKETS.md` | 86 | 5,534 | `cc1ed33f9d98ec03` | 2026-12-22 09:25:16 | Tells admins which ticket systems work with Escalate to ticket and how to describe another one. |
@@ -38,7 +38,7 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `bug.md` | 20 | 702 | `66dc178221d7ec7d` | 2026-12-21 20:44:32 | GitHub issue form for reporting a page, detection, command or setting that does not work as described. |
-| `config.yml` | 5 | 232 | `c01ae21675929666` | 2026-12-24 06:25:33 | Turns off blank GitHub issues and sends reporters of security holes to the private advisory form. |
+| `config.yml` | 8 | 401 | `9976789cb6772f9a` | 2026-12-24 06:25:33 | Turns off blank GitHub issues and sends reporters of security holes to the private advisory form. |
 | `detection.md` | 17 | 525 | `9832852088dace17` | 2026-12-21 20:44:32 | GitHub issue form for a detection that is noisy, never fires or is wrong, asking for its id and a cleaned example event. |
 | `idea.md` | 11 | 209 | `faf490bb20ac1599` | 2026-12-24 06:25:33 | GitHub issue form where a user proposes something that is missing or could be simpler. |
 | `tried-it.md` | 15 | 543 | `8c946ae426d7cb9a` | 2026-12-24 06:25:33 | GitHub issue form for reporting how the app works on a Splunk, system or data source nobody has reported yet. |
@@ -337,7 +337,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 28 | 2,246 | `26b93a176e67e6a3` | 2026-12-24 13:12:12 | The way into the documentation: which book or skill answers which question. |
+| `README.md` | 29 | 2,312 | `ea817fc8ac5a3970` | 2026-12-24 13:12:12 | The way into the documentation: which book or skill answers which question. |
 | `STORY.md` | 53 | 4,160 | `9988c59bdefbadbc` | 2026-12-24 13:12:12 | Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product. |
 
 

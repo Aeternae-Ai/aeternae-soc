@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: A question, or just to talk
+    url: "https://discord.gg/V7rcbYpMHk"
+    about: Our Discord. No names, keys or log lines of real systems there either, please.
   - name: A security hole
     url: "https://github.com/Aeternae-Ai/aeternae-soc/security/advisories/new"
     about: Please report holes in private, never as an issue. SECURITY.md says how.

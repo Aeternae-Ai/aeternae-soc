@@ -5,6 +5,7 @@
 | install it, set it up, get it running again | [Installation and setup manual](install/README.md) |
 | write a pack, an alert of your own, or look after several clients | the same manual, sections [A](install/09-making-and-installing-packs.md), [B](install/10-an-alert-of-your-own.md) and [C](install/11-clients.md) |
 | understand or change the code | [Application atlas](atlas/README.md): architecture, developer manual, every search, function, setting and file |
+| ask, or talk to us | [Discord](https://discord.gg/V7rcbYpMHk) |
 | send something in | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | know who made this, why and how | [STORY.md](STORY.md) |
 | know what you may do with it | [LICENSING.md](../LICENSING.md), [BRANDING.md](../BRANDING.md) |
