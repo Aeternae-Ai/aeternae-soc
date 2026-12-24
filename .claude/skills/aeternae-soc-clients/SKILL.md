@@ -10,7 +10,7 @@ A client is a record: a name, and where that organization's logs are. Every aler
 one set of detections. What keeps one client's people out of another's logs is a Splunk role, not the client record. Keep these two apart in every answer:
 **labelling** (whose alert is it) and **separation** (who may read it).
 
-This belongs to version 0.11.0 build 175. In another version the names mostly stay, while messages, counts and limits may differ: read them on the page or in the source (`TENANCY.md` is the
+This belongs to version 0.11.0 build 176. In another version the names mostly stay, while messages, counts and limits may differ: read them on the page or in the source (`TENANCY.md` is the
 contract, `bin/aeth_queue.py` does the matching, `bin/aeth_gate.py` serves client logins).
 
 The user's own organization needs no client. Data nobody claims belongs to the *default client*, shown as **This site**; its name is **Setup > Data**, "Name of this site". An MSSP puts its own

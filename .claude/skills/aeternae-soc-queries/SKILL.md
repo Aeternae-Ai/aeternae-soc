@@ -8,7 +8,7 @@ license: GPL-3.0-only, full text in LICENSE
 # Asking questions of Aeternae SOC
 
 Aeternae SOC is a Splunk app (folder `aeternae_threat_hunting`). It keeps its working state in the KV store and writes what happened to an index. This skill says where each thing is,
-which fields it has, and which search stands behind each number of the pages. It belongs to version **0.11.0 build 175**. In another version the names of fields and macros mostly stay, while numbers
+which fields it has, and which search stands behind each number of the pages. It belongs to version **0.11.0 build 176**. In another version the names of fields and macros mostly stay, while numbers
 and line numbers move: open the panel's own search (magnifier under the panel) or the macro under Settings > Advanced search, and trust that over this text.
 
 ## The right door

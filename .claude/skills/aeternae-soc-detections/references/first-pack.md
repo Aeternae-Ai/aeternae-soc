@@ -1,6 +1,6 @@
 # What a pack is, and your first pack
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** A.1 What a pack is, and when to make one; Pack, own alert, or a rule for the pipeline?; The way from a rule to an alert; A.2 Your first pack in ten minutes; Step 1: the file; Step 2: check it without Splunk (optional); Step 3: install it; Step 4: see it work; The file, line by line; Backslashes and quotes; Step 5: change it
 

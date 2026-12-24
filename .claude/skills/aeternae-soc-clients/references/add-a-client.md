@@ -1,6 +1,6 @@
 # What a client is, preparing data, adding one, which event is whose
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** C.1 What a client is, and what it is not; C.2 Preparing the data; C.3 Adding a client; The form; Names the app makes from the client's name; The row in the list; Many clients at once; C.4 How an event gets its client; The client's search macro; Which alerts still go to this site; C.5 The default client; C.6 What can be different per client
 

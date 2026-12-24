@@ -7,7 +7,7 @@ license: GPL-3.0-only, full text in LICENSE
 # Detections for Aeternae SOC
 
 Aeternae SOC is a Splunk app: scheduled detections send what they find to a triage queue. This skill is about adding detections and keeping them quiet. It belongs to version 0.11.0
-build 175. On another version the names (macros, buttons, keys of the file) stay, but numbers such as limits may not: read them on the page or in `appserver/static/aeth_packs.js`.
+build 176. On another version the names (macros, buttons, keys of the file) stay, but numbers such as limits may not: read them on the page or in `appserver/static/aeth_packs.js`.
 
 Unless you have access to the user's Splunk, you write the search, they run it, and what they paste back decides. The searches here only read. What changes something: **Install this pack**
 (undo: **Remove**), **Add the alert** (**Delete**), the tuning steps further down (undone on the Tuning page), and searches with `sendalert` or `aeth_to_queue`, which open an alert in the queue. Say so before the user does one.

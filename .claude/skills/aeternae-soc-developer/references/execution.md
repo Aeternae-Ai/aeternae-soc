@@ -1,6 +1,6 @@
 # Execution model: clock, pipeline, states
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** 2. Execution model; 2.1 Clock: what the scheduler runs; 2.2 Pipeline: from a scheduler tick to a closed alert; 2.3 Alert states; 2.4 Ticket states; 2.5 Job states; 2.6 Rule states; 2.7 Pack states; 2.8 Optimizer change states
 

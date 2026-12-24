@@ -251,4 +251,4 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 [Contents](README.md) | [Back: Page: Triage queue](24-page-triage-queue.md) | [Next: Searches made by the scripts](26-searches-made-by-the-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 175. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

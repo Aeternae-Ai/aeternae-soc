@@ -1,6 +1,6 @@
 # Commands: aethq, aethmine, aethenrich
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 ### 3.1 `aethq`: read a queue collection as the caller may see it
 

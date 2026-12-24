@@ -96,8 +96,7 @@ MARKED = (  # folder, endings; everything below the folder. Lookups, pictures an
     ("sysmon/", (".cmd", ".ps1")), (".github/workflows/", (".yml",)),
     (APP + "/bin/souls/", (".md",)), (APP + "/appserver/static/aeth_ticket_systems.json", ("",)), (APP + "/appserver/static/packs/index.json", ("",)),
     (APP + "/appserver/static/aeth_manifest.json", ("",)), (APP + "/default/aeth_brand.json", ("",)))
-TEXTS = ("CLAUDE.md", "GEMINI.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md", "README.md", "AGENTS.md", "CONTRIBUTING.md", "PACKS.md", "SECURITY.md", "TENANCY.md", "TICKETS.md", APP + "/README.md", "pipeline/README.md", "pipeline/RULE_WRITING.md",
-         "pipeline/ASTRA_GPT_INSTRUCTIONS.md", "pipeline/tools/attack_data/README.md", "sysmon/README.md")
+TEXTS = ("CLAUDE.md", "GEMINI.md", "AGENTS.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md")      # what coding agents read by themselves; documents for people say it in their own words
 TEXT = (".md", ".cursorrules", ".windsurfrules")
 NOT_OURS = (APP + "/bin/lib/", "pipeline/state/", "pipeline/config.toml")
 

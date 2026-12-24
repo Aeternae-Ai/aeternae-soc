@@ -1,6 +1,6 @@
 # An alert of your own
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** B. An alert of your own; B.1 What it is; B.2 The form, field by field; How often, and over which logs; B.3 Which columns the queue understands; B.4 Three examples, from the sentence to the alert; Example 1: "I want to know when somebody becomes a local administrator"; Example 2: "I want to know when somebody tries passwords on our VPN"; Example 3: "I want to know when a server stops sending logs"; B.5 Testing without waiting; B.6 Clients; B.7 In triage, and how to make the alert tunable; B.8 Changing, switching off, deleting; B.9 When no alert comes; B.10 The other way: from Splunk's own alerts; From the search page, once; Save as > Alert; All parameters of the action `aeth_queue`; Who owns the alert; B.11 Messages of the form
 

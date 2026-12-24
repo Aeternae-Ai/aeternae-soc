@@ -1,6 +1,6 @@
 # Setup: the page, Data, Detection packs, Windows commands
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** 3.1 The page; 3.2 Data; The fields at the top; The buttons; The list of log sources; The Fields column and "Map"; Splunk's own add-ons; Okta System Log; Data no detection reads yet; Add a data source; 3.10 Detection packs; 3.11 Windows commands
 

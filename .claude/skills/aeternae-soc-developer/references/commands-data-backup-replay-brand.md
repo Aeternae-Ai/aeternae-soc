@@ -1,6 +1,6 @@
 # Commands: aethdata, aethbackup, aethreplay, aethbrand
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** 3.8 `aethdata`: install the test data; 3.9 `aethbackup`: back up, restore and purge the queue; 3.10 `aethreplay`: run detections before and after a change; 3.11 `aethbrand`: check the licence, the notices and the brand files
 

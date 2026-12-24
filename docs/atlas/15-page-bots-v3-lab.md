@@ -242,4 +242,4 @@ OR cidrmatch("2002::/16",DestinationIp) OR cidrmatch("3fff::/20",DestinationIp))
 
 [Contents](README.md) | [Back: Page: ATT&CK coverage](14-page-att-ck-coverage.md) | [Next: Page: Command center](16-page-command-center.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 175. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

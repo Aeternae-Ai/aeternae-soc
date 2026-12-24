@@ -1,6 +1,6 @@
 # Setup: test data, and what has no section
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 ### 3.12 Test data (optional)
 

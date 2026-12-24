@@ -6,7 +6,7 @@ license: GPL-3.0-only, full text in LICENSE
 
 # Changing the code of Aeternae SOC
 
-Aeternae SOC is a Splunk app: scheduled detections open alerts in a queue, people and an AI work them. This skill is for its source. It belongs to version 0.11.0 build 175; `default/app.conf` says
+Aeternae SOC is a Splunk app: scheduled detections open alerts in a queue, people and an AI work them. This skill is for its source. It belongs to version 0.11.0 build 176; `default/app.conf` says
 what you have. On another build the names mostly stay, line numbers and limits may not: search the source for the name and believe the source.
 
 You need the source tree (with `tests/` and `pipeline/`), not only the installed app. A change made inside an installed app is gone with the next upgrade. Without the tree, say what you could not look at.

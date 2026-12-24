@@ -1,6 +1,6 @@
 # Which logs matter and how to switch them on
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 ### 1.8 Which logs matter most
 

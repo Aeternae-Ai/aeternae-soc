@@ -1,6 +1,6 @@
 # Setup: clients in short, noise governor, users, access, keys
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 ### 3.3 Clients, and the noise governor
 

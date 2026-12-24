@@ -1,6 +1,6 @@
 # Installing, updating, measuring and tuning packs
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** A.7 Installing, updating, switching off, removing; Installing a pack step by step; What is checked; Why a detection is parked, and what to do; Trying the parked ones again; Schedule and load; Updating; Your own version of a pack that came with the app; Switching off and removing; Packs that come with the app; A.8 After installing; Where the detections show up; The first days: measure; Making it quiet without making it blind; Sharing a pack
 

@@ -1,6 +1,6 @@
 # Records: every collection and event the app writes, field by field
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** 4. Data layouts; 4.1 Map of the collections; 4.2 Alert; 4.3 Note; 4.4 Rule switches; 4.5 Mute (suppress); 4.6 Tuning; 4.7 Task and task log; 4.8 Local ticket; 4.9 Settings; 4.10 Client; 4.11 Pack and pack rule; 4.12 Optimizer; 4.13 Audit event and evidence event; 4.14 Detection pack file (`.aethpack.json`); 4.15 Ticket system description
 

@@ -146,22 +146,22 @@ Python that turns upstream rules into the packaged app. 237 entries in 20 files.
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 105 | `to_mark` | function | `to_mark(root=ROOT)` | Lists every file that has to carry a licence notice, with the lines of its notice. Files of the private parts get the internal one. |
-| 114 | `dress` | function | `dress(rel, lines)` | Turns the lines of a notice into a comment of the kind the file takes: `#`, `/* */`, `<!-- -->`, a quoted block in Markdown, a key in JSON. |
-| 124 | `whole` | function | `whole(lines)` | Joins a notice and its rules into one line, for JSON files and AI profile headers. |
-| 129 | `rules_for` | function | `rules_for(lines)` | Picks the full rules that belong to a notice: the GPL ones, or those of the internal files. |
-| 134 | `whole_text` | function | `whole_text(lines)` | Returns the notice and its rules as the lines that go to the end of a Markdown file. |
-| 139 | `with_notice` | function | `with_notice(rel, text, lines)` | Returns the text of a file with the current notice at its top and the full rules at its end, in place of older ones. |
-| 168 | `edition` | function | `edition(root=ROOT, write=True)` | Writes the edition into the app's name, its page script and its two lists, and returns the files that said something else. With `write=False` it only looks. |
-| 183 | `stamp` | function | `stamp(root=ROOT)` | Writes the edition into the app and the notice into every file on the list. Returns the names of the files that changed. |
-| 196 | `guard` | function | `guard(root=ROOT)` | Checks that `LICENSE` is the original text and that every file on the list carries its notice. Returns an empty list or one sentence for each fault. |
-| 213 | `wanted` | function | `wanted(rel)` | Tells whether a file of the app folder belongs in the package. Keeps out local settings, caches, hidden and backup files, and files the app writes itself. |
-| 220 | `mode_of` | function | `mode_of(rel)` | Returns the file permissions inside the package: executable for Python scripts directly in `bin/`, plain for everything else. |
-| 225 | `tree` | function | `tree(folder, keep=lambda rel: True)` | Returns every file under a folder that the `keep` test lets through, as relative path to absolute path. |
-| 237 | `newest` | function | `newest(files)` | Returns the latest change time among the files on disk, in whole seconds. |
-| 241 | `write_tar` | function | `write_tar(files, out, top, mode=lambda rel: 420, when=None, folders=True)` | Writes a .tar.gz with sorted names, fixed owners and one time for all files, so the same input always gives the same bytes. Returns the path. |
-| 259 | `app_files` | function | `app_files(app_dir, root=ROOT)` | Collects what goes into the app package: the wanted app files, the notices, the licence and the third-party licence texts. |
-| 271 | `write_app` | function | `write_app(app_dir, out, root=ROOT, when=None)` | Writes the installable app package and returns its path. Ends the program when a notice or the licence texts are missing. |
+| 104 | `to_mark` | function | `to_mark(root=ROOT)` | Lists every file that has to carry a licence notice, with the lines of its notice. Files of the private parts get the internal one. |
+| 113 | `dress` | function | `dress(rel, lines)` | Turns the lines of a notice into a comment of the kind the file takes: `#`, `/* */`, `<!-- -->`, a quoted block in Markdown, a key in JSON. |
+| 123 | `whole` | function | `whole(lines)` | Joins a notice and its rules into one line, for JSON files and AI profile headers. |
+| 128 | `rules_for` | function | `rules_for(lines)` | Picks the full rules that belong to a notice: the GPL ones, or those of the internal files. |
+| 133 | `whole_text` | function | `whole_text(lines)` | Returns the notice and its rules as the lines that go to the end of a Markdown file. |
+| 138 | `with_notice` | function | `with_notice(rel, text, lines)` | Returns the text of a file with the current notice at its top and the full rules at its end, in place of older ones. |
+| 167 | `edition` | function | `edition(root=ROOT, write=True)` | Writes the edition into the app's name, its page script and its two lists, and returns the files that said something else. With `write=False` it only looks. |
+| 182 | `stamp` | function | `stamp(root=ROOT)` | Writes the edition into the app and the notice into every file on the list. Returns the names of the files that changed. |
+| 195 | `guard` | function | `guard(root=ROOT)` | Checks that `LICENSE` is the original text and that every file on the list carries its notice. Returns an empty list or one sentence for each fault. |
+| 212 | `wanted` | function | `wanted(rel)` | Tells whether a file of the app folder belongs in the package. Keeps out local settings, caches, hidden and backup files, and files the app writes itself. |
+| 219 | `mode_of` | function | `mode_of(rel)` | Returns the file permissions inside the package: executable for Python scripts directly in `bin/`, plain for everything else. |
+| 224 | `tree` | function | `tree(folder, keep=lambda rel: True)` | Returns every file under a folder that the `keep` test lets through, as relative path to absolute path. |
+| 236 | `newest` | function | `newest(files)` | Returns the latest change time among the files on disk, in whole seconds. |
+| 240 | `write_tar` | function | `write_tar(files, out, top, mode=lambda rel: 420, when=None, folders=True)` | Writes a .tar.gz with sorted names, fixed owners and one time for all files, so the same input always gives the same bytes. Returns the path. |
+| 258 | `app_files` | function | `app_files(app_dir, root=ROOT)` | Collects what goes into the app package: the wanted app files, the notices, the licence and the third-party licence texts. |
+| 270 | `write_app` | function | `write_app(app_dir, out, root=ROOT, when=None)` | Writes the installable app package and returns its path. Ends the program when a notice or the licence texts are missing. |
 
 
 ### pipeline/aeth_pipeline/packs.py
@@ -405,4 +405,4 @@ Python that turns upstream rules into the packaged app. 237 entries in 20 files.
 
 [Contents](README.md) | [Back: Page scripts](29-page-scripts.md) | [Next: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 175. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

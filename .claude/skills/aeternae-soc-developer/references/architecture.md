@@ -1,6 +1,6 @@
 # Architecture
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** 1. Context; 2. Components; 2.1 Server side; 2.2 Browser side; 3. From log event to closed alert; 4. Data stores; 4.1 The queue; 4.2 Everything else; 6. AI assistant and job swarm; 7. Tickets and enrichment; 7.1 Tickets; 7.2 Enrichment; 8. Setup; 9. Optimizer; 10. The detection pipeline; 11. Packs; 11.1 Two kinds of packs; 11.2 Installing a pack
 

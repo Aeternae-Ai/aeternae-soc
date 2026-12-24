@@ -5,7 +5,7 @@
 
 ## All files of the release
 
-744 files, 31.5 MB. "First saved" is the time (UTC) of the commit that first added the file. The checksum is the start of its SHA-256.
+744 files, 31.4 MB. "First saved" is the time (UTC) of the commit that first added the file. The checksum is the start of its SHA-256.
 
 
 ### Folder (top folder)
@@ -21,16 +21,16 @@
 | `CHANGELOG.md` | 23 | 2,061 | `7931c0be5d2b13b4` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
 | `CLAUDE.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `CODE_OF_CONDUCT.md` | 24 | 1,285 | `9c1443a6a5df1cde` | 2026-12-24 06:25:33 | Short rules for how contributors and users of the project treat each other. |
-| `CONTRIBUTING.md` | 107 | 9,708 | `905831bd3f8067dc` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
+| `CONTRIBUTING.md` | 70 | 5,247 | `bd95ca7e565c04d7` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
 | `GEMINI.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Gemini reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `LICENSE` | 674 | 35,149 | `3972dc9744f6499f` | 2026-12-24 11:53:52 | The unchanged text of the GNU General Public License, version 3. Its SHA-256 is written into every source file and checked by the build and by the app. |
 | `LICENSING.md` | 62 | 4,350 | `cf31481f3f8ce221` | 2026-12-20 17:04:12 | Explains to users and contributors which licence applies to the app's own code and to each part taken from others. |
 | `NOTICE.md` | 53 | 4,355 | `4cc1d920154d03dd` | 2026-12-20 17:04:12 | Lists the third-party projects whose detections, data and files the app carries, with their licences, for anyone redistributing it. |
-| `PACKS.md` | 174 | 14,088 | `56965f256fb87ccf` | 2026-12-22 09:25:16 | Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack. |
-| `README.md` | 255 | 21,521 | `fd418b39f2295e80` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
-| `SECURITY.md` | 69 | 6,433 | `657c30812c01d2c1` | 2026-12-21 20:44:32 | Tells finders of a security hole how to report it in private. |
-| `TENANCY.md` | 407 | 32,464 | `1662905a79c1dbd6` | 2026-12-20 23:41:48 | Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow. |
-| `TICKETS.md` | 123 | 9,995 | `043003ed9f7e6da6` | 2026-12-22 09:25:16 | Tells admins which ticket systems work with Escalate to ticket and how to describe another one. |
+| `PACKS.md` | 138 | 9,628 | `1851f8a3206144d5` | 2026-12-22 09:25:16 | Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack. |
+| `README.md` | 218 | 17,060 | `f4874deeb0ba0632` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
+| `SECURITY.md` | 32 | 1,972 | `c23394a6f240f860` | 2026-12-21 20:44:32 | Tells finders of a security hole how to report it in private. |
+| `TENANCY.md` | 370 | 28,003 | `dbc1814829637199` | 2026-12-20 23:41:48 | Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow. |
+| `TICKETS.md` | 86 | 5,534 | `cc1ed33f9d98ec03` | 2026-12-22 09:25:16 | Tells admins which ticket systems work with Escalate to ticket and how to describe another one. |
 
 
 ### Folder .github/ISSUE_TEMPLATE
@@ -63,7 +63,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 324 | 27,356 | `4399b9d1999a957b` | 2026-12-20 00:41:04 | README shipped inside the Splunk app: what each page is for, for the admin and analysts who install it. |
+| `README.md` | 287 | 22,895 | `39d04cedc62b495f` | 2026-12-20 00:41:04 | README shipped inside the Splunk app: what each page is for, for the admin and analysts who install it. |
 
 
 ### Folder aeternae_threat_hunting/README
@@ -83,7 +83,7 @@
 | `aeth_jobs.css` | 103 | 13,334 | `4202cf3f9a4f6cda` | 2026-12-20 17:04:12 | Style sheet of the Job board, also loaded by the Tuning page. |
 | `aeth_jobs.js` | 738 | 59,770 | `0f9fda6db4091cd7` | 2026-12-20 17:04:12 | Script of the Job board: tasks in the aeth_jobs collection in three columns, tied to alerts and narrowed by client. |
 | `aeth_logo.jpg` |  | 135,739 | `18cffa998ecd48a5` | 2026-12-20 07:10:12 | Aeternae Research logo that dashboard.css draws on the app's pages; its hash is checked by aethbrand. |
-| `aeth_manifest.json` | 39 | 4,955 | `e132a0efa67ebb2b` | 2026-12-22 17:50:23 | Build summary (build number, detection counts, collections) that the pipeline writes and the Setup page's pack script reads. |
+| `aeth_manifest.json` | 39 | 4,955 | `3cc199c6207cef5c` | 2026-12-22 17:50:23 | Build summary (build number, detection counts, collections) that the pipeline writes and the Setup page's pack script reads. |
 | `aeth_optimize.css` | 121 | 12,485 | `13d48bb52ae0b895` | 2026-12-24 06:10:06 | Style sheet of the Optimizer page, loaded by aeth_optimize.xml. |
 | `aeth_optimize.js` | 419 | 41,874 | `6f61e1223436fddf` | 2026-12-24 06:10:06 | Script of the Optimizer page: shows what floods Splunk and, through the aethoptimize command, applies or undoes a change. |
 | `aeth_packs.js` | 703 | 72,465 | `284a09a630d7fd66` | 2026-12-22 16:25:23 | Script of the Setup page's Detection packs part: checks, installs and removes pack files without a restart. |
@@ -193,7 +193,7 @@
 |---|---|---|---|---|---|
 | `aeth_brand.json` | 87 | 7,792 | `767cbba95efe1d9c` | 2026-12-20 18:34:07 | SHA-256 hashes of the brand images and the mark's details that aethbrand compares the installed files with. |
 | `alert_actions.conf` | 60 | 5,629 | `310ffff5a48baee7` | 2026-12-20 04:01:34 | Registers the aeth_queue alert action and its default severity, entity, rule and de-duplication settings. |
-| `app.conf` | 58 | 5,043 | `352ff880d58284c3` | 2026-12-20 00:41:04 | Identifies the app to Splunk: name, label, author, version, build and Setup page. |
+| `app.conf` | 58 | 5,043 | `a1cc77d2bc2a7c0c` | 2026-12-20 00:41:04 | Identifies the app to Splunk: name, label, author, version, build and Setup page. |
 | `collections.conf` | 297 | 12,354 | `99b02b83b28e362d` | 2026-12-20 04:01:34 | Defines the KV store collections that hold alerts, notes, clients, tickets, tuning, jobs and the other app state. |
 | `commands.conf` | 89 | 5,242 | `2e2894055cdf97ac` | 2026-12-20 04:22:26 | Registers the aeth search commands and the Python script behind each. |
 | `eventtypes.conf` | 62 | 7,054 | `4516233c904c6030` | 2026-12-22 18:31:42 | Event types that place the app's Windows, Sysmon and web events into CIM data models where the CIM add-on is installed. |
@@ -337,8 +337,8 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 28 | 2,246 | `26b93a176e67e6a3` | made for the release | The way into the documentation: which book or skill answers which question. |
-| `STORY.md` | 53 | 4,160 | `9988c59bdefbadbc` | made for the release | Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product. |
+| `README.md` | 28 | 2,246 | `26b93a176e67e6a3` | 2026-12-24 13:12:12 | The way into the documentation: which book or skill answers which question. |
+| `STORY.md` | 53 | 4,160 | `9988c59bdefbadbc` | 2026-12-24 13:12:12 | Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product. |
 
 
 ### Folder licenses
@@ -371,9 +371,9 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `.gitignore` | 4 | 38 | `c0a5c85b971b5847` | 2026-12-20 04:22:26 | Keeps the pipeline's local settings, state folder and Python caches out of the repository. |
-| `ASTRA_GPT_INSTRUCTIONS.md` | 54 | 5,952 | `ab6ce14cb0695d7b` | 2026-12-20 04:22:26 | Instructions to paste into a GPT so that it works on task bundles exported by the pipeline. |
-| `README.md` | 116 | 9,464 | `24a4d5cbf5d5e697` | 2026-12-20 04:22:26 | Explains to developers how the pipeline turns open rule sets and Aeternae's rules into validated detections. |
-| `RULE_WRITING.md` | 127 | 14,759 | `28d8dd5c783d9aaf` | 2026-12-20 07:10:12 | Guide for writing Aeternae's original detections as Sigma YAML with unit tests. |
+| `ASTRA_GPT_INSTRUCTIONS.md` | 17 | 1,491 | `7b5c9c337915e632` | 2026-12-20 04:22:26 | Instructions to paste into a GPT so that it works on task bundles exported by the pipeline. |
+| `README.md` | 79 | 5,003 | `f56ea07142ef31bf` | 2026-12-20 04:22:26 | Explains to developers how the pipeline turns open rule sets and Aeternae's rules into validated detections. |
+| `RULE_WRITING.md` | 90 | 10,298 | `852e9f9f62fb31ed` | 2026-12-20 07:10:12 | Guide for writing Aeternae's original detections as Sigma YAML with unit tests. |
 | `config.example.toml` | 81 | 6,063 | `2c6e81b2a725f011` | 2026-12-20 04:22:26 | Example pipeline settings that a developer copies to config.toml; keys come from environment variables. |
 | `requirements.txt` | 37 | 4,441 | `84452093a3f174d3` | 2026-12-20 04:22:26 | Python packages the pipeline needs: pySigma, its Splunk backend and PyYAML. |
 
@@ -389,7 +389,7 @@
 | `lint.py` | 139 | 8,691 | `be82a1880d5d01c7` | 2026-12-20 07:10:12 | Checks and unit-tests the original rules before they are converted. |
 | `llm.py` | 147 | 8,999 | `40bc7464af00190a` | 2026-12-20 04:22:26 | Chat client for the optional model providers; keys come from environment variables. |
 | `logsources.py` | 330 | 27,490 | `9f03f1a4f21936e3` | 2026-12-20 04:22:26 | Table of log source macros and field renames that lets converted detections run in any environment. |
-| `package.py` | 299 | 22,645 | `eeb57fe72602afd3` | 2026-12-24 06:12:18 | Makes the installable .tgz of the app with notices and licences, reproducibly. |
+| `package.py` | 298 | 22,474 | `68799d0f662721c4` | 2026-12-24 06:12:18 | Makes the installable .tgz of the app with notices and licences, reproducibly. |
 | `packs.py` | 355 | 21,059 | `c0c9a82b439e382a` | 2026-12-22 16:25:23 | Checks detection pack files and converts Sigma, Okta and other rule folders into packs. |
 | `profiles.py` | 156 | 11,452 | `2035a581acae0a47` | 2026-12-20 12:15:24 | Maps field names seen in real data to the names detections filter on, with a model's help. |
 | `replay.py` | 260 | 15,106 | `b33956b59e85309d` | 2026-12-22 05:24:08 | Plans a comparison of changed detections before and after, which the aethreplay command then runs. |
@@ -413,7 +413,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 50 | 5,472 | `cf768bbb436775c6` | 2026-12-20 10:19:33 | Explains how developers build the attack_data test bed of real events. |
+| `README.md` | 13 | 1,011 | `c0e30643441c1ec9` | 2026-12-20 10:19:33 | Explains how developers build the attack_data test bed of real events. |
 | `build_manifest.py` | 61 | 5,729 | `f30287d6eb98d1f3` | 2026-12-20 10:19:33 | Lists the attack_data files that have a sourcetype, with size and source, as a manifest. |
 | `fetch_attack_data.py` | 73 | 6,426 | `aeba84aade3a5c9a` | 2026-12-20 10:19:33 | Downloads the attack_data files in the manifest, resuming where it stopped. |
 
@@ -429,7 +429,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 66 | 6,753 | `370f20499d97151e` | 2026-12-24 06:12:18 | Tells users how the scripts here install Sysmon with a configuration that fits the Windows detections. |
+| `README.md` | 29 | 2,292 | `73c5e751335a2178` | 2026-12-24 06:12:18 | Tells users how the scripts here install Sysmon with a configuration that fits the Windows detections. |
 | `install-sysmon.cmd` | 37 | 4,792 | `9c7a6c83e825d5eb` | 2026-12-24 06:12:18 | Asks for administrator rights and runs install-sysmon.ps1. |
 | `install-sysmon.ps1` | 91 | 8,477 | `9d805dfeb6c44155` | 2026-12-24 06:12:18 | Installs Sysmon with the SwiftOnSecurity configuration and turns on the Task Scheduler log. |
 | `sysmonconfig-export.xml` | 1,200 | 123,257 | `055febc600e6d744` | 2026-12-24 06:12:18 | SwiftOnSecurity Sysmon configuration (CC BY 4.0) that install-sysmon.ps1 applies. |
@@ -941,4 +941,4 @@
 
 [Contents](README.md) | [Back: Settings encyclopedia](33-settings-encyclopedia.md) | [Next: Index of every function, method, type and macro](35-index-of-every-function-method-type-and-macro.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 175. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

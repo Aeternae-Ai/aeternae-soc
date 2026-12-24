@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-199 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-24 12:50:39 UTC** (December 24, 2026, 7:50:39 AM EST). This manual was published on **2026-12-24 13:08:59 UTC** (December 24, 2026, 8:08:59 AM EST).
+199 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-24 12:50:39 UTC** (December 24, 2026, 7:50:39 AM EST). This manual was published on **2026-12-24 13:33:53 UTC** (December 24, 2026, 8:33:53 AM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -336,4 +336,4 @@ The owners planned and directed the work and built it with AI tools. **As the ow
 
 [Contents](README.md) | [Back: About this atlas](01-about-this-atlas.md) | [Next: Architecture](03-architecture.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 175. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

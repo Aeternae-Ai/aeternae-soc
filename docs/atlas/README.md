@@ -1,6 +1,6 @@
 # Application atlas
 
-How the app is built, for people and AI models who want to change it: architecture, developer manual, every search, every function, every setting, every file. Line numbers match version 0.11.0 build 175. Look a name up in the index, the last file. Installing and using the app is in the [installation and setup manual](../install/README.md).
+How the app is built, for people and AI models who want to change it: architecture, developer manual, every search, every function, every setting, every file. Line numbers match version 0.11.0 build 176. Look a name up in the index, the last file. Installing and using the app is in the [installation and setup manual](../install/README.md).
 
 * [About this atlas](01-about-this-atlas.md): What is in it; How far to trust it; For AI models
 * [Features, in the order they were made](02-features-in-the-order-they-were-made.md): Versions; How it was built
@@ -38,4 +38,4 @@ How the app is built, for people and AI models who want to change it: architectu
 * [File inventory](34-file-inventory.md): All files of the release
 * [Index of every function, method, type and macro](35-index-of-every-function-method-type-and-macro.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 175. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

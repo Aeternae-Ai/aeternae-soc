@@ -11,7 +11,7 @@ detections and opens alerts in a queue (page **Triage queue**). It collects noth
 server of its own. So most trouble is one of three things: the log does not arrive, the app looks for it in another place, or
 Splunk does not run the searches.
 
-This belongs to **version 0.11.0 build 175**. Ask for the installed version, or read it under **Apps > Manage Apps**. With another
+This belongs to **version 0.11.0 build 176**. Ask for the installed version, or read it under **Apps > Manage Apps**. With another
 version names of pages, buttons and macros usually stay, numbers may not: take the numbers from the page, the search from the source,
 and say that you did. The app was run on Splunk Enterprise 9.0.0 on Windows only. Newer versions, Linux as a server, search head
 clusters and Splunk Cloud were not tried. Say so when it matters; "not tried" is not "does not work".

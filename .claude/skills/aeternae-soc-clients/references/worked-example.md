@@ -1,6 +1,6 @@
 # Two clients from zero to the first alert, with checklist
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 ### C.10 A complete example: two clients, from zero to the first alert
 

@@ -1578,22 +1578,22 @@ add	pipeline/aeth_pipeline/logsources.py	91	add(name, match, private, bots, fiel
 vendor	pipeline/aeth_pipeline/logsources.py	290	vendor(name)	Returns the vendor name for a log source from the `VENDOR` list, or "Other" when none fits.
 resolve	pipeline/aeth_pipeline/logsources.py	294	resolve(logsource)	Returns the name of the most specific log source whose match keys all equal those of the rule, or None when there is none.
 macros_conf	pipeline/aeth_pipeline/logsources.py	304	macros_conf(variant='private')	Returns the text of the `aeth_ls_` macros and their BOTS twins, with the placeholder macro for sources that are not collected.
-to_mark	pipeline/aeth_pipeline/package.py	105	to_mark(root=ROOT)	Lists every file that has to carry a licence notice, with the lines of its notice. Files of the private parts get the internal one.
-dress	pipeline/aeth_pipeline/package.py	114	dress(rel, lines)	Turns the lines of a notice into a comment of the kind the file takes: `#`, `/* */`, `<!-- -->`, a quoted block in Markdown, a key in JSON.
-whole	pipeline/aeth_pipeline/package.py	124	whole(lines)	Joins a notice and its rules into one line, for JSON files and AI profile headers.
-rules_for	pipeline/aeth_pipeline/package.py	129	rules_for(lines)	Picks the full rules that belong to a notice: the GPL ones, or those of the internal files.
-whole_text	pipeline/aeth_pipeline/package.py	134	whole_text(lines)	Returns the notice and its rules as the lines that go to the end of a Markdown file.
-with_notice	pipeline/aeth_pipeline/package.py	139	with_notice(rel, text, lines)	Returns the text of a file with the current notice at its top and the full rules at its end, in place of older ones.
-edition	pipeline/aeth_pipeline/package.py	168	edition(root=ROOT, write=True)	Writes the edition into the app's name, its page script and its two lists, and returns the files that said something else. With `write=False` it only looks.
-stamp	pipeline/aeth_pipeline/package.py	183	stamp(root=ROOT)	Writes the edition into the app and the notice into every file on the list. Returns the names of the files that changed.
-guard	pipeline/aeth_pipeline/package.py	196	guard(root=ROOT)	Checks that `LICENSE` is the original text and that every file on the list carries its notice. Returns an empty list or one sentence for each fault.
-wanted	pipeline/aeth_pipeline/package.py	213	wanted(rel)	Tells whether a file of the app folder belongs in the package. Keeps out local settings, caches, hidden and backup files, and files the app writes itself.
-mode_of	pipeline/aeth_pipeline/package.py	220	mode_of(rel)	Returns the file permissions inside the package: executable for Python scripts directly in `bin/`, plain for everything else.
-tree	pipeline/aeth_pipeline/package.py	225	tree(folder, keep=lambda rel: True)	Returns every file under a folder that the `keep` test lets through, as relative path to absolute path.
-newest	pipeline/aeth_pipeline/package.py	237	newest(files)	Returns the latest change time among the files on disk, in whole seconds.
-write_tar	pipeline/aeth_pipeline/package.py	241	write_tar(files, out, top, mode=lambda rel: 420, when=None, folders=True)	Writes a .tar.gz with sorted names, fixed owners and one time for all files, so the same input always gives the same bytes. Returns the path.
-app_files	pipeline/aeth_pipeline/package.py	259	app_files(app_dir, root=ROOT)	Collects what goes into the app package: the wanted app files, the notices, the licence and the third-party licence texts.
-write_app	pipeline/aeth_pipeline/package.py	271	write_app(app_dir, out, root=ROOT, when=None)	Writes the installable app package and returns its path. Ends the program when a notice or the licence texts are missing.
+to_mark	pipeline/aeth_pipeline/package.py	104	to_mark(root=ROOT)	Lists every file that has to carry a licence notice, with the lines of its notice. Files of the private parts get the internal one.
+dress	pipeline/aeth_pipeline/package.py	113	dress(rel, lines)	Turns the lines of a notice into a comment of the kind the file takes: `#`, `/* */`, `<!-- -->`, a quoted block in Markdown, a key in JSON.
+whole	pipeline/aeth_pipeline/package.py	123	whole(lines)	Joins a notice and its rules into one line, for JSON files and AI profile headers.
+rules_for	pipeline/aeth_pipeline/package.py	128	rules_for(lines)	Picks the full rules that belong to a notice: the GPL ones, or those of the internal files.
+whole_text	pipeline/aeth_pipeline/package.py	133	whole_text(lines)	Returns the notice and its rules as the lines that go to the end of a Markdown file.
+with_notice	pipeline/aeth_pipeline/package.py	138	with_notice(rel, text, lines)	Returns the text of a file with the current notice at its top and the full rules at its end, in place of older ones.
+edition	pipeline/aeth_pipeline/package.py	167	edition(root=ROOT, write=True)	Writes the edition into the app's name, its page script and its two lists, and returns the files that said something else. With `write=False` it only looks.
+stamp	pipeline/aeth_pipeline/package.py	182	stamp(root=ROOT)	Writes the edition into the app and the notice into every file on the list. Returns the names of the files that changed.
+guard	pipeline/aeth_pipeline/package.py	195	guard(root=ROOT)	Checks that `LICENSE` is the original text and that every file on the list carries its notice. Returns an empty list or one sentence for each fault.
+wanted	pipeline/aeth_pipeline/package.py	212	wanted(rel)	Tells whether a file of the app folder belongs in the package. Keeps out local settings, caches, hidden and backup files, and files the app writes itself.
+mode_of	pipeline/aeth_pipeline/package.py	219	mode_of(rel)	Returns the file permissions inside the package: executable for Python scripts directly in `bin/`, plain for everything else.
+tree	pipeline/aeth_pipeline/package.py	224	tree(folder, keep=lambda rel: True)	Returns every file under a folder that the `keep` test lets through, as relative path to absolute path.
+newest	pipeline/aeth_pipeline/package.py	236	newest(files)	Returns the latest change time among the files on disk, in whole seconds.
+write_tar	pipeline/aeth_pipeline/package.py	240	write_tar(files, out, top, mode=lambda rel: 420, when=None, folders=True)	Writes a .tar.gz with sorted names, fixed owners and one time for all files, so the same input always gives the same bytes. Returns the path.
+app_files	pipeline/aeth_pipeline/package.py	258	app_files(app_dir, root=ROOT)	Collects what goes into the app package: the wanted app files, the notices, the licence and the third-party licence texts.
+write_app	pipeline/aeth_pipeline/package.py	270	write_app(app_dir, out, root=ROOT, when=None)	Writes the installable app package and returns its path. Ends the program when a notice or the licence texts are missing.
 balanced	pipeline/aeth_pipeline/packs.py	42	balanced(q)	Returns True when the square brackets and double quotes of a search are paired.
 mitre_list	pipeline/aeth_pipeline/packs.py	61	mitre_list(m)	Turns a list or a comma-separated text of ATT&CK techniques into a list of upper-case ids.
 detection_problem	pipeline/aeth_pipeline/packs.py	70	detection_problem(pack, d, seen)	Checks one detection of a pack: id, title, severity, techniques, search, blanks to fill in, source and tests. Returns the first problem as text, or an empty string.

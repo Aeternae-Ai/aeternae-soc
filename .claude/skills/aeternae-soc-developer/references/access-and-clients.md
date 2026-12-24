@@ -1,6 +1,6 @@
 # Access and client separation
 
-From the Aeternae SOC manual, version 0.11.0 build 175. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
 
 **Contents.** 5. Access and client separation; 5.1 Who reaches the queue, and how; 5.2 How an event gets its client; 1.6 The default client; 1.7 Who may call what; 5. The gate; 5.1 Addresses; 5.2 Request; 5.3 How a request is checked; 5.4 What a client user may call; 5.5 Responses; 5.6 Who uses it
 
