@@ -1339,7 +1339,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       if (!rows.length) { box.appendChild(el('p', { 'class': 'aq-empty', text: 'No notes yet.' })); return; }
       rows.forEach(function (n) {
         box.appendChild(el('div', { 'class': 'aq-note kind-' + n.kind }, [
-          el('div', { 'class': 'aq-note-meta' }, [el('span', { 'class': 'mono', text: n.note_id }), ' · ' + n.author + ' · ' + when(n.created) + ' · ' + n.kind]),
+          el('div', { 'class': 'aq-note-meta' }, [el('span', { 'class': 'mono', text: n.note_id }), ' · ' + n.author + (n.via ? ' (asked by ' + n.via + ')' : '') + ' · ' + when(n.created) + ' · ' + n.kind]),
           el('div', { text: n.text })]));
       });
     }).catch(function () { if (notesRequests[id] === call) box.textContent = 'Could not load notes.'; });

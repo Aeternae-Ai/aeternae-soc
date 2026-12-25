@@ -676,7 +676,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       chat.firstChild.textContent = 'Swarm conversation: ' + selected + (j.title ? ': ' + j.title : '');
       logBox.textContent = '';
       if (!rows.length) { logBox.textContent = (j.owner === 'ai' || j.owner === 'ai-failed') ? 'Nothing yet. The swarm picks up one task every 5 minutes.' : 'No agent has worked on this task. "Give to the swarm" hands it over.'; return; }
-      rows.forEach(function (r) { logBox.appendChild(el('div', { 'class': 'aj-msg kind-' + (r.kind || '') }, [el('b', { text: (r.author || '').replace(/_/g, ' ') + '  ' + new Date((r.at || 0) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' }), el('div', { text: r.text || '' })])); });
+      rows.forEach(function (r) { logBox.appendChild(el('div', { 'class': 'aj-msg kind-' + (r.kind || '') }, [el('b', { text: (r.author || '').replace(/_/g, ' ') + (r.via ? ' (asked by ' + r.via + ')' : '') + '  ' + new Date((r.at || 0) * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' }), el('div', { text: r.text || '' })])); });
     }).catch(function () { /* the board still works without the log */ });
   }
   window.setInterval(function () { if (!document.hidden && !list.loading && !list.busy) load().then(showChat); }, 20000);

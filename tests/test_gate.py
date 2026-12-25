@@ -154,7 +154,8 @@ assert ask("t-acme", "POST", c="aeth_alerts", k="batch_save", body=[dict(S.kv["a
 assert S.kv["aeth_alerts"]["a2"]["status"] == "new" and "hits" not in S.kv["aeth_alerts"]["a1"]              # one foreign record refuses the whole batch
 st, r = ask("t-acme", "POST", c="aeth_notes", body={"alert_id": "AETH-1", "author": "root", "text": "hi"}); assert st == 201
 assert S.kv["aeth_notes"][r["_key"]]["author"] == "ann"                                                      # signed by the gate, not by the page
-st, r = ask("t-acme", "POST", c="aeth_notes", body={"alert_id": "AETH-1", "author": "ai:triage", "text": "x"}); assert S.kv["aeth_notes"][r["_key"]]["author"] == "ai:triage"
+st, r = ask("t-acme", "POST", c="aeth_notes", body={"alert_id": "AETH-1", "author": "ai:triage", "text": "x"}); assert S.kv["aeth_notes"][r["_key"]]["author"] == "ai:triage" and S.kv["aeth_notes"][r["_key"]]["via"] == "ann"      # the AI writes with the session of whoever asked it: that name stands beside it
+st, r = ask("t-acme", "POST", c="aeth_notes", body={"alert_id": "AETH-1", "author": "ann", "via": "bob", "text": "x"}); assert "via" not in S.kv["aeth_notes"][r["_key"]]
 assert ask("t-acme", "POST", c="aeth_notes", body={"alert_id": "AETH-2", "text": "planted"})[0] == 403
 assert ask("t-acme", "POST", c="aeth_notes", k="n1", body={"alert_id": "AETH-1", "text": "rewritten"})[0] == 403    # a note is written once
 assert ask("t-acme", "POST", c="aeth_job_log", body={"job_id": "JOB-2", "text": "x"})[0] == 403 and ask("t-acme", "POST", c="aeth_job_log", body={"job_id": "JOB-1", "text": "x"})[0] == 201

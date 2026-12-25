@@ -217,6 +217,7 @@ def tuned_out(row, tunings, client_id=""):
         for c in t["_conds"]:
             have = row.get(c["field"])
             vals = have if isinstance(have, list) else [have]
+            vals = [p for v in vals if v is not None for p in ([v] + (str(v).split("\n") if "\n" in str(v) else []))]      # Splunk hands several values over as one text, a line each
             if not any(v is not None and fnmatch.fnmatchcase(str(v).lower(), str(c["value"]).lower().replace("[", "[[]").replace("?", "[?]")) for v in vals):
                 ok = False
                 break
@@ -794,6 +795,15 @@ def row_time(row, default=None):
     return default
 
 
+def hits_of(rows):
+    """How often it happened: a row that sums up several events says so in aeth_events; any other row is one."""
+    total = 0
+    for row in rows:
+        text = str(row.get("aeth_events") or "").strip()
+        total += min(10 ** 9, max(1, int(text))) if text.isdigit() and text.isascii() else 1
+    return total
+
+
 def window_of(value):
     """The dedupe window in seconds: 86400 when it is missing, blank, only white space or not a number; never below 0."""
     try:
@@ -965,7 +975,7 @@ def main():
         doc = known.get(dedupe)
         if doc is not None:
             doc.update({"updated": now, "last_seen": max(int(doc.get("last_seen") or 0), max(times)),
-                        "hits": int(doc.get("hits") or 0) + len(rs), "sid": sid})
+                        "hits": int(doc.get("hits") or 0) + hits_of(rs), "sid": sid})
             if SEVERITY_RANK[severity] > int(doc.get("severity_rank") or 0):
                 doc.update({"severity": severity, "severity_rank": SEVERITY_RANK[severity]})
             doc["title"] = title_of(c_name, doc.get("rule") or rule)
@@ -984,7 +994,7 @@ def main():
                              "rule": rule, "rule_id": rule_id, "source": "detection" if payload.get("search_name") else "hunt",
                              "severity": severity, "severity_rank": SEVERITY_RANK[severity], "status": "new", "owner": "",
                              "entity": entity[:300], "host": first(sample, ENTITY_HINTS["host"]), "user": first(sample, ENTITY_HINTS["user"]),
-                             "src": first(sample, ENTITY_HINTS["src"]), "mitre": mitre, "hits": len(rs), "sid": sid,
+                             "src": first(sample, ENTITY_HINTS["src"]), "mitre": mitre, "hits": hits_of(rs), "sid": sid,
                              "drilldown": (sample.get("aeth_spl") or ("| savedsearch \"%s\"" % str(payload["search_name"]).replace("\\", "\\\\").replace('"', '\\"') if payload.get("search_name") and not sample.get("aeth_rule") else ""))[:4000],
                              "summary": shortened(cfg.get("summary") or summarise(sample), 600), "dedupe_key": dedupe, "notes": 0,
                              "client": c_name, "client_id": cid, "title": title_of(c_name, rule)}, docs)
@@ -1005,7 +1015,7 @@ def main():
                 known[dedupe] = doc
         index = own_index.get(cid, "")
         audit.append((doc["_key"], index, {"time": now, "action": action, "alert_id": doc.get("alert_id", ""), "rule": rule, "severity": doc.get("severity", severity),
-                                           "entity": entity, "hits": len(rs), "sid": sid, "actor": "aeth_queue", "client": c_name, "client_id": cid}))
+                                           "entity": entity, "hits": hits_of(rs), "sid": sid, "actor": "aeth_queue", "client": c_name, "client_id": cid}))
         # Evidence is a sample: MAX_EVIDENCE rows per alert (hits is the true count). Under a site's own max_alerts a client
         # shares MAX_EVIDENCE among its alerts, as before: at most max(MAX_EVIDENCE, max_alerts) events for a client in a run.
         allowance = max(1, MAX_EVIDENCE // mine[cid]) if max_alerts else MAX_EVIDENCE

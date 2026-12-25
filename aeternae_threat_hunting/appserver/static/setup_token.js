@@ -127,9 +127,18 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var f = Array.isArray(d.fields) ? d.fields : [];
     if (f.some(function (x) { return !x || !/^[a-z][a-z0-9_]{0,30}$/.test(String(x.k || '')); })) return id + ': every field needs a key k of lower-case letters, digits and _';
     if (!f.some(function (x) { return x.k === 'url'; })) return id + ': one field must be url, the address of the system';
+    // the same rules as valid_system in bin/aeth_ticket.py: what it would leave out is refused here, with the reason
+    var auth = d.auth && typeof d.auth === 'object' && !Array.isArray(d.auth) ? d.auth : { type: 'none' }, kind = String(auth.type || 'none'), HEAD = /^[A-Za-z][A-Za-z0-9-]{0,60}$/;
+    if (['none', 'basic', 'bearer', 'header'].indexOf(kind) < 0) return id + ': auth type must be none, basic, bearer or header';
+    if (kind === 'header' && !HEAD.test(String(auth.name || ''))) return id + ": auth type header needs the header's name";
+    var heads = d.headers && typeof d.headers === 'object' && !Array.isArray(d.headers) ? d.headers : {}, no = Object.keys(heads).filter(function (h) { return !HEAD.test(h) || ['authorization', 'host', 'content-type', 'content-length'].indexOf(h.toLowerCase()) >= 0 || typeof heads[h] !== 'string'; })[0];
+    if (no !== undefined) return id + ': header "' + no.slice(0, 40) + '" cannot be set by a description';
     var bad = ['create', 'comment', 'status', 'test'].filter(function (st) { var r = d[st]; return r !== undefined && r !== null && (typeof r !== 'object' || ['GET', 'POST', 'PUT', 'PATCH'].indexOf(String(r.method || '').toUpperCase()) < 0 || String(r.url || '').indexOf('{url}/') !== 0); })[0];
     if (bad) return id + ': ' + bad + ' needs a method (GET, POST, PUT, PATCH) and a url that starts with {url}/';
+    var odd = ['create', 'comment', 'status', 'test'].filter(function (st) { var r = d[st]; return r && r.body !== undefined && r.body !== null && (typeof r.body !== 'object' || Array.isArray(r.body)); })[0];
+    if (odd) return id + ': the body of ' + odd + ' must be a JSON object';
     if (!d.create || !d.create.id) return id + ': create is needed, with id (where the answer carries the ticket number)';
+    if (d.create.link && String(d.create.link).indexOf('{url}/') !== 0) return id + ': the link must start with {url}/';
     return '';
   }
   function systemList(shipped, mine) {
@@ -142,10 +151,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var sel = box.querySelector('[data-k="provider"]'), keep = sel.value, tokenRow = document.getElementById('aeth-ticket-token-row');
     Array.prototype.slice.call(box.querySelectorAll('.aeth-sysf')).forEach(function (n) { n.parentNode.removeChild(n); });
     fields = fields.filter(function (f) { return document.body.contains(f); });
-    var ids = Object.keys(systems).sort(function (a, b) { return systems[a].label.localeCompare(systems[b].label); });
+    var ids = Object.keys(systems).sort(function (a, b) { return String(systems[a].label || a).localeCompare(String(systems[b].label || b)); });
     ids.forEach(function (id) {
       var d = systems[id];
-      sel.appendChild(el2('option', { value: id, 'class': 'aeth-sysf' }, d.label));
+      sel.appendChild(el2('option', { value: id, 'class': 'aeth-sysf' }, String(d.label || id)));
       if (d.note) box.insertBefore(el2('p', { 'class': 'aeth-sysf aeth-hint wide', 'data-when': 'provider=' + id }, d.note), tokenRow);
       (d.fields || []).forEach(function (f) {
         var lab = el2('label', { 'class': 'aeth-sysf', 'data-when': 'provider=' + id }, (f.label || f.k) + (f.required || f['default'] ? '' : ' (optional)') + ' ');

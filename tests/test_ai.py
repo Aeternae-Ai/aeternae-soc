@@ -217,6 +217,11 @@ def _fixes_0106():
     try: mk(lambda *a, **k: (200, {"stop_reason": "max_tokens", "content": [{"type": "thinking", "thinking": "..."}]})).chat("s", "u"); raise SystemExit("an empty answer passed")
     except X.AiError as e: assert "limit" in str(e) and not isinstance(e, X.AiDeclined)
     assert mk(lambda *a, **k: (200, {"stop_reason": "max_tokens", "content": [{"type": "text", "text": "cut sho"}]})).chat("s", "u") == "cut sho"
+    asked = []; think = lambda m, u, h, body=None, timeout=90: (asked.append(body["max_tokens"]), (200, {"stop_reason": "max_tokens", "content": [{"type": "thinking", "thinking": "..."}]}))[1]
+    for size in (1500, 32000):                     # it thought until the limit: asked once more, but only when there is more room to give
+        try: mk(think).chat("s", "u", size)
+        except X.AiError: pass
+    assert asked == [8192, 24576, 128000], asked
     asked = []
     def low(method, url, headers, body=None, timeout=90):
         asked.append(body["max_tokens"])

@@ -2,6 +2,21 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 180: faults found while the code was read line by line (25 December 2026)
+
+Install it over the version you have. There is nothing to do afterwards.
+
+* **Tuning:** an exclusion did not match when the field had several values. Every value is compared now.
+* **Packs:** a pack that used one detection id twice listed the parked detection in place of the live one. The live one keeps the id now.
+* **Engine health** counts the searches of installed packs too, not only the shipped detections.
+* **Setup > AI:** "It may close alerts of severity" showed "Low only" while "Low and medium" was in force, so saving anything there narrowed it. "SOC assistant (general)" as default profile used your own profile when that was
+  switched on: these are two choices now.
+* **Setup > Tickets:** a ticket system of your own that the ticket command would leave out is refused when you save it, with the reason. One without a label no longer stops the list.
+* **Clients:** a note or job entry the AI signed on behalf of a client's user carries that user's name ("asked by").
+* AI answers that ran out of room are asked again only when there is more room to give.
+* The queue counts a row that sums up several events by its field `aeth_events`; any detection can use it.
+* Pipeline: `inventory` writes the field table that `plan` and `build` read.
+
 ## 0.11.0: first community release (24 December 2026)
 
 The first version for everyone. What is in it is in `README.md`; what is worth knowing before you rely on it:

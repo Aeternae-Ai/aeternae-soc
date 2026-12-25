@@ -556,8 +556,9 @@ class Client(object):
         if status == 400 and "max_tokens" in (body if isinstance(body, str) else json.dumps(body)):
             status, body = self.http("POST", self.base + "/messages", self._headers(), dict(payload, max_tokens=want), timeout)
         parts = body.get("content") if isinstance(body, dict) and isinstance(body.get("content"), list) else []
-        if status < 300 and parts and body.get("stop_reason") == "max_tokens" and not any(isinstance(x, dict) and x.get("type") in ("text", "tool_use") for x in parts):
-            again, more = self.http("POST", self.base + "/messages", self._headers(), dict(payload, max_tokens=min(32000, 3 * claude_limit(want))), timeout)       # it thought until the limit: once more, with more room
+        first, more_room = claude_limit(want), min(32000, 3 * claude_limit(want))
+        if more_room > first and status < 300 and parts and body.get("stop_reason") == "max_tokens" and not any(isinstance(x, dict) and x.get("type") in ("text", "tool_use") for x in parts):
+            again, more = self.http("POST", self.base + "/messages", self._headers(), dict(payload, max_tokens=more_room), timeout)       # it thought until the limit: once more, with more room
             if again < 300 and isinstance(more, dict):
                 status, body = again, more
         if status >= 300 or not isinstance(body, dict):

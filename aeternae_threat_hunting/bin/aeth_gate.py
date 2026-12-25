@@ -464,8 +464,11 @@ class Core(object):
         if not theirs:
             raise Refuse(403, "that is not one of your clients")
         stamp = rule.get("stamp")
-        if stamp and not str(doc.get(stamp) or "").startswith("ai:"):
-            doc = dict(doc, **{stamp: self.name})              # a note is signed by who wrote it, whatever the page sent
+        if stamp:                                              # a note is signed by who wrote it, whatever the page sent
+            if str(doc.get(stamp) or "").startswith("ai:"):
+                doc = dict(doc, via=self.name)                 # the AI writes with the session of whoever asked it: that name stands beside the AI's
+            else:
+                doc = dict({k: v for k, v in doc.items() if k != "via"}, **{stamp: self.name})
         return doc
 
     def audit(self, roles):

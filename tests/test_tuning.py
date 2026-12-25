@@ -32,6 +32,7 @@ assert q.tuned_out({"Image": "C:\\Apps\\ChatGPT.exe", "User": "other\\x"}, t["r1
 assert q.tuned_out({"User": "labpc\\a"}, t["r1"]) is None                    # a missing field never matches
 assert q.tuned_out({"Image": "x"}, t["r2"]) is None                              # an exclusion with no conditions removes nothing
 assert q.tuned_out({"Image": ["a.exe", "C:\\x\\chatgpt.exe"], "User": "labpc\\b"}, t["r1"])["_key"] == "k1"   # multivalue fields
+assert q.tuned_out({"Image": "a.exe\nC:\\x\\chatgpt.exe", "User": "labpc\\b"}, t["r1"])["_key"] == "k1"       # as Splunk hands them over: one text, a line each
 print("tuning tests passed")
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

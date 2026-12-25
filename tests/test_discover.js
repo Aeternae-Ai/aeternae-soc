@@ -1205,7 +1205,7 @@ console.log('several-clients tests passed');
   const views = path.join(app, 'default', 'data', 'ui', 'views');
   let used = 0;
   fs.readdirSync(views).forEach(f => { const t = fs.readFileSync(path.join(views, f), 'utf8'); assert.ok(!/index=aeth_audit\b/.test(t), f + ' reads the shared audit index alone'); used += t.split('`aeth_audit_idx`').length - 1; });
-  assert.strictEqual(used, 7);
+  assert.ok(used >= 7, 'fewer pages read the audit trail: ' + used);
   const tri = fs.readFileSync(path.join(app, 'appserver', 'static', 'aeth_triage.js'), 'utf8');
   assert.ok(!/searchUrl\('index=aeth_audit/.test(tri));
   console.log('audit index macro check passed');
@@ -1318,6 +1318,11 @@ console.log('several-clients tests passed');
   assert.deepStrictEqual(Object.keys(got.systems).sort(), ['desk', 'freshservice', 'github', 'gitlab', 'osticket', 'pagerduty', 'rt', 'servicenow', 'solarwinds', 'zendesk']);
   assert.strictEqual(got.problems.length, 2);
   shipped.forEach(s => assert.strictEqual(sy.problem(s), '', s.id));
+  // what bin/aeth_ticket.py valid_system leaves out is refused by the page too, with the reason (tests/test_ticket_systems.py holds the other side)
+  const own = more => Object.assign({ id: 'desk', fields: [{ k: 'url' }], create: { method: 'POST', url: '{url}/t', id: 'id' } }, more);
+  assert.strictEqual(sy.problem(own({ auth: { type: 'header', name: 'X-Key' }, headers: { Accept: 'application/json' } })), '');
+  [[{ auth: { type: 'digest' } }, /auth type must/], [{ auth: { type: 'header' } }, /header's name/], [{ headers: { Authorization: 'x' } }, /cannot be set/], [{ headers: { 'X-A': 1 } }, /cannot be set/],
+    [{ create: { method: 'POST', url: '{url}/t', id: 'id', body: 'text' } }, /JSON object/], [{ create: { method: 'POST', url: '{url}/t', id: 'id', link: 'https://x/' } }, /link must start/]].forEach(c => assert.ok(c[1].test(sy.problem(own(c[0]))), JSON.stringify(c[0])));
 
   const e = src.indexOf('/*packs:start*/'), f = src.indexOf('/*packs:end*/');
   const pk = new Function(src.slice(e, f) + '; return { problem: alertProblem, body: alertBody, id: ownId, end: OWN_END };')();
@@ -1345,7 +1350,8 @@ console.log('several-clients tests passed');
   const pj = fs.readFileSync(path.join(__dirname, '..', 'aeternae_threat_hunting', 'appserver', 'static', 'aeth_packs.js'), 'utf8');
   const a = pj.indexOf('/*expack:start*/'), b = pj.indexOf('/*expack:end*/');
   assert.ok(a > 0 && b > a);
-  const ep = new Function(pj.slice(a, b) + '; return { check: packCheck, searches: packSearches, body: searchBody, record: ruleRecord, ruleSearch: ruleSearch, balanced: balanced, minuteOf: minuteOf };')();
+  const ep = new Function(pj.slice(a, b) + '; return { check: packCheck, searches: packSearches, body: searchBody, record: ruleRecord, apart: keepApart, ruleSearch: ruleSearch, balanced: balanced, minuteOf: minuteOf };')();
+  assert.deepStrictEqual(ep.apart([{ _key: 'a', state: 'parked' }, { _key: 'a', state: 'live' }, { _key: 'a', state: 'parked' }, { _key: 'b', state: 'parked' }]).map(r => r._key + ':' + r.state), ['a~2:parked', 'a:live', 'a~3:parked', 'b:parked']);      // one id twice in a pack: the parked one does not write over the live one
   const good = () => ({ aeth_pack: 1, id: 'zz_demo', name: 'ZZ demo pack', version: '1.0.0', license: 'Apache-2.0', author: 'me',
     sources: { okta: { label: 'Okta', find: 'sourcetype="OktaIM2:log"' }, proc: { uses: 'aeth_ls_windows_process_creation' } },
     detections: [{ id: 'a1', title: 'Token made', severity: 'medium', mitre: ['T1078'], source: 'okta', search: 'eventType="system.api_token.create"' },

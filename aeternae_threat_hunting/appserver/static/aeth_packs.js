@@ -170,6 +170,13 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       schedule_window: '10', alert_type: 'number of events', alert_comparator: 'greater than', alert_threshold: '0', 'alert.suppress': '0', 'alert.track': '0', 'alert.digest_mode': '1',
       actions: 'aeth_queue', 'action.aeth_queue.param.entity_fields': 'auto', 'action.aeth_queue.param.max_alerts': '0' };
   }
+  // An id that stands twice in a pack: the live detection keeps it, the parked one is listed under the id with a number behind it.
+  function keepApart(recs) {
+    var taken = {};
+    recs.forEach(function (x) { if (x.state === 'live') taken[x._key] = 1; });
+    recs.forEach(function (x) { if (x.state === 'live') return; var k = x._key, n = 1; while (taken[k]) k = x._key + '~' + (++n); taken[k] = 1; x._key = x.rule_id = k; });
+    return recs;
+  }
   function ruleRecord(pack, d, state, reason) {
     return { _key: ruleId(pack.id, d.id), rule_id: ruleId(pack.id, d.id), pack: pack.id, pack_name: pack.name, title: String(d.title).trim().slice(0, 200), severity: d.severity, mitre: mitreList(d.mitre).join(','),
       spl: ruleSearch(pack, d), source: d.source || '', description: String(d.description || '').slice(0, 8000), reference: String(d.reference || '').slice(0, 4000), falsepositives: String(d.falsepositives || '').slice(0, 4000),
@@ -413,6 +420,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       // 3. the catalogue of the pack
       var recs = rules.filter(function (r) { return r.d && typeof r.d === 'object' && /^[A-Za-z0-9][A-Za-z0-9_.\-]{1,80}$/.test(String(r.d.id || '')) && SEVERITIES.indexOf(r.d.severity) >= 0 && typeof r.d.search === 'string'; })
         .map(function (r) { return ruleRecord(pack, r.d, r.problem ? 'parked' : 'live', r.problem); }), parts = [];
+      keepApart(recs);
       for (var i = 0; i < recs.length; i += 200) parts.push(recs.slice(i, i + 200));
       msg.textContent = 'Writing ' + recs.length + ' detections…';
       return pool(parts, 1, function (part) { return call('POST', KV + 'aeth_pack_rules/batch_save', JSON.stringify(part), 'application/json').then(ok); }).then(function (res) { var bad = res.filter(function (x) { return x && x.error; })[0]; if (bad) throw new Error('could not write the detections: ' + bad.error.message); });

@@ -136,6 +136,19 @@ def splunk_and_gate(cfg):
     return sp, gate, inv_path
 
 
+def save_inventory(inventory, inv_path):
+    """The fields seen behind every macro, as inventory.json (read by the worker's checks) and as inventory.csv (read by plan
+    and build). A macro that was not asked this time keeps what the table said before."""
+    json.dump(inventory, open(inv_path, "w"), indent=1)
+    path, rows = os.path.join(STATE, "inventory.csv"), []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", newline="") as fh:
+            rows = [(r["macro"], r["field"]) for r in csv.DictReader(fh) if not inventory.get(r["macro"])]
+    rows += [(m, f) for m in inventory for f in inventory[m]]
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        out = csv.writer(fh, lineterminator="\n"); out.writerow(["macro", "field"]); out.writerows(sorted(set(rows)))
+
+
 def cmd_inventory(a):
     sp, gate, inv_path = splunk_and_gate(config())
     rows, _ = load_catalog()
@@ -144,7 +157,7 @@ def cmd_inventory(a):
         bm = m.replace("aeth_ls_", "aeth_ls_bots_").replace("aeth_escu_src_", "aeth_escu_bots_")
         gate.inventory[bm] = sp.fields(bm, earliest="0")
         print("%-55s %4d fields (BOTS %d)" % (m, len(gate.inventory[m]), len(gate.inventory[bm])))
-    json.dump(gate.inventory, open(inv_path, "w"), indent=1)
+    save_inventory(gate.inventory, inv_path)
 
 
 def cmd_validate(a):
@@ -237,7 +250,7 @@ def cmd_work(a):
     try:
         n = worker.run(db, providers_from(cfg), cfg.get("routing", {}), gate, STATE, kinds=a.kind, limit=a.limit)
     finally:
-        json.dump(gate.inventory, open(inv_path, "w"), indent=1)
+        save_inventory(gate.inventory, inv_path)
         db.execute("UPDATE jobs SET status='pending' WHERE status='running'"); db.commit()
     print("processed", n, "jobs")
 

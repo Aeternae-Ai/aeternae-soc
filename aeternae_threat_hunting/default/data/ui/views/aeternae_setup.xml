@@ -218,7 +218,7 @@
           <h3 class="aeth-sub wide">Burnout mode: let the AI work the queue</h3>
           <label>Burnout mode <span class="aeth-hint">Every 10 minutes the model goes through open alerts that nobody has taken.</span><select data-k="burnout"><option value="off">Off</option><option value="on">On</option></select></label>
           <label data-when="burnout=on">What it may do <span class="aeth-hint">Act closes harmless alerts and escalates real ones.</span><select data-k="burnout_mode"><option value="recommend">Recommend: only write a note</option><option value="act">Act: close or escalate</option></select></label>
-          <label data-when="burnout=on&amp;burnout_mode=act">It may close alerts of severity <select data-k="close_levels"><option value="low">Low only</option><option value="low,medium">Low and medium</option></select></label>
+          <label data-when="burnout=on&amp;burnout_mode=act">It may close alerts of severity <select data-k="close_levels"><option value="low,medium">Low and medium</option><option value="low">Low only</option></select></label>
           <label data-when="burnout=on&amp;burnout_mode=act">Minimum confidence to close <span class="aeth-hint">50 to 100. Empty means 85.</span><input data-k="min_confidence" type="text" placeholder="85"/></label>
           <label data-when="burnout=on">Alerts per run <span class="aeth-hint">1 to 50. Empty means 10.</span><input data-k="max_per_run" type="text" placeholder="10"/></label>
           <div class="aeth-actions">
@@ -254,7 +254,7 @@
         <h2>AI profiles (souls)</h2>
         <p class="aeth-lead">A profile is who the model answers as: what it knows, how it works and which tools it may use. Pick one per question in the AI box; choose the default here.</p>
         <div class="aeth-form" id="aeth-soul">
-          <label>Default profile <select data-k="default"><option value="">SOC assistant (general)</option><option value="malware_analyst">Malware analyst</option><option value="triage_analyst">Triage analyst</option><option value="debug_engineer">Debug engineer</option><option value="threat_hunter">Threat hunter</option><option value="custom">My own profile (below)</option></select></label>
+          <label>Default profile <select data-k="default"><option value="">My own profile when it is on, else the SOC assistant</option><option value="analyst">SOC assistant (general)</option><option value="malware_analyst">Malware analyst</option><option value="triage_analyst">Triage analyst</option><option value="debug_engineer">Debug engineer</option><option value="threat_hunter">Threat hunter</option><option value="custom">My own profile (below)</option></select></label>
           <label class="aeth-check wide"><input type="checkbox" data-k="custom_on"/> Add a profile of my own</label>
           <label data-when="custom_on=on">Its name in the AI box <input data-k="custom_name" type="text" maxlength="60" spellcheck="false" placeholder="Incident commander"/></label>
           <label data-when="custom_on=on">Tools it may use <select data-k="custom_tools"><option value="splunk_search,web_search">Search the logs and the web</option><option value="splunk_search">Search the logs only</option><option value="web_search">Search the web only</option><option value="">None (answers from what it is shown)</option></select></label>
