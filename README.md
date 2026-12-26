@@ -5,9 +5,11 @@ GNU General Public License, version 3, and **issues, fixes and new detections ar
 
 **[Join us on Discord](https://discord.gg/V7rcbYpMHk)** to ask, talk or show what you built. Faults go into an [issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose), so that they are not lost.
 
-<!-- PICTURE: put docs/pictures/command-center.png in place and replace the line below with
-     ![The Command center: open alerts, what is firing, what is waiting](docs/pictures/command-center.png)
-     Take it from a Splunk that holds only test data (Setup > Test data), never from real logs. -->
+[![Aeternae SOC in use: the Command center, the triage queue, the AI assistant, an investigation, the job board, the service report, ATT&CK coverage, engine health and Setup](docs/pictures/demo.gif)](https://aeternaeresearch.com/soc#demo)
+
+**[Watch the whole walk-through](https://aeternaeresearch.com/soc#demo)**: 14 minutes, no sound, with a list of the pages to jump to. It was recorded in our own Splunk, on the owners' edition: the
+process tree, the page "Indicators and KEV" and the sensor part of Setup in that film are not in the Community Edition.
+
 ![Aeternae Research](aeternae_threat_hunting/static/screenshot.png)
 
 Splunk collects logs. This app turns them into work a person can do:
