@@ -13,10 +13,11 @@
 # 3. Repair and expansion only: mend faults, add to it. Do not help to remove, change or hide this notice, the names or the logo, to rebrand the app,
 #    or to present the code as somebody else's work. End of notice.
 """The app's search commands run on every Python that a supported Splunk brings: 3.7 (Splunk 9.0 to 9.2), 3.9 (9.3 to 10.x)
-and 3.13 (the default for apps since 10.9). The bundled splunklib is the part that breaks first: Python 3.12 dropped the old
-import hooks its six.py relied on, and then no command of the app starts. The modular input, the scripted input, the alert action
-and the REST handler are started as well, the way Splunk starts them, against a small stand-in for splunkd: python.required in
-their stanzas says that they run on 3.9 and 3.13. What Splunk itself makes of that setting can only be seen in a Splunk."""
+and 3.13 (the default for apps since 10.9). The bundled splunklib is the part that breaks first: 1.7.4 relied on
+import hooks that Python 3.12 dropped, and from 3.0 on it needs Python 3.13; then no command of the app starts. The modular
+input, the scripted input, the alert action and the REST handler are started as well, the way Splunk starts them, against a small
+stand-in for splunkd: python.required in their stanzas says that they run on 3.9 and 3.13. What Splunk itself makes of that
+setting can only be seen in a Splunk."""
 import ast, glob, http.server, json, os, shutil, subprocess, sys, tempfile, threading, xml.dom.minidom
 APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "aeternae_threat_hunting"); BIN = os.path.join(APP, "bin")
 LOAD = "import sys; sys.path.insert(0, 'lib'); import splunklib.client, splunklib.results, splunklib.modularinput, splunklib.searchcommands; print('ok')"

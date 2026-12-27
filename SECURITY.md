@@ -29,4 +29,4 @@ Only the newest release is kept up to date.
 ## Known limits
 
 * The settings record is readable by every role that can open the app. There are no secrets in it.
-* The bundled Splunk SDK for Python is 1.7.4, with one small change so that it runs on Python 3.12 and newer. A newer SDK is due.
+* The bundled Splunk SDK for Python is 2.1.1, unchanged. Newer releases (3.0 on) need Python 3.13, and this app also has to run on the Python 3.7 of Splunk 9.0.
