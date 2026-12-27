@@ -97,6 +97,31 @@ assert _acc == {"vendor:log": {"Image": "proc.path"}}
 assert sorted(r[3] for r in _rej) == ["not a needed field", "not an observed field name", "unknown job"]
 assert _p.check(_jobs, {"aeth_ls_x|vendor:log": {"Image": "actor", "CommandLine": "actor"}})[0] == {"vendor:log": {"Image": "actor", "CommandLine": "actor"}}
 assert _p._q("proc.path") == '"proc.path"' and _p._q("Image") == "Image"
+# the aliases in props.conf: a sourcetype with a stanza of its own gets the line there, the others a stanza in the block; no stanza ever stands twice
+import shutil as _sh, tempfile as _tf
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+import check_app as _ca
+_d = _tf.mkdtemp(prefix="props-test-"); os.makedirs(os.path.join(_d, "default")); _f = os.path.join(_d, "default", "props.conf")
+def _props(text, *runs):
+    open(_f, "w", encoding="utf-8").write(text)
+    for r in runs: _p.write_props(_d, r)
+    got, faults = open(_f, encoding="utf-8").read(), []
+    st = {s: kv for s, kv, _ in _ca.stanzas(got, faults)[1:]}
+    assert not faults, faults
+    return got, st
+try:
+    _hand = "# mine\n[own:log]\nKV_MODE = json\n\n[own:log:more]\nKV_MODE = auto\n"
+    _two = {"own:log": {"Image": "proc.path"}, "new:log": {"User": "actor"}}
+    _got, _st = _props(_hand, _two)
+    assert _st == {"own:log": {_p.KEY: '"proc.path" ASNEW Image', "KV_MODE": "json"}, "own:log:more": {"KV_MODE": "auto"}, "new:log": {_p.KEY: "actor ASNEW User"}}, _st
+    assert _props(_hand, _two, _two)[0] == _got and _props(_got + "\n# end\n", _two)[0] == _got + "\n# end\n", "a second run changes nothing, and the block stays where it is"
+    assert _props(_hand, _two, {})[0] == _hand, "nothing accepted: nothing of it is left"
+    assert _p.BEGIN not in _props(_hand, _two, {"own:log": {"Image": "proc.path"}})[0], "no empty block"
+    assert _props(_hand, _two, {"new:log": {"User": "actor"}})[1]["own:log"] == {"KV_MODE": "json"}
+    _old = _hand + "\n" + _p.BEGIN + "\n[own:log]\n" + _p.KEY + ' = "proc.path" ASNEW Image\n\n' + _p.END + "\n\n[late:log]\nTZ = UTC\n"
+    assert _props(_old, {"own:log": {"Image": "proc.path"}, "late:log": {"User": "actor"}})[1] == {"own:log": _st["own:log"], "own:log:more": {"KV_MODE": "auto"}, "late:log": {_p.KEY: "actor ASNEW User", "TZ": "UTC"}}, "a file written the old way is put right"
+finally:
+    _sh.rmtree(_d)
 assert _p.parse_answer('noise {"a": {"b": null}} more') == {"a": {"b": None}}
 # a model's answer: the first whole JSON object, also when a text in it holds quotes and braces
 from aeth_pipeline.llm import extract_json

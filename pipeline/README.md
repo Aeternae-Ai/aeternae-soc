@@ -77,6 +77,7 @@ each sourcetype in the test indexes (`... | head 3000 | spath | fieldsummary | o
 aeth_observed_fields.csv`, then copy the lookup to `state/`). `export` writes the jobs and a bundle to paste into
 a chat model; `run` asks a configured API model; `import` takes the JSON answer. Every answer is checked:
 a mapping is kept only if its source field was really observed and its target is a field the rules need. Accepted
-mappings are written to `default/props.conf` as `FIELDALIAS-aeth_profile` (ASNEW). After a build and install, the
+mappings are written to `default/props.conf` as `FIELDALIAS-aeth_profile` (ASNEW): into the sourcetype's own stanza when the
+file has one, otherwise into the generated block, so that no stanza stands twice. After a build and install, the
 Fields column in Setup shows whether coverage went up; a mapping that does not raise it should be removed from
 `state/profile_mappings.json`. Names alone do not fix values in another format: check a few rules against the data.

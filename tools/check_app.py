@@ -65,22 +65,31 @@ def read_app(path):
     return files, "/".join(sorted(tops)), True
 
 
-def stanzas(text):
-    """[(stanza, {key: value}, line)] of a .conf file; a line that is none of comment, stanza, key = value or continuation raises."""
+def stanzas(text, faults=None):
+    """[(stanza, {key: value}, line)] of a .conf file; a line that is none of comment, stanza, key = value or continuation raises.
+    What AppInspect's check_config_file_parsing refuses goes into the list faults: a stanza that stands twice, a key that stands twice in one stanza, a blank after the \\ at the end of a line."""
     out, cur, more, last = [], {}, False, ""
+    faults, first, lines = [] if faults is None else faults, {}, {}
     out.append(("", cur, 0))
     for n, line in enumerate(text.split("\n"), 1):
         line = line.rstrip("\r")
+        if re.search(r"\\\s+$", line) and (more or not line.lstrip().startswith("#")): faults.append("line %d has a blank after the \\ at its end, so Splunk does not read on in the next line" % n)
         if more:
             cur[last] += "\n" + line; more = line.endswith("\\"); continue
         t = line.strip()
         if not t or t.startswith("#"): continue
         m = re.match(r"^\[(.*)\]\s*$", t)
         if m:
-            cur = {}; out.append((m.group(1), cur, n)); continue
+            s = m.group(1)
+            if s in first: faults.append("[%s] on line %d stands there already, on line %d; Splunk joins the two, AppInspect refuses the file" % (s, n, first[s]))
+            first.setdefault(s, n); lines = {}
+            cur = {}; out.append((s, cur, n)); continue
         k, eq, v = line.partition("=")
         if not eq: raise ValueError("line %d is no setting: %s" % (n, t[:60]))
-        last = k.strip(); cur[last] = v.strip(); more = line.endswith("\\")
+        last = k.strip()
+        if last in lines: faults.append("%s on line %d is set already in the same stanza, on line %d; Splunk takes the later one, AppInspect refuses the file" % (last, n, lines[last]))
+        lines.setdefault(last, n)
+        cur[last] = v.strip(); more = line.endswith("\\")
     return out
 
 
@@ -119,12 +128,10 @@ def check(path):
         name = rel[8:-5]
         if name not in KNOWN_CONF: note("a .conf file AppInspect does not expect here: " + rel)
         if b"\r" in files[rel][0]: note("Windows line ends: " + rel)
-        try: conf[name] = stanzas(text(rel))
-        except ValueError as e: err("%s: %s" % (rel, e)); continue
-        seen = {}
-        for s, _, line in conf[name][1:]:
-            if s in seen: note("%s: [%s] on line %d again (first on line %d); Splunk joins them, AppInspect objects" % (rel, s, line, seen[s]))
-            seen.setdefault(s, line)
+        faults = []
+        try: conf[name] = stanzas(text(rel), faults)
+        except ValueError as e: err("%s: %s" % (rel, e))
+        for f in faults: err("%s: %s" % (rel, f))
     app = {}
     for s, kv, _ in conf.get("app", []): app.setdefault(s, {}).update(kv)
     get = lambda s, k: app.get(s, {}).get(k, "")
