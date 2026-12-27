@@ -9,6 +9,9 @@ every contributor (human or model) follows.
 
 * **You changed a page, a script, a setting or a lookup:** `python3 -m aeth_pipeline package` makes the installable package out
   of the app folder as it is. It needs Python and `pip install -r requirements.txt`; no Splunk, no rule sets.
+* **You need the package for Splunkbase:** `python3 -m aeth_pipeline split` makes two files out of that package: the app without
+  the test events of the original rules (virus scanners take attack command lines for attacks, also as text), and the test
+  events alone. Only `lookups/aeth_tests.csv` differs between the two apps; unpacked over the app, the second file brings it back.
 * **You wrote a detection:** `python3 -m aeth_pipeline lint` checks it and runs its test events, offline. Send it in; it is
   validated in a Splunk and packed at the next build. You do not have to build.
 * **You want to rebuild all detections yourself:** that is the rest of this page. A build only switches on what was validated

@@ -2,6 +2,16 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 180 in two more files: without the test events, and the test events alone (27 December 2026)
+
+Nothing to install: the app has not changed, and build 180 stays the current version.
+
+* Splunkbase's upload check turned 0.11.0 away with "Malware detected in the uploaded package". The test events of our own detections are command lines of real
+  attacks, written out as text, and virus scanners take such text for the attack. The package for Splunkbase leaves them out:
+  [aeternae-soc-without-tests](https://github.com/Aeternae-Ai/aeternae-soc-without-tests). They are a download of their own: [aeternae-soc-test-events](https://github.com/Aeternae-Ai/aeternae-soc-test-events).
+  Only the lookup `aeth_tests` differs between the two apps, and nothing in the installed app reads it. `README.md`, "The package without the test events".
+* Pipeline: `python3 -m aeth_pipeline split [package]` makes both files out of a package, the same bytes every time. The licence goes along with both.
+
 ## 0.11.0 build 180: faults found while the code was read line by line (25 December 2026)
 
 Install it over the version you have. There is nothing to do afterwards.

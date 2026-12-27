@@ -277,6 +277,32 @@ def write_app(app_dir, out, root=ROOT, when=None):
         raise SystemExit("no package without the notices: %s" % (", ".join(missing) or "licenses/ is empty"))
     return write_tar(files, out, APP, mode_of, when)
 
+
+# ---- the package without the unit tests of the original rules
+# lookups/aeth_tests.csv holds, for every original rule, events that have to fire: attack command lines, written out as text. A virus scanner takes such text for the
+# attack itself and turns the whole package away (Splunkbase did, with 0.11.0). split() makes two packages out of one: the app with the first line of that lookup
+# only, so that the lookup is still there and every search over it still runs, and the rows as a package of their own that unpacks over the installed app. Nothing
+# else differs between the two apps: the same names, bytes, modes and time. The package that has everything stays the one to work on detections with.
+TESTS = "lookups/aeth_tests.csv"
+WITH_TESTS = (LICENCE, "LICENSING.md")                # what goes along with the tests: they are the owners' own work, under the licence of the app
+
+
+def split(src, without, tests):
+    """Out of the package src: the same app without the unit tests (the file `without`) and the tests alone (the file `tests`). Returns {file: its SHA-256}."""
+    files, when = {}, 0
+    with tarfile.open(src, "r:gz") as tar:
+        for m in tar:
+            if not m.isfile(): continue
+            if not m.name.startswith(APP + "/"): raise SystemExit("%s is not a package of the app: it holds %s" % (src, m.name))
+            files[m.name[len(APP) + 1:]] = tar.extractfile(m).read(); when = max(when, int(m.mtime))
+    if hashlib.sha256(files.get(LICENCE, b"")).hexdigest() != LICENCE_SHA256 or [n for n in WITH_TESTS if n not in files]:
+        raise SystemExit("no package without the licence: %s has to hold the original %s" % (src, " and ".join(WITH_TESTS)))
+    rows = files.get(TESTS, b""); head = rows[:rows.find(b"\n") + 1]
+    if not head or head == rows: raise SystemExit("%s holds no unit tests (%s): nothing to take out" % (src, TESTS))
+    write_tar(dict(files, **{TESTS: head}), without, APP, mode_of, when)
+    write_tar(dict({n: files[n] for n in WITH_TESTS}, **{TESTS: rows}), tests, APP, mode_of, when, folders=False)      # no folders: unpacked over the app, it touches these files only
+    return {path: hashlib.sha256(open(path, "rb").read()).hexdigest() for path in (src, without, tests)}
+
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,
 # https://aeternaeresearch.com, and is free software under the GNU General Public License, version 3 (GPL-3.0-only), with the additional terms in LICENSING.md.

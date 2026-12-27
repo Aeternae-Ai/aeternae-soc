@@ -106,6 +106,25 @@ To remove it: `splunk remove app aeternae_threat_hunting` on the command line, o
 **Emergency stop.** Too much load, or anything else you do not like: disable the app under Apps > Manage apps. Its scheduled
 searches stop with it. Nothing is lost.
 
+### The package without the test events
+
+Every detection of our own comes with test events: command lines of real attacks, written out as text, that the detection has to
+find. In the app they are the lookup `aeth_tests`. Virus scanners take attack command lines for the attack itself, also when they
+are only text, and Splunkbase's upload check turned 0.11.0 away with "Malware detected in the uploaded package". So we had to take
+the test events out of the package that goes to Splunkbase, and they are a download of their own:
+
+| File | What it is | Where |
+|---|---|---|
+| `aeternae-soc-community-0.11.0.tgz` | the complete app, test events included | this repository, Releases |
+| `aeternae-soc-community-0.11.0-without-tests.tar.gz` | the same app; the lookup `aeth_tests` keeps its first line only | [aeternae-soc-without-tests](https://github.com/Aeternae-Ai/aeternae-soc-without-tests) |
+| `aeternae-soc-community-0.11.0-tests.tar.gz` | the test events alone, with the licence | [aeternae-soc-test-events](https://github.com/Aeternae-Ai/aeternae-soc-test-events) |
+
+The two apps differ in that one file and in nothing else: the other 199 of 200 files are the same bytes. The app works the same
+without the test events: no page, no search and no detection of the installed app reads them. They are for whoever works on
+detections (`python3 -m aeth_pipeline validate` runs them in a Splunk). To have them back, unpack the third file over the installed
+app. `python3 -m aeth_pipeline split` makes both files out of a package, and `SHA256SUMS.txt` in the two repositories has the
+checksums of all three.
+
 ## The first hour
 
 | Do this | You should see |

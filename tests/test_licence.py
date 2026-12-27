@@ -14,7 +14,7 @@
 #    or to present the code as somebody else's work. End of notice.
 """The licence guard: LICENSE has to be the original text, every source file carries the notice that names it, and both the build and the
 installed app say so when one of them is gone. No Splunk, no network."""
-import json, os, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tarfile, tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path[:0] = [os.path.join(ROOT, "pipeline"), os.path.join(ROOT, "aeternae_threat_hunting", "bin")]
 from aeth_pipeline import package as P
@@ -65,6 +65,35 @@ try:
     # the edition is written where the app says it
     c = os.path.join(app, "default", "app.conf"); open(c, "w").write("[ui]\nlabel = Aeternae SOC\n"); shutil.copy(os.path.join(ROOT, "LICENSE"), lic)
     assert P.edition(W, write=False) == [P.APP + "/default/app.conf"] and P.APP + "/default/app.conf" in P.stamp(W) and "label = Aeternae SOC %s\n" % P.EDITION in open(c).read() and P.edition(W) == []
+finally:
+    shutil.rmtree(W)
+
+# two packages out of one: the app without the unit tests of the original rules, and the tests alone; both carry the licence, and nothing else differs
+W = tempfile.mkdtemp(prefix="split-test-")
+try:
+    inside = lambda path: {m.name: (t.extractfile(m).read(), m.mode, m.mtime) for t in [tarfile.open(path, "r:gz")] for m in t if m.isfile()}
+    lic = open(os.path.join(ROOT, "LICENSE"), "rb").read(); head = b"rule_id,title,expect,test_spl\r\n"; rows = head + b'aeth:1,A,"1,2","| makeresults\r\n| eval a=1"\r\n'
+    whole = {"LICENSE": lic, "LICENSING.md": b"terms\n", "bin/a.py": b"import os\n", "default/app.conf": b"[ui]\n", P.TESTS: rows}
+    src, without, tests = (os.path.join(W, n) for n in ("a.tgz", "a-without-tests.tgz", "a-tests.tgz"))
+    P.write_tar(whole, src, P.APP, P.mode_of, 1700000000); before = open(src, "rb").read()
+    sums = P.split(src, without, tests); a, b, c = inside(src), inside(without), inside(tests); name = P.APP + "/" + P.TESTS
+    assert open(src, "rb").read() == before and sums == {p: hashlib.sha256(open(p, "rb").read()).hexdigest() for p in (src, without, tests)}
+    assert set(a) == set(b) and [n for n in a if a[n] != b[n]] == [name] and b[name] == (head, 0o644, 1700000000), "only the tests may differ, and their first line stays"
+    assert c == {name: a[name], P.APP + "/LICENSE": a[P.APP + "/LICENSE"], P.APP + "/LICENSING.md": a[P.APP + "/LICENSING.md"]}, sorted(c)
+    assert [m.name for m in tarfile.open(src, "r:gz") if m.isdir()] == [m.name for m in tarfile.open(without, "r:gz") if m.isdir()] and not [m for m in tarfile.open(tests, "r:gz") if m.isdir()]
+    again = [os.path.join(W, n) for n in ("b.tgz", "c.tgz")]; P.split(src, *again); assert [open(p, "rb").read() for p in again] == [open(p, "rb").read() for p in (without, tests)]
+    for label, files, said in (("no rows", dict(whole, **{P.TESTS: head}), "holds no unit tests"), ("no lookup", {k: v for k, v in whole.items() if k != P.TESTS}, "holds no unit tests"),
+                               ("no licence", {k: v for k, v in whole.items() if k != "LICENSE"}, "no package without the licence"), ("another licence", dict(whole, LICENSE=b"mine\n"), "no package without the licence"),
+                               ("no terms", {k: v for k, v in whole.items() if k != "LICENSING.md"}, "no package without the licence")):
+        bad = os.path.join(W, "bad.tgz"); P.write_tar(files, bad, P.APP, P.mode_of, 1700000000)
+        try: P.split(bad, os.path.join(W, "x.tgz"), os.path.join(W, "y.tgz"))
+        except SystemExit as e: assert said in str(e), (label, str(e))
+        else: raise AssertionError("split made packages out of one with " + label)
+        assert not os.path.exists(os.path.join(W, "x.tgz")) and not os.path.exists(os.path.join(W, "y.tgz")), label
+    P.write_tar(whole, os.path.join(W, "other.tgz"), "another_app", P.mode_of, 1700000000)
+    try: P.split(os.path.join(W, "other.tgz"), os.path.join(W, "x.tgz"), os.path.join(W, "y.tgz"))
+    except SystemExit as e: assert "is not a package of the app" in str(e)
+    else: raise AssertionError("split took the package of another app")
 finally:
     shutil.rmtree(W)
 
