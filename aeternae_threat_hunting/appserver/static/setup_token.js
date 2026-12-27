@@ -3271,7 +3271,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // ---- what ships
   function big(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ','); }
   function num(n) { return el('td', { 'class': 'aeth-num', text: big(n) }); }
-  search('| `aeth_detections_now` | eval live=if(enabled="1" OR enabled=1,1,0), waiting=if(live=0 AND in(reason,"ready_when_source_on","ready_when_cim_on"),1,0) | stats count as total sum(live) as live sum(waiting) as waiting values(license) as licence by source | sort - total').then(function (rows) {
+  function ships() { search('| `aeth_detections_now` | eval live=if(enabled="1" OR enabled=1,1,0), waiting=if(live=0 AND in(reason,"ready_when_source_on","ready_when_cim_on"),1,0) | stats count as total sum(live) as live sum(waiting) as waiting values(license) as licence by source | sort - total').then(function (rows) {
     var total = 0, live = 0;
     var body = el('tbody', {}, rows.map(function (r) {
       var t = parseInt(r.total, 10) || 0, l = parseInt(r.live, 10) || 0, w = parseInt(r.waiting, 10) || 0; total += t; live += l;
@@ -3284,7 +3284,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       ['Parked', 'Does not run: it could not be converted, reads a field or a log this app does not know, was too noisy, or only labels events. The Detections page says why for each one.']].reduce(function (out, f) { return out.concat([el('dt', { text: f[0] }), el('dd', { text: f[1] })]); }, [])));
     box.appendChild(el('p', { 'class': 'aeth-hint' }, ['Every detection, with its search and why it is on or off: ', el('a', { href: 'aeth_detections', text: 'Detections' }), '. What they cover: ', el('a', { href: 'aeth_attack', text: 'ATT&CK coverage' }), '. What is firing: ', el('a', { href: 'aeth_health', text: 'Engine health' }), '.']));
     box.setAttribute('data-says', live + ' live of ' + total);
-  }).catch(function (e) { box.textContent = ''; box.appendChild(el('p', { 'class': 'aeth-status err', text: 'Could not read the detection catalogue: ' + e.message + '.' })); });
+  }).catch(function (e) { box.textContent = ''; box.appendChild(el('p', { 'class': 'aeth-status err', text: 'Could not read the detection catalogue: ' + e.message + '.' })); }); }
+  ships();
+  document.addEventListener('aeth-detections-changed', ships);          // the detections were fetched and installed (aeth_packs.js)
   // ---- your own alerts
   var list = el('div', {}), note = el('div', { 'class': 'aeth-status' }), addB = el('button', { 'class': 'btn btn-primary', type: 'button', text: '+ Add an alert' }), formBox = el('div', { 'class': 'aeth-cl-new', style: 'display:none' }), have = [];
   mine.appendChild(note); mine.appendChild(list); mine.appendChild(el('div', { 'class': 'aeth-acc-row' }, [addB])); mine.appendChild(formBox);

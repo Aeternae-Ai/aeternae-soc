@@ -22,7 +22,11 @@
      3. the detections are written to the KV collection aeth_pack_rules, the pack to aeth_packs;
      4. the live ones are grouped by log source into scheduled searches "AETHP <pack id> <nn> - <source>" that send
         what they find to the triage queue through the same alert action the shipped detections use.
-   An upgrade of the app touches none of it. Removing a pack takes all four away again; alerts it opened stay. */
+   An upgrade of the app touches none of it. Removing a pack takes all four away again; alerts it opened stay.
+
+   Above them: "Detections". A package can come without its detections (pipeline, package.py: split). The block says whether they
+   are here and has the button that fetches them; the work is done by the command aethdetections (bin/aeth_detections.py). The first
+   run and "Install all packs" take the same step by themselves when the detections are missing. */
 require(['splunkjs/mvc/simplexml/ready!'], function () {
   'use strict';
   var box = document.getElementById('aeth-expacks'); if (!box) return;
@@ -182,6 +186,40 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       spl: ruleSearch(pack, d), source: d.source || '', description: String(d.description || '').slice(0, 8000), reference: String(d.reference || '').slice(0, 4000), falsepositives: String(d.falsepositives || '').slice(0, 4000),
       author: String(d.author || pack.author || '').slice(0, 200), license: String(d.license || pack.license).slice(0, 200), state: state, reason: String(reason || '').slice(0, 4000) };
   }
+  // ---- the detections: texts for what the command aethdetections answers. r: its one row, every field a string.
+  var PAGE = 'https://github.com/Aeternae-Ai/aeternae-soc-without-tests', BY_ITSELF = 'aeternae-soc-community-...-detections.tar.gz';
+  function big(n) { return String(parseInt(n, 10) || 0).replace(/\B(?=(\d{3})+$)/g, ','); }
+  function several(n, one, many) { return big(n) + ' ' + (parseInt(n, 10) === 1 ? one : many); }
+  function sentence(t) { t = String(t || '').trim(); return !t || /[.!?]$/.test(t) ? t : t + '.'; }
+  // Whether they are here.
+  function detState(r) {
+    if (r.installed === '1') return several(r.detections, 'detection', 'detections') + ' and ' + several(r.pack_searches, 'scheduled search', 'scheduled searches') + ' are installed' + (r.build ? ' (build ' + r.build + ')' : '') + '.';
+    return 'This package came without its detections: virus scanners take the text of a detection for the attack it describes. They are a download of their own.';
+  }
+  // Why an install did not happen, and what to do next. button: what the person presses to try again.
+  function detProblem(r, button) {
+    var e = sentence(r.error), again = 'press ' + (button || 'the button') + ' again', dir = r.offline_dir || 'the folder "local" of the app', url = r.url || PAGE;
+    if (r.code === 'no_route') return 'This Splunk cannot reach GitHub' + (e ? ': ' + e : '.') + ' Fetch ' + url + ' on another computer, put the file, under its own name, into ' + dir + ' on the Splunk server, and ' + again + '.';
+    if (r.code === 'bad_hash') return 'What came is not the file this build was made with. Nothing was changed. ' + (r.offline_file === '1' ? 'The file in ' + dir + ' is taken before any download: replace it or take it away, then ' + again + '.' : 'To try once more, ' + again + '.');
+    if (r.code === 'bad_package') return 'What came is not the file this build was made with' + (e ? ': ' + e : '.') + ' Nothing was changed. Install the package of the app again, then ' + again + '. If it stays, report it at ' + PAGE + ' .';
+    if (r.code === 'not_writable') return 'Splunk may not write into its own app folder' + (e ? ': ' + e : '.') + ' Give the account that runs Splunk the right to write there, then ' + again + '.';
+    if (r.code === 'not_admin') return 'Only an admin can install the detections. Ask an admin to open Setup and press the button.';
+    if (r.code === 'busy') return 'An install of the detections is running already. Wait a few minutes, then ' + again + '.';
+    if (r.code === 'lost') return e;
+    return (e || 'The install ended without saying why.') + ' The way by hand: download ' + (r.file || BY_ITSELF) + ' from ' + url + ' , unpack it over the app (tar -xzf FILE -C "$SPLUNK_HOME/etc/apps") and restart Splunk.';
+  }
+  function detDone(r) {
+    return (r.did === 'already installed' ? 'They were installed already. Nothing was changed.' : 'Installed: ' + several(r.detections, 'detection', 'detections') + ', ' + several(r.pack_searches, 'scheduled search', 'scheduled searches') + ' and ' + several(r.shelf, 'pack', 'packs') + ' ready to install' + (r.source === 'file' ? ', from the file in ' + r.offline_dir : '') + '.') +
+      (r.message ? ' ' + sentence(r.message) : '');
+  }
+  // The packs on the shelf that are not installed, or are installed in another version.
+  function packsToDo(rows, have) { return rows.filter(function (p) { var h = have.filter(function (x) { return x._key === p.id; })[0]; return !h || h.version !== p.version; }); }
+  // The one line "Install all packs" ends with. got: [{ name, live, parked }] or { name, error }.
+  function allDone(got) {
+    var good = got.filter(function (g) { return !g.error; }), bad = got.filter(function (g) { return g.error; }), sum = function (k) { return good.reduce(function (a, g) { return a + g[k]; }, 0); };
+    return (good.length ? 'Installed ' + several(good.length, 'pack', 'packs') + ': ' + several(sum('live'), 'detection', 'detections') + ' live, ' + big(sum('parked')) + ' parked.' : 'No pack was installed.') +
+      (bad.length ? ' Not installed: ' + bad.map(function (g) { return g.name + ' (' + String(g.error).replace(/\.$/, '') + ')'; }).join('; ') + '. Press "Install all packs" to try again.' : '');
+  }
   // ---- first run: what this install should look like (aeth_manifest.json, written when the app is built) against
   // what it looks like. seen: what the page measured. Each row: state ok | differs | you (yours to do), and a sentence.
   function parityRows(m, seen) {
@@ -190,7 +228,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     row('App', seen.version === m.version && String(seen.build) === String(m.build) ? 'ok' : 'differs', 'Installed ' + seen.version + ' build ' + seen.build + (seen.version === m.version && String(seen.build) === String(m.build) ? '.' : '; this page belongs to ' + m.version + ' build ' + m.build + '. Reload the page; if it stays, install the package again.'));
     row('Splunk', (m.tested || []).indexOf(seen.splunk) >= 0 ? 'ok' : 'you', 'Splunk ' + seen.splunk + ((m.tested || []).indexOf(seen.splunk) >= 0 ? ', the version this build was tested on.' : '. This build was tested on ' + (m.tested || []).join(', ') + ' only: read the other checks with that in mind, and report what differs.'));
     // A package made for where a virus scanner stands at the door comes without the detections (pipeline, package.py: split). Its manifest says where they are.
-    if (m.detections_download) row('Detections', 'you', 'This package comes without the detections, their lookups and the packs: virus scanners take the text of a detection for the attack it describes. They are a download of their own: ' + m.detections_download + ' . Unpack it over the app, restart Splunk, then press "Set everything up and check it" again.');
+    if (m.detections_download) row('Detections', 'you', seen.detectionsWhy ? 'This package came without its detections. ' + seen.detectionsWhy : 'This package comes without the detections, their lookups and the packs: virus scanners take the text of a detection for the attack it describes. They are a download of their own: ' + m.detections_download + ' . Unpack it over the app, restart Splunk, then press "Set everything up and check it" again.');
+    else if (seen.detectionsNote) row('Detections', 'you', 'Installed. ' + seen.detectionsNote);
     row('Detection catalogue', seen.detections === m.detections ? 'ok' : 'differs', seen.detections + ' detections' + (seen.detections === m.detections ? '.' : ', the build has ' + m.detections + '. The lookup aeth_detections was not installed whole.'));
     row('Scheduled searches', seen.packSearches === m.pack_searches && !seen.packDisabled ? 'ok' : 'differs', seen.packSearches + ' of ' + m.pack_searches + ' are there' + (seen.packDisabled ? ', ' + seen.packDisabled + ' switched off (held for a client split, or switched off by hand)' : '') + '.');
     var bad = seen.parseBad || [];
@@ -327,7 +366,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     });
   }
 
-  var note = el('div', { 'class': 'aeth-status' }), list = el('div', {}), pick = el('input', { type: 'file', accept: '.json,application/json', id: 'aeth-pack-file' }), preview = el('div', { 'class': 'aeth-cl-new', style: 'display:none' }), have = [], busy = false, shelf = null, shipped = {};      // shipped: the packs that come with the app, by id
+  var note = el('div', { 'class': 'aeth-status' }), list = el('div', {}), pick = el('input', { type: 'file', accept: '.json,application/json', id: 'aeth-pack-file' }), preview = el('div', { 'class': 'aeth-cl-new', style: 'display:none' }), have = [], busy = false, chain = '', shelf = null, shipped = {};      // shipped: the packs that come with the app, by id. chain: work of several steps is under way ('detections', 'all' packs or the 'first' run): one at a time
   box.appendChild(note); box.appendChild(list);
   box.appendChild(el('div', { 'class': 'aeth-pack-pick' }, [el('h4', {}, [el('label', { 'for': 'aeth-pack-file', text: 'Install a pack from a file' })]), el('p', { 'class': 'aeth-hint', text: 'Choosing a file shows what is in it. Nothing is installed until you press Install.' }), pick]));
   box.appendChild(preview);
@@ -410,7 +449,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
 
   function install(pack, rules, msg, btn) {
-    var good = rules.filter(function (r) { return !r.problem; }), old = have.filter(function (p) { return p._key === pack.id; })[0], macros = [];
+    var good = rules.filter(function (r) { return !r.problem; }), old = have.filter(function (p) { return p._key === pack.id; })[0], macros = [], came = null;
     busy = true; btn.disabled = true;
     // not listed, but an install that was cut off may have left searches of this pack behind: they would block the names
     var step = old ? (msg.textContent = 'Taking out version ' + old.version + '…', removePack(old, true)) : removePack({ _key: pack.id }, true);
@@ -446,11 +485,19 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         return call('POST', KV + 'aeth_packs' + (old ? '/' + encodeURIComponent(pack.id) : ''), JSON.stringify(rec), 'application/json').then(ok).then(function () { return { live: live.length, parked: rules.length - live.length, searches: ss.length }; });
       });
     }).then(function (res) {
+      came = { name: pack.name, live: res.live, parked: res.parked };
       var seen = preview.style.display !== 'none'; preview.style.display = 'none'; pick.value = '';
       if (seen && note.scrollIntoView) setTimeout(function () { note.scrollIntoView({ block: 'center' }); }, 300);        // the answer stands above the list, the button was below it
       say((old ? 'Updated: ' : 'Installed: ') + pack.name + ' ' + pack.version + '. ' + res.live + (res.live === 1 ? ' detection' : ' detections') + ' live in ' + res.searches + (res.searches === 1 ? ' hourly search' : ' hourly searches') + (res.parked ? ', ' + res.parked + ' parked (click the number to see why)' : '') + '.', 'ok');
-    }).catch(function (e) { msg.className = 'aeth-status err'; msg.textContent = 'Not installed: ' + e.message + '. If the pack shows up half done in the list above, remove it, then try again.'; btn.disabled = false; })
-      .then(function () { busy = false; return load(); });
+    }).catch(function (e) { came = { name: pack.name, error: e.message }; msg.className = 'aeth-status err'; msg.textContent = 'Not installed: ' + e.message + '. If the pack shows up half done in the list above, remove it, then try again.'; btn.disabled = false; })
+      .then(function () { busy = chain === 'all'; return load(); }).then(function () { return came; });
+  }
+  // A pack that comes with the app, from its file to installed. Resolves to what install() says.
+  function fromShelf(p, msg) {
+    return fetch('/' + locale + '/static/app/' + APP + '/packs/' + p.file + '?t=' + Date.now(), { credentials: 'include', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('its file could not be read, HTTP ' + r.status); return r.json(); }).then(function (pack) {
+      var chk = packCheck(pack); if (chk.problems.length) return { name: p.name, error: chk.problems.join(' ') };
+      return install(pack, chk.rules, msg || el('span', {}), el('button', {}));
+    });
   }
 
   pick.addEventListener('change', function () {
@@ -491,13 +538,24 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Packs that come inside the app (appserver/static/packs): the same files, one click away. ?t=: without it Splunk Web
   // and the browser go on serving the list of the build before.
   shelf = el('div', {}); box.insertBefore(shelf, box.querySelector('.aeth-pack-pick'));
+  var allB = el('button', { 'class': 'btn', type: 'button', text: 'Install all packs' }), allSay = el('span', { 'class': 'aeth-status' }), allStep = el('span', { 'class': 'aeth-status' }), allRow = el('div', { 'class': 'aeth-acc-row' }, [allB, allSay, allStep]);
+  function readShelf() {
+    return fetch('/' + locale + '/static/app/' + APP + '/packs/index.json?t=' + Date.now(), { credentials: 'include', cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : { packs: [] }; })
+      .then(function (j) { return (j.packs || []).filter(function (p) { return /^[a-z0-9_]+\.aethpack\.json$/.test(String(p.file)); }); });
+  }
   function drawShelf() {
-    fetch('/' + locale + '/static/app/' + APP + '/packs/index.json?t=' + Date.now(), { credentials: 'include', cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : { packs: [] }; }).then(function (j) {
-      shelf.textContent = '';
-      var rows = (j.packs || []).filter(function (p) { return /^[a-z0-9_]+\.aethpack\.json$/.test(String(p.file)); }); if (!rows.length) return;
+    readShelf().then(function (rows) {
+      shelf.textContent = ''; allB.style.display = !rows.length || packsToDo(rows, have).length ? '' : 'none';
+      if (!rows.length) {
+        if (!det || det.installed !== '0') return;
+        shelf.appendChild(el('h4', { text: 'Packs that come with the app' }));
+        shelf.appendChild(el('p', { 'class': 'aeth-hint', text: 'They are part of the detections, which are not installed yet. "Install all packs" fetches those first, then installs every pack.' }));
+        shelf.appendChild(allRow); return;
+      }
       rows.forEach(function (p) { shipped[p.id] = p; }); draw();
       shelf.appendChild(el('h4', { text: 'Packs that come with the app' }));
-      shelf.appendChild(el('p', { 'class': 'aeth-hint', text: 'Ready to install. A pack that is not installed does nothing.' }));
+      shelf.appendChild(el('p', { 'class': 'aeth-hint', text: 'Ready to install. A pack that is not installed does nothing. "Install all packs" installs every one that is not installed, or is installed in another version, one after another.' }));
+      shelf.appendChild(allRow);
       shelf.appendChild(el('div', { 'class': 'aeth-scroll' }, [el('table', { 'class': 'aeth-src aeth-packs-t' }, [el('thead', {}, [el('tr', {}, ['Pack', 'Version', 'Licence', 'Detections', ''].map(function (h) { return el('th', h ? (h === 'Detections' ? { text: h, 'class': 'aeth-num' } : { text: h }) : { 'class': 'act' }); }))]), el('tbody', {}, rows.map(function (p) {
         var inst = have.filter(function (h) { return h._key === p.id; })[0], again = !!inst && inst.version === p.version && (parseInt(inst.parked, 10) || 0) > 0,      /* same version, but some detections were parked: they can be tried again (a noisy day passes, a source gets mapped) */
           b = el('button', { 'class': 'btn', type: 'button', text: inst ? (inst.version === p.version ? 'Try the parked ones again' : 'Look at the update') : 'Look at it' });
@@ -511,7 +569,114 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       }))])]));
     }).catch(function () { shelf.textContent = ''; });
   }
-  load();
+  allB.addEventListener('click', function () {
+    if (busy || chain) { said(allSay, WAIT); return; }
+    var got = [], failed = null; started('all'); said(allSay, 'Looking at the packs\u2026');
+    readShelf().then(function (rows) {
+      if (rows.length) return rows;
+      return fetchDetections('', function (n) { said(allSay, 'Fetching the detections first' + soFar(n)); }).then(function (r) { if (r.ok !== '1') { failed = detProblem(r, '"Install all packs"'); return []; } return readShelf(); });
+    }).then(function (rows) {
+      var todo = packsToDo(rows, have);
+      if (failed) { said(allSay, failed, 'err'); return null; }
+      if (!rows.length) { said(allSay, 'There is no pack on the shelf.', 'err'); return null; }
+      if (!todo.length) { said(allSay, 'Every pack here is installed already.', 'ok'); return null; }
+      return todo.reduce(function (before, p, i) {
+        return before.then(function () { said(allSay, 'Pack ' + (i + 1) + ' of ' + todo.length + ': ' + p.name + '.'); said(allStep, ''); return fromShelf(p, allStep); })
+          .then(function (g) { got.push(g); }, function (e) { got.push({ name: p.name, error: e.message }); });
+      }, Promise.resolve()).then(function () { said(allStep, ''); said(allSay, allDone(got), got.some(function (g) { return g.error; }) ? 'err' : 'ok'); });
+    }).catch(function (e) { said(allSay, 'Stopped: ' + sentence(e.message) + ' Press the button again.', 'err'); }).then(ended);
+  });
+
+  // ---- The detections: are they here, and the button that fetches them. det: the last row the command answered.
+  var WAIT = 'Something is being installed already. Wait until it is done.', LOST = 'There is no answer from the install any more. It may still be running: wait a few minutes, then reload this page to see whether the detections are there.';
+  var det = null, detBox = el('div', { id: 'aeth-detections' }), detSay = el('span', { 'class': 'aeth-status' }), detB = el('button', { type: 'button' }), builtIn = document.getElementById('aeth-packs'), armed = null;
+  if (builtIn && builtIn.parentNode) builtIn.parentNode.insertBefore(detBox, builtIn); else box.insertBefore(detBox, box.firstChild);
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function said(node, t, cls) { node.className = 'aeth-status' + (cls ? ' ' + cls : ''); node.textContent = t; }
+  function soFar(n) { return n > 4 ? ', ' + n + ' seconds so far\u2026' : '\u2026'; }
+  function lock() { detB.disabled = allB.disabled = !!chain; var g = document.getElementById('aeth-firstrun-go'); if (g) g.disabled = !!chain; }
+  function started(what) { chain = what; busy = what !== 'first'; lock(); }
+  function ended() { chain = ''; busy = false; lock(); }
+  // Asks the command, as a job of its own that is looked after until it ends: Splunk Web does not wait for a long one-shot. Always resolves to a
+  // row; ok is not 1 when something went wrong. A look that fails is tried again a few times, because the job goes on without this page.
+  function askDetections(what, tell) {
+    var began = Date.now(), misses = 0, over = false, starting = true;
+    function stop(code, text) { var e = new Error(text); e.code = code; return e; }
+    function read(url) { return call('GET', url).then(ok).then(function (r) { return r.json(); }); }
+    function look(job, n) {
+      return wait(n < 5 ? 1000 : 3000).then(function () {
+        if (over) return {};
+        if (tell) tell(Math.round((Date.now() - began) / 1000));
+        return read(job).then(function (s) {
+          var c = ((s.entry || [])[0] || {}).content || {}, bad = (Array.isArray(c.messages) ? c.messages : []).filter(function (m) { return m && /^(FATAL|ERROR)$/i.test(m.type); })[0];
+          if (c.isFailed) throw stop('failed', bad ? bad.text : 'The command stopped before it was done.');
+          if (!c.isDone) return null;
+          return read(job + '/results?count=1').then(function (j) { var row = (j.results || [])[0]; if (!row) throw stop('failed', bad ? bad.text : 'The command gave no answer.'); return row; });
+        }).then(function (row) { misses = 0; return row || look(job, n + 1); }, function (e) { if (e.code) throw e; if (++misses > 5) throw stop('lost', LOST); return look(job, n + 1); });
+      });
+    }
+    var work = call('POST', raw + '/search/jobs', form({ exec_mode: 'normal', timeout: 600, earliest_time: '-1m', latest_time: 'now', search: '| aethdetections action=' + what })).then(ok).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.sid) throw new Error('Splunk did not start it'); starting = false;
+      return look(raw + '/search/jobs/' + encodeURIComponent(j.sid), 0);
+    });
+    return Promise.race([work, wait(240000).then(function () { over = true; throw stop('lost', LOST); })])
+      .catch(function (e) { return { ok: '0', code: e.code || 'failed', error: (starting && !e.code ? 'The command could not be started: ' : '') + e.message }; });
+  }
+  // What the command says replaces what is known; an answer that never came leaves the address and the folder known from before.
+  function known(r) { var out = Object.assign({}, det || {}, { ok: '', code: '', error: '', message: '', did: '', source: '' }); Object.keys(r).forEach(function (k) { if (r[k] !== '' && r[k] !== undefined && r[k] !== null) out[k] = String(r[k]); }); return out; }
+  function readManifest() { return fetch('/' + locale + '/static/app/' + APP + '/aeth_manifest.json?t=' + Date.now(), { credentials: 'include', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('this package has no manifest (HTTP ' + r.status + ')'); return r.json(); }); }
+  // The install itself, for the button, the first run and "Install all packs". Resolves to the row, with the new manifest in it when it went well;
+  // by then the block, the shelf and the lists of packs are drawn again.
+  function fetchDetections(more, tell) {
+    return askDetections('install' + more, tell).then(function (r) {
+      det = r = known(r); drawDetections();
+      if (r.ok !== '1') return r;
+      return readManifest().catch(function () { return null; }).then(function (m) {
+        if (m && !m.detections_download) r.manifest = m; else r.message = ((r.message ? sentence(r.message) + ' ' : '') + 'This page still reads the old list of what the app holds: restart Splunk once.');
+        document.dispatchEvent(new CustomEvent('aeth-detections-changed'));          // the table of built-in packs (setup_token.js) counts again
+        return load();
+      }).then(function () { return r; });
+    });
+  }
+  function drawDetections() {
+    var r = det, here = !!r && r.installed === '1', link;
+    detBox.textContent = ''; clearTimeout(armed); armed = null;
+    detBox.appendChild(el('h4', { text: 'Detections' }));
+    if (!r) { detBox.appendChild(el('p', { 'class': 'aeth-hint', text: 'Looking whether they are installed\u2026' })); return; }
+    if (!r.installed) {          // the first look failed: nothing is known
+      detBox.appendChild(el('p', { 'class': 'aeth-status err', text: r.code === 'not_admin' ? detProblem(r) : 'Could not find out whether the detections are installed: ' + (r.code === 'lost' ? 'there was no answer.' : sentence(r.error)) }));
+      detB.className = 'btn'; detB.textContent = 'Look again';
+    } else {
+      detBox.appendChild(el('p', { 'class': 'aeth-hint', text: detState(r) }));
+      if (!here && r.url) {
+        link = /^https:\/\/github\.com\//.test(r.url) ? el('a', { href: r.url, target: '_blank', rel: 'noopener', text: r.url }) : r.url;
+        detBox.appendChild(facts([['Comes from', link], ['The button', 'Fetches that file' + (parseInt(r.bytes, 10) ? ' (' + (r.bytes / 1048576).toFixed(1) + ' MB)' : '') + ', checks that it is the one this build was made with, and installs it. Splunk does not have to be restarted.'],
+          ['No way to GitHub', r.offline_file === '1' ? 'The file is in ' + r.offline_dir + ' already: the button takes it from there.' : 'Fetch the file on another computer and put it, under its own name, into ' + r.offline_dir + ' on the Splunk server. The button then takes it from there.']]));
+        if (r.writable === '0') detBox.appendChild(el('p', { 'class': 'aeth-status err', text: 'Splunk may not write into its own app folder on this server. Give the account that runs Splunk that right first.' }));
+      }
+      detB.className = here ? 'btn' : 'btn btn-primary'; detB.textContent = here ? 'Install them again' : 'Download and install the detections';
+    }
+    detB.style.display = r.code === 'not_admin' || r.code === 'no_pin' ? 'none' : '';
+    detBox.appendChild(el('div', { 'class': 'aeth-acc-row' }, [detB, detSay]));
+  }
+  function lookDetections() {
+    det = null; drawDetections();
+    return askDetections('status').then(function (r) { if (det) return; det = known(r); said(detSay, det.installed && det.ok !== '1' ? detProblem(det) : '', 'err'); drawDetections(); if (det.installed === '0') drawShelf(); });
+  }
+  detB.addEventListener('click', function () {
+    if (busy || chain) { said(detSay, WAIT); return; }
+    if (!det || !det.installed) { said(detSay, ''); lookDetections(); return; }
+    var here = det.installed === '1';
+    if (here && !armed) {
+      detB.textContent = 'Click again to install them again'; said(detSay, 'Only useful when files of the detections were changed or damaged. It writes the file of this build over them; packs you installed, your own alerts, switches and tunings stay.');
+      armed = setTimeout(function () { armed = null; detB.textContent = 'Install them again'; said(detSay, ''); }, 12000); return;
+    }
+    clearTimeout(armed); armed = null; started('detections'); said(detSay, 'Fetching and installing the detections\u2026');
+    fetchDetections(here ? ' force=1' : '', function (n) { said(detSay, 'Fetching and installing the detections' + soFar(n)); })
+      .then(function (r) { if (r.ok === '1') said(detSay, detDone(r) + (here ? '' : ' Next: "Set everything up and check it" in the section Data.'), 'ok'); else said(detSay, detProblem(r), 'err'); })
+      .catch(function (e) { said(detSay, 'Stopped: ' + sentence(e.message) + ' Reload this page to see how it stands.', 'err'); }).then(ended);
+  });
+  load(); lookDetections();
 
   // A field with its name above it and, when it needs one, a short explanation under it (the look: .aeth-line in setup_token.css).
   function field(label, input, hint) { return el('label', {}, [label, input].concat(hint ? [el('span', { 'class': 'aeth-hint', text: hint })] : [])); }
@@ -592,11 +757,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // the build's manifest, and say what differs.
   var fr = document.getElementById('aeth-firstrun');
   if (fr) (function () {
-    var go = el('button', { 'class': 'btn btn-primary', type: 'button', text: 'Set everything up and check it' }), line = el('span', { 'class': 'aeth-status' }), out = el('div', {});
+    var go = el('button', { id: 'aeth-firstrun-go', 'class': 'btn btn-primary', type: 'button', text: 'Set everything up and check it' }), line = el('span', { 'class': 'aeth-status' }), out = el('div', {});
     fr.appendChild(el('div', { 'class': 'aeth-firstrun' }, [el('div', { 'class': 'aeth-acc-row' }, [go, line]), el('div', { 'class': 'aeth-cols' }, [
-      el('p', { text: 'One step for a new install, and safe to press again. It switches on every log source that has data and installs the packs that come with the app.' }),
+      el('p', { text: 'One step for a new install, and safe to press again. It fetches the detections if this package came without them, switches on every log source that has data and installs the packs that come with the app.' }),
       el('p', { text: 'The data-model detections go on if Splunk\'s CIM add-on is installed, and off if it is not. Then it compares this install with the build it came from and lists what differs or needs you.' })]), out]));
-    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function settled(node, limit) {           // a status line that has stopped saying "…"
       var t0 = Date.now();
       function look() { return /…\s*$/.test(node.textContent) && Date.now() - t0 < limit ? wait(1000).then(look) : node.textContent; }
@@ -620,11 +784,19 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     }
     call('GET', KV + 'aeth_settings/first_run').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.rows) { try { show(JSON.parse(d.manifest), JSON.parse(d.rows), d.when); } catch (e) { /* an older report in another shape: run it again */ } } }).catch(function () {});
     go.addEventListener('click', function () {
-      if (busy) return;
-      go.disabled = true; var seen = {}, m = {}, scan = document.getElementById('aeth-scan-status'), all = document.getElementById('aeth-enable-all');
+      if (busy || chain) return;
+      started('first'); var seen = {}, m = {}, scan = document.getElementById('aeth-scan-status'), all = document.getElementById('aeth-enable-all');
       function say1(t) { line.className = 'aeth-status'; line.textContent = t; }
       say1('1 of 3: looking at your data…');
-      fetch('/' + locale + '/static/app/' + APP + '/aeth_manifest.json?t=' + Date.now(), { credentials: 'include', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('this package has no manifest (HTTP ' + r.status + ')'); return r.json(); }).then(function (j) { m = j; return scan ? settled(scan, 240000) : ''; })
+      readManifest().then(function (j) {
+        m = j; if (!m.detections_download) return null;
+        // the package came without its detections: fetch them, and go on with the complete manifest. Without them the rest is still done, and the report says why.
+        say1('0 of 3: fetching the detections\u2026'); busy = true;
+        return fetchDetections('').then(function (r) {
+          if (r.manifest) { m = r.manifest; seen.detectionsNote = sentence(r.message); }
+          else seen.detectionsWhy = r.ok === '1' ? 'They were installed. ' + sentence(r.message) : detProblem(r, '"Set everything up and check it"');
+        }).then(function () { busy = false; say1('1 of 3: looking at your data\u2026'); });
+      }).then(function () { return scan ? settled(scan, 240000) : ''; })
         .then(function () { if (all) all.click(); return scan ? wait(1500).then(function () { return settled(scan, 240000); }) : ''; })
         .then(function (t) {
           seen.data = String(t || '').slice(0, 300);
@@ -642,10 +814,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
           return todo.reduce(function (chain, p) {
             return chain.then(function () {
               say1('2 of 3: installing ' + p.name + '…');
-              return fetch('/' + locale + '/static/app/' + APP + '/packs/' + p.file + '?t=' + Date.now(), { credentials: 'include', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (pack) {
-                var chk = packCheck(pack); if (chk.problems.length) return null;
-                return install(pack, chk.rules, el('span', {}), el('button', {}));
-              });
+              return fromShelf(p);
             });
           }, Promise.resolve());
         }).then(function () {
@@ -695,7 +864,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
           line.className = 'aeth-status ' + (d ? 'err' : 'ok'); line.textContent = d ? (d === 1 ? '1 thing differs' : d + ' things differ') + ' from the build, listed below.' : 'This install matches the build' + (y ? (y === 1 ? '; 1 thing needs you.' : '; ' + y + ' things need you.') : '.');
           return call('POST', KV + 'aeth_settings/first_run', JSON.stringify(rec), 'application/json').then(function (r) { return r.ok ? r : call('POST', KV + 'aeth_settings', JSON.stringify(rec), 'application/json'); });
         }).catch(function (e) { line.className = 'aeth-status err'; line.textContent = 'Stopped: ' + e.message + '. Nothing was undone; press it again.'; })
-        .then(function () { go.disabled = false; });
+        .then(ended);
     });
   })();
 });
