@@ -1,9 +1,9 @@
 {
  "build": "183",
- "bytes": 4746485,
+ "bytes": 4746509,
  "file": "aeternae-soc-community-0.11.0-build183-detections.tar.gz",
  "files": 80,
- "sha256": "41449ad030889704b91f53164886aba38aeb29ced1328678f9adba5c62afc039",
+ "sha256": "d6531548f190ba8e12896ffe768fe07a105ef6fe9fe2906ce71dacd81f435372",
  "url": "https://github.com/Aeternae-Ai/aeternae-soc-without-tests/raw/main/dist/aeternae-soc-community-0.11.0-build183-detections.tar.gz",
  "version": "0.11.0"
 }
