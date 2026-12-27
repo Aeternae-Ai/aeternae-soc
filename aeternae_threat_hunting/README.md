@@ -282,6 +282,6 @@ Public License, version 3, without any warranty: `LICENSE`, and `LICENSING.md` f
 
 Sigma rules and Hayabusa rules: Detection Rule License 1.1. Splunk Security Content, LOLRMM, LOLDrivers: Apache 2.0.
 mdecrevoisier SIGMA-detection-rules: CC0 1.0. Aeternae originals: GPL 3.0, like the app. sysmon-modular: MIT. SwiftOnSecurity
-sysmon-config: CC BY 4.0. splunklib 1.7.4: Apache 2.0. ATT&CK names: © The MITRE Corporation, used under the ATT&CK
+sysmon-config: CC BY 4.0. splunklib 2.1.1 and deprecation 2.1.0: Apache 2.0. packaging 24.0: Apache 2.0 or BSD. ATT&CK names: © The MITRE Corporation, used under the ATT&CK
 terms of use. Author and source link of every imported rule are kept in the catalog and shown on the alert. The licence
 texts are in `licenses/`, the whole list in `NOTICE.md`.

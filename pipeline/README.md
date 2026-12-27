@@ -67,7 +67,7 @@ the catalog (reason `data_not_collected`).
 ## Licences
 
 Sigma and Hayabusa rules: Detection Rule License 1.1 (attribution kept in the catalog: author + source URL).
-Splunk Security Content, LOLRMM, LOLDrivers: Apache 2.0. mdecrevoisier: CC0 1.0. Aeternae originals: GPL 3.0, like the app. SwiftOnSecurity sysmon-config: CC BY 4.0. splunklib 1.7.4: Apache 2.0.
+Splunk Security Content, LOLRMM, LOLDrivers: Apache 2.0. mdecrevoisier: CC0 1.0. Aeternae originals: GPL 3.0, like the app. SwiftOnSecurity sysmon-config: CC BY 4.0. splunklib 2.1.1 and deprecation 2.1.0: Apache 2.0. packaging 24.0: Apache 2.0 or BSD.
 
 ## Vendor field profiles (models draft, data decides)
 

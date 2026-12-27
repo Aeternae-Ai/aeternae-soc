@@ -18,8 +18,10 @@ and on the alerts it opens. A pack names them in its own file.
 | [SIGMA-detection-rules](https://github.com/mdecrevoisier/SIGMA-detection-rules) (mdecrevoisier) | detections (`mdecrevoisier`) | CC0 1.0, `licenses/CC0-1.0.txt` |
 | [LOLRMM](https://github.com/magicsword-io/LOLRMM), [LOLDrivers](https://github.com/magicsword-io/LOLDrivers) | detections (`lolrmm`, `loldrivers`) | Apache License 2.0 |
 | [MITRE ATT&CK](https://attack.mitre.org) | names of techniques in `aeth_attack.csv` | `licenses/MITRE-ATTACK.txt`. © 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation. |
-| [Splunk SDK for Python](https://github.com/splunk/splunk-sdk-python) 1.7.4 (`bin/lib/splunklib`) | search commands and alert actions | Apache License 2.0, `bin/lib/splunklib/LICENSE`. Changed in one file: `six.py` can be loaded by Python 3.12 and newer |
+| [Splunk SDK for Python](https://github.com/splunk/splunk-sdk-python) 2.1.1 (`bin/lib/splunklib`) | search commands and alert actions | Apache License 2.0, `bin/lib/splunklib/LICENSE`. Unchanged |
 | [six](https://github.com/benjaminp/six) 1.14 (inside the SDK) | the same | MIT, `licenses/MIT-six.txt` |
+| [deprecation](https://github.com/briancurtin/deprecation) 2.1.0 (`bin/lib/deprecation.py`), Brian Curtin | the SDK's `results.py` needs it | Apache License 2.0, `bin/lib/deprecation.LICENSE`. Unchanged |
+| [packaging](https://github.com/pypa/packaging) 24.0 (`bin/lib/packaging`), Donald Stufft and individual contributors | `deprecation` needs it | Apache License 2.0 or BSD 2-Clause, `bin/lib/packaging/LICENSE`. Three of its files, unchanged: `__init__.py`, `version.py`, `_structures.py` |
 
 ## Packs that come with it (Setup > Detection packs)
 
