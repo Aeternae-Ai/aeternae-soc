@@ -44,7 +44,7 @@ import aeth_access  # noqa: E402
 
 JOBS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lookups", "aeth_replay_jobs.json")
 WRITES = re.compile(r"\|\s*(delete|collect|mcollect|meventcollect|tscollect|summaryindex|outputlookup|outputcsv|outputtext|sendalert|sendemail|"
-                    r"script|run|runshellscript|dbxquery|dbxoutput|dump|map|rest|aeth[a-z]*)\b", re.I)
+                    r"script|run(?:shellscript)?|dbxquery|dbxoutput|dump|map|rest|aeth[a-z]*)\b", re.I)
 VOLATILE = ("_bkt", "_cd", "_indextime", "_serial", "_si", "_sourcetype", "_subsecond", "_kv", "_eventtype_color", "linecount", "punct",
             "splunk_server", "splunk_server_group", "timestamp", "timeendpos", "timestartpos", "info_search_time", "info_sid", "search_name", "search_now")
 

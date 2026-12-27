@@ -31,7 +31,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
 
   /*expack:start*/
   var SEVERITIES = ['critical', 'high', 'medium', 'low'], PER_SEARCH = 15, NOISE = 10;
-  var WRITES = /\|\s*(delete|outputlookup|outputcsv|collect|mcollect|meventcollect|tscollect|sendemail|sendalert|script|run|runshellscript|dbxquery|rest|map|loadjob)\b/i;
+  var WRITES = /\|\s*(delete|outputlookup|outputcsv|collect|mcollect|meventcollect|tscollect|sendemail|sendalert|script|run(?:shellscript)?|dbxquery|rest|map|loadjob)\b/i;
   var TAIL = ' | lookup aeth_rule_state rule_id AS aeth_rule_id OUTPUT state AS aeth_state | where isnull(aeth_state) OR aeth_state!="off" | fields - aeth_state' +
     ' | lookup aeth_pack_rules rule_id AS aeth_rule_id OUTPUT title AS aeth_rule severity AS aeth_severity mitre AS aeth_mitre spl AS aeth_spl';
   function ruleId(packId, detId) { return 'pack:' + packId + ':' + detId; }

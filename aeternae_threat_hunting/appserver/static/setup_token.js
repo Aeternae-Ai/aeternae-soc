@@ -3249,7 +3249,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     if ((taken || []).map(ownId).indexOf(ownId(n)) >= 0) return 'There is an alert of yours with that name already, or one that differs only in signs and capitals.';
     var q = String(a.search || '').trim();
     if (q.length < 8) return 'Type the search that finds what you want to be alerted about.';
-    var writes = /\|\s*(delete|outputlookup|outputcsv|outputtext|collect|mcollect|meventcollect|tscollect|dump|sendemail|sendalert|script|run|runshellscript|dbxquery|rest)\b/i.exec(q);
+    var writes = /\|\s*(delete|outputlookup|outputcsv|outputtext|collect|mcollect|meventcollect|tscollect|dump|sendemail|sendalert|script|run(?:shellscript)?|dbxquery|rest)\b/i.exec(q);
     if (writes) return 'The search must only look: it may not delete, write, send or run anything (found "' + writes[1] + '").';
     if (['critical', 'high', 'medium', 'low'].indexOf(a.severity) < 0) return 'Choose a severity.';
     if (a.mitre && !/^(T\d{4}(\.\d{3})?)(\s*,\s*T\d{4}(\.\d{3})?)*$/.test(String(a.mitre).trim())) return 'ATT&CK techniques look like T1059 or T1059.001, comma separated.';

@@ -1331,6 +1331,8 @@ console.log('several-clients tests passed');
   assert.ok(/already/.test(pk.problem(ok, ['many failed logons'])));
   assert.ok(/only look/.test(pk.problem(Object.assign({}, ok, { search: 'index=main | stats count | outputlookup x.csv' }), [])));
   assert.ok(/only look/.test(pk.problem(Object.assign({}, ok, { search: 'index=main | delete' }), [])));
+  ['run', 'runshellscript', 'RunShellScript'].forEach(w => assert.ok(pk.problem(Object.assign({}, ok, { search: 'index=main | ' + w + ' x' }), []).includes('(found "' + w + '")'), w));
+  ['running', 'runshellscripts'].forEach(w => assert.strictEqual(pk.problem(Object.assign({}, ok, { search: 'index=main | ' + w + ' x' }), []), '', w));      // only the whole word is a command
   assert.ok(/ATT&CK/.test(pk.problem(Object.assign({}, ok, { mitre: 'credential access' }), [])));
   assert.ok(/name/.test(pk.problem(Object.assign({}, ok, { name: 'a"b' }), [])));
   const body = pk.body(ok);
@@ -1374,6 +1376,8 @@ console.log('several-clients tests passed');
   assert.ok(/only look/.test(one(d => { d.search = 'x=1 | outputlookup y.csv'; })));
   assert.ok(/only look/.test(one(d => { d.search = 'x=1 | map search="| delete"'; })));
   assert.ok(/only look/.test(one(d => { d.search = 'x=1 |sendalert foo'; })));
+  ['run', 'runshellscript', 'RunShellScript'].forEach(w => assert.ok(/only look/.test(one(d => { d.search = 'x=1 | ' + w + ' y'; })), w));
+  ['running', 'runshellscripts'].forEach(w => assert.strictEqual(one(d => { d.search = 'x=1 | ' + w + ' y'; }), '', w));      // only the whole word is a command
   assert.ok(/unpaired/.test(one(d => { d.search = 'x=1 ] [search index=_audit'; })));
   assert.ok(/unpaired/.test(one(d => { d.search = 'x="1'; })));
   assert.ok(/severity/.test(one(d => { d.severity = 'urgent'; })));

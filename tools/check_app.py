@@ -40,6 +40,8 @@ BINARY = ((b"\x7fELF", "an ELF program"), (b"MZ", "a Windows program"), (b"\xcf\
 # Standard modules that no longer exist in Python 3.13, the default for apps since Splunk 10.9.
 GONE = {"aifc", "asynchat", "asyncore", "audioop", "cgi", "cgitb", "chunk", "crypt", "distutils", "imghdr", "imp", "mailcap", "msilib", "nis", "nntplib", "ossaudiodev",
         "pipes", "smtpd", "sndhdr", "spwd", "sunau", "telnetlib", "uu", "xdrlib"}
+# python.required (Splunk 10.2 and later): the versions a script supports, comma separated; Splunk takes the highest one it has. AppInspect wants 3.13 or 3.14 among them.
+PYTHONS, NEW_PYTHONS = {"3.9", "3.13", "3.14"}, {"3.13", "3.14"}
 OWN_PATHS = re.compile(r"(?<![A-Za-z0-9_.*\\])(?:/home/[a-z][a-z0-9_-]*/|/Users/[A-Za-z][\w.-]*/|/opt/splunk\b|/tmp/)|(?i:c:\\+program files\\+splunk\\)")
 
 
@@ -63,6 +65,16 @@ def read_app(path):
             elif ti.isfile():
                 files[rel] = (tar.extractfile(ti).read(), ti.mode & 0o777)
     return files, "/".join(sorted(tops)), True
+
+
+def python_required(kv):
+    """What is wrong with the python.required of a stanza that runs a Python script; "" when nothing is."""
+    value = kv.get("python.required", "")
+    if not value: return "python.required is missing (3.9, 3.13)"
+    named = [v.strip() for v in value.split(",")]
+    odd = [v for v in named if v not in PYTHONS]
+    if odd: return "python.required names %r, which is not one of 3.9, 3.13, 3.14" % odd[0]
+    return "" if NEW_PYTHONS & set(named) else "python.required = %s has neither 3.13 nor 3.14" % value
 
 
 def stanzas(text):
@@ -164,10 +176,12 @@ def check(path):
         for s, kv, line in conf.get(where, [])[1:]:
             if not need(s, kv): continue
             if kv.get("python.version") not in ("python3",): err("%s.conf [%s]: python.version = python3 is missing" % (where, s))
+            if python_required(kv): err("%s.conf [%s]: %s" % (where, s, python_required(kv)))
             f = kv.get("filename") or kv.get("script") or (s.rsplit("/", 1)[-1] if scripted(s) else s + ".py")
             if "bin/" + f not in files: err("%s.conf [%s]: bin/%s is not there" % (where, s, f))
     for s, kv, _ in conf.get("inputs", [])[1:]:
         kind = s.partition("://")[0]
+        if "://" in s and "bin/%s.py" % kind in files and python_required(kv): err("inputs.conf [%s]: %s" % (s, python_required(kv)))
         if "://" in s and kind != "script" and "bin/%s.py" % kind not in files and kind not in ("monitor", "http", "tcp", "udp"): err("inputs.conf [%s]: no bin/%s.py" % (s, kind))
         if kind != "script" and "README/inputs.conf.spec" in files and "://" in s and "[%s://" % kind not in text("README/inputs.conf.spec"): err("README/inputs.conf.spec does not describe %s" % kind)
     for s, kv, _ in conf.get("indexes", [])[1:]:

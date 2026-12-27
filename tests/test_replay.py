@@ -50,7 +50,9 @@ shutil.rmtree(before); shutil.rmtree(after)
 
 # ---- the runner
 assert R.runnable("index=a x=1") == "search index=a x=1" and R.runnable("| tstats count") == "| tstats count" and R.runnable('search a="| delete"') == 'search a="| delete"'
-for bad in ("index=a | delete", "search x | outputlookup y.csv", "| rest /services/x", "search a | map search=\"b\"", "search a | aethbackup action=purge", "search a |  SENDALERT x", ""):
+for fine in ("search a | running x", "search a | runshellscripts x", "search a | runs"): assert R.runnable(fine) == fine       # only the whole word is a command
+for bad in ("index=a | delete", "search x | outputlookup y.csv", "| rest /services/x", "search a | map search=\"b\"", "search a | aethbackup action=purge", "search a |  SENDALERT x", "",
+            "search a | run x", "search a | runshellscript x", "search a |RunShellScript x"):
     try:
         R.runnable(bad); raise AssertionError(bad)
     except R.ReplayError:
