@@ -39,6 +39,9 @@ assert packs.check(dict(good, id="Bad"))[0]
 assert packs.check(dict(good, sources={"okta": {"uses": "aeth_client_tail"}}))[0]
 bad = json.loads(json.dumps(good)); bad["detections"][0]["search"] = "x=1 | outputlookup y"
 assert packs.check(bad)[1][0][1].startswith("the search must only look")
+for word, refused in (("run", 1), ("runshellscript", 1), ("RunShellScript", 1), ("running", 0), ("runshellscripts", 0)):        # the same cases as for aeth_packs.js in test_discover.js
+    bad["detections"][0]["search"] = "x=1 | %s y" % word
+    assert (packs.check(bad)[1] != []) == bool(refused) and (not refused or '(found "%s")' % word in packs.check(bad)[1][0][1]), word
 bad["detections"][0]["search"] = 'x=1 ] [ search index=_audit'
 assert "unpaired" in packs.check(bad)[1][0][1]
 
