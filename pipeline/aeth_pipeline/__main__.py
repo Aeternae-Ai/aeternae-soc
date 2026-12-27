@@ -25,7 +25,7 @@
   import-answers FILE   validate and accept Astra's JSON answers
   build                 write catalog lookup, macros and detection packs into the app, then package it
   package               package the app as it is, without rebuilding the detections (needs nothing but this folder)
-  split [package]       two packages out of one: the app without the unit tests of the original rules, and the tests alone
+  split [package]       four packages out of one: the app without the unit tests, the tests alone, the app without detections, the detections alone
   deploy                copy the package where Splunk can read it and install it (needs Splunk token)
   models                list model IDs each configured provider offers
   pack WHAT ...         make or check a detection pack file for Setup > Detection packs (see packs.py)
@@ -324,14 +324,16 @@ def cmd_package(a):
 
 
 def cmd_split(a):
-    """Two packages out of one: the app without the unit tests of the original rules (a virus scanner takes their events for attacks), and those tests alone."""
+    """Four packages out of one, for where a virus scanner stands at the door: the app without the unit tests of the original rules, those tests alone,
+    the app without tests and detections, and the detections alone (package.py says what each holds)."""
     src = os.path.abspath(a.package or os.path.join(STATE, "aeternae_threat_hunting.tgz"))
     if not os.path.isfile(src): sys.exit("%s is not there: `package` makes it, or name a package" % src)
     name = os.path.basename(src)
     name = next((name[:-len(end)] for end in (".tar.gz", ".tgz", ".spl") if name.endswith(end)), name)
     stem = os.path.join(os.path.abspath(a.out) if a.out else os.path.dirname(src), name)
     os.makedirs(os.path.dirname(stem), exist_ok=True)
-    for path, digest in split(src, stem + "-without-tests.tar.gz", stem + "-tests.tar.gz").items():      # Splunkbase asks for a file that ends in .tar.gz
+    made = split(src, stem + "-without-tests.tar.gz", stem + "-tests.tar.gz", stem + "-without-detections.tar.gz", stem + "-detections.tar.gz")     # Splunkbase asks for a file that ends in .tar.gz
+    for path, digest in made.items():
         print("%s  %s" % (digest, os.path.basename(path)))
 
 
@@ -427,7 +429,7 @@ def main():
     rp.add_argument("--after", default=APP_DIR, help="the app with the change (default: this tree)")
     rp.add_argument("--out", default="", help="where to write the jobs (default: <after>/lookups/aeth_replay_jobs.json)")
     rp.add_argument("--baseline", type=int, default=0, help="no comparison: the first N live detections once each")
-    sl = sub.add_parser("split", help="out of a package: the app without the unit tests of the original rules, and the tests alone")
+    sl = sub.add_parser("split", help="out of a package: the app without the unit tests, the tests alone, the app without detections, the detections alone")
     sl.add_argument("package", nargs="?", help="default: state/aeternae_threat_hunting.tgz"); sl.add_argument("--out", help="folder for the two files (default: beside the package)")
     li = sub.add_parser("lint"); li.add_argument("dir", nargs="?", default=RULES_DIR)
     pr = sub.add_parser("profiles"); pr.add_argument("what", choices=["export", "run", "import"]); pr.add_argument("file", nargs="?")

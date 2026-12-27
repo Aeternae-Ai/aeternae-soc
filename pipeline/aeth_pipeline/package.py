@@ -278,17 +278,57 @@ def write_app(app_dir, out, root=ROOT, when=None):
     return write_tar(files, out, APP, mode_of, when)
 
 
-# ---- the package without the unit tests of the original rules
-# lookups/aeth_tests.csv holds, for every original rule, events that have to fire: attack command lines, written out as text. A virus scanner takes such text for the
-# attack itself and turns the whole package away (Splunkbase did, with 0.11.0). split() makes two packages out of one: the app with the first line of that lookup
-# only, so that the lookup is still there and every search over it still runs, and the rows as a package of their own that unpacks over the installed app. Nothing
-# else differs between the two apps: the same names, bytes, modes and time. The package that has everything stays the one to work on detections with.
+# ---- the packages for Splunkbase: without the unit tests, and without the detections
+# Virus scanners read the text of a package, and a detection is text that says what an attack looks like: thousands of command
+# lines, script fragments and names of malware. The scanners take that for the attacks themselves and turn the whole package away
+# (Splunkbase did, with 0.11.0; ClamAV and others name default/savedsearches.conf and the catalogue). split() makes four packages
+# out of one, so that the app can go where a scanner stands at the door and the rest can be fetched afterwards:
+#   -without-tests       the app with the first line of lookups/aeth_tests.csv only (the unit tests of the original rules)
+#   -tests               those rows, to unpack over the installed app
+#   -without-detections  the app without tests AND without detections: no pack searches, the catalogue and the lookups of the
+#                        imported rules with their first line only, no packs on the shelf; the manifest says so, and Setup says
+#                        where the detections are (aeth_packs.js, parityRows)
+#   -detections          what was taken out, to unpack over the installed app, with the licences of the rules
+# -without-detections with -detections unpacked over it is -without-tests, byte for byte; with -tests as well it is the package
+# split() was given. Nothing else differs: the same names, bytes, modes and time.
 TESTS = "lookups/aeth_tests.csv"
 WITH_TESTS = (LICENCE, "LICENSING.md")                # what goes along with the tests: they are the owners' own work, under the licence of the app
+CATALOGUE, SEARCHES, MANIFEST, SHELF = "lookups/aeth_detections.csv", "default/savedsearches.conf", "appserver/static/aeth_manifest.json", "appserver/static/packs/"
+PACKS_BEGIN, PACKS_END = "# BEGIN AETH GENERATED PACKS", "# END AETH GENERATED PACKS"       # as build.py writes them
+COUNTS = ("detections", "live", "waiting", "needs_cim", "cim_detections", "cim_searches", "pack_searches")     # what the manifest counts of them
+DETECTIONS_AT = "https://github.com/Aeternae-Ai/aeternae-soc-without-tests"                  # where the package -detections is, and how to put it in
 
 
-def split(src, without, tests):
-    """Out of the package src: the same app without the unit tests (the file `without`) and the tests alone (the file `tests`). Returns {file: its SHA-256}."""
+def first_line(data):
+    return data[:data.find(b"\n") + 1]
+
+
+def is_detections(name):
+    """Is a file of the package (name inside the app folder) part of the detections?"""
+    return name in (CATALOGUE, SEARCHES, MANIFEST) or name.startswith(SHELF) or (name.startswith("lookups/escu_") and name.endswith(".csv"))
+
+
+def without_detections(files):
+    """{name: bytes} of an app without its detections. What stays is a whole app: every lookup the configuration names is there
+    with its column names, the searches of the app's own work are there, and the manifest counts what is in it."""
+    text = files[SEARCHES].decode("utf-8")
+    a, b = text.find(PACKS_BEGIN), text.find(PACKS_END)
+    if not 0 <= a < b: raise SystemExit("%s has no block of pack searches (%s ... %s): nothing to take out" % (SEARCHES, PACKS_BEGIN, PACKS_END))
+    out = {n: d for n, d in files.items() if not (n.startswith(SHELF) and n != SHELF + "index.json")}
+    out[SEARCHES] = (text[:a] + PACKS_BEGIN + "\n# The detections are a download of their own: " + DETECTIONS_AT + "\n" + text[b:]).encode("utf-8")
+    for n in files:
+        if n == CATALOGUE or (n.startswith("lookups/escu_") and n.endswith(".csv")): out[n] = first_line(files[n])
+    shelf = json.loads(files[SHELF + "index.json"].decode("utf-8")); shelf["packs"] = []
+    out[SHELF + "index.json"] = (json.dumps(shelf, indent=1) + "\n").encode("utf-8")
+    manifest = json.loads(files[MANIFEST].decode("utf-8"))
+    manifest.update(dict.fromkeys(COUNTS, 0), detections_download=DETECTIONS_AT)
+    out[MANIFEST] = (json.dumps(manifest, indent=1, sort_keys=True) + "\n").encode("utf-8")
+    return out
+
+
+def split(src, without, tests, bare=None, detections=None):
+    """Out of the package src: the same app without the unit tests (the file `without`), the tests alone (`tests`) and, when asked
+    for, the app without tests and detections (`bare`) and the detections alone (`detections`). Returns {file: its SHA-256}."""
     files, when = {}, 0
     with tarfile.open(src, "r:gz") as tar:
         for m in tar:
@@ -297,11 +337,23 @@ def split(src, without, tests):
             files[m.name[len(APP) + 1:]] = tar.extractfile(m).read(); when = max(when, int(m.mtime))
     if hashlib.sha256(files.get(LICENCE, b"")).hexdigest() != LICENCE_SHA256 or [n for n in WITH_TESTS if n not in files]:
         raise SystemExit("no package without the licence: %s has to hold the original %s" % (src, " and ".join(WITH_TESTS)))
-    rows = files.get(TESTS, b""); head = rows[:rows.find(b"\n") + 1]
+    rows = files.get(TESTS, b""); head = first_line(rows)
     if not head or head == rows: raise SystemExit("%s holds no unit tests (%s): nothing to take out" % (src, TESTS))
-    write_tar(dict(files, **{TESTS: head}), without, APP, mode_of, when)
+    untested = dict(files, **{TESTS: head})
+    made = [src, without, tests]
+    if bare and detections:
+        missing = [n for n in (CATALOGUE, SEARCHES, MANIFEST, SHELF + "index.json", "NOTICE.md") if n not in files]
+        if missing or not any(n.startswith(LICENSES + "/") for n in files):
+            raise SystemExit("%s is no whole package: %s" % (src, ", ".join(missing) or "licenses/ is empty"))
+        stripped = without_detections(untested)                         # before anything is written: a package it cannot split leaves no file behind
+        # the rules of others keep their licences and authors: NOTICE.md and licenses/ go along with them
+        along = {n: files[n] for n in files if n in WITH_TESTS + ("NOTICE.md",) or n.startswith(LICENSES + "/")}
+        write_tar(stripped, bare, APP, mode_of, when)
+        write_tar(dict(along, **{n: d for n, d in files.items() if is_detections(n)}), detections, APP, mode_of, when, folders=False)
+        made += [bare, detections]
+    write_tar(untested, without, APP, mode_of, when)
     write_tar(dict({n: files[n] for n in WITH_TESTS}, **{TESTS: rows}), tests, APP, mode_of, when, folders=False)      # no folders: unpacked over the app, it touches these files only
-    return {path: hashlib.sha256(open(path, "rb").read()).hexdigest() for path in (src, without, tests)}
+    return {path: hashlib.sha256(open(path, "rb").read()).hexdigest() for path in made}
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,

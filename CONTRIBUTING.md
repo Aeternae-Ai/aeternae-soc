@@ -47,7 +47,7 @@ You need Python 3.11 or newer and Node.js 20 or newer.
     sh tests/run_all.sh                                  # everything that can be checked without a Splunk
     python3 tools/check_app.py                           # the rules an app package has to keep
     cd pipeline && python3 -m aeth_pipeline package      # makes state/aeternae_threat_hunting.tgz
-    python3 -m aeth_pipeline split                       # out of that package: one without the test events (for Splunkbase), and the test events alone
+    python3 -m aeth_pipeline split                       # out of that package: without the test events, without the detections (for Splunkbase), and both alone
 
 `tests/run_all.sh` is the authoritative check; it also runs on every pull request. Install the package in a Splunk that is not
 your production one: **Install app from file**, "Upgrade app" ticked, then open `/en-US/debug/refresh` or restart. Splunk's

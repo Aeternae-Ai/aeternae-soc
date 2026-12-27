@@ -2,6 +2,24 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 182: the app can come without its detections (27 December 2026)
+
+Install it over the version you have. There is nothing to do afterwards. The complete app is the same as build 181 but for one
+line in Setup.
+
+* Virus scanners read the text of a package, and a detection is text that says what an attack looks like. ClamAV and others take
+  `default/savedsearches.conf` and the catalogue for malware, also without the test events, so taking those out was not enough.
+  For Splunkbase there is now a package **without the detections**: no pack searches, the catalogue and the lookups of the
+  imported rules with their column names only, no packs on the shelf. The detections are a download of their own that is
+  unpacked over the installed app: [aeternae-soc-without-tests](https://github.com/Aeternae-Ai/aeternae-soc-without-tests). After that the app is the complete one, byte for byte
+  (but for the test events, which stay in [aeternae-soc-test-events](https://github.com/Aeternae-Ai/aeternae-soc-test-events)).
+* **Setup:** the first-run report of such a package says that the detections are missing and where they are. Nothing in it
+  "differs": its manifest counts what the package holds.
+* Pipeline: `python3 -m aeth_pipeline split [package]` now writes four files: `-without-tests`, `-tests`, `-without-detections`
+  and `-detections`.
+
+This build has not been installed on a Splunk yet, with or without its detections.
+
 ## 0.11.0 build 181: what Splunk's AppInspect refused (27 December 2026)
 
 Install it over the version you have. There is nothing to do afterwards.

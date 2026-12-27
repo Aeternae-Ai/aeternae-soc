@@ -1473,6 +1473,13 @@ console.log('several-clients tests passed');
   let rows = fr.rows(m, same);
   assert.ok(rows.every(r => r.state === 'ok'), JSON.stringify(rows.filter(r => r.state !== 'ok')));
   const st = (o) => { const r = {}; fr.rows(m, Object.assign({}, same, o)).forEach(x => { r[x.what] = x.state; }); return r; };
+  // a package without the detections (split): its manifest counts none and says where they are; the report then names it as the reader's to do, and nothing differs
+  assert.ok(!rows.some(r => r.what === 'Detections'));
+  const bare = Object.assign({}, m, { detections: 0, live: 0, waiting: 0, needs_cim: 0, cim_detections: 0, cim_searches: 0, pack_searches: 0, detections_download: 'https://example.test/d' });
+  const none = fr.rows(bare, Object.assign({}, same, { detections: 0, live: 0, packSearches: 0, parsed: 0, cimOn: 0, packs: [] }));
+  const got = none.filter(r => r.what === 'Detections');
+  assert.ok(got.length === 1 && got[0].state === 'you' && got[0].text.includes('https://example.test/d ') && /Unpack it over the app, restart Splunk/.test(got[0].text), JSON.stringify(got));
+  assert.ok(none.every(r => r.state !== 'differs'), JSON.stringify(none.filter(r => r.state === 'differs')));
   assert.strictEqual(st({ build: '1' }).App, 'differs');
   assert.strictEqual(st({ splunk: '10.0.1' }).Splunk, 'you');
   assert.strictEqual(st({ detections: 10 })['Detection catalogue'], 'differs');

@@ -90,6 +90,33 @@ try:
         except SystemExit as e: assert said in str(e), (label, str(e))
         else: raise AssertionError("split made packages out of one with " + label)
         assert not os.path.exists(os.path.join(W, "x.tgz")) and not os.path.exists(os.path.join(W, "y.tgz")), label
+    # four packages: the app without tests and detections, and the detections alone; the two together are the app without tests
+    ss = b"# notice\n[AETH Own]\nsearch = | aethq\n\n" + P.PACKS_BEGIN.encode() + b"\n[AETHD Pack 001 - x]\nsearch = `m` \"evil.exe -run\"\n" + P.PACKS_END.encode() + b"\n\n# rules\n"
+    full = dict(whole, **{P.SEARCHES: ss, P.CATALOGUE: b"rule_id,spl\nsigma:1,\"`m` \"\"evil.exe -run\"\"\"\n", "lookups/escu_bad.csv": b"name\nmimikatz\n", "lookups/aeth_sources.csv": b"macro\naeth_ls_x\n",
+                           P.SHELF + "index.json": json.dumps({"_notice": "n", "packs": [{"id": "p", "file": "p.aethpack.json"}]}, indent=1).encode() + b"\n", P.SHELF + "p.aethpack.json": b'{"id": "p"}\n',
+                           P.MANIFEST: json.dumps({"_notice": "n", "build": "9", "detections": 1, "live": 1, "waiting": 0, "needs_cim": 0, "cim_detections": 0, "cim_searches": 0, "pack_searches": 1, "collections": ["a"]}, indent=1, sort_keys=True).encode() + b"\n",
+                           "NOTICE.md": b"who wrote the rules\n", "licenses/DRL-1.1.txt": b"licence of the rules\n"})
+    P.write_tar(full, src, P.APP, P.mode_of, 1700000000)
+    four = [os.path.join(W, n) for n in ("f-without-tests.tar.gz", "f-tests.tar.gz", "f-without-detections.tar.gz", "f-detections.tar.gz")]
+    sums = P.split(src, *four); a, wt, t, bare, det = (inside(p) for p in [src] + four); top = P.APP + "/"
+    assert set(sums) == set([src] + four) and all(sums[p] == hashlib.sha256(open(p, "rb").read()).hexdigest() for p in sums)
+    assert not [m for m in tarfile.open(four[3], "r:gz") if m.isdir()] and [m.name for m in tarfile.open(four[2], "r:gz") if m.isdir()]
+    over = dict(bare, **det); assert over == wt and dict(over, **t) == a, "without detections + detections is without tests; + tests is the package"
+    assert top + P.SHELF + "p.aethpack.json" not in bare and json.loads(bare[top + P.SHELF + "index.json"][0]) == {"_notice": "n", "packs": []}
+    assert bare[top + P.CATALOGUE][0] == b"rule_id,spl\n" and bare[top + "lookups/escu_bad.csv"][0] == b"name\n" and bare[top + "lookups/aeth_sources.csv"] == a[top + "lookups/aeth_sources.csv"] and bare[top + P.TESTS][0] == head
+    left = bare[top + P.SEARCHES][0]; assert b"AETHD Pack" not in left and b"evil.exe" not in left and left.startswith(b"# notice\n[AETH Own]\nsearch = | aethq\n\n" + P.PACKS_BEGIN.encode()) and left.endswith(P.PACKS_END.encode() + b"\n\n# rules\n") and P.DETECTIONS_AT.encode() in left
+    man = json.loads(bare[top + P.MANIFEST][0]); assert [man[k] for k in P.COUNTS] == [0] * len(P.COUNTS) and man["detections_download"] == P.DETECTIONS_AT and (man["build"], man["collections"], man["_notice"]) == ("9", ["a"], "n")
+    assert not [n for n, (data, _, _) in bare.items() if b"evil.exe" in data or b"mimikatz" in data], "no text of a detection is left in the app without detections"
+    assert set(det) == {top + n for n in (P.SEARCHES, P.CATALOGUE, P.MANIFEST, "lookups/escu_bad.csv", P.SHELF + "index.json", P.SHELF + "p.aethpack.json", "LICENSE", "LICENSING.md", "NOTICE.md", "licenses/DRL-1.1.txt")}
+    again = [os.path.join(W, "g%d.tgz" % n) for n in range(4)]; P.split(src, *again); assert [open(p, "rb").read() for p in again] == [open(p, "rb").read() for p in four]
+    for label, files, said in (("no pack block", dict(full, **{P.SEARCHES: b"[AETH Own]\nsearch = | aethq\n"}), "has no block of pack searches"), ("no notice of the rules", {k: v for k, v in full.items() if k != "NOTICE.md"}, "is no whole package"),
+                               ("no licences of the rules", {k: v for k, v in full.items() if not k.startswith("licenses/")}, "is no whole package"), ("no catalogue", {k: v for k, v in full.items() if k != P.CATALOGUE}, "is no whole package")):
+        bad = os.path.join(W, "bad4.tgz"); P.write_tar(files, bad, P.APP, P.mode_of, 1700000000); outs = [os.path.join(W, "z%d.tgz" % n) for n in range(4)]
+        try: P.split(bad, *outs)
+        except SystemExit as e: assert said in str(e), (label, str(e))
+        else: raise AssertionError("split made four packages out of one with " + label)
+        assert not [o for o in outs if os.path.exists(o)], label
+    real = open(os.path.join(ROOT, P.APP, *P.SEARCHES.split("/")), encoding="utf-8").read(); assert 0 < real.find(P.PACKS_BEGIN) < real.find(P.PACKS_END), "the markers are those of the shipped file"
     P.write_tar(whole, os.path.join(W, "other.tgz"), "another_app", P.mode_of, 1700000000)
     try: P.split(os.path.join(W, "other.tgz"), os.path.join(W, "x.tgz"), os.path.join(W, "y.tgz"))
     except SystemExit as e: assert "is not a package of the app" in str(e)
