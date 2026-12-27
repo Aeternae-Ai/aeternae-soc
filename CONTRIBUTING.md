@@ -54,9 +54,10 @@ your production one: **Install app from file**, "Upgrade app" ticked, then open 
 trial or developer licence is enough for that (`README.md`, "Which Splunk licence").
 
 Splunk's own checker, if you want it as well: `pip install splunk-appinspect`, then
-`splunk-appinspect inspect pipeline/state/aeternae_threat_hunting.tgz --mode precert`. It objects to a few things we know about:
-the age of the bundled SDK, `python.required` (Splunk 9.0 does not know that setting), sourcetypes that appear twice in
-`props.conf`, and the names of dangerous commands in our own lists of what a search may *not* do.
+`splunk-appinspect inspect pipeline/state/aeternae_threat_hunting.tgz --mode precert`. Since build 181 it reports no failure
+(AppInspect 4.4.1), and `tools/check_app.py` refuses what it used to fail on. It still warns about a few things we know about:
+the bundled SDK is 2.1.1 and not 3.x (3.x needs Python 3.13; Splunk 9 brings 3.7 or 3.9), `rm -f` in three Linux detections,
+sourcetype names with a slash in them, the role `admin` in the permissions, and the addresses in the examples of one pack.
 
 You do not have to rebuild the detections. That needs the rule sets and a Splunk (`pipeline/README.md`); we do it before a release.
 

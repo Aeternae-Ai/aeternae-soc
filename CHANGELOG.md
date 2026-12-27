@@ -2,6 +2,30 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 181: what Splunk's AppInspect refused (27 December 2026)
+
+Install it over the version you have. There is nothing to do afterwards.
+
+Splunk's checker for apps (AppInspect 4.4.1) gave nine failures on build 180. On this build it gives none; 13 warnings stay,
+none of them new. What was changed for it:
+
+* **Python version.** Every part of the app that runs Python now says `python.required = 3.9, 3.13`: the 11 search commands, the
+  threat-list inputs, the Okta input, the alert action and the gate. Splunk 10.2 and later choose the Python by this setting; older
+  ones go on reading `python.version`, which stays. Splunk 9.0 does not know the setting and may name it as an invalid key when
+  it checks its files at start. That is harmless.
+* **Splunk SDK for Python 2.1.1** in place of 1.7.4, unchanged, with the two small libraries it needs (deprecation 2.1.0 and three
+  files of packaging 24.0, both Apache 2.0). The releases from 3.0 on need Python 3.13 and would not run on Splunk 9.
+* **`props.conf`:** five sourcetypes stood twice (three Azure AD ones, Office 365 and Okta). Each stands once now. The settings
+  Splunk works out from the file are the same: 59 stanzas and 418 settings were compared.
+* **One pack search** spells `rm -rf` as `rm -*rf`: Sigma's "Commands to Clear or Remove the Syslog - Builtin". It finds what it
+  found and a little more (`rm -vrf`, for one); measured on Splunk 9.0.0. The catalogue keeps the rule as its author wrote it.
+* **The lists of commands a pack or a replay may not use** spell one word another way and refuse the same commands as before.
+* `tools/check_app.py` now refuses what AppInspect refused: a stanza or a setting that stands twice in a .conf file, and a part
+  that runs Python without `python.required`.
+
+Checked without a Splunk on Python 3.9 and 3.11 to 3.14, and for the syntax of Python 3.7. This build has not been installed on a
+Splunk yet. The new SDK changes how every search command answers Splunk's first question, so try `| aethbrand` first.
+
 ## 0.11.0 build 180 in two more files: without the test events, and the test events alone (27 December 2026)
 
 Nothing to install: the app has not changed, and build 180 stays the current version.
