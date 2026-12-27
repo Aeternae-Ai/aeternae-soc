@@ -983,7 +983,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Written only when it is not what the registry says. Resolves to '' or to what went wrong; never rejects.
   function writeAuditMacro() {
     var want = auditIndexDef(storedRecords());
-    return call('GET', MACROS + '/' + AUDIT_MACRO + '?output_mode=json').then(function (r) {
+    return call('GET', MACROS + '/' + AUDIT_MACRO).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (j) {
       var have = j && j.entry && j.entry[0] ? strOf(j.entry[0].content.definition) : null;

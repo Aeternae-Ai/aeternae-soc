@@ -70,6 +70,36 @@ src = open(os.path.join(HERE, "..", "aeternae_threat_hunting", "bin", "aeth_okta
 assert "verify_mode = ssl.CERT_NONE" in src and src.count("CERT_NONE") == 1           # only for splunkd on this machine
 inp = open(os.path.join(HERE, "..", "aeternae_threat_hunting", "default", "inputs.conf"), encoding="utf-8").read()
 assert "[script://$SPLUNK_HOME/etc/apps/aeternae_threat_hunting/bin/aeth_okta.py]" in inp and "passAuth = splunk-system-user" in inp and "sourcetype = OktaIM2:log" in inp
+
+# ---- what cannot be read is never taken for empty (build 183). While Splunk's KV store starts it answers 503 for about a minute: the collector says
+# nothing and does nothing in that run. Read as "no state", it would start a day back and index that day again.
+import io
+class _Sp(o.Splunk):
+    def __init__(self, answers): self.answers, self.asked, self.saved = answers, [], []
+    def call(self, method, path, body=None):
+        self.asked.append((method, path)); return self.answers.get(path.rsplit("/", 1)[-1].split("?")[0], (404, ""))
+    def token(self): return "tok"
+    def save(self, key, doc): self.saved.append(key)
+def _stderr(fn):
+    old, sys.stderr = sys.stderr, io.StringIO()
+    try: return fn(), sys.stderr.getvalue()
+    finally: sys.stderr = old
+assert _stderr(lambda: _Sp({"okta": (503, "")}).setting("okta")) == (None, ""), "503: not readable, and no line in splunkd.log"
+got, said = _stderr(lambda: _Sp({"okta": (500, "")}).setting("okta"))
+assert got is None and "could not read the setting okta" in said
+assert _stderr(lambda: _Sp({}).setting("okta")) == ({}, "") and _Sp({"okta": (200, '{"url": "x"}')}).setting("okta") == {"url": "x"} and _Sp({"okta": (200, "not json")}).setting("okta") is None
+_real_splunk, _real_stdin, _real_collect = o.Splunk, sys.stdin, o.collect
+try:
+    fetched = []
+    o.collect = lambda *a, **k: fetched.append(a) or ([], {}, {"status": "ok", "events": 0, "message": ""})
+    for answers, runs in (({"okta": (503, "")}, 0), ({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}'), "okta_state": (503, "")}, 0),
+                          ({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}'), "okta_state": (404, "")}, 1)):
+        sp = _Sp(answers); o.Splunk = lambda key, sp=sp: sp; sys.stdin = io.StringIO("sessionkey\n"); before = len(fetched)
+        _, said = _stderr(o.main)
+        assert len(fetched) - before == runs and said == "", (answers, len(fetched) - before, said)
+        assert ("okta_state" in sp.saved) == bool(runs), "the place it stopped at is only written by a run that fetched"
+finally:
+    o.Splunk, sys.stdin, o.collect = _real_splunk, _real_stdin, _real_collect
 print("okta collector tests passed")
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

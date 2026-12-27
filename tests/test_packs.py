@@ -93,6 +93,17 @@ for e in index:
     p = json.loads(inside)
     assert (p["id"], p["version"], p["license"], len(p["detections"])) == (e["id"], e["version"], e["license"], e["detections"]), e["file"]
     assert "GPL" not in p["license"].upper(), e["file"]
+
+# ---- Setup asks Splunk's search parser with a POST (build 183). Splunk 10.9 answers a GET there with 405 (9.0.0 took it): build 182 sent a GET when it
+# installed a pack, and every detection of the pack was parked. The GET stays only as the second try for a Splunk that refuses the POST as a method.
+import re
+js = open(os.path.join(HERE, "..", "aeternae_threat_hunting", "appserver", "static", "aeth_packs.js"), encoding="utf-8").read()
+ask = re.search(r"function askParser\(full\) \{(.*?)\n  \}", js, re.S).group(1)
+assert ask.index("call('POST', raw + '/search/parser', form({ q: full, parse_only: 'true' }))") < ask.index("r.status === 405 ? call('GET', raw + '/search/parser?parse_only=true&q=' + encodeURIComponent(full)) : r")
+assert js.count("/search/parser") == 2 and js.count("askParser(") == 3, "one function asks the parser; the pack check and the first-run check both go through it"
+for other in glob.glob(os.path.join(HERE, "..", "aeternae_threat_hunting", "appserver", "static", "*.js")):
+    if not other.endswith("aeth_packs.js"): assert "search/parser" not in open(other, encoding="utf-8").read(), other
+assert "?output_mode=json')" not in open(os.path.join(HERE, "..", "aeternae_threat_hunting", "appserver", "static", "setup_token.js"), encoding="utf-8").read(), "call() adds output_mode itself; twice in one address is a 400 on every Splunk"
 print("pack file and source mapping checks passed (%d pack files)" % len(files))
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

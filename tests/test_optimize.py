@@ -551,8 +551,19 @@ conf = lambda f: open(os.path.join(APP, f), encoding='utf-8').read()
 assert re.search(r'\[aethoptimize\]\nfilename = aeth_optimize.py\nchunked = true\npython.version = python3\npython.required = 3.9, 3.13\n', conf('default/commands.conf')) and '[aeth_optimizer]' in conf('default/collections.conf')
 assert re.search(r'\[collections/aeth_optimizer\]\naccess = read : \[ admin, power \], write : \[ admin \]', conf('metadata/default.meta')) and re.search(r'\[commands/aethoptimize\]\naccess = read : \[ \* \], write : \[ admin \]', conf('metadata/default.meta'))
 ss = conf('default/savedsearches.conf').split('# BEGIN AETH GENERATED PACKS')[0]
-assert re.search(r'\[AETH Optimizer - Watch\][^\[]*search = \| aethoptimize action=watch\nenableSched = 1\nis_scheduled = 1\ncron_schedule = 6 \* \* \* \*', ss) and re.search(r'\[AETH Optimizer - Daily check\][^\[]*search = \| aethoptimize action=check\nenableSched = 1\nis_scheduled = 1\ncron_schedule = 33 2 \* \* \*', ss)
+assert re.search(r'\[AETH Optimizer - Watch\][^\[]*search = \| aethoptimize action=watch\nenableSched = 1\ncron_schedule = 6 \* \* \* \*', ss) and re.search(r'\[AETH Optimizer - Daily check\][^\[]*search = \| aethoptimize action=check\nenableSched = 1\ncron_schedule = 33 2 \* \* \*', ss)
 code = conf('bin/aeth_optimize.py').split('End of notice.', 1)[1].split('LICENCE GUARD, the rules in full.')[0]; assert 'admin_all_objects' in code and not re.search(r'https?://[a-z]', code) and 'transforms' not in code
+
+# ---- an interpreter under a versioned name is that interpreter (build 183): Splunk 10 runs its scripts with python3.13 and has python3.9 beside it
+for name in ('python3.13', 'python3.9', 'python3.14', 'python3.13w', 'pythonw3.13', 'perl5.36', 'php8.2', 'node20', 'java17'):
+    assert O.never_filter(name) and O.interpreter(name), name
+for name in ('python', 'python3', 'cmd', 'powershell'):
+    assert O.never_filter(name), name
+assert O.interpreter('python3') and not O.interpreter('cmd')
+for name in ('pythonista', 'python-config', 'ping', 'agent', 'nodejs-helper', 'javascript', 'perl', 'php') :
+    assert O.never_filter(name) == (name in O.NEVER_FILTER), name
+assert not ok(ev(BIN + 'python3.13.exe', '"%spython3.13.exe" "%s\\etc\\apps\\x\\bin\\x.py"' % (BIN, HOME))) and not ok(ev(BIN + 'python3.9.exe', 'python3.9 x.py'))
+assert not ok(ev(BIN + 'btool.exe', 'btool server list', BIN + 'python3.13.exe')), 'what a versioned interpreter starts is never filtered either'
 print('optimizer tests passed')
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

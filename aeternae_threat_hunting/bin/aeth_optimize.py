@@ -123,6 +123,16 @@ NEVER_FILTER = frozenset(
     "hh odbcconf cmstp msdt mavinject control explorer winrm winrs mstsc rubeus mimikatz osql sqlcmd sqlps bcp".split())
 OFFICE = frozenset("winword excel powerpnt outlook onenote msaccess mspub acrord32 acrobat chrome msedge firefox iexplore opera brave w3wp httpd nginx tomcat sqlservr".split())
 INTERPRETERS = NEVER_FILTER - {"cmd"}               # what these start is never filtered either: any script can run in them
+# An interpreter under a name with its version behind it (python3.13, python3.9 as Splunk 10 has them, perl5.36, php8.2) is that interpreter.
+VERSIONED = re.compile(r"^(?:python|pythonw|perl|ruby|node|php|java|javaw)\d[\d.]*w?$")
+
+
+def never_filter(name):
+    return name in NEVER_FILTER or bool(VERSIONED.match(name))
+
+
+def interpreter(name):
+    return name in INTERPRETERS or bool(VERSIONED.match(name))
 NO_FILE_FILTER = re.compile(r"(?i)\.(?:exe|dll|sys|scr|com|cpl|ocx|msi|msp|ps1|psm1|psd1|bat|cmd|vbs|vbe|js|jse|wsf|wsh|hta|lnk|url|inf|reg|jar|py|pl|sh|aspx?|jspx?|php|docm|xlsm|chm|iso|vhdx?)$"
                             r"|\\(?:startup|tasks|system32|syswow64|drivers|gpo|policies)\\")
 NAMES = {("sysmon", 1): "program starts", ("sysmon", 2): "changed file times", ("sysmon", 3): "network connections", ("sysmon", 5): "programs that ended", ("sysmon", 6): "drivers loaded",
@@ -351,11 +361,11 @@ def file_filter(ev):
 def filterable(ev, commands):
     """(True, "") when an exact-command filter may be offered for these starts, else (False, why)."""
     prog, parent = stem(ev["image"]), stem(ev["parent"])
-    if prog in NEVER_FILTER:
+    if never_filter(prog):
         return False, "No filter is offered for %s: whoever runs it can make it do anything, so its starts stay in the log." % base(ev["image"])
     if parent in OFFICE:
         return False, "No filter is offered for programs that %s starts: that is how many attacks begin." % base(ev["parent"])
-    if parent in INTERPRETERS:
+    if interpreter(parent):
         return False, "No filter is offered for programs that %s starts: any script can run in it, a harmful one too." % base(ev["parent"])
     if len(commands) != 1:
         return False, "No filter is offered: the command line is different each time."
@@ -899,7 +909,7 @@ def repeat_program(m, before):
     skip, groups, out = taken_by(before), {}, []
     for ev in m["samples"]:
         if ev.get("start") and not ev["extra"] and id(ev) not in skip and not ev.get("app") and ev["image"]:
-            groups.setdefault((event_input(m, ev) is not None, ev["image"].lower(), ev["parent"].lower(), "" if stem(ev["parent"]) in INTERPRETERS else fold(ev["cmd"])), []).append(ev)
+            groups.setdefault((event_input(m, ev) is not None, ev["image"].lower(), ev["parent"].lower(), "" if interpreter(stem(ev["parent"])) else fold(ev["cmd"])), []).append(ev)
     for (here, image, starter, folded), evs in sorted(groups.items(), key=lambda kv: -len(kv[1])):
         rate = starts(m, evs)
         share = max(sum(1 for ev in evs if ev["chan"] == c) * m["by_key"][c]["one"] / m["by_key"][c]["events_day"] for c in set(ev["chan"] for ev in evs))

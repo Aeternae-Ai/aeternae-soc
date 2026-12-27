@@ -31,6 +31,9 @@ import warnings
 import xml.dom.minidom
 
 APP = "aeternae_threat_hunting"
+# savedsearches.conf: names of the REST API that the file spells otherwise. Splunk still reads some of them, but its own check (btool check, run at
+# every start) prints "Invalid key in stanza" for each one: 551 lines in build 182, seen on Splunk 10.9.0.3.
+REST_NAMES = {"is_scheduled": "enableSched", "alert_type": "counttype", "alert_comparator": "relation", "alert_threshold": "quantity", "actions": "action.<name> = 1"}
 KNOWN_CONF = {"alert_actions", "app", "collections", "commands", "eventtypes", "indexes", "inputs", "macros", "props", "restmap", "savedsearches", "tags",
               "transforms", "web", "workflow_actions"}
 TOP = {"README", "README.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "BRANDING.md", "LICENSING.md", "NOTICE.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "licenses", "appserver", "bin", "default", "lookups", "metadata", "static"}
@@ -163,6 +166,10 @@ def check(path):
     for k in app.get("triggers", {}):
         if k.startswith("reload.") and k[7:] in KNOWN_CONF: err("app.conf [triggers] %s: only for files that are not Splunk's own" % k)
     if get("ui", "setup_view") and "default/data/ui/views/%s.xml" % get("ui", "setup_view") not in files: err("app.conf [ui] setup_view names a page that is not there")
+
+    for s, kv, line in conf.get("savedsearches", []):
+        for k in sorted(set(kv) & set(REST_NAMES)):
+            err("savedsearches.conf [%s]: %s is the REST API's name for it; the file says %s, and Splunk prints \"Invalid key\" for this one at every start" % (s or "default", k, REST_NAMES[k]))
 
     # ---- scripts
     for rel in sorted(r for r in files if r.endswith(".py")):

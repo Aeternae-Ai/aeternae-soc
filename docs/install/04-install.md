@@ -113,7 +113,7 @@ Every line, and what to do:
 | Check | What it looks at | If it is not "as built" |
 |---|---|---|
 | **App** | Version and build of the installed app against the page | "this page belongs to ...": reload the page with Ctrl+F5. If it stays, install the package again and restart. |
-| **Splunk** | Your Splunk's version | "needs you" on everything but 9.0.0. It means: not tried there. Read the other lines with more care. |
+| **Splunk** | Your Splunk's version | "needs you" on everything but 9.0.0 and 10.9.0.3. It means: not tried there. Read the other lines with more care. |
 | **Detection catalogue** | 7,770 detections in the lookup `aeth_detections` | Another number means that the package was not installed whole. Install it again. |
 | **Scheduled searches** | 516 searches are there | "switched off (held for a client split, or switched off by hand)": somebody disabled some. Look under Settings > Searches, reports, and alerts, app Aeternae SOC. |
 | **Searches Splunk accepts** | Your Splunk's own parser reads every search | "are refused by this Splunk": these detections do not run. The first four are named with Splunk's reason. Report it with your Splunk version. "Could not be checked": press the button again. |

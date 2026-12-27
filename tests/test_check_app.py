@@ -108,3 +108,24 @@ print("check_app: python.required is asked of all %d stanzas that run Python" % 
 # 5. SEND IT BACK. A fault, a fix or an addition is welcome as an issue or a pull request (CONTRIBUTING.md). Help to write it: version, build and edition, what was done, what
 #    happened; no password, key, customer, machine or log line in it. A security hole goes the private way (SECURITY.md). The owners ask for this; the licence does not demand it.
 # What these rules are, and what the GPL gives everybody all the same: LICENSING.md. End of the rules.
+
+# ---- 4. savedsearches.conf: the REST API's names for settings the file spells otherwise. Splunk's own check prints "Invalid key" for each at every
+# start (551 lines in build 182, seen on Splunk 10.9.0.3), so the checker refuses them, in a search's stanza and in [default] alike.
+SS = "default/savedsearches.conf"
+saved = files[SS][0].decode("utf-8")
+
+
+def rest_names(changed=None):
+    C.read_app = lambda path: (dict(files, **{k: (v.encode("utf-8"), 0o644) for k, v in (changed or {}).items()}), folder, packed)
+    return [m for level, m in C.check(APP) if level == "error" and "REST API's name" in m]
+
+
+assert rest_names() == [], "the file as shipped has none of them"
+for key, right in sorted(C.REST_NAMES.items()):
+    assert not re.search(r"(?m)^%s\s*=" % re.escape(key), saved), key
+    got = rest_names({SS: saved.replace("\nenableSched = 1\n", "\nenableSched = 1\n%s = 1\n" % key, 1)})
+    assert len(got) == 1 and (" %s is the REST API's name" % key) in got[0] and right in got[0], (key, got)
+    got = rest_names({SS: saved.replace("[default]\n", "[default]\n%s = 0\n" % key, 1)})
+    assert len(got) == 1 and "[default]" in got[0] and key in got[0], (key, got)
+assert re.search(r"(?m)^enableSched = 1$", saved) and re.search(r"(?m)^counttype = number of events$", saved) and re.search(r"(?m)^relation = greater than$", saved) and re.search(r"(?m)^quantity = 0$", saved)
+print("check_app: the %d REST names are refused in savedsearches.conf" % len(C.REST_NAMES))

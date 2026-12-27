@@ -154,13 +154,19 @@ class Splunk(object):
             return 0, type(exc).__name__
 
     def setting(self, key):
+        """The record; {} when there is none; None when it could not be read. What cannot be read is never taken for empty: a state read as
+        empty would make the collector start a day back and index that day again."""
         code, body = self.call("GET", "storage/collections/data/aeth_settings/" + quote(key, safe=""))
-        if code not in (200, 404):
-            say("could not read the setting %s from Splunk (HTTP %s %s)" % (key, code, body[:40] if code == 0 else ""))
-        try:
-            return json.loads(body) if code == 200 else {}
-        except ValueError:
+        if code == 404:
             return {}
+        if code != 200:
+            if code != 503:                              # 503: the KV store is still starting (the first minute after a start); no line for that
+                say("could not read the setting %s from Splunk (HTTP %s %s)" % (key, code, body[:40] if code == 0 else ""))
+            return None
+        try:
+            return json.loads(body)
+        except ValueError:
+            return None
 
     def save(self, key, doc):
         doc = dict(doc, _key=key)
@@ -201,8 +207,8 @@ def main():
         return
     sp = Splunk(session_key)
     cfg = sp.setting("okta")
-    if not cfg.get("url") or str(cfg.get("on", "1")) != "1":
-        return                                           # not set up, or switched off: say nothing, do nothing
+    if not cfg or not cfg.get("url") or str(cfg.get("on", "1")) != "1":
+        return                                           # not set up, switched off, or not readable right now: say nothing, do nothing
     status = {"status": "ok", "events": 0, "message": ""}
     try:
         base = valid_base(cfg["url"])
@@ -211,6 +217,8 @@ def main():
             status.update(status="no_token", message="No API token saved. Type it in Setup > Your data > Okta System Log.")
         else:
             state = sp.setting("okta_state")
+            if state is None:
+                return                                   # the place it stopped at cannot be read: this run fetches nothing; the next one tries again
             if state.get("base") != base:
                 state = {}                               # another tenant: start over
             lines, new_state, status = collect(base, token, state, okta_get)

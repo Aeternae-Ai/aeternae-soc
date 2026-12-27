@@ -295,10 +295,18 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       return testVerdict(d, ((j.results || [])[0] || {}).hit);
     });
   }
+  // Asks Splunk's search parser whether it accepts a search. As a POST: Splunk 9.0.0 and 10.9 both take that, while 10.9 answers a GET with 405
+  // (build 182 sent a GET here, and every detection of a pack was parked for it). Chosen by what Splunk answers, not by its version number: only a
+  // Splunk that refuses the POST as a method (405) is asked again the old way.
+  function askParser(full) {
+    return call('POST', raw + '/search/parser', form({ q: full, parse_only: 'true' })).then(function (r) {
+      return r.status === 405 ? call('GET', raw + '/search/parser?parse_only=true&q=' + encodeURIComponent(full)) : r;
+    });
+  }
   // Does this Splunk accept the search, and does it stay silent when there is no data?
   function checkOne(q) {
     var full = /^\s*\|/.test(q) ? q : 'search ' + q;
-    return call('GET', raw + '/search/parser?parse_only=true&q=' + encodeURIComponent(full)).then(function (r) {
+    return askParser(full).then(function (r) {
       if (r.ok) return '';
       return r.text().then(function (t) { var m; try { m = ((JSON.parse(t).messages || [])[0] || {}).text; } catch (e) { m = ''; } return 'Splunk does not accept the search: ' + (m || 'HTTP ' + r.status); });
     }).then(function (bad) {
@@ -675,7 +683,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
                 list = seen.cim ? list : rest;
               return pool(list, 6, function (e) {
                 var q = String(e.content.search);           // a saved search may leave the leading "search" out; the parser may not
-                return call('POST', raw + '/search/parser', form({ q: /^\s*\|/.test(q) ? q : 'search ' + q, parse_only: 'true' })).then(function (r) { if (r.ok) return ''; return r.text().then(function (t) { var x; try { x = ((JSON.parse(t).messages || [])[0] || {}).text; } catch (er) { x = ''; } return String(e.name).replace(/^AETHD /, '') + ' (' + String(x || 'HTTP ' + r.status).slice(0, 90) + ')'; }); });
+                return askParser(/^\s*\|/.test(q) ? q : 'search ' + q).then(function (r) { if (r.ok) return ''; return r.text().then(function (t) { var x; try { x = ((JSON.parse(t).messages || [])[0] || {}).text; } catch (er) { x = ''; } return String(e.name).replace(/^AETHD /, '') + ' (' + String(x || 'HTTP ' + r.status).slice(0, 90) + ')'; }); });
               }, function (n) { if (n % 25 === 0) say1('3 of 3: Splunk has read ' + n + ' of ' + list.length + ' searches…'); }).then(function (res) { seen.parsed = list.length; seen.parseBad = res.filter(function (x) { return typeof x === 'string' && x; }); });
               });
             }).catch(function (e) { seen.parseError = e.message; })

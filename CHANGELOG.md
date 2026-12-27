@@ -2,6 +2,37 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 183: what a Splunk 10 showed (27 December 2026)
+
+Install it over the version you have. **Do once, on Splunk 10 only, if you installed a pack there with build 182:** Setup > Detection packs, remove
+the pack and install it again. Its detections were all parked.
+
+* The app ran on a Splunk 10 for the first time: Splunk Enterprise 10.9.0.3 on Linux, Python 3.13, a test copy without data. Installed from the
+  package for Splunkbase, the detections and the test events unpacked over it; all 11 search commands; Setup's first run; all 15 pages in a browser;
+  75 requests of every kind the pages send. Up to build 180 it had only run on 9.0.0, and builds 181 to 183 have not been run on 9.0.0.
+* **Packs on Splunk 10.** Setup asked Splunk's search parser with a GET when it installed a pack. Splunk 10 refuses that (405), so every detection
+  of the pack was parked: "Splunk does not accept the search: The method is not allowed." It is a POST now, which 9.0.0 and 10.9 both take; only a
+  Splunk that refuses the POST as a method is asked the old way. On the test copy: Okta customer detections 47 live and 1 parked (the one with a
+  placeholder to fill in), Panther analysis rules 162 live.
+* `default/savedsearches.conf` no longer has `is_scheduled`, `alert_type`, `alert_comparator`, `alert_threshold` and an empty `actions`. Those are
+  the REST API's names; the file's are `enableSched`, `counttype`, `relation`, `quantity`. Splunk read them, and printed "Invalid key in stanza" for
+  each one at every start: 551 lines. Splunk 10 sees all 532 searches exactly as before (schedule, next run and alert settings, compared field by
+  field). `tools/check_app.py` refuses those names from now on.
+* Detections: the box with the chosen detection starts where the page starts. On Splunk 10 it lay over the lower part of the new navigation panel
+  at the left of the page.
+* The Optimizer never offers a filter for an interpreter under a name with its version either (`python3.13`, `python3.9`: what Splunk 10 runs the
+  app's scripts with).
+* Okta System Log input: when the place it stopped at cannot be read (the KV store answers 503 for about a minute after a start), the run fetches
+  nothing. Before, it took that for "never ran", started a day back and indexed that day again. That minute no longer writes an error line to
+  splunkd.log at every start.
+* Setup > Clients: one request carried `output_mode` twice, which every Splunk answers with 400, so the audit-trail macro was written again at every
+  save.
+* The first-run report knows 10.9.0.3 as a version the app was run on.
+
+Known and not changed in this build: in the first minute after a start, while the KV store answers 503, pages and commands take "cannot be read"
+for "empty". An admin then sees an empty queue or job board until the page is loaded again, and two places can write over what is stored (Setup >
+Your data, and the history of the AI chat). Give Splunk that minute before you save in Setup.
+
 ## 0.11.0 build 182: the app can come without its detections (27 December 2026)
 
 Install it over the version you have. There is nothing to do afterwards. The complete app is the same as build 181 but for one

@@ -50,7 +50,7 @@ Two things follow from this picture, and most questions of the first day are ans
 
 | | What is needed | Remark |
 |---|---|---|
-| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0. Versions 9.1 to 10.9 were not tried. A search head cluster and Splunk Cloud were not tried. |
+| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). The versions in between were not tried. A search head cluster and Splunk Cloud were not tried. |
 | Operating system | Windows or Linux | Windows was tried. On Linux the scripts are tested, the app as a whole is not. |
 | Licence | Trial, Developer or Enterprise | See 1.4. Splunk Free does not fill the queue. |
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |

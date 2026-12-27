@@ -58,7 +58,7 @@ A line reads: "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opene
 | Alert "Engine: a log source is flooding" | A source sent five times its usual hour | Optimizer, **Check now** | A new program, a loop, or an attack. Look before you filter. |
 | Alert "Engine: a log was read twice" | Splunk lost its place in a log after a restart of its reader | | Nothing. Counts over those hours are too high. |
 | Report: "are refused by this Splunk" | Your Splunk version reads a search in another way | The sentence names up to four searches | Report it with your version. The others run. |
-| "Splunk 9.4.2. This build was tested on 9.0.0 only" | Your version is newer | | Not an error. |
+| "Splunk 9.4.2. This build was tested on 9.0.0, 10.9.0.3 only" | Your version is newer | | Not an error. |
 | Setup is not in the menu | You are not admin | Your name, top right > Preferences | Sign in as admin. |
 | "You need the admin role", "HTTP 403" | The same | | The same. |
 | Buttons do nothing, the page looks broken after an upgrade | The browser has old scripts | | Ctrl+F5 on each page. Then log out and in. |
