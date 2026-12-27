@@ -58,6 +58,14 @@ every field exists behind the macro · ≤ 25 hits in your last 7 days · return
 only uses lookups the app ships. Rules that only match data you don't collect stay in
 the catalog (reason `data_not_collected`).
 
+## One term is spelled differently in the packs
+
+Splunk's AppInspect refuses a package in which the text `rm -rf` stands, also when it is what a detection looks for. The pack
+searches write it as `rm -*rf`, which finds the same and a little more (`rm -vrf`, for one). `SPELLINGS` and `respell()` in
+`aeth_pipeline/build.py` do that on every build, never in an exclusion. The catalogue, and with it the Detections page and
+the search an alert carries, keeps the rule as its author wrote it. Today this touches one rule, Sigma's "Commands to Clear
+or Remove the Syslog - Builtin" (`sigma:e09eb557-96d2-4de9-ba2d-30f712a5afd3`).
+
 ## Catalog reasons
 
 `ok` (scheduled) · `ready_when_source_on` (sound, in a pack, waits for Setup to find its data) · `informational` (Sigma level informational: hunting only) · `fields_missing` (a field is not confirmed in any data and is not a documented name) · `tests_failed` · `data_not_collected` ·
