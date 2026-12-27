@@ -63,6 +63,10 @@ export = none
 [commands/aethbackup]
 access = read : [ admin ], write : [ admin ]
 export = none
+# Fetches and installs the detections this package came without: the admin's, and the command checks it again itself.
+[commands/aethdetections]
+access = read : [ admin ], write : [ admin ]
+export = none
 # Runs detections before and after a change and compares the results: the admin's, and the command checks it again itself.
 [commands/aethreplay]
 access = read : [ admin ], write : [ admin ]

@@ -13,6 +13,10 @@ every contributor (human or model) follows.
   scanners take the text of detections and of their test events for the attacks they describe: the app without the test events,
   the test events alone, the app without tests and detections (what goes to Splunkbase), and the detections alone. Unpacked over
   the installed app, the detections and then the test events bring back the complete app, byte for byte.
+* **You publish a release:** `python3 -m aeth_pipeline release` packages, splits and writes the five files under their names, with
+  `SHA256SUMS.txt`, into `state/release` (`--out DIR` for another folder). `package` writes the checksum of the detections into the app
+  (`default/aeth_detections_source.json`), and Setup installs only the file with that checksum. So publish the files of one run
+  together, commit that JSON file with them, and never put another file under a name that is out: a change needs a new build number.
 * **You wrote a detection:** `python3 -m aeth_pipeline lint` checks it and runs its test events, offline. Send it in; it is
   validated in a Splunk and packed at the next build. You do not have to build.
 * **You want to rebuild all detections yourself:** that is the rest of this page. A build only switches on what was validated

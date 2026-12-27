@@ -26,6 +26,7 @@
   build                 write catalog lookup, macros and detection packs into the app, then package it
   package               package the app as it is, without rebuilding the detections (needs nothing but this folder)
   split [package]       four packages out of one: the app without the unit tests, the tests alone, the app without detections, the detections alone
+  release [--out DIR]   package, split, and the five files under the names of a release, with SHA256SUMS.txt (default: state/release)
   deploy                copy the package where Splunk can read it and install it (needs Splunk token)
   models                list model IDs each configured provider offers
   pack WHAT ...         make or check a detection pack file for Setup > Detection packs (see packs.py)
@@ -50,7 +51,7 @@ except ImportError:  # Python < 3.11
 
 from . import build, escu_import, sigma_convert, texts, worker
 from .llm import Provider
-from .package import guard, split, stamp, to_mark, write_app
+from .package import guard, release, split, stamp, to_mark, write_app
 from .splunk import Splunk
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -337,6 +338,15 @@ def cmd_split(a):
         print("%s  %s" % (digest, os.path.basename(path)))
 
 
+def cmd_release(a):
+    """`package` and `split` in one go, the five files under the names they are published with, and their checksums. What is published has to be these files:
+    the app names the checksum of its detections (default/aeth_detections_source.json), and Setup installs no others."""
+    cmd_package(a)
+    folder = os.path.abspath(a.out or os.path.join(STATE, "release"))
+    for name, digest in release(os.path.join(STATE, "aeternae_threat_hunting.tgz"), folder).items(): print("%s  %s" % (digest, name))
+    print("written to " + folder)
+
+
 def cmd_deploy(a):
     cfg = config()
     sp = Splunk(cfg.get("splunk", {}))
@@ -431,6 +441,7 @@ def main():
     rp.add_argument("--baseline", type=int, default=0, help="no comparison: the first N live detections once each")
     sl = sub.add_parser("split", help="out of a package: the app without the unit tests, the tests alone, the app without detections, the detections alone")
     sl.add_argument("package", nargs="?", help="default: state/aeternae_threat_hunting.tgz"); sl.add_argument("--out", help="folder for the two files (default: beside the package)")
+    rl = sub.add_parser("release", help="package and split: the five files of a release under their names, with SHA256SUMS.txt"); rl.add_argument("--out", help="folder for the files (default: state/release)")
     li = sub.add_parser("lint"); li.add_argument("dir", nargs="?", default=RULES_DIR)
     pr = sub.add_parser("profiles"); pr.add_argument("what", choices=["export", "run", "import"]); pr.add_argument("file", nargs="?")
     pr.add_argument("--provider"); pr.add_argument("--limit", type=int, default=0)
@@ -462,7 +473,7 @@ def main():
         sys.exit(1 if lint.run(a.dir) else 0)
     {"fetch": cmd_fetch, "convert": cmd_convert, "inventory": cmd_inventory, "validate": cmd_validate, "plan": cmd_plan,
      "work": cmd_work, "status": cmd_status, "export-bundle": cmd_export, "import-answers": cmd_import,
-     "build": cmd_build, "package": cmd_package, "split": cmd_split, "deploy": cmd_deploy, "models": cmd_models, "attack": cmd_attack, "licence": cmd_licence}[a.cmd](a)
+     "build": cmd_build, "package": cmd_package, "split": cmd_split, "release": cmd_release, "deploy": cmd_deploy, "models": cmd_models, "attack": cmd_attack, "licence": cmd_licence}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -664,8 +664,11 @@ def write_brand(app_dir):
             files[os.path.relpath(path, app_dir).replace(os.sep, "/")] = hashlib.sha256(open(path, "rb").read()).hexdigest()
     top = package.APP + "/"
     notices = sorted(rel[len(top):] for rel, lines in package.to_mark(os.path.dirname(app_dir)).items() if rel.startswith(top) and lines == package.NOTICE and not rel.endswith((".md", ".spec", ".json")))
-    with open(os.path.join(app_dir, "default", "aeth_brand.json"), "w", encoding="utf-8") as fh:
-        json.dump({"_notice": package.whole(package.NOTICE), "edition": package.EDITION, "licence": "GPL-3.0-only", "licence_file": package.LICENCE, "licence_sha256": package.LICENCE_SHA256, "copyright": package.FIRST, "notices": notices, "mark": "AETERNAE", "uspto_serial": "99917733", "owners": "Ashley Perez and Joshua Ragland", "uspto_status": "application published for opposition 2026-12-08", "files": files}, fh, indent=1, sort_keys=True)
+    path = os.path.join(app_dir, "default", "aeth_brand.json")
+    new = json.dumps({"_notice": package.whole(package.NOTICE), "edition": package.EDITION, "licence": "GPL-3.0-only", "licence_file": package.LICENCE, "licence_sha256": package.LICENCE_SHA256, "copyright": package.FIRST, "notices": notices, "mark": "AETERNAE", "uspto_serial": "99917733", "owners": "Ashley Perez and Joshua Ragland", "uspto_status": "application published for opposition 2026-12-08", "files": files}, indent=1, sort_keys=True)
+    old = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+    if new != old:                                    # the same content is not written again: the newest file gives a package its time, and with it its checksum
+        with open(path, "w", encoding="utf-8") as fh: fh.write(new)
     return files
 
 
