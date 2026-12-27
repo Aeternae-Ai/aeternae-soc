@@ -1,6 +1,6 @@
 # Aeternae SOC Community Edition
 
-A security operations centre inside your own Splunk, free for everyone, by Aeternae Research. This is the public edition: all of it is here, under the
+A security operations center inside your own Splunk, free for everyone, by Aeternae Research. This is the public edition: all of it is here, under the
 GNU General Public License, version 3, and **issues, fixes and new detections are welcome** ("Help" and "Helping", below).
 
 **[Join us on Discord](https://discord.gg/V7rcbYpMHk)** to ask, talk or show what you built. Faults go into an [issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose), so that they are not lost.
