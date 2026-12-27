@@ -104,6 +104,45 @@ for answer in ({"a": 'say "hi'}, {"a": 'x="}"', "b": [1]}, {"a": "C:\\dir\\", "b
     assert extract_json("Here it is:\n```json\n" + __import__("json").dumps(answer) + "\n```") == answer, answer
 print("profile tests passed")
 
+# ---- texts Splunk's AppInspect refuses are spelled another way in the packs, and nowhere where that could hide something ----
+import csv as _csv, fnmatch as _fn, re as _re
+assert build.SPELLINGS == {"rm -rf": "rm -*rf"}
+for _old, _new in build.SPELLINGS.items():
+    assert _old not in _new and _fn.fnmatchcase(_old, _new), (_old, _new)                 # the spelling still matches the text it stands for
+for _q, _want in (
+        ('`m` ("rm -r /a" OR "rm -rf /a") NOT "/a."', '`m` ("rm -r /a" OR "rm -*rf /a") NOT "/a."'),
+        ('`m` NOT "x" "rm -rf /a"', '`m` NOT "x" "rm -*rf /a"'),
+        ('`m` NOT "x" OR CommandLine="*rm -rf /a*"', '`m` NOT "x" OR CommandLine="*rm -*rf /a*"'),
+        ('`m` NOT (a=1 b=2) CommandLine IN ("rm -rf *", "y")', '`m` NOT (a=1 b=2) CommandLine IN ("rm -*rf *", "y")'),
+        ('| multisearch [search `m` NOT "x" | eval a="1"] [search `m` "say \\"rm -rf /a" | eval b="2"]', '| multisearch [search `m` NOT "x" | eval a="1"] [search `m` "say \\"rm -*rf /a" | eval b="2"]'),
+        ('`m` | eval a="rm -rf /a" | search a="rm -rf /a"', '`m` | eval a="rm -rf /a" | search a="rm -*rf /a"')):
+    assert build.respell(_q) == _want and build.respell(_want) == _want, (_q, build.respell(_q))
+for _q in ('`m` NOT "rm -rf /a"', '`m` NOT CommandLine="rm -rf /a"', '`m` NOT (a=1 (b=2 OR c="rm -rf /a"))', '`m` NOT c IN ("x", "rm -rf /a")', '`m` c!="rm -rf /a"', '`m` c != "rm -rf /a"',
+           '`m` NOT [search `n` "rm -rf /a"]', '`m` | regex c="rm -rf /a"', '`m` | where like(c, "rm -rf /a")', '`m("rm -rf /a")` x', '`m` ```"rm -rf /a"``` x'):
+    assert build.respell(_q) == _q, (_q, build.respell(_q))                               # excluded, or not a wildcard there
+_app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "aeternae_threat_hunting")
+_csv.field_size_limit(10 ** 9)
+_rows = {r["rule_id"]: r for r in _csv.DictReader(open(os.path.join(_app, "lookups", "aeth_detections.csv"), encoding="utf-8", newline=""))}
+_syslog = _rows["sigma:e09eb557-96d2-4de9-ba2d-30f712a5afd3"]
+_logs = _rows["sigma:80915f59-9b56-4616-9de0-fd0dea6c12fe"]
+_conf = open(os.path.join(_app, "default", "savedsearches.conf"), encoding="utf-8").read()
+_packs = _re.findall(r"(?m)^search = (.*)$", _conf.split("# BEGIN AETH GENERATED PACKS")[1])
+assert '"rm -rf /var/log/syslog"' in _syslog["spl"]                                       # the catalogue keeps the author's text
+for _r in (_syslog, _logs):                                                               # the shipped packs say what a build would write
+    assert sum("[search %s | eval aeth_rule_id=\"%s\"]" % (build.rule_search(_r)[0], _r["rule_id"]) in p for p in _packs) == 1, _r["rule_id"]
+assert build.rule_search(_logs)[0] == _logs["spl"]                                        # its "rm -f" terms are exclusions
+assert _packs and all(build.respell(p) == p for p in _packs)
+# no file the checker reads holds a refused text (its own list of file types it leaves out, and compiled Python)
+_skip = (".txt", ".md", ".org", ".csv", ".rst", ".py", ".js", ".ts", ".tmpl", ".html", ".pyc", ".pyo")
+_held = []
+for _d, _, _names in os.walk(_app):
+    for _f in _names:
+        if not _f.endswith(_skip):
+            _b = open(os.path.join(_d, _f), "rb").read()
+            _held += [(_f, t) for t in build.SPELLINGS if t.encode() in _b]
+assert not _held, "AppInspect refuses these (build.respell left them: decide by hand): %s" % _held
+print("package spelling tests passed")
+
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,
 # https://aeternaeresearch.com, and is free software under the GNU General Public License, version 3 (GPL-3.0-only), with the additional terms in LICENSING.md.

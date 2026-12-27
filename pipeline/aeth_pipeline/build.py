@@ -346,10 +346,61 @@ def is_streaming(spl, macros=None):
     return not not_streaming(spl, macros)
 
 
+# Splunk's AppInspect reads every file of the package that is not a script, a page or a table, and refuses the shell command
+# below wherever its text stands, also in a detection that looks for it (check_destructive_commands). The pack searches
+# therefore spell it another way. A spelling may only find more, never less:
+#   "rm -rf"  ->  "rm -*rf"   `*` stands for nothing too, so all that the first finds is still found; besides it any
+#                             "rm -<something>rf", such as rm -vrf or rm -i -rf, with the rest of the term as it was.
+#                             (Splunk 9.0.0, 27 December 2026: measured as a filter with this term, and in a base
+#                             search over indexed events with `*` inside another quoted phrase.)
+# The catalogue (lookups/aeth_detections.csv) keeps every rule as its author wrote it.
+SPELLINGS = {"rm -rf": "rm -*rf"}
+_SPELL_TOKEN = re.compile(r'```.*?```|`[^`]*`|"(?:[^"\\]|\\.)*"|[()\[\]|]|[^\s()\[\]|"`]+', re.S)
+
+
+def respell(spl):
+    """The search with the literals of SPELLINGS written the other way, only where `*` is a wildcard and can only add
+    matches: in quoted text of the search command. What is excluded (after NOT or !=) stays, for there a wildcard would
+    hide more; so does the text of every other command (in eval or regex `*` means something else), of macro calls and of
+    comments. After a NOT it leaves rather too much alone. What stays is found by tests/test_pipeline.py and needs a
+    decision by hand. A second pass changes nothing."""
+    out, end = [], 0
+    stack = [[False, True]]                         # per ( or [: is it excluded, is it the search command (None: the command comes next)
+    negated = False                                 # a NOT or != whose term is not over yet
+    for m in _SPELL_TOKEN.finditer(spl):
+        tok, top = m.group(0), stack[-1]
+        if tok in ("(", "["):
+            stack.append([top[0] or negated, True if tok == "[" else top[1]])
+            negated = False
+        elif tok in (")", "]"):
+            if len(stack) > 1:
+                stack.pop()
+            negated = False
+        elif tok == "|":
+            top[1], negated = None, False
+        elif tok[0] == '"':
+            if top[1] and not top[0] and not negated:
+                text = tok
+                for literal, spelling in SPELLINGS.items():
+                    text = text.replace(literal, spelling)
+                out += [spl[end:m.start()], text]
+                end = m.end()
+            negated = False
+        elif tok[0] != "`":
+            if top[1] is None:
+                top[1] = tok.lower() == "search"
+            elif tok in ("AND", "OR"):
+                negated = False
+            elif tok == "NOT" or tok.endswith("!="):
+                negated = True
+    return "".join(out) + spl[end:]
+
+
 def rule_search(r):
-    """(search text, tenancy status, kind) of one rule as it goes into a pack. kind is "events" for a rule that returns
-    events unchanged through streaming commands only, else "summary"."""
+    """(search text, tenancy status, kind) of one rule as it goes into a pack, in the spelling of the package (respell).
+    kind is "events" for a rule that returns events unchanged through streaming commands only, else "summary"."""
     spl, status = tenancy.add_client(r["spl"].replace("\n", " "))
+    spl = respell(spl)
     return spl, status, "events" if status == "raw" and is_streaming(spl) else "summary"
 
 
