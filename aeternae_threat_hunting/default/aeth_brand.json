@@ -37,6 +37,7 @@
   "bin/aeth_backup.py",
   "bin/aeth_brand.py",
   "bin/aeth_data.py",
+  "bin/aeth_detections.py",
   "bin/aeth_gate.py",
   "bin/aeth_hudson.py",
   "bin/aeth_mine.py",

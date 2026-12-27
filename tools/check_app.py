@@ -22,6 +22,7 @@ Prints one line per finding and ends with 1 when one of them is an error. "note"
 AppInspect itself is the last word (`pip install splunk-appinspect`, see CONTRIBUTING.md).
 """
 import ast
+import json
 import os
 import re
 import struct
@@ -45,6 +46,8 @@ GONE = {"aifc", "asynchat", "asyncore", "audioop", "cgi", "cgitb", "chunk", "cry
         "pipes", "smtpd", "sndhdr", "spwd", "sunau", "telnetlib", "uu", "xdrlib"}
 # python.required (Splunk 10.2 and later): the versions a script supports, comma separated; Splunk takes the highest one it has. AppInspect wants 3.13 or 3.14 among them.
 PYTHONS, NEW_PYTHONS = {"3.9", "3.13", "3.14"}, {"3.13", "3.14"}
+# Which file of detections belongs to this package: written by the pipeline (package.py), read by Setup's installer.
+SOURCE, SOURCE_KEYS = "default/aeth_detections_source.json", ("build", "bytes", "file", "files", "sha256", "url", "version")
 OWN_PATHS = re.compile(r"(?<![A-Za-z0-9_.*\\])(?:/home/[a-z][a-z0-9_-]*/|/Users/[A-Za-z][\w.-]*/|/opt/splunk\b|/tmp/)|(?i:c:\\+program files\\+splunk\\)")
 
 
@@ -108,6 +111,25 @@ def stanzas(text, faults=None):
     return out
 
 
+def detections_source(files, build, version):
+    """What is wrong with the file that names the download of the detections. Setup installs that file and no other (bin/aeth_detections.py), so a wrong word here
+    leaves an install without detections."""
+    if SOURCE not in files: return ["is missing (python3 -m aeth_pipeline package writes it)"]
+    try: doc = json.loads(files[SOURCE][0].decode("utf-8"))
+    except ValueError as e: return ["is no JSON: %s" % e]
+    if not isinstance(doc, dict): return ["is no JSON object"]
+    out = ["%s is missing" % k for k in SOURCE_KEYS if k not in doc] + ["has a key nobody reads: %s" % k for k in sorted(set(doc) - set(SOURCE_KEYS))]
+    if out: return out
+    for k in ("bytes", "files"):
+        if type(doc[k]) is not int or doc[k] < 1: out.append("%s is not a whole number above 0" % k)
+    if not re.match(r"^[0-9a-f]{64}\Z", str(doc["sha256"])): out.append("sha256 is not 64 lower-case hexadecimal digits")
+    if not re.match(r"^[A-Za-z0-9_.-]+-detections\.tar\.gz\Z", str(doc["file"])): out.append("file is not the name of a package of detections: %r" % (doc["file"],))
+    if not str(doc["url"]).startswith("https://github.com/") or not str(doc["url"]).endswith("/" + str(doc["file"])): out.append("url is not an https://github.com/ address that ends in the file's name: %r" % (doc["url"],))
+    for k, want in (("build", build), ("version", version)):
+        if doc[k] != want: out.append("%s is %r, and app.conf says %r (python3 -m aeth_pipeline package writes it again)" % (k, doc[k], want))
+    return out
+
+
 def png_size(data):
     return struct.unpack(">II", data[16:24]) if data[:8] == b"\x89PNG\r\n\x1a\n" else None
 
@@ -166,6 +188,8 @@ def check(path):
     for k in app.get("triggers", {}):
         if k.startswith("reload.") and k[7:] in KNOWN_CONF: err("app.conf [triggers] %s: only for files that are not Splunk's own" % k)
     if get("ui", "setup_view") and "default/data/ui/views/%s.xml" % get("ui", "setup_view") not in files: err("app.conf [ui] setup_view names a page that is not there")
+
+    for m in detections_source(files, get("install", "build"), version): err("%s: %s" % (SOURCE, m))
 
     for s, kv, line in conf.get("savedsearches", []):
         for k in sorted(set(kv) & set(REST_NAMES)):

@@ -122,12 +122,22 @@ goes to Splunkbase comes without the detections, and they are a download of thei
 | `...-detections.tar.gz` | the detections, the lookups of the imported rules and the packs, with their licences | [aeternae-soc-without-tests](https://github.com/Aeternae-Ai/aeternae-soc-without-tests) |
 | `...-tests.tar.gz` | the test events alone, with the licence | [aeternae-soc-test-events](https://github.com/Aeternae-Ai/aeternae-soc-test-events) |
 
-Install the app, unpack the detections over it (`tar -xzf ...-detections.tar.gz -C "$SPLUNK_HOME/etc/apps"`), restart Splunk,
-then press **Set everything up and check it** in Setup. Until then the app has its pages, its queue and its commands and no
-detection; Setup says so and where to get them. With the detections unpacked the app is the complete one, byte for byte, but for
-the test events: no page, no search and no detection of the installed app reads those, they are for whoever works on detections
-(`python3 -m aeth_pipeline validate` runs them in a Splunk). `python3 -m aeth_pipeline split` makes all the files out of a
-package, and `SHA256SUMS.txt` in the two repositories has the checksums.
+Install the app, open Setup and press **Set everything up and check it**. It fetches the detections from GitHub, checks that they
+are the file this build was made with, installs them and goes on; no command line and no restart. **Download and install the
+detections** under Setup > Detection packs does that step alone. You have to be an admin, and Splunk needs write access to the
+app's own folder. If your Splunk reaches the internet through a proxy, it has to be in the environment Splunk is started with
+(`HTTPS_PROXY`).
+
+**A Splunk that cannot reach GitHub:** fetch `...-detections.tar.gz` of the same version and build on another computer, put it under its own name
+into `$SPLUNK_HOME/etc/apps/aeternae_threat_hunting/local/` on the Splunk server, and press the same button.
+
+**Without the button:** unpack the detections over the app (`tar -xzf ...-detections.tar.gz -C "$SPLUNK_HOME/etc/apps"`), restart
+Splunk, then press **Set everything up and check it**.
+
+Until then the app has its pages, its queue and its commands and no detection, and Setup says so. With the detections in place the
+app is the complete one, byte for byte, but for the test events: no page, no search and no detection of the installed app reads
+those, they are for whoever works on detections (`python3 -m aeth_pipeline validate` runs them in a Splunk).
+`python3 -m aeth_pipeline release` makes all the files, and `SHA256SUMS.txt` in the two repositories has the checksums.
 
 ## The first hour
 

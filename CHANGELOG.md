@@ -28,6 +28,18 @@ the pack and install it again. Its detections were all parked.
 * Setup > Clients: one request carried `output_mode` twice, which every Splunk answers with 400, so the audit-trail macro was written again at every
   save.
 * The first-run report knows 10.9.0.3 as a version the app was run on.
+* **Setup fetches the detections.** The package for Splunkbase comes without them (build 182), and until now you had to unpack a second file over the
+  app by hand and restart Splunk. Now Setup > Detection packs has a button for it, and "Set everything up and check it" does it by itself. No command
+  line, no restart. A Splunk that cannot reach GitHub takes the file from the app's folder `local/`: fetch it on another computer, put it there under
+  its own name, press the button. Unpacking it by hand works as before.
+* The new search command `aethdetections` does the work (`action=status` and `action=install`, admins only). The app names the size and SHA-256 of the one
+  file that belongs to it (`default/aeth_detections_source.json`), and no other is installed. Downloads come over HTTPS from GitHub's own hosts only.
+  Every name in the file is checked before anything is written; the licences and the app's own searches have to be the ones that are installed. When a
+  write fails, the files already replaced are put back. An install leaves an event in the audit trail.
+* **All packs from Setup:** one button installs every pack on the shelf, and fetches the detections first when they are missing.
+* Pipeline: `python3 -m aeth_pipeline package` writes `default/aeth_detections_source.json`, and running it twice gives the same package. The new
+  `python3 -m aeth_pipeline release` makes the five files of a release under their names, with `SHA256SUMS.txt`. `tools/check_app.py` refuses an app
+  whose file of that name is missing, damaged or of another build.
 
 Known and not changed in this build: in the first minute after a start, while the KV store answers 503, pages and commands take "cannot be read"
 for "empty". An admin then sees an empty queue or job board until the page is loaded again, and two places can write over what is stored (Setup >

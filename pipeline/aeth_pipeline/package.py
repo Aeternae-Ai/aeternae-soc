@@ -234,11 +234,12 @@ def tree(folder, keep=lambda rel: True):
 
 
 def newest(files):
-    return int(max(os.path.getmtime(p) for p in files.values() if not isinstance(p, bytes)))
+    """The time of the newest file. SOURCE does not count: it is written out of what this time goes into, so it would move the time it depends on."""
+    return int(max(os.path.getmtime(p) for n, p in files.items() if not isinstance(p, bytes) and n != SOURCE))
 
 
-def write_tar(files, out, top, mode=lambda rel: 0o644, when=None, folders=True):
-    """files: {name inside: path on disk or bytes}. Writes a .tar.gz whose bytes depend on names, contents, modes and "when" only."""
+def tar_bytes(files, top, mode=lambda rel: 0o644, when=None, folders=True):
+    """files: {name inside: path on disk or bytes}. The bytes of a .tar.gz; they depend on names, contents, modes and "when" only."""
     when = newest(files) if when is None else int(when)
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as tar:
@@ -250,8 +251,16 @@ def write_tar(files, out, top, mode=lambda rel: 0o644, when=None, folders=True):
             data = files[name] if isinstance(files[name], bytes) else open(files[name], "rb").read()
             ti = tarfile.TarInfo(top + "/" + name); ti.size, ti.mode, ti.mtime = len(data), mode(name), when
             tar.addfile(ti, io.BytesIO(data))
-    with open(out, "wb") as fh, gzip.GzipFile(filename="", mode="wb", fileobj=fh, mtime=when, compresslevel=9) as gz:
+    packed = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=packed, mtime=when, compresslevel=9) as gz:
         gz.write(raw.getvalue())
+    return packed.getvalue()
+
+
+def write_tar(files, out, top, mode=lambda rel: 0o644, when=None, folders=True):
+    """tar_bytes() into the file out."""
+    data = tar_bytes(files, top, mode, when, folders)
+    with open(out, "wb") as fh: fh.write(data)
     return out
 
 
@@ -268,13 +277,15 @@ def app_files(app_dir, root=ROOT):
 
 
 def write_app(app_dir, out, root=ROOT, when=None):
-    """The app package. Missing notices are an error: the package must not leave without them."""
+    """The app package, with SOURCE written for the detections that are in it. Missing notices are an error: the package must not leave without them."""
     wrong = guard(root)
     if wrong: raise SystemExit("no package without the licence and its notices:\n" + "\n".join(wrong[:20]))
     files = app_files(app_dir, root)
     missing = [n for n, p in files.items() if not os.path.isfile(p)]
     if missing or not any(n.startswith(LICENSES + "/") for n in files):
         raise SystemExit("no package without the notices: %s" % (", ".join(missing) or "licenses/ is empty"))
+    when = newest(files) if when is None else int(when)
+    files[SOURCE] = write_source(app_dir, files, when)
     return write_tar(files, out, APP, mode_of, when)
 
 
@@ -298,6 +309,16 @@ PACKS_BEGIN, PACKS_END = "# BEGIN AETH GENERATED PACKS", "# END AETH GENERATED P
 COUNTS = ("detections", "live", "waiting", "needs_cim", "cim_detections", "cim_searches", "pack_searches")     # what the manifest counts of them
 DETECTIONS_AT = "https://github.com/Aeternae-Ai/aeternae-soc-without-tests"                  # where the package -detections is, and how to put it in
 
+SOURCE = "default/aeth_detections_source.json"          # what the file -detections of this very package is: name, address, size, checksum. Setup's installer (bin/aeth_detections.py) takes no other file.
+ENDS = (".tgz", "-without-tests.tar.gz", "-tests.tar.gz", "-without-detections.tar.gz", "-detections.tar.gz")          # the files of a release, after release_name()
+
+
+def release_name(app_conf):
+    """(name, version, build): what the files of a release begin with, out of the text of default/app.conf."""
+    version, build = re.search(r"(?m)^version = (\S+)", app_conf), re.search(r"(?m)^build = (\d+)", app_conf)
+    if not version or not build: raise SystemExit("default/app.conf names no version or no build")
+    return "aeternae-soc-community-%s-build%s" % (version.group(1), build.group(1)), version.group(1), build.group(1)
+
 
 def first_line(data):
     return data[:data.find(b"\n") + 1]
@@ -306,6 +327,24 @@ def first_line(data):
 def is_detections(name):
     """Is a file of the package (name inside the app folder) part of the detections?"""
     return name in (CATALOGUE, SEARCHES, MANIFEST) or name.startswith(SHELF) or (name.startswith("lookups/escu_") and name.endswith(".csv"))
+
+
+def detections_tar(files, when):
+    """(the bytes of the package -detections, how many files are in it), out of the files of a whole package. "package" takes its checksum and "split" writes it: one
+    function, so that they cannot differ. The rules of others keep their licences and authors: NOTICE.md and licenses/ go along with them."""
+    part = {n: d for n, d in files.items() if is_detections(n) or n in WITH_TESTS + ("NOTICE.md",) or n.startswith(LICENSES + "/")}
+    return tar_bytes(part, APP, mode_of, when, folders=False), len(part)      # no folders: unpacked over the app, it touches these files only
+
+
+def write_source(app_dir, files, when):
+    """Writes SOURCE into the app folder and returns its path. No circle: the package -detections does not hold this file, and its time does not count (newest())."""
+    with open(files["default/app.conf"], encoding="utf-8") as fh: name, version, build = release_name(fh.read())
+    data, count = detections_tar(files, when)
+    name += ENDS[4]
+    doc = {"build": build, "version": version, "file": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "files": count, "url": DETECTIONS_AT + "/raw/main/dist/" + name}
+    path, new = os.path.join(app_dir, *SOURCE.split("/")), json.dumps(doc, indent=1, sort_keys=True) + "\n"
+    with open(path, "w", encoding="utf-8", newline="\n") as fh: fh.write(new)
+    return path
 
 
 def without_detections(files):
@@ -346,14 +385,30 @@ def split(src, without, tests, bare=None, detections=None):
         if missing or not any(n.startswith(LICENSES + "/") for n in files):
             raise SystemExit("%s is no whole package: %s" % (src, ", ".join(missing) or "licenses/ is empty"))
         stripped = without_detections(untested)                         # before anything is written: a package it cannot split leaves no file behind
-        # the rules of others keep their licences and authors: NOTICE.md and licenses/ go along with them
-        along = {n: files[n] for n in files if n in WITH_TESTS + ("NOTICE.md",) or n.startswith(LICENSES + "/")}
         write_tar(stripped, bare, APP, mode_of, when)
-        write_tar(dict(along, **{n: d for n, d in files.items() if is_detections(n)}), detections, APP, mode_of, when, folders=False)
+        with open(detections, "wb") as fh: fh.write(detections_tar(files, when)[0])
         made += [bare, detections]
     write_tar(untested, without, APP, mode_of, when)
     write_tar(dict({n: files[n] for n in WITH_TESTS}, **{TESTS: rows}), tests, APP, mode_of, when, folders=False)      # no folders: unpacked over the app, it touches these files only
     return {path: hashlib.sha256(open(path, "rb").read()).hexdigest() for path in made}
+
+
+def release(src, folder):
+    """The five files of a release and SHA256SUMS.txt, out of the package src, into a folder. Returns {file name: its SHA-256}.
+    Stops when the detections are not the file the package names: Setup would refuse them on every install."""
+    with tarfile.open(src, "r:gz") as tar:
+        inside = {n: tar.extractfile(APP + "/" + n).read().decode("utf-8") for n in ("default/app.conf", SOURCE)}
+    stem, pin = release_name(inside["default/app.conf"])[0], json.loads(inside[SOURCE])
+    os.makedirs(folder, exist_ok=True)
+    paths = [os.path.join(folder, stem + end) for end in ENDS]
+    with open(src, "rb") as fh: data = fh.read()
+    with open(paths[0], "wb") as fh: fh.write(data)
+    sums = {os.path.basename(p): digest for p, digest in split(*paths).items()}
+    if (pin["file"], pin["sha256"], pin["bytes"]) != (stem + ENDS[4], sums[stem + ENDS[4]], os.path.getsize(paths[4])):
+        raise SystemExit("%s names another file of detections than the one that came out of the package: run `package` again" % SOURCE)
+    with open(os.path.join(folder, "SHA256SUMS.txt"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.writelines("%s  %s\n" % (sums[n], n) for n in sorted(sums))
+    return sums
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,
