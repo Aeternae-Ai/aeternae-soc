@@ -869,7 +869,7 @@ console.log('several-clients tests passed');
   const app = path.join(__dirname, '..', 'aeternae_threat_hunting'), src4 = fs.readFileSync(path.join(app, 'appserver', 'static', 'setup_token.js'), 'utf8'), macros = fs.readFileSync(path.join(app, 'default', 'macros.conf'), 'utf8');
   const f = new Function(src4.slice(src4.indexOf('/*match:start*/'), src4.indexOf('/*match:end*/')) + '; return { groups: clientRuleGroups, macro: clientMacro, writes: clientMacroWrites, check: checkClients };')();
   const mk = (id, o) => Object.assign({ id: id, _key: id, name: id, mode: 'local', indexes: '', hosts: '', sourcetypes: '', servers: '', enabled: '1' }, o), COLS = ['index', 'host', 'sourcetype', 'server'];
-  // the rows as "AETH Clients - Rebuild map" writes them: sort 0 - spec - plen str(client_id) | dedup index host sourcetype server; the exact rows go to aeth_client_index, an evidence index to both
+  // the rows as "AETH Clients - Rebuild map" writes them: sort 0 -num(spec), -num(plen), +str(client_id) | dedup index host sourcetype server; the exact rows go to aeth_client_index, an evidence index to both
   const tables = recs => {
     const rows = [], had = {}; recs.forEach(c => f.groups(c).forEach(g => g.hosts.forEach(h => g.sts.forEach(t => g.servers.forEach(v => rows.push({ index: g.index, host: h, sourcetype: t, server: v, client_id: g.id, spec: String(g.spec), plen: g.plen }))))));
     rows.sort((x, y) => y.spec - x.spec || y.plen - x.plen || (x.client_id < y.client_id ? -1 : x.client_id > y.client_id ? 1 : 0));
@@ -907,7 +907,10 @@ console.log('several-clients tests passed');
   // the search that writes the two tables is the one modelled above: the evidence rows get 16, stay in the map and go to the exact table too; the shared index and a name no index can have give no row
   const conf = fs.readFileSync(path.join(app, 'default', 'savedsearches.conf'), 'utf8'), at = conf.indexOf('[AETH Clients - Rebuild map]'), build = conf.slice(at, conf.indexOf('\n[', at + 1));
   for (const piece of ['| where (isnull(removed) OR removed="") AND isnotnull(evidence_index) | eval index=lower(replace(evidence_index,"^\\s+|\\s+\\z","")) | where match(index,"^[a-z0-9]") AND NOT match(index,"[^a-z0-9_-]") AND index!="aeth_audit" AND len(index)<=255 | eval host="*", sourcetype="*", server="*", client_id=_key, client=name, spec=16, plen=len(index) | table',
-    '| sort 0 - spec - plen str(client_id) | dedup index host sourcetype server \\\n| appendpipe [ where spec=1 OR spec=16 | table index client_id client | outputlookup aeth_client_index | where false() ] \\\n| where spec!=1 \\\n']) assert.ok(at > 0 && build.indexOf(piece) > 0, piece);
+    '| sort 0 -num(spec), -num(plen), +str(client_id) | dedup index host sourcetype server \\\n| appendpipe [ where spec=1 OR spec=16 | table index client_id client | outputlookup aeth_client_index | where false() ] \\\n| where spec!=1 \\\n']) assert.ok(at > 0 && build.indexOf(piece) > 0, piece);
+  // every field has its own sign, fast to the name: a minus with a space after it ("sort 0 - spec - plen str(client_id)", as it was) also turns round the fields that follow, and
+  // the same pattern of two clients went to the higher id in the map, while this page and the alert action give it to the lower one (seen on Splunk 10.9.0.3)
+  assert.ok(!/\| *sort [^|]*[-+] /.test(build), 'a sign with a space after it in the sort of the map');
   assert.ok(build.indexOf('$') < 0, 'a $ in this search: Setup runs it with | savedsearch, which takes $...$ for a value to fill in');
   console.log('evidence index before every pattern: tests passed');
 })();
