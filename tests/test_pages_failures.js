@@ -50,7 +50,7 @@ function open(file, ids, answers) {
     const m = (o && o.method) || 'GET', b = (o && o.body) || ''; sent.push(m + ' ' + decodeURIComponent(u) + (b ? ' ' + b : ''));
     const a = answers(m, decodeURIComponent(u), b, (clock - opened) / 1000); if (a === 'lost') return Promise.reject(new TypeError('Failed to fetch'));
     const st = typeof a === 'number' ? a : 200, ok = st < 300, j = st === 200 ? a : { messages: [{ type: 'ERROR', text: 'no' }] };
-    return Promise.resolve({ ok, status: st, json: () => st === 204 ? Promise.reject(new SyntaxError('Unexpected end of JSON input')) : st === 200 && a.page ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(j))), text: () => Promise.resolve(st === 200 && a.page ? a.page : JSON.stringify(j)) });
+    return Promise.resolve({ ok, status: st, json: () => st === 204 ? Promise.reject(new SyntaxError('Unexpected end of JSON input')) : st === 200 && a && a.page ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(j))), text: () => Promise.resolve(st === 200 && a && a.page ? a.page : JSON.stringify(j)) });
   };
   const mvc = { Components: { getInstance: () => ({ on: (e, fn) => { tokens.on[e] = fn; }, unset() { } }) } };
   new Function('require', 'document', 'window', 'fetch', 'navigator', 'setInterval', 'Date', read(file))((x, fn) => fn(mvc), doc, win, fetch, {}, win.setInterval, PageDate);
@@ -135,6 +135,50 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
   const dashSplunk = (o) => (m, u, b) => { const a = o(m, u, b); return a !== undefined ? a : isGate(u) ? 404 : /current-context/.test(u) ? who(['admin']) : /search\/jobs/.test(u) ? { results: [{ ok: '1', answer: 'An answer.' }] } : coll(u) === 'aeth_alerts' ? [] : 404; };
   p = open('dashboard.js', [], dashSplunk((m, u) => isGate(u) ? 503 : /current-context/.test(u) ? who(['team_a']) : /aeth_clients/.test(u) ? (/skip=0/.test(u) ? [{ _key: 'acme', roles: 'other' }] : []) : undefined)); await rest();
   assert.ok(/–critical/.test(p.has('ae-chips').textContent), 'unknown counters are shown as 0'); assert.strictEqual(p.win.__aethGate, null, 'the failed look at the gate is kept');
+
+  // ---- the gate is down and the pages work out themselves who this is: only 404 for the access settings means "none saved" (admin and power then) ----
+  // A user with the role power, on a site that took power out of its SOC roles; he works acme only. An answer that is no record leaves it unknown.
+  const envelope = { messages: [{ type: 'ERROR', text: 'KV Store is not ready.' }] }, two = [{ _key: 'acme', name: 'ACME', roles: 'power' }, { _key: 'zeta', name: 'ZETA', roles: 'other' }];
+  const SHOWN = [['aeth_triage.js', ['aeth-triage'], { aeth_alerts: [alert(1, { client_id: 'acme' }), alert(2, { client_id: 'zeta' })] }, /AETH-261227-000001/, /AETH-261227-000002/],
+    ['aeth_jobs.js', ['aeth-jobs'], { aeth_jobs: [{ _key: 'j1', job_id: 'JOB-1', title: 'Look at MINE', status: 'todo', created: 1, client_id: 'acme' }, { _key: 'j2', job_id: 'JOB-2', title: 'Look at OTHER', status: 'todo', created: 1, client_id: 'zeta' }] }, /Look at MINE/, /Look at OTHER/],
+    ['aeth_tuning.js', ['aeth-tuning'], { aeth_client_rules: [{ _key: 'acme|sigma:mine', client_id: 'acme', rule_id: 'sigma:mine', state: 'off' }, { _key: 'zeta|sigma:other', client_id: 'zeta', rule_id: 'sigma:other', state: 'off' }] }, /sigma:mine/, /sigma:other/]];
+  // what: the answers that differ from "gate 503, power, two clients", by what is asked for
+  // As Splunk does, a list comes with the records of the clients that the question names, or with all of them.
+  const fallback = (rows, what) => (m, u) => {
+    if (isGate(u)) return 503;
+    if (/aeth_settings\/access/.test(u)) return what.access;
+    if (/current-context/.test(u) && 'me' in what) return what.me;
+    if (/aeth_clients\?/.test(u) && 'clients' in what) return what.clients;
+    const a = splunk({ up: true, rows, roles: ['power'], clients: two })(m, u), named = (u.match(/"client_id":"[^"]*"/g) || []).map(x => x.slice(13, -1));
+    return named.length && Array.isArray(a) ? a.filter(r => named.indexOf(r.client_id) >= 0) : a;
+  };
+  const good = { _key: 'access', soc_roles: 'admin' }, noRecord = [['[]', []], ['null', null], ['an error envelope', envelope], ['a text', 'admin']], offered = q => q.all().some(n => n.tagName === 'BUTTON' && n.textContent === 'Restore');
+  for (const [file, ids, rows, mine, other] of SHOWN) {
+    for (const [name, access] of noRecord) {
+      const what = { access }; p = open(file, ids, fallback(rows, what)); await rest();
+      for (let i = 0; i < 2; i++) {        // at once, and still so after five minutes
+        assert.ok(!other.test(p.text()) && !mine.test(p.text()), file + ', access settings answered with ' + name + ': rows of a client that may not be his are shown: ' + p.text());
+        assert.ok(!offered(p), file + ', ' + name + ': Restore is offered'); assert.ok(!p.sent.some(x => /^GET .*data\/aeth_(alerts|jobs|client_rules)\?/.test(x)), file + ', ' + name + ': a list was read before it was known whose');
+        assert.ok(/could not be (read|checked) yet: this page could not find out which clients are yours .*This page looks again by itself/.test(p.text()), file + ', ' + name + ': ' + p.text()); if (!i) await p.pass(300);
+      }
+      what.access = 404; await p.pass(60); assert.ok(other.test(p.text()), file + ', ' + name + ': it does not look again: ' + p.text());
+    }
+    p = open(file, ids, fallback(rows, { access: 404 })); await rest(); assert.ok(mine.test(p.text()) && other.test(p.text()), file + ': nothing was saved, so power is a SOC role: ' + p.text()); assert.strictEqual(offered(p), file === 'aeth_tuning.js');
+    p = open(file, ids, fallback(rows, { access: { _key: 'access', soc_roles: 'admin,power', messages: [] } })); await rest(); assert.ok(mine.test(p.text()) && other.test(p.text()), file + ': a record is a record, whatever its fields are called: ' + p.text());
+    p = open(file, ids, fallback(rows, { access: good })); await rest(); assert.ok(!mine.test(p.text()) && /still starting/.test(p.text()), file); await p.pass(300); assert.ok(mine.test(p.text()) && !other.test(p.text()) && !offered(p), file + ', a good record: ' + p.text());
+    // a list that is not one of records, and a user whose roles are blank, are not known either; an empty list is "no clients": one site
+    for (const clients of [null, envelope, [null], [{}], ['acme']]) { p = open(file, ids, fallback(rows, { access: good, clients })); await rest(); await p.pass(300); assert.ok(!mine.test(p.text()) && !other.test(p.text()) && /did not answer with a list of clients/.test(p.text()), file + ', clients ' + JSON.stringify(clients) + ': ' + p.text()); }
+    p = open(file, ids, fallback(rows, { access: good, clients: [], me: who(['']) })); await rest(); assert.ok(!mine.test(p.text()) && !other.test(p.text()) && /did not say which roles you have/.test(p.text()), file + ', blank roles: ' + p.text());
+    p = open(file, ids, fallback(rows, { access: good, clients: [] })); await rest(); assert.ok(mine.test(p.text()) && other.test(p.text()), file + ', no clients: ' + p.text());
+  }
+  // the counters in the bar: high alerts, one of acme and one of zeta. Unknown is a dash, and it is looked at again every minute
+  const bar = what => { const at = fallback({}, what); return (m, u) => coll(u) === 'aeth_alerts' ? (/skip=0/.test(u) ? [alert(1, { client_id: 'acme' }), alert(2, { client_id: 'zeta' })].filter(a => !/"client_id":/.test(u) || u.indexOf('"client_id":"' + a.client_id + '"') > 0) : []) : /aeth_clients\?/.test(u) && !/skip=0/.test(u) ? [] : at(m, u); }, high = () => /([–\d]+)high/.exec(p.has('ae-chips').textContent)[1];
+  for (const [name, access] of noRecord) {
+    const what = { access }; p = open('dashboard.js', [], bar(what)); await rest();
+    assert.strictEqual(high(), '–', 'dashboard.js, access settings answered with ' + name + ': alerts of every client are counted'); assert.ok(!p.sent.some(x => /^GET .*data\/aeth_alerts\?/.test(x)), 'dashboard.js, ' + name + ': the alerts were read');
+    what.access = good; await p.pass(60); assert.strictEqual(high(), '1');
+  }
+  p = open('dashboard.js', [], bar({ access: 404 })); await rest(); assert.strictEqual(high(), '2'); p = open('dashboard.js', [], bar({ access: { _key: 'access', soc_roles: 'admin,power', messages: [] } })); await rest(); assert.strictEqual(high(), '2'); p = open('dashboard.js', [], bar({ access: good })); await rest(); assert.strictEqual(high(), '1');
 
   // ---- the AI box: the stored conversation is never written over by one that could not be read ----
   const old = JSON.stringify([{ k: 'me', t: 'old question' }, { k: 'ai', t: 'old answer' }]), chatPosts = q => q.sent.filter(x => /^POST .*aeth_chat/.test(x));

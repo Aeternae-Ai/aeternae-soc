@@ -134,7 +134,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   function scope() {
     var root = KV.split('/servicesNS/')[0], data = KV.replace('aeth_alerts', '');
-    function j(u) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { credentials: 'include' }).then(function (r) { if (!r.ok && !(r.status === 404 && u === data + 'aeth_settings/access')) throw new Error('HTTP ' + r.status); return r.ok ? r.json() : null; }); }
+    function j(u, good) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { credentials: 'include' }).then(function (r) { if (!r.ok && !(r.status === 404 && u === data + 'aeth_settings/access')) throw new Error('HTTP ' + r.status); return !r.ok ? null : good ? r.json().then(good) : r.json(); }); }
+    /* Only 404 says that no access settings were saved (admin and power then). An answer that is no record ([], null, Splunk's error envelope) says nothing: not known. */
+    function record(b) { if (!b || typeof b !== 'object' || Array.isArray(b) || (Array.isArray(b.messages) && !b._key)) throw new Error('Could not check who works every client.'); return b; }
     function names(v) { return (Array.isArray(v) ? v.join(',') : String(v || '')).toLowerCase().split(/[\s,;]+/).filter(Boolean); }
     return askGate().then(function (w) {
       return w && !w.late ? { all: !!w.all, ids: w.ids.map(String) } : legacy().then(function (s) {
@@ -143,7 +145,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       });
     });
     function legacy() {
-        return Promise.all([j(root + '/services/authentication/current-context'), j(data + 'aeth_settings/access')]).then(function (res) {
+        return Promise.all([j(root + '/services/authentication/current-context'), j(data + 'aeth_settings/access', record)]).then(function (res) {
       var roles = names(((((res[0] || {}).entry || [])[0] || {}).content || {}).roles), soc = names(res[1] && res[1].soc_roles);
       if (!soc.length) soc = ['admin', 'power'];
       if (!roles.length) throw new Error('Could not check your roles.');
