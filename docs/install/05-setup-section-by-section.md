@@ -428,7 +428,7 @@ With the lock on, somebody who holds only the role `user` cannot read the queue 
 
 | Message | Meaning and what to do |
 |---|---|
-| "The alert queue is locked to: admin, power." | Good. Right after an install or an update the line also names `sc_admin`: that is the admin role of Splunk Cloud, which the app's permissions name beside `admin` since build 184. On Splunk Enterprise there is no such role unless you make one. After **Save access** the line names your SOC roles. |
+| "The alert queue is locked to: admin, power." | Good. As long as the lists still come from the app (neither **Save access** nor **Save clients** has written them), the line also names `sc_admin`: that is the admin role of Splunk Cloud, which the app's permissions name beside `admin` since build 184. On Splunk Enterprise there is no such role unless you make one; a role of that name is an administrator's, so never give it to a client's users. After **Save access** the line names your SOC roles. |
 | "The alert queue is readable by every role that can open the app." | The lock is off. |
 | "The lock is incomplete: ... are still open. Press Save access." | Press it. It happens after an upgrade. |
 | "The access lists differ. Press Save access to make them match." | Press it. |
