@@ -25,6 +25,9 @@ Nothing is capped (TENANCY.md, release 3): with max_alerts 0 every rule, entity 
 becomes an alert. A run can therefore carry tens of thousands of alerts, so open alerts are looked
 up in bulk, alerts are saved with the KV store's batch endpoint and events go out in batches.
 
+A run that cannot read what it needs because the KV store does not answer puts its rows into a file (aeth_hold.py), and a later run files
+them: replay(). Splunk also starts this script every five minutes with param.replay = 1, only for that.
+
 Alert IDs have a date and 24 random hex digits (older ones have 6 or 8), note IDs NOTE-261220-....
 """
 from __future__ import print_function
@@ -48,6 +51,9 @@ try:
     from urllib.request import Request, urlopen
 except ImportError:  # pragma: no cover
     sys.exit("Python 3 is required")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import aeth_hold  # noqa: E402
 
 APP = "aeternae_threat_hunting"
 INDEX = "aeth_audit"
@@ -79,6 +85,9 @@ def new_id(prefix):
 
 
 class Splunkd(object):
+    alive = None                                       # called before every request, when set: a run that has the lock or a held file says that it still works
+    limit = None                                       # a time of time.monotonic() after which no request is begun: set while a run reads (READ_LIMIT), None while it saves
+
     def __init__(self, server_uri, session_key):
         self.base = server_uri.rstrip("/")
         self.key = session_key
@@ -109,7 +118,12 @@ class Splunkd(object):
                 return None
         local = urlparse(self.base).hostname in ("127.0.0.1", "localhost", "::1")
         opener = build_opener(ProxyHandler({}) if local else ProxyHandler(), HTTPSHandler(context=self.ctx), NoRedirect())
-        with opener.open(req, timeout=30) as r:
+        left = 30 if self.limit is None else min(30, self.limit - time.monotonic())
+        if left <= 0:
+            raise OSError("the time this run has for reading is used up")
+        if self.alive:
+            self.alive()
+        with opener.open(req, timeout=left) as r:
             raw = r.read()
         return json.loads(raw.decode("utf-8")) if raw[:1] in (b"{", b"[") else raw
 
@@ -158,6 +172,7 @@ SAVE_BYTES = 4000000      # ...and about this much JSON per request (its own lim
 SAVE_GIVE_UP = 10         # single saves that fail in a row before the collection is taken to be down (each one can wait for a timeout)
 LOOKUP_KEYS = 200         # dedupe keys asked for in one request...
 LOOKUP_CHARS = 6000       # ...and the longest query, as it travels in the URL: keys can be hundreds of characters each
+KEYS_AT_ONCE = 100        # alerts asked for by their _key in one request (24 characters each: about 5,500 in the URL)
 LOOKUP_ROWS = 5000        # most alerts one lookup request may answer with
 FLOOD_NOTICE = 500        # new alerts from one rule for one client in one run that open a notice alert; nothing is dropped
 FLOOD_RULE = "Engine: a detection is flooding"
@@ -166,7 +181,28 @@ STORE_PAUSE = 5           # the action run for 30 minutes, alert_actions.conf), 
 STORE_SPREAD = 5          # ...with up to this many more, by chance: runs that wait together must not all wake, look and file at the same moment
                           # STORE_WAIT says when no new try is begun, not when the run ends: a read that is slow by itself (each request may take 30
                           # seconds, and a long list is several requests) can still run past it, and one that then succeeds is used
+READ_LIMIT = 900          # most time all reads of a run may take, the slow ones too: half of what Splunk gives the action, so that there is time left to save.
+                          # A run that uses it up holds its rows. It is not STORE_WAIT, on purpose: a big site whose reads take four minutes files its alerts today
+REPLAY_WAIT = 20          # a replay asks no longer than this for a store that does not answer: the rows are safe where they are, the next replay is minutes away.
+                          # (Like STORE_WAIT it says when no new try is begun. A read that is slow and succeeds has the time of READ_LIMIT.)
+REPLAY_SECONDS = 30       # time in which one run begins with another held file; what is left waits for the next run
+REPLAY_TRIES = 5          # times a held file may fail for a reason of its own (not a store that is away: that is nobody's fault) before it goes to bad/
+REMOVED_SLACK = 3600      # a client removed up to this long before rows were held still counts as their owner: the time of the removal comes from the clock
+                          # of somebody's browser, and the rows are of the hour before
+REGISTRY = "the client registry"        # the first thing every run reads
+FILED, STUCK = "filed", "stuck"         # what became of a held file (replay_one)
+SYSTEM_USER = "splunk-system-user"      # who a scheduled search owned by nobody runs as
 OSINT_SECONDS = 120       # most time one run spends on source address lookups; alerts are never held up by enrichment
+
+
+def passing(exc):
+    """Whether this failure says "not right now": HTTP 5xx, no answer, an answer that is not what it should be. A refusal (401, 403) does not."""
+    code = getattr(exc, "code", None)
+    return code >= 500 if isinstance(code, int) else isinstance(exc, (OSError, HTTPException, ValueError))
+
+
+def refused(exc):
+    return getattr(exc, "code", None) in (401, 403)
 
 
 def patient(read, until):
@@ -178,9 +214,7 @@ def patient(read, until):
         try:
             return read()
         except Exception as exc:
-            code = getattr(exc, "code", None)
-            passing = code >= 500 if isinstance(code, int) else isinstance(exc, (OSError, HTTPException, ValueError))
-            if not passing or time.monotonic() + pause > until:
+            if not passing(exc) or time.monotonic() + pause > until:
                 raise
             failed = exc
         time.sleep(pause)
@@ -355,13 +389,14 @@ def _items(text):
     return [v for v in re.sub(r"\s", "", text).lower().split(",") if v]
 
 
-def client_rules(records, both=False):
+def client_rules(records, both=False, first=()):
     """Rules (index pattern, host pattern, sourcetype pattern, server pattern, client id) from (client id, record) pairs,
     most specific first. This is the order the saved search "AETH Clients - Rebuild map" writes the lookup in
     (sort 0 - spec - plen str(client_id) | dedup index host sourcetype server), so both pick the same client: server
     pattern (spec 8), then host pattern (4), then sourcetype pattern (2), then exact index (1), then longer index pattern,
     then lower client id. Two clients may use the same index name on different servers.
-    both=True matches every index with and without "federated:" whatever the mode (what the legacy list always did)."""
+    both=True matches every index with and without "federated:" whatever the mode (what the legacy list always did).
+    first: ids of clients that keep a pattern before the lower id does (load_clients: the ones removed while rows were held)."""
     rows = set()
     for cid, c in records:
         hosts = _items(c.get("hosts")) if str(c.get("hosts") or "").strip() else ["*"]            # empty means any
@@ -378,7 +413,7 @@ def client_rules(records, both=False):
         if ev and not both:                                # the client's evidence index is its data too (the map builder adds the same row),
             rows.add((ev, "*", "*", "*", cid))             # so another client's wildcard index never takes it in
     out, seen = [], set()
-    for r in sorted(rows, key=lambda r: (-((r[3] != "*") * 8 + (r[1] != "*") * 4 + (r[2] != "*") * 2 + ("*" not in r[0])), -len(r[0]), r[4])):
+    for r in sorted(rows, key=lambda r: (-((r[3] != "*") * 8 + (r[1] != "*") * 4 + (r[2] != "*") * 2 + ("*" not in r[0])), -len(r[0]), r[4] not in first, r[4])):
         if r[:4] not in seen:                              # the same pattern from two clients: the lower id keeps it
             seen.add(r[:4])
             out.append(r)
@@ -408,14 +443,24 @@ def make_clients(rules=(), names=None, default="", disabled=(), evidence=None):
             "evidence": dict(evidence or {})}
 
 
-def load_clients(sd):
+def removed_since(rec, then):
+    """Whether this client was removed after then (or shortly before it: REMOVED_SLACK)."""
+    try:
+        return int(float(rec.get("removed") or 0)) >= then - REMOVED_SLACK
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def load_clients(sd, then=0):
     """The client registry (KV aeth_clients; contract in TENANCY.md) ready for client_of. With no registry records the
     legacy list in aeth_settings is used, so an install that has not been migrated keeps its labels. Raises when the registry
     or these settings cannot be read: without them a client's data would be filed as the site's own. A record that was read
     and makes no sense leaves only the default client.
     Lifecycle, as in "AETH Clients - Rebuild map": a removed client (a tombstone with a removed time) has no rules, so its
     data falls to whatever else matches; a client that is switched off (enabled "0") keeps its rules, so its data is never
-    re-attributed to the site or to a broader rule, and is listed in "disabled"."""
+    re-attributed to the site or to a broader rule, and is listed in "disabled".
+    then: when the rows were held that are to be filed now. A client removed since still has its rules for them, before a client that took
+    over its pattern: rows that were its own do not become another client's because they waited."""
     default = ""
     setting = lambda key: (records(lambda: sd.find("aeth_settings", {"_key": key})) or [{}])[0]
     dep = setting("deployment")
@@ -430,9 +475,10 @@ def load_clients(sd):
         if recs:
             pairs = [(str(c["_key"]), c) for c in recs if c.get("_key")]
             names = {cid: str(c.get("name") or "").strip()[:60] or cid for cid, c in pairs}     # removed clients keep their name: old alerts and a stale map still carry their id
-            live = [(cid, c) for cid, c in pairs if c.get("removed") is None or str(c.get("removed")) == ""]
+            late = {cid for cid, c in pairs if then and removed_since(c, then)}
+            live = [(cid, c) for cid, c in pairs if c.get("removed") is None or str(c.get("removed")) == "" or cid in late]
             own = {cid: index_name(c.get("evidence_index")) for cid, c in pairs}                # a removed client's evidence is still its own
-            return make_clients(client_rules(live), names, default, {cid for cid, c in live if str(c.get("enabled")) == "0"},
+            return make_clients(client_rules(live, first=late), names, default, {cid for cid, c in live if str(c.get("enabled")) == "0" and cid not in late},
                                 {cid: idx for cid, idx in own.items() if idx})
         if legacy.get("migrated"):                         # Setup already moved the list into the registry; an empty registry now means no clients
             return make_clients(default=default)
@@ -666,7 +712,7 @@ def open_alerts(sd, keys, since):
     return found
 
 
-def save_alerts(sd, docs, fresh):
+def save_alerts(sd, docs, fresh, later=None):
     """Insert the new alerts (their keys are in fresh) and replace the updated ones, SAVE_BATCH documents and SAVE_BYTES of
     JSON at most per request; a single document larger than SAVE_BYTES still goes, in a request of its own. Every document
     carries its _key, so the answer (the keys saved) says exactly which ones got in: any that did not, and a whole batch
@@ -675,15 +721,18 @@ def save_alerts(sd, docs, fresh):
     Giving up is per client: when SAVE_GIVE_UP single saves in a row fail for one client (the document's client_id), the
     rest of that client's alerts in this run are not tried, because each try can wait for a timeout. Another client's
     alerts are still tried: one client's documents never stop another's.
+    later, when given, is a set that gets the keys of those of them that the store could not take right now (as against: would not).
     Returns the keys of the alerts that could not be saved at all."""
-    lost, bad, down, unwritable = set(), {}, set(), []
+    lost, bad, down, unwritable, away = set(), {}, set(), [], {}
     who = lambda doc: str(doc.get("client_id") or "")
 
     def one(doc):
         cid = who(doc)
         if cid in down:
+            if later is not None and away[cid]:        # not tried: what stopped the ones before it stops this one
+                later.add(doc["_key"])
             return False
-        err = None
+        err, errs = None, []
         for insert in ((True, False) if doc["_key"] in fresh else (False, True)):     # a new alert is inserted, an open one replaced; the other way is
             try:                                                                       # tried next: the batch may have saved it after all (an insert
                 if insert:                                                             # is then refused and the update goes through)
@@ -694,6 +743,10 @@ def save_alerts(sd, docs, fresh):
                 return True
             except Exception as exc:
                 err = exc
+                errs.append(exc)
+        away[cid] = any(passing(e) for e in errs) and not any(refused(e) for e in errs)
+        if later is not None and away[cid]:
+            later.add(doc["_key"])
         bad[cid] = bad.get(cid, 0) + 1
         if len(lost) < 5:
             log("alert %s not saved: %s" % (doc.get("alert_id"), err))
@@ -877,14 +930,21 @@ def window_of(value):
         return 86400
 
 
-def main():
-    if len(sys.argv) < 2 or sys.argv[1] != "--execute":
-        sys.exit("aeth_queue: run by Splunk with --execute")
-    payload = json.loads(sys.stdin.read())
-    started = time.time()
-    cfg = payload.get("configuration") or {}
-    sd = Splunkd(payload["server_uri"], payload["session_key"])
-    rule = (cfg.get("rule") or payload.get("search_name") or "Ad hoc").strip()[:200]
+class Unread(Exception):
+    """A replay could not read something it needs. what: the thing, why: the error it was."""
+    def __init__(self, what, why):
+        Exception.__init__(self, "%s could not be read (%s)" % (what, why))
+        self.what, self.why = what, why
+
+
+class NotNow(Exception):
+    """A replay leaves a held file to a later one: another run has the lock, or took the file."""
+
+
+def options_of(cfg, search_name):
+    """The options of a run as it uses them: rule, severity, entity fields, techniques, dedupe window, max_alerts; and the sendalert that
+    sends rows with the same options again."""
+    rule = (cfg.get("rule") or search_name or "Ad hoc").strip()[:200]
     severity = (cfg.get("severity") or "medium").strip().lower()
     if severity not in SEVERITY_RANK:
         severity = "medium"
@@ -895,30 +955,362 @@ def main():
         max_alerts = max(0, min(500, int(str(cfg.get("max_alerts") or 0).strip() or 0)))    # A site that still sets one keeps the cap and the lump.
     except ValueError:
         max_alerts = 0                                # not a number: no limit, rather than no alerts
-    sid = payload.get("sid", "")
-    server_host = payload.get("server_host", "")
-    rows = read_results(payload.get("results_file"))
-    if not rows:
-        return 0
-    rule_id = rule.lower().replace(" ", "_")[:120]
-    until = time.monotonic() + STORE_WAIT
-
     options = [("rule", rule), ("severity", severity), ("entity_fields", ",".join(entity_fields))]
     options += [(k, v) for k, v, usual in (("mitre", mitre, ""), ("summary", shortened(str(cfg.get("summary") or ""), 600), ""),       # usual: alert_actions.conf
                                            ("dedupe_window", window, 86400), ("max_alerts", max_alerts, 0)) if v != usual]
     again = "| sendalert aeth_queue " + " ".join("param.%s=\"%s\"" % (k, quoted(v)) for k, v in options)
+    return rule, severity, entity_fields, mitre, window, max_alerts, again
+
+
+def may_file(sd):
+    """The name of the user this run works for, when he is Splunk's system user or has the capability admin_all_objects; "" when he is neither,
+    or when Splunk does not say. Only their rows are held, and only they file held rows. Held rows are filed later with the rights of the run
+    that files them, mostly the system user's, and that writes evidence and audit events, which a role that may write the queue (power) cannot
+    do by itself: so its rows are not held, and it does not file (and lose the events of) the rows of others. The question goes to splunkd
+    itself, which answers it while the KV store is away, and also when the time for reading is used up."""
+    limit, sd.limit = sd.limit, None
+    try:
+        content = sd.call("GET", "/services/authentication/current-context", query={"output_mode": "json"})["entry"][0]["content"]
+        user, can = content["username"], content["capabilities"]
+        return user if isinstance(user, str) and isinstance(can, list) and (user == SYSTEM_USER or "admin_all_objects" in can) else ""
+    except Exception:
+        return ""
+    finally:
+        sd.limit = limit
+
+
+def hold(sd, payload, rows, what, exc, owners=None, tried=None):
+    """Puts the rows of this run where a later run finds them. Returns (the file's name, ""), or ("", why there was no room), or ("", ""):
+    then the run ends as if there were no holding place. Never raises. owners: the client id of each row, when the registry was read (None: it
+    was not). tried: see tried_before()."""
+    try:
+        user = may_file(sd)
+        if not user:
+            return "", ""
+        note = {k: str(payload.get(k) or "") for k in ("search_name", "sid", "app", "owner", "server_host")}       # these and no more: never the session key, the server's address or a path
+        note.update({"version": aeth_hold.VERSION, "held_at": int(time.time()), "user": user, "rows": rows, "tries": 0, "failed": 0, "tried": tried or {}, "clients": owners,
+                     "why": "%s (%s)" % (what, "HTTP %s" % exc.code if getattr(exc, "code", None) else type(exc).__name__),
+                     "configuration": {str(k): v if v is None or isinstance(v, str) else str(v) for k, v in (payload.get("configuration") or {}).items()}})
+        return aeth_hold.put(note), ""
+    except aeth_hold.Full:
+        return "", " They could not be kept for later: the holding place %s is full (%d files or %d MB)." % (
+            aeth_hold.folder(), aeth_hold.HOLD_FILES, aeth_hold.HOLD_BYTES // 1000000)
+    except Exception:
+        return "", ""
+
+
+def tried_before(doc, mark, sid):
+    """Whether this stored alert already has the hits of the held rows it was tried with. A save that got no answer may have got through all
+    the same, and a run can die after it: so a held file knows the alerts its rows were tried in, {key: [updated, hits, the numbers of the
+    rows]}, with 0 and 0 for a new one. The key of a new alert is ours, so being there is the proof, whatever became of it since; one that was
+    there before has to look exactly as it was sent."""
+    return not mark[0] or (doc.get("sid") == sid and [doc.get("updated"), doc.get("hits")] == mark[:2])
+
+
+def alerts_by_key(sd, keys):
+    """{key: the alert} for those of these alerts that are in the store, open or closed, however old."""
+    keys, found = sorted(keys), {}
+    for i in range(0, len(keys), KEYS_AT_ONCE):
+        part = keys[i:i + KEYS_AT_ONCE]
+        docs = sd.find("aeth_alerts", {"$or": [{"_key": k} for k in part]}, limit=len(part))
+        if not isinstance(docs, list) or not all(isinstance(d, dict) for d in docs):
+            raise ValueError("unexpected answer reading aeth_alerts")
+        found.update((d.get("_key"), d) for d in docs)
+    return found
+
+
+class Held(object):
+    """A held run while it is being filed: the claimed file and what is in it."""
+    def __init__(self, name, path, note):
+        self.name, self.path, self.note, self.since, self.settled, self.away = name, path, note, note["held_at"], False, False
+        self.left = self.behind = False               # left: rows of it are still not in the queue; behind: it is to let the others go first next time
+        self.unsent = self.before = 0                 # events that were not stored; alerts that an earlier try had saved already
+        self.renewed = time.monotonic()
+
+    def line(self):
+        """Which rows, for the log."""
+        return "the %d row(s) of \"%s\" (search %s)" % (len(self.note["rows"]), options_of(self.note["configuration"], self.note["search_name"])[0],
+                                                       self.note["sid"] or "without an id")
+
+    def waited(self):
+        return "since %s UTC" % time.strftime("%Y-%m-%d %H:%M", time.gmtime(self.since))
+
+    def alive(self):
+        """Before every request: the claim gets the time of now when it is getting old, so that nobody takes it for left over while this run works."""
+        if time.monotonic() - self.renewed > aeth_hold.CLAIM_STALE / 3:
+            self.path, self.renewed = aeth_hold.renew(self.path) or self.path, time.monotonic()
+
+    def write(self):
+        """Puts the note as it is now into the file. False: the file is not ours any more, or the disk did not take it; what was in it stays."""
+        self.path, done = aeth_hold.rewrite(self.path, self.note)
+        return done
+
+    def must_write(self):
+        """The same where nothing may go on without it: a file that does not know what was saved from it would be filed twice."""
+        if not self.write():
+            log("the held file %s is left for a later run: it could not be written just now (is the disk full?), or another run took it" % self.name, "WARN")
+            self.behind = True
+            raise NotNow("the held file could not be written")
+
+    def owners(self, clients):
+        """Whose rows they are, {id(row): client id}: as it was found when they were held, else by the registry (load_clients), once: it goes
+        into the file with the next thing written there, and is never worked out again."""
+        if self.note["clients"] is None:
+            self.note["clients"] = [client_of(r, clients)[0] for r in self.note["rows"]]
+        return {id(r): cid for r, cid in zip(self.note["rows"], self.note["clients"])}
+
+    def cut(self, rows, tried):
+        """Leaves only these of its rows in the note. tried: the alerts they were tried in, with the numbers they have now."""
+        whose = self.owners(None)
+        self.note.update({"clients": [whose[id(r)] for r in rows], "rows": rows, "tried": tried})
+
+    def saving(self, tried):
+        """Right before the alerts are saved: notes which ones, and stops when that cannot be noted or the file was taken from us in the meantime."""
+        self.note["tried"] = tried
+        self.must_write()
+
+    def saved(self, rows, tried, away, own):
+        """Right after it: rows are those of the alerts that were not saved, tried what they were tried in. No rows: the file has done its work.
+        away: the store could not take some of them right now; own: it would not take some of them, which is a failure of the file's own."""
+        self.settled, self.away = True, away
+        if not rows:
+            if not aeth_hold.remove(self.path):
+                log("the held file %s was filed and could not be deleted" % self.name, "WARN")
+            return
+        self.left = True
+        self.cut(rows, tried)                         # what was saved is not in the file any more; if this cannot be written, its list of tried alerts says so
+        self.back(own)
+
+    def back(self, own):
+        """Puts the file back for a later run, with one more try counted; after REPLAY_TRIES failures of its own it goes to bad/."""
+        self.note["tries"] += 1
+        self.note["failed"] += 1 if own else 0
+        self.write()
+        if self.note["failed"] < REPLAY_TRIES:
+            aeth_hold.release(self.path, True)
+            log(oneline("HELD: %s still wait, file %s (%s, tried %d time(s)). They are filed by themselves later" % (
+                self.line(), self.name, self.waited(), self.note["tries"])), "WARN")
+        else:
+            self.bad("could not be filed %d times" % self.note["failed"])
+
+    def bad(self, why):
+        moved = aeth_hold.spoil(self.path)
+        log(oneline("NOTHING FILED: %s %s and are not tried again. The file %s is %s. %s" % (
+            self.line(), why, self.name, "now in %s" % os.path.join(aeth_hold.folder(), "bad") if moved else "still in %s: it could not be moved to bad" % aeth_hold.folder(),
+            self.by_hand())), "ERROR")
+
+    def by_hand(self):
+        return "To send them again, run the search over the same time with this at its end: %s" % options_of(self.note["configuration"], self.note["search_name"])[6]
+
+
+def replay_one(sd, name, end):
+    """Files one held file. Returns (go on with the next one, an error was logged, FILED or STUCK or ""). STUCK: something this file needs could
+    not be read although the store answered."""
+    path = aeth_hold.claim(name)
+    if not path:                                      # another run has it
+        return True, False, ""
+    try:
+        held = Held(name, path, aeth_hold.read(path))
+        held.line()
+    except ValueError as exc:
+        moved = aeth_hold.spoil(path)
+        log(oneline("NOTHING FILED: the held file %s cannot be used (%s). %s" % (
+            name, exc, "It is now in %s" % os.path.join(aeth_hold.folder(), "bad") if moved else "It could not be moved to bad either")), "ERROR")
+        return True, True, ""
+    except Exception as exc:                          # the disk did not give it: it may next time
+        if time.time() - aeth_hold.when(name) > aeth_hold.HOLD_DAYS * 86400:
+            gone = aeth_hold.remove(path)
+            log(oneline("NOTHING FILED: the held file %s could not be read from the disk for more than %d days (%s) and %s" % (
+                name, aeth_hold.HOLD_DAYS, exc, "is deleted" if gone else "could not be deleted")), "ERROR")
+            return True, True, ""
+        aeth_hold.release(path, True)
+        log("the held file %s could not be read from the disk: %s" % (name, oneline(exc)), "WARN")
+        return True, False, ""
+    if time.time() - held.since > aeth_hold.HOLD_DAYS * 86400:
+        gone = aeth_hold.remove(path)
+        log(oneline("NOTHING FILED: %s waited %s, more than %d days, and are not filed any more. The file %s %s. %s" % (
+            held.line(), held.waited(), aeth_hold.HOLD_DAYS, name, "is deleted" if gone else "could not be deleted", held.by_hand())), "ERROR")
+        return True, True, ""
+    line = held.line()                                # with all of its rows: some may be settled before the others
+    sd.limit = end                                    # its reads may take what a fresh run's may: on a big site they are as slow for held rows
+    alerts, error = None, None
+    try:
+        _, _, _, alerts = file_rows(sd, held.note, held.note["rows"], time.time(), held)
+    except NotNow:
+        aeth_hold.release(held.path, held.behind)
+        return False, bool(held.unsent), ""
+    except Exception as exc:
+        error = exc
+        if isinstance(exc, Unread) and (passing(exc.why) or refused(exc.why)):
+            # The registry is the first thing read, and the same for every file: when it cannot be read the store is away, and the next file would
+            # fare no better. Anything after it may be this file's own trouble, so the next one gets its turn.
+            away, spent = exc.what == REGISTRY, time.monotonic() >= end
+            held.note["tries"] += 1
+            held.write()
+            aeth_hold.release(held.path, True)
+            log(oneline("HELD: %s, so %s still wait, file %s (%s, tried %d time(s))%s. %s" % (
+                exc, held.line(), name, held.waited(), held.note["tries"], ", and so does everything else in %s" % aeth_hold.folder() if away else "",
+                "Splunk refused it: check the permissions of the collection" if refused(exc.why) else "They are filed by themselves when it can be read")), "WARN")
+            return not (away or spent), bool(held.unsent), "" if away or spent or refused(exc.why) else STUCK
+    finally:
+        sd.limit = None
+        if held.unsent:                               # the alerts are in the queue, and the rows are not kept for the sake of their events
+            log(oneline("%d evidence or audit event(s) of %s, held file %s, could not be stored. The alerts are in the queue, but these events are lost: run the search over "
+                        "the same time to see the rows" % (held.unsent, line, name)), "ERROR")
+    if error is not None:
+        log("filing the held file %s ended with an error: %s" % (name, oneline(error)), "WARN")
+        if not held.settled:
+            held.back(True)
+            return True, bool(held.unsent) or held.note["failed"] >= REPLAY_TRIES, ""
+    if held.left:
+        return not held.away, bool(held.unsent or error) or held.note["failed"] >= REPLAY_TRIES, ""
+    log(oneline("FILED FROM HOLD: %s alert(s) from %s, held %s (%d minute(s)), file %s" % (
+        "?" if alerts is None else alerts, line, held.waited(), max(0, time.time() - held.since) // 60, name)))
+    return True, bool(held.unsent or error), FILED
+
+
+def count_against(name):
+    """One more failure of its own for a file that is stuck while others are filed. True when that was the last one and it went to bad/."""
+    path = aeth_hold.claim(name)
+    if not path:                                      # another run tries it
+        return False
+    try:
+        held = Held(name, path, aeth_hold.read(path))
+    except Exception:                                 # the next replay says what is wrong with it
+        aeth_hold.release(path, True)
+        return False
+    held.note["failed"] += 1
+    held.write()
+    if held.note["failed"] < REPLAY_TRIES:
+        aeth_hold.release(held.path, True)
+        return False
+    held.bad("could not be filed %d times, because something they need could not be read while other held rows were filed," % held.note["failed"])
+    return True
+
+
+def replay(sd, end, only):
+    """Files what waits in the holding folder for about REPLAY_SECONDS, the file that was not tried for the longest time first. It stops when the
+    store is away. only: this run was started for nothing else. Returns the exit code of such a run: 2 when rows were given up or events
+    of theirs could not be stored. end: the time of time.monotonic() after which nothing new is begun."""
+    begun, code, filed, stuck = time.monotonic(), 0, False, []
+    if not any(aeth_hold.HELD.match(n) or aeth_hold.CLAIM.match(n) or aeth_hold.LEFT.match(n) for n in aeth_hold.names()):
+        return 0
+    if not may_file(sd):
+        if only:
+            log("the held rows are not filed by this run: Splunk did not say that its user is the system's own or has the right admin_all_objects", "WARN")
+        return 0
+    aeth_hold.tidy()
+    for name in aeth_hold.waiting():
+        if time.monotonic() > min(end, begun + REPLAY_SECONDS):
+            break
+        go_on, trouble, how = replay_one(sd, name, end)
+        code, filed = 2 if trouble else code, filed or how == FILED
+        if how == STUCK:
+            stuck.append(name)
+        if not go_on:
+            break
+    for name in stuck if filed else ():               # others got through, so it is not the store
+        code = 2 if count_against(name) else code
+    return code
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] != "--execute":
+        sys.exit("aeth_queue: run by Splunk with --execute")
+    payload = json.loads(sys.stdin.read())
+    started, end = time.time(), time.monotonic() + READ_LIMIT
+    sd = Splunkd(payload["server_uri"], payload["session_key"])
+    if str((payload.get("configuration") or {}).get("replay") or "").strip() == "1":
+        return replay(sd, end, True)
+    rows = read_results(payload.get("results_file"))
+    if not rows:
+        return 0
+    sd.limit = end
+    code, lost, waits, _ = file_rows(sd, payload, rows, started)
+    # The store answered: what waited for it is filed now. Not when alerts of this very run could not be saved.
+    if not lost and (aeth_hold.waits() if waits is None else waits):
+        try:
+            code = replay(sd, end, False) or code     # rows given up or events lost: said here too, this may be the run that did it
+        except Exception as exc:                      # this run's own alerts are filed
+            log("the held rows were not filed: %s" % oneline(exc), "WARN")
+    return code
+
+
+def file_rows(sd, payload, rows, started, held=None):
+    """Files the rows of one run: a fresh one, or a held one (held), by the rules as they are now. Returns (exit code, whether alerts could not
+    be saved, whether something waits in the holding folder or None when nobody looked, the number of alerts created and updated)."""
+    lock = aeth_hold.Lock()
+    if held:
+        sd.alive = lambda: (held.alive(), lock.alive())
+    try:
+        return file_with(sd, payload, rows, started, held, lock)
+    finally:
+        sd.alive = None
+        lock.release()
+
+
+def file_with(sd, payload, rows, started, held, lock):
+    cfg = payload.get("configuration") or {}
+    rule, severity, entity_fields, mitre, window, max_alerts, again = options_of(cfg, payload.get("search_name"))
+    sid = payload.get("sid", "")
+    server_host = payload.get("server_host", "")
+    rule_id = rule.lower().replace(" ", "_")[:120]
+    until = time.monotonic() + (REPLAY_WAIT if held else STORE_WAIT)
+    clients = None                                    # the registry, once it was read
+    waited = []                                       # what had to be asked for more than once: this run waited for the store, and others with it
 
     def need(what, read, name=rule):                  # name: rule is every group's own further down
-        """What this run cannot do without: waited for, and never taken for empty. Without it nothing is filed, and the log says so."""
+        """What this run cannot do without: waited for, and never taken for empty. Without it nothing is filed: the rows are held for a later
+        run when the store only does not answer (hold), and the log says what became of them."""
+        asked = []
+
+        def ask():
+            asked.append(what)
+            return read()
+
         try:
-            return patient(read, until)
+            got = patient(ask, until)
+            waited.extend(asked[1:])
+            return got
         except Exception as exc:
-            refused = getattr(exc, "code", None) in (401, 403)
+            if held:                                  # the rows are in their file: replay_one says so
+                raise Unread(what, exc)
+            kept, full = hold(sd, payload, rows, what, exc, clients and [whose(r)[0] for r in rows]) if passing(exc) else ("", "")
+            if kept:
+                log(oneline("HELD: %s could not be read (%s), so the %d row(s) of \"%s\" (search %s) are not in the queue yet. Nothing is lost: they wait in %s, "
+                            "file %s, and are filed by themselves when it can be read again." % (what, exc, len(rows), name, sid or "without an id", aeth_hold.folder(), kept)), "WARN")
+                raise
             log(oneline("NOTHING FILED: %s could not be read (%s), so the %d row(s) of \"%s\" (search %s) are not in the queue. They are not tried again, and "
-                "running the search by itself does not send them. %s run it over the same time with this at its end: %s (or the app's macro aeth_to_queue)."
+                "running the search by itself does not send them. %s run it over the same time with this at its end: %s (or the app's macro aeth_to_queue).%s"
                 % (what, exc, len(rows), name, sid or "without an id", "Splunk refused it: check the permissions of the collection. When they are right,"
-                   if refused else "When the KV store answers,", again)), "ERROR")
+                   if refused(exc) else "When the KV store answers,", again, full)), "ERROR")
             raise
+
+    def whose(row):
+        """(client id, client name) of a row: worked out now, or what the held file says."""
+        if not held:
+            return client_of(row, clients)
+        cid = owners[id(row)]
+        return cid, (clients["names"].get(cid) or cid) if cid else clients["default"]
+
+    def told(action, alert_id, rule, severity, entity, rs, c_name, cid):
+        """The audit event of an alert created or updated with these rows."""
+        event = {"time": now, "action": action, "alert_id": alert_id, "rule": rule, "severity": severity, "entity": entity, "hits": hits_of(rs), "sid": sid,
+                 "actor": "aeth_queue", "client": c_name, "client_id": cid}
+        if held:
+            event["held_s"] = max(0, now - then)      # how long the rows waited to be filed
+        return event
+
+    def proof(r, alert_id, rule, c_name, cid):
+        """The evidence event of one row."""
+        return {"time": row_time(r, then), "alert_id": alert_id, "rule": rule, "sid": sid, "client": c_name, "client_id": cid,
+                "result": {k: v for k, v in r.items() if (not k.startswith("_") or k in ("_raw",)) and k != "aeth_spl"}}
+
+    def left(keys, some=None):
+        """The rows of these alerts, and what they were tried in ({key: [updated, hits, the numbers of its rows]}), for a held file."""
+        some = [r for key, rs in rows_of.items() if key in keys for r in rs] if some is None else some
+        number = {id(r): i for i, r in enumerate(some)}
+        return some, {k: ([0, 0] if k in fresh else [now, d["hits"]]) + [[number[id(r)] for r in rows_of[k]]] for k, d in ((d["_key"], d) for d in docs) if k in keys}
 
     def entity_of(row):
         if entity_fields == ["auto"]:
@@ -929,19 +1321,45 @@ def main():
 
     # Detection packs put the matching rule on every row (aeth_rule, aeth_severity, aeth_mitre, aeth_spl) and its client (aeth_client).
     # One alert per rule, entity and client: two clients with a host of the same name must not share an alert.
-    clients = need("the client registry", lambda: load_clients(sd))
+    clients = need(REGISTRY, lambda: load_clients(sd, held.since if held else 0))
+    owners = held.owners(clients) if held else {}
     # The switches per client and the governor are about detections, which are known by their rule id. A run without one (the app's own
     # "SOC engine problem", rows sent by hand) does not read them, so it does not fail with them either.
     ruled = any(row.get("aeth_rule_id") for row in rows)
     off = need("the list of detections switched off per client", lambda: rules_off(sd)) if ruled else set()
     now = int(time.time())                            # after the wait, if there was one
+    then = held.since if held else now                # when the rows were found: a row without a time of its own happened then
+    own_index, failed = clients.get("evidence", {}), set()                  # failed: client evidence indexes that refused events in this run
+    if held and held.note["tried"]:
+        # Some of these alerts may be in the store already (tried_before). Their rows are done: they are taken out of the file, and only their
+        # events are written, which nobody has done yet. Asked for by key, so it does not matter whether an alert is still open or how old it is.
+        there = need("the list of alerts these rows were tried in", lambda: alerts_by_key(sd, held.note["tried"]))
+        done = {k: mark for k, mark in held.note["tried"].items() if k in there and tried_before(there[k], mark, sid)}
+        out = {n for mark in done.values() for n in mark[2]}
+        every, rows = rows, [r for n, r in enumerate(rows) if n not in out]
+        if rows:
+            held.cut(rows, {})
+            held.must_write()
+        else:
+            held.saved([], {}, False, False)
+        held.before, told_of, shown_of = len(done), [], []
+        for k in sorted(done):
+            doc, rs = there[k], [every[n] for n in done[k][2]]
+            cid, c_name = str(doc.get("client_id") or ""), doc.get("client") or ""
+            told_of.append((own_index.get(cid, ""), told("updated" if done[k][0] else "created", doc.get("alert_id", ""), doc.get("rule", ""), doc.get("severity", ""),
+                                                         doc.get("entity", ""), rs, c_name, cid)))
+            shown_of += [(own_index.get(cid, ""), proof(r, doc.get("alert_id", ""), doc.get("rule", ""), c_name, cid))
+                         for r in rs[:max(1, MAX_EVIDENCE // max_alerts) if max_alerts else MAX_EVIDENCE]]
+        held.unsent = send_events(sd, "aeth:evidence", shown_of, server_host, failed) + send_events(sd, "aeth:audit", told_of, server_host, failed)
+        if not rows:
+            return 2 if held.unsent else 0, False, None, held.before
     # A detection is its rule id; a row without one is told apart by its title, which is then its id too. Two detections with one title
     # are therefore two alerts. shown: the title each group is displayed with (its first row's).
     groups, shown, c_names = {}, {}, {"": clients["default"]}
     n = {"switch": 0, "idle": 0, "mute": 0, "tuned": 0, "tuned_rows": 0, "governor": 0, "lump": 0, "osint": 0}    # what was not opened, for the summary line
     for row in rows:
         r_rule = (row.get("aeth_rule") or rule).strip()[:200]
-        cid, c_name = client_of(row, clients)
+        cid, c_name = whose(row)
         r_id = (row.get("aeth_rule_id") or "")[:120]
         if (cid or "-", r_id) in off:                                       # switched off for this client: as if the pack had not returned
             n["switch"] += 1                                                # the row, so a silenced detection uses none of the client's max_alerts
@@ -1023,15 +1441,29 @@ def main():
         if item[2] and item[9] not in asked:
             asked.add(item[9])
             keys.append(item[9])
-    known = need("the list of open alerts", lambda: open_alerts(sd, keys, now - window)) if keys else {}
+    since = (then if window else now) - window        # held rows belong to the alert they would have been added to then (window 0: to none)
+    known, locked, waits = {}, "", None
+    while keys:
+        # Two runs that read "none is open" at the same moment would both open one. That happens when runs waited for the store together and when
+        # held rows are filed beside a fresh run: then, and only then, one at a time (aeth_hold.Lock) from here until the alerts are saved.
+        waits = aeth_hold.waits() if waits is None else waits
+        if held or waited or waits:
+            locked = lock.take()
+            if not held:                              # a run without the lock has nothing to keep alive
+                sd.alive = lock.alive
+            if held and locked == aeth_hold.BUSY:     # held rows can wait a little longer; a fresh run goes on without the lock
+                raise NotNow("another run has the lock")
+        known = need("the list of open alerts", lambda: open_alerts(sd, keys, since))
+        if locked or not waited:
+            break                                     # else the wait was for this very list: once more, with the lock
+    sd.limit = None                                   # everything is read: what comes now is saved, however long the reads took
 
     # docs: every alert to save, once, in the order made. fresh: the keys of the new ones. made: new alerts per (rule id, client)
     # in this run, for the governor; born: their keys, for the flood notice, which counts the ones that were really saved.
     # audit and evidence: (alert key, the client's evidence index, event).
     docs, fresh, queued, ids, made, born, names = [], set(), set(), set(), {}, {}, {}
     audit, evidence, counts, osint, osint_spent = [], [], {}, {}, 0.0
-    evidence_used = {}
-    own_index = clients.get("evidence", {})
+    evidence_used, rows_of = {}, {}                   # rows_of: alert key -> its rows, for the ones that cannot be saved
 
     def new_alert(doc, into):
         """Give a new alert its id (unique within the run) and its key (ours, so a batch answer can be checked), and queue it in `into`."""
@@ -1057,9 +1489,11 @@ def main():
             n["tuned"] += 1
             continue
         sample = rs[0]
-        times = [t for t in (row_time(r) for r in rs) if t is not None] or [now]     # rows without a readable _time are not counted; none at all: now
+        times = [t for t in (row_time(r) for r in rs) if t is not None] or [then]    # rows without a readable _time are not counted; none at all: now
         doc = known.get(dedupe)
         if doc is not None:
+            if held:
+                doc["first_seen"] = min(int(doc.get("first_seen") or min(times)), min(times))
             doc.update({"updated": now, "last_seen": max(int(doc.get("last_seen") or 0), max(times)),
                         "hits": int(doc.get("hits") or 0) + hits_of(rs), "sid": sid})
             if SEVERITY_RANK[severity] > int(doc.get("severity_rank") or 0):
@@ -1097,11 +1531,11 @@ def main():
             made[(rule_id, cid)] = made.get((rule_id, cid), 0) + 1
             born.setdefault((rule_id, cid), []).append(doc["_key"])
             names[(rule_id, cid)] = rule
-            if max(times) >= now - window:            # a later group of this run with the same key updates it, as it would once stored
+            if max(times) >= since:                   # a later group of this run with the same key updates it, as it would once stored
                 known[dedupe] = doc
+        rows_of.setdefault(doc["_key"], []).extend(rs)
         index = own_index.get(cid, "")
-        audit.append((doc["_key"], index, {"time": now, "action": action, "alert_id": doc.get("alert_id", ""), "rule": rule, "severity": doc.get("severity", severity),
-                                           "entity": entity, "hits": hits_of(rs), "sid": sid, "actor": "aeth_queue", "client": c_name, "client_id": cid}))
+        audit.append((doc["_key"], index, told(action, doc.get("alert_id", ""), rule, doc.get("severity", severity), entity, rs, c_name, cid)))
         # Evidence is a sample: MAX_EVIDENCE rows per alert (hits is the true count). Under a site's own max_alerts a client
         # shares MAX_EVIDENCE among its alerts, as before: at most max(MAX_EVIDENCE, max_alerts) events for a client in a run.
         allowance = max(1, MAX_EVIDENCE // mine[cid]) if max_alerts else MAX_EVIDENCE
@@ -1109,11 +1543,25 @@ def main():
         sample_rows = rs[:max(0, allowance - used)]
         evidence_used[doc["_key"]] = used + len(sample_rows)
         for r in sample_rows:
-            evidence.append((doc["_key"], index, {"time": row_time(r, now),
-                                                  "alert_id": doc.get("alert_id", ""), "rule": rule, "sid": sid, "client": c_name, "client_id": cid,
-                                                  "result": {k: v for k, v in r.items() if (not k.startswith("_") or k in ("_raw",)) and k != "aeth_spl"}}))
+            evidence.append((doc["_key"], index, proof(r, doc.get("alert_id", ""), rule, c_name, cid)))
 
-    lost = save_alerts(sd, docs, fresh)
+    if held:
+        held.saving(left(set(rows_of), rows)[1])
+    later, kept = set(), ""
+    lost = save_alerts(sd, docs, fresh, later)
+    if held:
+        held.saved(*left(lost), away=bool(later), own=bool(lost - later))
+    elif later:
+        # The store went away between the reads and this: the rows of the alerts it did not take wait for a later run, as above.
+        stay, tried = left(later)
+        kept, full = hold(sd, payload, stay, "the alerts", OSError(), [whose(r)[0] for r in stay], tried)
+        if not kept:
+            log(oneline("NOTHING FILED: %d alert(s) could not be saved, so their %d row(s) of \"%s\" (search %s) are not in the queue. They are not tried again. When the KV store "
+                        "takes them, run the search over the same time with this at its end: %s (alerts of this run that were saved get the hits of their rows a second time).%s"
+                        % (len(later), len(stay), base["rule"], sid or "without an id", again, full)), "ERROR")
+        else:
+            log(oneline("HELD: %d alert(s) could not be saved, so their %d row(s) of \"%s\" (search %s) are not in the queue yet. Nothing is lost: they wait in %s, "
+                        "file %s, and are filed by themselves when the KV store takes them." % (len(later), len(stay), base["rule"], sid or "without an id", aeth_hold.folder(), kept)), "WARN")
 
     # Flood notice: with no cap and the governor off a runaway rule can open thousands of alerts for one client in a run. All of
     # them are kept; the client gets one notice alert per such rule, updated (not repeated) while it is open. The notice is made
@@ -1151,6 +1599,7 @@ def main():
     except Exception as exc:                          # a notice must never cost the alerts it is about (they are saved by now)
         log("flood notice skipped: %s" % exc)
         notices = []
+    lock.release()
 
     for key, n_hit in hits.items():                  # how much each tuning removed, for the Tuning page
         try:
@@ -1162,22 +1611,26 @@ def main():
             n["stats_failed"] = n.get("stats_failed", 0) + 1
             log("warning: suppression statistics not saved for tuning %r" % str(key)[:120])
     # Events of an alert that was not saved are not written: an audit line must not say "created" for an alert that is not there.
-    failed = set()                                    # client evidence indexes that refused events in this run
     unsent = send_events(sd, "aeth:evidence", [(index, e) for key, index, e in evidence if key not in lost], server_host, failed)
     sent, noted = [[(index, e) for key, index, e in part if key not in lost] for part in (audit, notices)]
     unsent += send_events(sd, "aeth:audit", sent + noted, server_host, failed)
     created, n_new = sum(1 for _, e in sent if e["action"] == "created"), sum(1 for _, e in noted if e["action"] == "created")
     log("%d alert(s) from %d row(s) for %s: %d created, %d updated%s; not opened: %d group(s) muted, %d row(s) removed by tuning (%d whole group(s)), "
-        "%d row(s) of detections that are off for their client, %d group(s) silenced by the governor (%s), %d group(s) of clients that are off%s%s%s%s%s; %.1fs"
+        "%d row(s) of detections that are off for their client, %d group(s) silenced by the governor (%s), %d group(s) of clients that are off%s%s%s%s%s%s; %.1fs"
         % (len(sent), len(rows), base["rule"], created, len(sent) - created,
            "; %d flood notice(s) opened and %d updated (%d or more new alerts from one rule for one client)" % (n_new, len(noted) - n_new, FLOOD_NOTICE) if floods else "",
            n["mute"], n["tuned_rows"], n["tuned"], n["switch"], n["governor"], "limit %d" % gov if gov else "off", n["idle"],
            "; %d group(s) lumped by max_alerts=%d" % (n["lump"], max_alerts) if n["lump"] else "",
            "; %d source address(es) not enriched (lookups had used %d seconds)" % (n["osint"], OSINT_SECONDS) if n["osint"] else "",
-           "; %d ALERT(S) NOT SAVED" % len(lost) if lost else "",
+           "; %d ALERT(S) NOT SAVED%s" % (len(lost), " (the rows of %d wait to be filed later)" % len(later) if kept else "") if lost else "",
            "; %d EVIDENCE OR AUDIT EVENT(S) NOT STORED" % unsent if unsent else "",
-           "; %d tuning statistics update(s) failed" % n["stats_failed"] if n.get("stats_failed") else "", time.time() - started))
-    return 2 if lost or unsent else 0                 # alerts not saved, or their events not stored: Splunk shows the action as failed
+           "; %d tuning statistics update(s) failed" % n["stats_failed"] if n.get("stats_failed") else "",
+           "; filed without the lock (%s), so an alert may be there twice" % ("another run had it for %d seconds" % aeth_hold.LOCK_WAIT if locked == aeth_hold.BUSY else "it could not be made")
+           if locked in (aeth_hold.BUSY, aeth_hold.NONE) else "; another run took the lock over, so an alert may be there twice" if lock.lost else "", time.time() - started))
+    if held:
+        held.unsent += unsent
+    code = 2 if lost or unsent else 0                 # alerts not saved, or their events not stored: Splunk shows the action as failed
+    return code, bool(lost), None if waited else waits, len(sent) + (held.before if held else 0)       # a run that waited looks again: others gave up in that time
 
 
 if __name__ == "__main__":
