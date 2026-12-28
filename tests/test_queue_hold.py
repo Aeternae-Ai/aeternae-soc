@@ -16,7 +16,7 @@
 the file, the limits, a replay that files what a fresh run would, whose rows they stay, nothing twice where it can be known, the lock, and a healthy run that leaves no trace.
 
 The stand-in replaces only Splunkd.call, so every request is built by the real helper. SPLUNK_HOME is a temporary folder."""
-import atexit, csv, gzip, http.server, io, json, os, re, shutil, sys, tempfile, threading, time
+import atexit, csv, errno, gzip, http.server, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 from urllib.error import HTTPError
 from urllib.parse import unquote
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.join(HERE, '..', 'aeternae_threat_hunting')
@@ -98,6 +98,11 @@ class Quick(object):
     def sleep(s, n): s.m += n
     def __getattr__(s, name): return getattr(time, name)
 Q.time = Quick()
+Q.MAP_FILE = os.path.join(HOME, 'map.csv')                   # the file that "Save clients" writes: a real one, with real times
+def saved_at(when=None):
+    """Setup saved the clients then (None: never)."""
+    if os.path.exists(Q.MAP_FILE): os.remove(Q.MAP_FILE)
+    if when is not None: open(Q.MAP_FILE, 'w').close(); os.utime(Q.MAP_FILE, (when, when))
 Q.STORE_PAUSE, Q.STORE_SPREAD = 9, 0                         # no chance here: a read that keeps failing takes a replay 18 seconds
 
 
@@ -105,6 +110,7 @@ def reset(keep=False, **cols):
     global me
     for c in COLLECTIONS: store[c] = {d['_key']: d for d in json.loads(json.dumps(cols.get(c, [])))}
     del indexed[:], asked[:], into[:]; down.clear(); me, Http.after = dict(SYSTEM), None
+    saved_at(time.time() - 86400)
     if not keep: shutil.rmtree(PLACE, True)
 
 
@@ -129,7 +135,7 @@ def run(rows=None, code=0, search='AETH Alert - Test', sid='sid1', **cfg):
 
 
 def replay(code=0): return run([{'note': 'x'}], code=code, replay='1')
-here = lambda *b: sorted(os.listdir(os.path.join(PLACE, *b))) if os.path.isdir(os.path.join(PLACE, *b)) else []
+here = lambda *b: sorted(n for n in os.listdir(os.path.join(PLACE, *b)) if n != 'guard') if os.path.isdir(os.path.join(PLACE, *b)) else []
 note = lambda name: json.loads(gzip.open(os.path.join(PLACE, name)).read().decode('utf-8'))
 def change(name, new=None, **more):
     """Rewrites a held file, or gives it another name as well."""
@@ -195,6 +201,24 @@ H.HOLD_FILES = keep; keep = H.HOLD_BYTES; H.HOLD_BYTES = H.size(os.path.join(PLA
 assert len(here()) == 1 and 'NOTHING FILED' in out and 'holding place' in out, out
 one = here()[0]; H.made('bad'); os.rename(os.path.join(PLACE, one), os.path.join(PLACE, 'bad', one)); run(ROWS, code=2)     # bad/ counts, and makes room
 assert here('bad') == [] and len([n for n in here() if H.HELD.match(n)]) == 1; H.HOLD_BYTES = keep
+# many runs that hold at the same moment: no more of them than there is room for, by files and by bytes, also while the files are still being written
+def crowd(n):
+    """n runs hold at once, all of them past the look for room before the first has written its rows. Returns what became of each."""
+    got, gate, real = [], threading.Barrier(n), H.packed
+    def together(x): d = real(x); gate.wait(); return d
+    def one():
+        try: got.append(H.put(one_note))
+        except H.Full: got.append('full')
+    H.packed = together; ts = [threading.Thread(target=one) for _ in range(n)]; [t.start() for t in ts]; [t.join() for t in ts]; H.packed = real
+    assert len(got) == n and [x for x in here() if x != 'bad'] == sorted(x for x in got if x != 'full'), (got, here()); return got.count('full')
+reset(); one_note = note(held()); real_open, H.open = open, lambda p, m: (time.sleep(0.1), open(p, m))[1]                  # the disk is slow
+keep = H.HOLD_FILES, H.HOLD_BYTES; big = len(H.packed(one_note))
+for H.HOLD_FILES, H.HOLD_BYTES, fit in ((1, keep[1], 1), (3, keep[1], 3), (keep[0], big + 60, 1), (keep[0], big * 4 + 60, 4)):
+    for _ in range(3): shutil.rmtree(PLACE); assert crowd(6) == 6 - fit
+H.HOLD_FILES, H.HOLD_BYTES = keep; del H.open
+# one that died has not taken any room
+reset(); down[('GET', 'aeth_clients')] = 503; run(ROWS, code=2)
+left = 'new-%d-%d-00000000' % (time.time() - H.CLAIM_STALE - 5, H.HOLD_BYTES); open(os.path.join(PLACE, left), 'w').close(); run(ROWS, code=2); assert len(here()) == 3; H.tidy(); assert left not in here() and len(here()) == 2
 def plain(): reset(); down[('GET', 'aeth_clients')] = 503; return re.sub(r'\d\.\ds', '', run(ROWS, code=2))
 real = H.folder
 def none(): raise OSError('no home')
@@ -269,21 +293,78 @@ mine = [{'_time': str(t0 - 600), 'host': 'PC1', 'index': 'idx_a'}]
 gone = lambda at: dict(A, enabled='0', removed=str(at)); clients = lambda *cs: store.update(aeth_clients={c['_key']: dict(c) for c in cs})
 who = lambda: [(z['client_id'], z['client'], z['title'][:8]) for z in alerts()] + sorted(set(into))
 IS_A, IS_B = [('a', 'Client A', 'Client A'), 'ev_a'], [('b', 'Client B', 'Client B'), 'ev_b']
-# the registry itself could not be read: the owner is found later, and a client removed in the meantime is still there for that
-for now_there, want in (((A, B), IS_A), ((gone(t0 + 60), B), IS_A), ((gone(t0 - 1800), B), IS_A), ((gone(t0 - 2 * 86400), B), IS_B), ((gone('?'), B), IS_B),
-                        ((gone(t0 + 60), dict(B, _key='0b', indexes='idx_a')), IS_A)):                # the last: its pattern was given to a client whose id sorts before it
-    reset(aeth_clients=[A, B]); name = held(mine); assert note(name)['clients'] is None; clients(*now_there); replay(); assert who() == want and here() == [], (now_there, who())
+# the registry itself could not be read, and the clients are the ones of then: the owner is found later
+reset(aeth_clients=[A, B]); name = held(mine); assert note(name)['clients'] is None; replay(); assert who() == IS_A and here() == []
+# they were changed while the rows waited: nobody knows whose the rows are, so nobody gets them. They are in bad/, and the log says why and how to send them
+N = {'_key': 'n', 'name': 'Client N', 'indexes': 'idx_a', 'hosts': 'PC1', 'enabled': '1', 'evidence_index': 'ev_n'}      # a new client with a narrower rule than A had
+STAY = ('(search sid1) cannot be given to a client: the clients were changed while the rows waited, so whose they are is not known. They are not filed and are not tried again. ', '| sendalert aeth_queue param.rule="AETH Alert - Test"')
+def nobody(out, name):
+    assert not alerts() and not indexed and here() == ['bad'] and here('bad') == [name] and out.startswith('ERROR aeth_queue: NOTHING FILED: the 1 row(s) of ') and all(x in out for x in STAY + (name,)) and 'FILED FROM HOLD' not in out, (who(), here(), out)
+    assert note(os.path.join('bad', name))['rows'] == mine
+DAY, never = 86400, object()
+for now_there, save in (((gone(t0 + 60), N), t0 + 90), ((gone(t0 + 60), N), t0 - DAY), ((gone(t0 - 1800), N), t0 - DAY), ((gone('?'), N), t0 - DAY), ((gone(t0 + 60), B), t0 - DAY),      # removed: by its own time, whatever the file says
+                        ((dict(A, indexes='idx_other'), B), t0 + 90), ((N, B), t0 + 90), ((A, B), t0), ((A, B), t0 + 90), ((), t0 + 90),                    # saved: by the time of the file, whatever was changed
+                        ((A, dict(N, updated=t0 + 30)), t0 - DAY), ((A, dict(N, updated=t0 - 60)), t0 - DAY), ((A, dict(N, updated='?')), t0 - DAY),       # a save that has not come to the file yet, or could not write it
+                        ((A, B), None)):                                                                                                                                                                  # clients, and no file
+    reset(aeth_clients=[A, B]); name = held(mine); change(name, held_at=t0); clients(*now_there); saved_at(save); nobody(replay(code=2), name)
+reset(aeth_clients=[A, B]); name = held(mine); change(name, held_at=int(time.time()) + 3600); nobody(replay(code=2), name)      # this machine's clock was set back
+reset(aeth_clients=[A, B]); name = held(mine); real = os.stat
+def no_time(p, *a, **k):
+    if p == Q.MAP_FILE: raise PermissionError(13, 'no')
+    return real(p, *a, **k)
+os.stat = no_time
+try: nobody(replay(code=2), name)
+finally: os.stat = real
+# not changed since: a save that was finished before, a client removed long before; and a site that never saved a client has no file
+for now_there, save, want in (((A, dict(B, updated=t0 - 700)), t0 - 600, IS_A), ((gone(t0 - 2 * DAY), B), t0 - DAY, IS_B), ((), None, [('', '', 'AETH Ale'), 'aeth_audit'])):
+    reset(aeth_clients=[A, B]); name = held(mine); change(name, held_at=t0); clients(*now_there); saved_at(save); replay(); assert who() == want and here() == [], (now_there, who())
+# only the rows it is about: the ones that carry their client, and the ones no rule could match (no index), are filed
+mixed = mine + [dict(mine[0], aeth_client='a', host='PC2'), {'_time': str(t0), 'host': 'PC3'}, dict(mine[0], aeth_client='-', host='PC4')]
+def split(out, name):
+    (other,), rest = here('bad'), here(); lines = out.split('\n')
+    assert [r['host'] for r in note(os.path.join('bad', other))['rows']] == ['PC1', 'PC4'] and other != name and H.HELD.match(other), here('bad')
+    assert [l for l in lines if l.startswith('ERROR aeth_queue: NOTHING FILED: the 2 row(s) of ') and all(x in l for x in STAY + (other,))], out
+    return rest
+reset(aeth_clients=[A, B]); name = held(mixed); clients(gone(t0 + 60), N); saved_at(t0 + 90); out = replay(code=2)
+assert split(out, name) == ['bad'] and [(x['entity'], x['client_id']) for x in alerts()] == [('PC2', 'a'), ('PC3', '')] and sorted(into) == ['aeth_audit'] * 2 + ['ev_a'] * 2, (alerts(), into)
+assert 'FILED FROM HOLD: 2 alert(s) from the 2 row(s) of ' in out, out
+assert replay() == '' and len(alerts()) == 2                                                          # what is in bad/ stays there
+# killed in between, or the disk is full: nothing is filed for the wrong client, no row is gone, none is in bad/ twice
+reset(aeth_clients=[A, B]); name = held(mixed); clients(gone(t0 + 60), N); saved_at(t0 + 90); real = H.rewrite
+def killed(*a): raise KeyboardInterrupt()
+H.rewrite = killed
+try: replay(code=2); raise SystemExit('it was not killed')
+except KeyboardInterrupt: H.rewrite = real
+os.rename(os.path.join(PLACE, [n for n in here() if '.claim-' in n][0]), os.path.join(PLACE, name)); assert len(note(name)['rows']) == 4 and not alerts() and len(here('bad')) == 1
+assert split(replay(code=2), name) == ['bad'] and [x['entity'] for x in alerts()] == ['PC2', 'PC3']
+reset(aeth_clients=[A, B]); name = held(mixed); clients(gone(t0 + 60), N); saved_at(t0 + 90); keep = H.LOCK_WAIT; H.LOCK_WAIT = 0; open(os.path.join(PLACE, 'lock'), 'w').write('1 2 other')
+out = replay(code=2); assert split(out, name) == [name, 'bad', 'lock'] and [r['host'] for r in note(name)['rows']] == ['PC2', 'PC3'] and note(name)['clients'] == ['a', ''] and not alerts()       # set aside, and the others have to wait: that is noted, and not done again
+os.remove(os.path.join(PLACE, 'lock')); H.LOCK_WAIT = keep; assert 'NOTHING FILED' not in replay() and here() == ['bad'] and len(alerts()) == 2
+reset(aeth_clients=[A, B]); name = held(mixed); clients(gone(t0 + 60), N); saved_at(t0 + 90); real = H.set_aside; H.set_aside = lambda *a: open(os.path.join(HOME, 'nowhere', 'x')); out = replay(); H.set_aside = real
+assert here() == [name] and len(note(name)['rows']) == 4 and not alerts() and 'is left for a later run' in out, out
 reset(aeth_clients=[gone(t0 + 60), B]); run(mine); assert who() == IS_B                               # a fresh run: a removed client has no rules, as ever
+
+# a client's own evidence index is its own: no rule of another client takes it, however specific (the reviewer's evidence_index_host_wildcard)
+for more in ({'hosts': 'PC1'}, {'sourcetypes': 'st*'}, {'servers': 'idx1'}, {'hosts': 'PC1', 'sourcetypes': 'st*', 'servers': 'idx1'}, {'indexes': 'ev_a'}, {'indexes': 'ev_a', 'hosts': 'PC1'}):
+    for first_id in ('0', 'z'):                                                                       # its id sorts before A's, and after it
+        W = dict({'_key': first_id, 'name': 'Client W', 'indexes': '*', 'enabled': '1', 'evidence_index': 'ev_w'}, **more)
+        reset(aeth_clients=[A, W]); run([dict(mine[0], index='ev_a', sourcetype='st1', splunk_server='idx1')]); assert who() == IS_A, (W, who())
+        reset(aeth_clients=[A, W]); name = held([dict(mine[0], index='ev_a', sourcetype='st1', splunk_server='idx1')]); replay(); assert who() == IS_A, (W, who())
+order = Q.client_rules([('b', {'indexes': 'x,ev_long', 'evidence_index': 'ev_b'}), ('a', {'indexes': '*', 'hosts': 'h', 'evidence_index': 'ev_b'}), ('c', {'indexes': 'y', 'servers': 's', 'hosts': 'h', 'sourcetypes': 't', 'evidence_index': 'ev_longer'})])
+assert order == [('ev_longer', '*', '*', '*', 'c'), ('ev_b', '*', '*', '*', 'a'), ('y', 'h', 't', 's', 'c'), ('*', 'h', '*', '*', 'a'), ('ev_long', '*', '*', '*', 'b'), ('x', '*', '*', '*', 'b')], order      # among two of them the longer name, then the lower id; the rest as it was
+order = Q.client_rules([('a', {'indexes': 'aeth_audit', 'evidence_index': 'aeth_audit'}), ('b', {'indexes': 'x', 'evidence_index': 'Bad Index!'}), ('c', {'indexes': '*', 'hosts': 'h', 'evidence_index': 'ev_c'})])
+assert order == [('ev_c', '*', '*', '*', 'c'), ('*', 'h', '*', '*', 'c'), ('aeth_audit', '*', '*', '*', 'a'), ('x', '*', '*', '*', 'b')], order      # the shared index and a name Splunk could not have are nobody's own evidence index
+
 # it was read, and something after it was not (a later read, or the save): what was found then is what counts, whatever is changed now
 for away in ('aeth_suppress', 'save'):
     for now_there in ((gone(t0 - 86400), B), (dict(A, indexes='idx_other'), B), (dict(A, indexes='idx_other'), dict(B, indexes='idx_a'))):
         reset(aeth_clients=[A, B])
         if away == 'save': down[('POST', 'aeth_alerts')] = 503; run(mine + [dict(mine[0], index='main', host='PC2')], code=2); down.clear(); name = here()[0]
         else: name = held(mine + [dict(mine[0], index='main', host='PC2')], away)
-        assert note(name)['clients'] == ['a', '']; clients(*(now_there + ({'_key': 'c', 'name': 'C', 'indexes': 'main'},))); replay()
+        assert note(name)['clients'] == ['a', '']; saved_at(t0 + 90); clients(*(now_there + ({'_key': 'c', 'name': 'C', 'indexes': 'main'},))); replay()
         assert who() == [('a', 'Client A', 'Client A'), ('', '', 'AETH Ale'), 'aeth_audit', 'ev_a'], (away, now_there, who())
 reset(aeth_clients=[A, B]); name = held(mine); down[('GET', 'aeth_suppress')] = 503; replay(); assert note(name)['clients'] == ['a']      # a replay that could read it keeps that too
-down.clear(); clients(dict(A, indexes='idx_other'), B); replay(); assert who() == IS_A
+down.clear(); clients(dict(A, indexes='idx_other'), B); saved_at(t0 + 90); replay(); assert who() == IS_A
 reset(aeth_clients=[A, B]); held(mine, 'aeth_suppress'); clients(dict(A, enabled='0'), B); out = replay(); assert not alerts() and here() == [] and 'their client is switched off (a)' in out       # switched off: as for a fresh run
 
 # ---- filed, but the events were not stored: said, and the run ends as failed ------------------------------------------------------------------------------------------------
@@ -306,7 +387,126 @@ for _ in range(5):
     H.claim = lambda name: (lambda p: p and got.append(name) or p)(real(name))
     outs = at_once(replay, replay, replay); H.claim = real; replay()                                 # a replay that finds the lock taken leaves the file to the next one
     assert here() == [] and [x['hits'] for x in alerts()] == [12, 6, 6] and len(events('aeth:audit')) == 18, (here(), [x['hits'] for x in alerts()], outs)
+# ---- the guard: whoever changes something in the folder looks and acts in one step, for all processes of the machine --------------------------------------------------------
+OTHER = '''
+import json, os, sys, time
+sys.path.insert(0, sys.argv[1]); import aeth_hold as H
+real = os.rename
+def windows(x, y):
+    """As on Windows: a rename that has found the file moves it, wherever another rename has moved it in the meantime; both are told that it worked."""
+    base = os.path.basename(x)
+    if not H.HELD.match(base): return real(x, y)
+    if not os.path.exists(x): raise FileNotFoundError(2, "gone", x)
+    time.sleep(0.01)
+    for n in H.names():
+        if n == base or n.startswith(base + ".claim-"): return real(os.path.join(H.folder(), n), y)
+    raise FileNotFoundError(2, "gone", x)
+for line in sys.stdin:
+    what, value = json.loads(line)
+    if what == "claim":
+        os.rename = windows; got = H.claim(value); os.rename = real
+    else:
+        guard = H.Guard(); got = guard.take(5)
+    print(json.dumps(got), flush=True)
+'''
+class Other(object):
+    """Another process that uses the same folder."""
+    def __init__(s): s.p = subprocess.Popen([sys.executable, '-c', OTHER, os.path.join(APP, 'bin')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, universal_newlines=True)
+    def ask(s, *what): s.p.stdin.write(json.dumps(what) + '\n'); s.p.stdin.flush()
+    def answer(s): return json.loads(s.p.stdout.readline())
+    def kill(s): s.p.kill(); s.p.wait(); s.p.stdin.close(); s.p.stdout.close()
+one, two = Other(), Other()
+reset(); one_note = note(held())
+for _ in range(40):                                                                                  # two processes and one file: one of them has it, and what it was told is there
+    name = H.put(one_note); one.ask('claim', name); two.ask('claim', name); got = [x for x in (one.answer(), two.answer()) if x]
+    assert len(got) == 1 and os.path.exists(got[0]), got
+    os.remove(got[0])
+two.kill()
+# another process has the guard: nothing is changed, and the answer is the one for "somebody else was quicker"
+reset(); a, b = held(), held(); c = H.claim(b); L = H.Lock(); assert L.take() == H.MINE
+os.utime(L.path(), (1, 1)); keep, H.GUARD_WAIT = H.GUARD_WAIT, 0.05; one.ask('guard', ''); assert one.answer() == ''
+state = lambda: [(n, os.stat(os.path.join(PLACE, n)).st_mtime, open(os.path.join(PLACE, n), 'rb').read()) for n in here() if n != 'bad']
+was = state()
+assert H.claim(a) == '' and H.renew(c) == '' and H.rewrite(c, one_note) == (c, False) and H.release(c, True) is None and H.finish(c) is False and H.spoil(c) is False and H.Lock().take_over() is False
+L.alive(); L.release(); H.tidy(); assert state() == was and L.mark and not L.lost, (state(), was)
+out = replay(); assert not alerts() and state() == was and out == '', out                             # a replay leaves everything to the next one
+down[('GET', 'aeth_clients')] = 503; out = run(ROWS, code=2); assert 'HELD: ' in out and len(here()) == len(was) + 1, out      # and a run that has to hold its rows holds them all the same
+one.kill(); H.GUARD_WAIT = keep; begun = time.monotonic(); assert H.claim(a) and time.monotonic() - begun < 2                 # it died with the guard: the system has let go of it at once
+# a system that gives no such lock, or a guard that belongs to somebody else: said, and the rows are filed all the same, or they would wait for ever. The 7 days count too
+def no_locks(s): raise OSError(errno.ENOLCK, 'No locks available')
+NO_GUARD = 'WARN aeth_queue: the file "guard" in %s could not be locked (' % PLACE
+locks = H.Guard.locked
+for how in ('no locks', 'not ours') if os.name != 'nt' else ():
+    reset(); a, b = held(), held(rule='Aged'); change(b, held_at=t0 - 8 * 86400); real = os.open
+    def not_ours(p, *r, **k):
+        if os.path.basename(str(p)) == 'guard': raise PermissionError(13, 'Permission denied')
+        return real(p, *r, **k)
+    if how == 'no locks': H.Guard.locked = no_locks
+    else: os.open = not_ours
+    try:
+        out = replay(code=2); assert here() == [] and [x['hits'] for x in alerts()] == [2, 1, 1] and len(events('aeth:evidence')) == 4 and out.count(NO_GUARD) == 1 and 'held rows are filed without it' in out and 'NOTHING FILED: the 4 row(s) of "Aged"' in out, out
+        down[('GET', 'aeth_clients')] = 503; assert 'HELD: ' in run(ROWS, code=2) and len(here()) == 1
+    finally: H.Guard.locked, os.open = locks, real
+# not on Windows, where a rename alone has no one winner: they wait, and each run says so in the words the engine-problem search looks for
+reset(); a, b = held(), held(); H.Guard.locked = no_locks; system, os.name = os.name, 'nt'
+try: outs = [replay() for _ in range(2)]
+finally: os.name = system; H.Guard.locked = locks
+assert here() == [a, b] and not alerts() and all('WARN aeth_queue: HELD: the file "guard" in ' in x and 'so 2 held run(s) still wait' in x and re.findall('file (aeth-[0-9]+-[0-9]+-[0-9a-f]+)', x) == [a[:-8]] for x in outs), outs
+replay(); assert here() == [] and [x['hits'] for x in alerts()] == [4, 2, 2]
+# the lock: its holder renews it just as another run has seen that it is old, and wants to take it over. Either it is renewed and stays, or it is taken and the holder knows
+def beside(job, wait=0.4):
+    """Another run that comes in now: it is let go on when it is done, or when it has to wait for us."""
+    def work(): local.lines = []; job()
+    t = threading.Thread(target=work); t.start(); t.join(wait); return t
+reset(); H.made(); L = H.Lock(); assert L.take() == H.MINE; os.utime(L.path(), (1, 1)); late, real = [], H.Lock.look
+def look_then(s, path):
+    got = real(s, path)
+    if s is C and not late: late.append(None); late[0] = beside(L.alive)
+    return got
+C = H.Lock(); H.Lock.look = look_then; took = C.take_over(); late[0].join(); H.Lock.look = real
+assert took is L.lost and os.path.exists(os.path.join(PLACE, 'lock')) is not took, (took, L.lost, here())
+# its old holder comes to its end just as another run takes it over: the new holder's lock stays
+reset(); H.made(); L, C = H.Lock(), H.Lock(); assert L.take() == H.MINE; os.utime(L.path(), (1, 1)); late, got, real = [], [], H.remove
+def remove_then(path):
+    if path == L.path() and not late: late.append(None); late[0] = beside(lambda: got.append(C.take()))
+    return real(path)
+H.remove = remove_then; L.release(); late[0].join(); H.remove = real
+assert got == [H.MINE] and here() == ['lock'] and real_open(C.path(), 'rb').read() == C.mark, (got, here())
+C.release(); assert here() == []
+# a held file gets its new content just as another run gives it its old name back: one file, not two with the same rows
+reset(); c = H.claim(held()); late, real = [], H.publish
+def publish_then(temp, path): late.append(beside(lambda: H.release(path))); return real(temp, path)
+H.publish = publish_then; H.rewrite(c, one_note); late[0].join(); H.publish = real; assert len(here()) == 1 and H.HELD.match(here()[0]), here()
 reset(); a = held(); p1, p2 = H.claim(a), H.claim(a); assert p1 and p2 == '' and H.waiting() == [] and H.CLAIM.match(os.path.basename(p1))                     # who renames it has it
+# Windows: two runs that rename one file at the same moment can both be told that it worked; only the last name is there. Played here: a rename that has found the file moves it from wherever it is by then
+real, found_it = os.rename, threading.Lock()
+def windows(x, y):
+    base = os.path.basename(x)
+    if not H.HELD.match(base) or 'bad' in y: return real(x, y)
+    if not os.path.exists(x): raise FileNotFoundError(2, 'gone', x)
+    time.sleep(0.01)
+    with found_it:
+        for n in here():
+            if n == base or n.startswith(base + '.claim-'): return real(os.path.join(PLACE, n), y)
+    raise FileNotFoundError(2, 'gone', x)
+for _ in range(5):
+    reset(); names = [held(sid='s%d' % i, search='S%d' % i) for i in range(6)]; os.rename = windows
+    try: outs = at_once(replay, replay, replay)
+    finally: os.rename = real
+    replay(); assert here() == [] and [x['hits'] for x in alerts()] == [12, 6, 6] and len(events('aeth:audit')) == 18 and 'ERROR' not in ''.join(outs), (here(), outs)
+def robbed(x, y): real(x, y); real(y, y + '0')                                                        # told "done", and the name is not there
+reset(); a, b = held(), held(); os.rename = robbed
+try: assert H.claim(a) == '' and H.renew(os.path.join(PLACE, b + '.claim-1-1-00000000')) == ''
+finally: os.rename = real
+# taken away between the claim and the read: the next file is filed, and nothing is said about the one that another run has
+reset(); a, b = held(), held(sid='s2'); real_claim = H.claim
+def then_gone(name):
+    p = real_claim(name)
+    if name == a: os.remove(p)
+    return p
+H.claim = then_gone; out = replay(); H.claim = real_claim
+assert here() == [] and len(alerts()) == 3 and out.count('\n') == 1 and 'WARN' not in out and 'ERROR' not in out, out
+reset(); a = held(); p1 = H.claim(a); assert p1
 replay(); assert not alerts() and len(here()) == 1                                                   # somebody works on it
 for ago in (H.CLAIM_STALE + 5, -H.CLAIM_STALE - 5):                                                  # died, or its clock was wrong
     os.rename(os.path.join(PLACE, here()[0]), os.path.join(PLACE, '%s.claim-%d-1-00000000' % (a, time.time() - ago))); H.tidy(); assert here() == [a]; H.claim(a)
@@ -342,14 +542,56 @@ try: H.write(b'x', os.path.join(PLACE, 'probe'))
 finally: os.replace = real; os.name = system
 assert len(tries) == 3 and here() == ['probe']
 
+# ---- saved, and the file cannot be deleted (another program has it open): the events come once, with the replay that can delete it ----------------------------------------------
+counted = lambda: (len(events('aeth:evidence')), len(events('aeth:audit')), [x['hits'] for x in alerts()])
+OWED = 'WARN aeth_queue: HELD: the alerts of the 4 row(s) of "AETH Alert - Test" (search sid1) are saved, but their evidence and audit events are not written yet, because the file %s could not be deleted'
+def stuck(path): return False if '.claim-' in path else real_remove(path)
+real_remove = H.remove
+for days in (0, 8):                                                                                  # and when it takes longer than rows are kept
+    reset(); a = held(); H.remove = stuck
+    for n in range(7):                                                                                # no failure of the file's own: it never goes to bad/
+        out = replay(); assert counted() == (0, 0, [2, 1, 1]) and here() == [a] and note(a)['failed'] == 0 and OWED % a in out and 'FILED FROM HOLD' not in out and 'NOTHING FILED' not in out, (n, counted(), out)
+        if days and n == 3: change(a, held_at=t0 - days * 86400)
+    H.remove = real_remove; out = replay(); assert counted() == (4, 3, [2, 1, 1]) and here() == [] and 'FILED FROM HOLD: 3 alert(s)' in out, (counted(), out)
+    replay(); assert counted() == (4, 3, [2, 1, 1])
+# others are filed meanwhile, and the store does not say what became of its alerts: that is no failure of the file either
+reset(); a = held(); H.remove = stuck; replay(); H.remove = real_remove; its = list(note(a)['tried'])
+for n in range(7):
+    held([row('N%d' % n)]); down[('GET', 'aeth_alerts')] = lambda q: 500 if its[0] in json.dumps(q) else None; replay(); assert a in here() and note(a)['failed'] == 0 and here('bad') == []
+change(a, held_at=t0 - 8 * 86400); down[('GET', 'aeth_alerts')] = 503; out = replay(code=2)              # too old, and the store still does not say: given up, and the log says what may be there
+assert here() == [] and 'NOTHING FILED: the 4 row(s)' in out and 'Some of their alerts may be saved already: the evidence and audit events of those are not written, and sending the rows again counts them twice.' in out, out
+# taken for left over by another run while it saved: the one that has it now writes the events
+reset(); a = held()
+def taken_then(body):
+    if isinstance(body, list): [os.rename(os.path.join(PLACE, n), os.path.join(PLACE, a)) for n in here() if '.claim-' in n]
+down[('POST', 'aeth_alerts')] = taken_then; out = replay(); assert here() == [a] and counted() == (0, 0, [2, 1, 1]) and OWED % a in out, (counted(), out)
+down.clear(); replay(); assert here() == [] and counted() == (4, 3, [2, 1, 1])
+# some alerts saved and some not, and the file cannot be changed: the same for the ones that were saved
+reset(); a = held(); down[('POST', 'aeth_alerts')] = lambda body: 503 if any(d.get('entity') == 'PC2' for d in (body if isinstance(body, list) else [body])) else None
+real, times = os.replace, []
+def only_once(x, y): times.append(1); return real(x, y) if len(times) == 1 else no_disk()
+os.replace = only_once; out = replay(); os.replace = real; down.clear(); assert counted() == (0, 0, [2, 1]) and here() == [a] and 'HELD: some alerts of the ' in out and 'could not be changed' in out, (counted(), out)
+replay(); assert counted() == (4, 3, [2, 1, 1]) and here() == [], counted()
+
 # ---- files that cannot be used -------------------------------------------------------------------------------------------------------------------------------------
 for bad in (b'', b'no gzip', gzip.compress(b'no json'), gzip.compress(b'[]'), gzip.compress(b'{}'), 'cut', {'version': 2}, {'rows': []}, {'rows': [['a']]}, {'rows': [{'a': ['b']}]}, {'rows': [{'a': 1}]}, {'rows': 'x'},
-            {'configuration': {'rule': ['x']}}, {'configuration': None}, {'sid': 5}, {'failed': -1}, {'held_at': 'x'}, {'tries': True}, {'tried': {'k': [1]}}, {'tried': {'k': [0, 0, [4]]}}, {'tried': {'k': [0, 0, ['a']]}}, {'tried': []}, {'clients': ['a']}, {'clients': [1, 2, 3, 4]}, {'clients': 'abcd'}):
+            {'configuration': {'rule': ['x']}}, {'configuration': None}, {'sid': 5}, {'failed': -1}, {'held_at': 'x'}, {'tries': True}, {'tried': {'k': [1]}}, {'tried': {'k': [0, 0, [4]]}}, {'tried': {'k': [0, 0, ['a']]}}, {'tried': []}, {'clients': ['a']}, {'clients': [1, 2, 3, 4]}, {'clients': 'abcd'},
+            {'held_at': 10 ** 40}, {'held_at': 10 ** 14}, {'held_at': 5}, {'held_at': int(time.time()) + 3 * 86400}, {'tries': 10 ** 20}, {'tried': {'k': [10 ** 20, 0, []]}}):
     reset(); a = held(); b = held(sid='after')
     if isinstance(bad, dict): change(a, **bad)
     else: data = open(os.path.join(PLACE, a), 'rb').read(); open(os.path.join(PLACE, a), 'wb').write(data[:-20] if bad == 'cut' else bad)
     out = replay(code=2)
     assert here('bad') == [a] and here() == ['bad'] and 'ERROR aeth_queue: NOTHING FILED: the held file ' + a in out and len(alerts()) == 3, (bad, here(), out)         # and the next one is filed
+# a file that unpacks to more than the app ever writes: not read to its end, and a run of that size is not held, and said
+keep = H.HOLD_OPEN; H.HOLD_OPEN = 100000; reset(); a = held(); b = held(sid='after'); change(a, more='x' * (8 << 20)); assert os.path.getsize(os.path.join(PLACE, a)) < 20000; out = replay(code=2)
+assert here('bad') == [a] and 'NOTHING FILED: the held file %s cannot be used (it holds more than 0 MB)' % a in out and len(alerts()) == 3, out
+reset(); down[('GET', 'aeth_clients')] = 503; out = run([row('PC1', text='x' * 60000, more='x' * 60000)], code=2); assert here() == [] and 'NOTHING FILED' in out and 'more than one held file may have' in out, out; H.HOLD_OPEN = keep
+class Endless(object):
+    n = 0
+    def read(s, n): s.n += n; return b'x' * n
+fh = Endless()
+try: H.at_most(fh, 5 << 20); raise SystemExit('it was read')
+except ValueError: assert fh.n == 6 << 20
 # a failure of its own (not a store that is away): five times, then bad/. The files after it do not wait for it
 reset(); a = held(ROWS + [row('ODD')], rule='Odd'); b = held(); real = Q.client_of
 def odd(r, clients):
@@ -374,10 +616,21 @@ assert {e['entity'] for e in events('aeth:audit')} == {'PC1'}
 name = here()[0]; down[('POST', 'aeth_alerts')] = picky(503, ('PC3',)); out = replay()               # one more gets in: only the last one still waits
 assert here() == [name] and [r['host'] for r in note(name)['rows']] == ['PC3'] and note(name)['tries'] == 1 and note(name)['failed'] == 0 and [v[2] for v in note(name)['tried'].values()] == [[0]] and 'FILED FROM HOLD' not in out and [x['entity'] for x in alerts()] == ['PC1', 'PC2']
 down.clear(); assert 'FILED FROM HOLD: 1 alert(s)' in replay(); assert here() == [] and [x['hits'] for x in alerts()] == [2, 1, 1] and len(events('aeth:audit')) == 3 and len(events('aeth:evidence')) == 4
-for how in (403, 400):                                                                               # refused, or never to be taken: not held; the line is the one of before
-    reset(); down[('POST', 'aeth_alerts')] = picky(how); out = run(ROWS, code=2); assert not os.path.exists(PLACE) and '; 2 ALERT(S) NOT SAVED; ' in out, out
+SENT = '| sendalert aeth_queue param.rule="AETH Alert - Test" param.severity="low" param.entity_fields="host"'
+for how in (400, 401, 403, 404):                                                                     # refused, or never to be taken: not held, and said
+    reset(); down[('POST', 'aeth_alerts')] = picky(how); out = run(ROWS, code=2); lines = [l for l in out.split('\n') if 'NOTHING FILED' in l]
+    assert not os.path.exists(PLACE) and '; 2 ALERT(S) NOT SAVED; ' in out and 'HELD' not in out and len(lines) == 1, out
+    assert lines[0].startswith('ERROR aeth_queue: NOTHING FILED: Splunk refused to save 2 alert(s) or cannot store them, so their 2 row(s) of "AETH Alert - Test" (search sid1) ') and SENT in lines[0], lines
 reset(); down[('POST', 'aeth_alerts')] = lambda body: 503 if isinstance(body, list) or '_key' in body else 403      # away at first, then refused: refused
-run(ROWS, code=2); assert not os.path.exists(PLACE)
+out = run(ROWS, code=2); assert not os.path.exists(PLACE) and 'NOTHING FILED: Splunk refused to save 3 alert(s) or cannot store them, so their 4 row(s)' in out, out
+def both_ways(body):                                                                                  # some refused, some not taken now: each has its line, and only the second are held
+    has = {d.get('entity') for d in (body if isinstance(body, list) else [body])}
+    return 403 if has == {'PC2'} else 503 if has & {'PC2', 'PC3'} else None
+reset(); down[('POST', 'aeth_alerts')] = both_ways; out = run(ROWS, code=2)
+assert [x['entity'] for x in alerts()] == ['PC1'] and [r['host'] for r in note(here()[0])['rows']] == ['PC3'] and 'HELD: 1 alert(s) could not be saved' in out and 'NOTHING FILED: Splunk refused to save 1 alert(s) or cannot store them, so their 1 row(s)' in out, out
+down.clear(); replay(); assert [x['entity'] for x in alerts()] == ['PC1', 'PC3'] and here() == []       # what was refused does not come back
+reset(); keep = H.HOLD_FILES; H.HOLD_FILES = 0; down[('POST', 'aeth_alerts')] = both_ways; out = run(ROWS, code=2); H.HOLD_FILES = keep
+assert 'NOTHING FILED: 1 alert(s) could not be saved' in out and 'NOTHING FILED: Splunk refused to save 1 alert(s)' in out and out.count(SENT) == 2, out
 reset(); a = held(); down[('POST', 'aeth_alerts')] = picky(400, ('PC3',))                            # a document it will never take: five tries, and what could be filed is filed once
 for n in range(5): out = replay(code=2 if n == 4 else 0)
 assert here('bad') == [a] and [x['hits'] for x in alerts()] == [2, 1] and 'the 1 row(s)' in out, out
@@ -474,6 +727,29 @@ sd.limit = Q.time.monotonic() - 1
 try: sd.find('aeth_clients', {}); raise SystemExit('a request was begun after the time for reading')
 except OSError as exc: assert 'used up' in str(exc) and Q.passing(exc)
 srv.shutdown(); srv.server_close()
+# an answer that comes a little at a time: never silent for long, and all the same not waited for after the time for reading
+class Trickle(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        kind = [k for k in ('aeth_clients', 'aeth_alerts', 'aeth_tuning', 'cut') if k in s.path or k == 'cut'][0]; body = b'[' + b' ' * 100 + b']'
+        head = {'aeth_clients': b'', 'aeth_alerts': b'Content-Length: 102\r\n', 'aeth_tuning': b'Transfer-Encoding: chunked\r\n', 'cut': b'Content-Length: 500\r\n'}[kind]
+        s.wfile.write(b'HTTP/1.1 200 OK\r\nConnection: close\r\n' + head + b'\r\n')
+        try:
+            for n in range(len(body)): s.wfile.write(b'1\r\n' + body[n:n + 1] + b'\r\n' if kind == 'aeth_tuning' else body[n:n + 1]); s.wfile.flush(); time.sleep(0.01)
+            if kind == 'aeth_tuning': s.wfile.write(b'0\r\n\r\n')
+        except OSError: pass
+    def log_message(s, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Trickle); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start()
+sd = Real('http://127.0.0.1:%d' % srv.server_port, 'k')
+for c in ('aeth_clients', 'aeth_alerts', 'aeth_tuning'):                                             # its length not said, said, and in chunks
+    sd.limit = Q.time.monotonic() + 60; assert sd.find(c, {}) == []                                   # slow, and in time
+    begun = time.monotonic(); sd.limit = Q.time.monotonic() + 0.3
+    try: sd.find(c, {}); raise SystemExit('an answer was taken after the time for reading')
+    except OSError as exc: assert 'used up' in str(exc) and Q.passing(exc) and time.monotonic() - begun < 1.5, (exc, time.monotonic() - begun)
+sd.limit = Q.time.monotonic() + 60
+try: sd.find('aeth_suppress', {}); raise SystemExit('half an answer was taken for one')
+except Q.HTTPException as exc: assert Q.passing(exc)                                                  # the connection ended before the answer did
+sd.limit, keep, Q.USER_WAIT = Q.time.monotonic() - 1, Q.USER_WAIT, 0.3; begun = time.monotonic(); assert Q.may_file(sd) == '' and time.monotonic() - begun < 0.8 and sd.limit < Q.time.monotonic(); Q.USER_WAIT = keep
+srv.shutdown(); srv.server_close()
 def slow(self, method, path, body=None, ctype='', query=None, real=Http.call):
     """Every read takes 29 seconds by itself, and splunkd's own helper is asked whether there is time left."""
     if self.limit is not None and Q.time.monotonic() >= self.limit: raise OSError('the time this run has for reading is used up')
@@ -485,7 +761,7 @@ many = [{'_key': 'c%05d' % i, 'name': 'C', 'indexes': 'i%d' % i} for i in range(
 reset(aeth_clients=many); out = run(ROWS, code=2); assert len(here()) == 1 and 'HELD: the client registry could not be read (the time this run has for reading is used up)' in out, out
 # held rows of a big site: a replay has the time a fresh run has, and files them
 reset(aeth_clients=many[:Q.CLIENT_PAGE * 6]); held(); at = Q.time.m; replay(); assert len(alerts()) == 3 and here() == [] and Q.time.m - at > Q.STORE_WAIT + 29, Q.time.m - at
-pace = 30                                                                                            # the last read ends after the time for reading: what was read is saved
+pace = 30                                                                                            # the last read ends just as the time for reading does: what was read is saved
 reset(aeth_clients=many[:Q.CLIENT_PAGE * 23 + 1]); at = Q.time.m; run(ROWS); assert len(alerts()) == 3 and Q.time.m - at == 900 == Q.READ_LIMIT, Q.time.m - at
 # four files of eight slow reads each: the time ends in the fourth, after its registry. That is not its fault, although three were filed
 reset(); fs = [held() for _ in range(4)]; begin, Q.REPLAY_SECONDS = Q.REPLAY_SECONDS, 9999; at = Q.time.m; replay(); Q.REPLAY_SECONDS = begin
@@ -504,7 +780,7 @@ found = lambda text: [m.group(1) for m in re.finditer(pattern.replace('(?<', '(?
 reset(); down[('GET', 'aeth_clients')] = 503; one = run(ROWS, code=2); two = replay(); down.clear(); three = replay(); name = found(one)[0]
 assert H.HELD.match(name) and found(two) == [name] and found(three) == [name] and 'HELD:' in one and 'HELD:' in two and 'HELD:' not in three and 'FILED FROM HOLD:' in three
 Q.log = real_log
-print('hold and replay tests passed: held, refused, filed later as a fresh run would, for the same client, not twice where it can be known')
+print('hold and replay tests passed: held, refused, filed later as a fresh run would, for the same client or for none, not twice where it can be known')
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,
