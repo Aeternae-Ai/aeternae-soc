@@ -17,6 +17,9 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..', 'aeternae_threat_hunting'), js = fs.readFileSync(path.join(root, 'appserver', 'static', 'setup_token.js'), 'utf8');
 const xml = fs.readFileSync(path.join(root, 'default', 'data', 'ui', 'views', 'aeternae_setup.xml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+// Splunk Web's answers for the Command center, as measured on 10.9.0.3: the page itself, and Splunk's own page while it still takes the app for not configured
+const SOC = /\/app\/aeternae_threat_hunting\/aeth_soc$/, REAL = { text: '<html><head><title>Loading...</title></head><body data-view="aeth_soc">aeth_soc</body></html>' };
+const OTHER = { text: '<html><head><title>\n    Manager - Splunk\n  </title></head><body>The app has not been fully configured yet.</body></html>' };
 const ALIEN = 'https://desk.example', KVP = '/storage/collections/data/', DOWN = { status: 503, json: { messages: [{ type: 'ERROR', text: 'KV Store is initializing. Please try again later.' }] } };
 
 // ---- a small browser: elements, the selectors the page uses, a clock that jumps to the next timer
@@ -112,6 +115,7 @@ function splunk(w) {
     if (/\/authentication\/users/.test(u)) return list([{ name: 'ann', content: { roles: ['admin'] } }]);
     if (/\/apps\/local\//.test(u)) return method === 'GET' ? list([{ name: 'aeternae_threat_hunting', content: { configured: !w.fresh } }]) : { json: {} };
     if (/aeth\/gate/.test(u)) return { json: { gate: 1 } };
+    if (SOC.test(u)) return REAL;
     return list([]);
   };
 }
@@ -136,7 +140,7 @@ function page(change) {
     const method = (o && o.method) || 'GET', at = decodeURIComponent(u), b = o && o.body ? String(o.body) : ''; assert.ok((u.match(/output_mode=json/g) || []).length <= 1, u);
     const a = w.fail(method, at, b) || real(method, at, b); sent.push({ method, at, body: b, status: a.status || 200 });
     if (a.none) return Promise.reject(new TypeError('Failed to fetch'));
-    const s = a.status || 200, reply = { ok: s < 300, status: s, json: () => a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) };
+    const s = a.status || 200, reply = { ok: s < 300, status: s, redirected: !!a.url, url: a.url || 'http://s:8000' + u, text: () => a.torn ? Promise.reject(new TypeError('network error')) : Promise.resolve(a.text === undefined ? JSON.stringify(a.json) : a.text), json: () => a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) };
     return a.after ? new Promise(go => setT(() => go(reply), a.after)) : Promise.resolve(reply);        // after: the answer takes that many milliseconds
   };
   class FakeDate extends Date { static now() { return clock; } }
@@ -516,6 +520,26 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   p = page(site(w => { delete w.kv.aeth_settings.client_map; w.fail = (m, u) => m === 'GET' && /aeth_settings\/client_map/.test(u) ? { after: 5000, status: 404, json: {} } : null; })); await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(9000); assert.ok(/^Saved: 1 client\./.test(clientLine(p)), clientLine(p));
   // no clients: the mark is neither read nor written
   p = page(w => { w.kv.aeth_clients = {}; delete w.kv.aeth_settings.client_map; }); await p.run(1000); p.by('aeth-scan').click(); await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(1000); assert.strictEqual(p.sent.filter(x => /client_map/.test(x.at + x.body) && /aeth_settings/.test(x.at)).length, 0);
+
+  // ---- Finish: the Command center is opened when Splunk Web serves it, not while it still shows its own page "has not been fully configured"
+  const looks = q => q.sent.filter(x => SOC.test(x.at)), HREF = '/en-US/app/aeternae_threat_hunting/aeth_soc', OPENING = 'Setup is finished. Opening the Command center…';
+  const finish = async answer => { let k = 0; const q = page(w => { w.fail = (m, u) => SOC.test(u) ? answer(k++) : null; }); await q.run(1000); q.forget(); q.by('aeth-finish').click(); return q; };
+  p = await finish(() => REAL); await p.run(0); assert.strictEqual(p.window.location.href, HREF, 'served at the first look: opened at once'); assert.strictEqual(p.text('aeth-scan-status'), OPENING); await p.run(120000); assert.deepStrictEqual(looks(p).map(x => x.method), ['GET']); assert.strictEqual(p.writes(/apps\/local/).length, 1);
+  const NOT_YET = { 'the other page': OTHER, 'its title alone': { text: '<title>\n Manager - Splunk</title>' }, 'its words alone': { text: '<title>x</title>has not been fully configured' }, 'sent on to the setup page': { url: 'http://s:8000/en-US/app/aeternae_threat_hunting/aeternae_setup', text: '<title>Loading...</title>' }, 'sent on to the manager': { url: 'http://s:8000/en-US/manager/aeternae_threat_hunting/apps/local', text: '<title>x</title>' },
+    '503': { status: 503, text: 'aeth_soc' }, '500': { status: 500, text: '' }, 'no answer': { none: true }, 'a broken answer': { torn: true } };
+  for (const how of Object.keys(NOT_YET)) {
+    p = await finish(k => k < 3 ? NOT_YET[how] : REAL); await p.run(4400); assert.strictEqual(p.window.location.href, '', how); assert.strictEqual(looks(p).length, 3, how); assert.strictEqual(p.text('aeth-scan-status'), OPENING, how);
+    await p.run(200); assert.strictEqual(p.window.location.href, HREF, how); await p.run(120000); assert.strictEqual(looks(p).length, 4, how + ': it stops looking'); assert.strictEqual(p.text('aeth-scan-status'), OPENING, how);
+  }
+  // served, though the name of the view is not in it, or on the same address with something behind it
+  for (const page1 of [{ text: '<title>Loading...</title>' }, { url: 'http://s:8000' + HREF + '/?x=1', text: '<title>Loading...</title>' }, { status: 404, text: '<title>Not there</title>' }]) { p = await finish(() => page1); await p.run(0); assert.strictEqual(p.window.location.href, HREF, JSON.stringify(page1)); }
+  // never served, or a look that is not answered: opened after 45 seconds all the same, and not before
+  for (const never of [OTHER, { none: true }, { after: 1e9, text: '' }]) { p = await finish(() => never); await p.run(44900); assert.strictEqual(p.window.location.href, '', 'too early'); await p.run(200); assert.strictEqual(p.window.location.href, HREF); assert.ok(!/ err/.test(p.by('aeth-scan-status').className)); const seen = looks(p).length; await p.run(60000); assert.strictEqual(looks(p).length, seen, 'it stops looking'); }
+  // pressed again while the first is saving or looking: one run
+  p = await finish(k => k < 3 ? OTHER : REAL); p.by('aeth-finish').click(); await p.run(2000); p.by('aeth-finish').click(); await p.run(60000); assert.strictEqual(p.writes(/apps\/local/).length, 1); assert.strictEqual(p.writes(SETTINGS).length, 1); assert.strictEqual(looks(p).length, 4); assert.strictEqual(p.window.location.href, HREF);
+  // the app could not be marked: the error line, no look, and the button works again
+  let refuse = true; p = page(w => { w.fail = (m, u) => refuse && m === 'POST' && /apps\/local/.test(u) ? { status: 403, json: {} } : null; }); await p.run(1000); p.by('aeth-finish').click(); await p.run(60000); assert.strictEqual(p.text('aeth-scan-status'), 'Could not finish setup (HTTP 403). You need the admin role.'); assert.strictEqual(looks(p).length, 0); assert.strictEqual(p.window.location.href, '');
+  refuse = false; p.by('aeth-finish').click(); await p.run(1000); assert.strictEqual(p.window.location.href, HREF);
 
   through = true; console.log('Setup when Splunk does not answer: all checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
