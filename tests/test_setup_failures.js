@@ -280,6 +280,62 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   for (const a of [{ status: 503, html: true }, { json: {} }, { status: 503, json: { results: [] } }, { html: true }]) { const t = await tryIt(a); assert.ok(/Could not run it: (HTTP 503|Splunk gave no result)\./.test(t) && !/finds nothing right now, which/.test(t), t.slice(-300)); }
   p = page(w => { w.search = { 'aethticket action=setup': { status: 400, json: { messages: [{ type: 'FATAL', text: 'Error in aethticket: no python' }] } }, 'aethai action=test': { json: { messages: [{ type: 'ERROR', text: 'External command failed' }], results: [] } } }; }); await p.run(1000);
   p.by('aeth-ticket-check').click(); p.by('aeth-ai-test').click(); await p.run(100); assert.ok(/no python/.test(p.text('aeth-ticket-status')) && !/did not answer/.test(p.text('aeth-ticket-status'))); assert.ok(/External command failed/.test(p.text('aeth-ai-status')), p.text('aeth-ai-status'));
+  // ---- "Switch on everything found": nothing scanned is not "everything is on", and the line keeps saying why
+  for (const [how, a, re] of [['refused', { status: 403, json: {} }, /^Could not read the Data settings \(HTTP 403\)/], ['503', DOWN, /^Could not read the Data settings \(HTTP 503\).*…$/]]) {
+    let bad = true; p = page(w => { w.fail = (m, u) => bad && m === 'GET' && /aeth_settings\/deployment/.test(u) ? a : null; }); await p.run(10000); p.by('aeth-enable-all').click(); await p.run(100);
+    assert.ok(re.test(p.text('aeth-scan-status')), how + ': ' + p.text('aeth-scan-status')); assert.ok(/ err/.test(p.by('aeth-scan-status').className)); assert.strictEqual(p.writes().length, 0);
+    bad = false; p.by('aeth-scan').click(); await p.run(1000); p.by('aeth-enable-all').click(); await p.run(1000); assert.strictEqual(p.writes(/conf-macros\/aeth_ls_firewall/).length, 1, how + ': after a scan the button works');
+  }
+
+  // ---- a refusal says what to do: the page loaded again would be refused again
+  p = page(w => { w.fail = (m, u) => m === 'GET' && (SETTINGS.test(u) || /collections\/data\/aeth_clients/.test(u)) ? { status: 403, json: {} } : null; }); await p.run(1000);
+  for (const id of ['aeth-scan-status', 'aeth-ticket-status', 'aeth-ticket-systems-status', 'aeth-ai-status', 'aeth-soul-status', 'aeth-hudson-status', 'aeth-queue', 'aeth-access']) assert.ok(/HTTP 403\)\. Splunk refused it: sign in again, or ask for the admin role\. Saving is off until they are read\./.test(p.text(id)) && !/reload the page/.test(p.text(id)), id + ': ' + p.text(id));
+  for (const no of [401, 403]) {
+    p = page(w => { w.fail = (m, u) => PASSWORDS.test(u) ? { status: no, json: {} } : null; }); await p.run(1000);
+    for (const id of ['aeth-ticket-status', 'aeth-ai-status', 'aeth-osint-status']) assert.ok(/Splunk refused it: sign in again, or ask for the admin role \(to read saved keys the role needs the capability list_storage_passwords\)\./.test(p.text(id)) && !/reload/.test(p.text(id)), id + ': ' + p.text(id));
+    assert.ok(/Saving is off/.test(p.text('aeth-ticket-status')) && p.by('aeth-ticket-save').disabled);
+  }
+
+  // ---- tickets: the lists were given up on while the store was down. Save ticketing reads them again, keeps what was typed, and the next press saves
+  for (const used of ['jira', 'desk']) {
+    let off = true; p = page(w => { if (used === 'desk') Object.assign(w.kv.aeth_settings.ticketing, { provider: 'desk', token_dest: 'desk|' + ALIEN }); w.fail = (m, u) => off && (/collections\/data/.test(u) || /aeth_ticket_systems\.json/.test(u)) ? DOWN : null; });
+    await p.run(180000); off = false; await p.run(180000); const lists = () => p.sent.filter(x => x.method === 'GET' && /ticket_systems/.test(x.at)).length;
+    assert.ok(!p.by('aeth-ticket-save').disabled); p.field('aeth-ticket', 'jira_project').value = 'TYPED'; p.forget();
+    p.by('aeth-ticket-save').click(); p.by('aeth-ticket-save').click(); assert.ok(/^Not saved: the list of ticket systems is not read yet/.test(p.text('aeth-ticket-status'))); await p.run(1000);
+    assert.strictEqual(lists(), 2, 'one press reads both lists, a second one meanwhile does not ask again'); assert.strictEqual(p.writes().length, 0); assert.ok(/^The list of ticket systems is read now\. Nothing is saved yet/.test(p.text('aeth-ticket-status')), p.text('aeth-ticket-status'));
+    assert.strictEqual(p.field('aeth-ticket', 'provider').value, used); assert.strictEqual(p.field('aeth-ticket', 'sys_desk_url').value, ALIEN); assert.strictEqual(p.field('aeth-ticket', 'jira_project').value, 'TYPED', 'what was typed stays'); assert.ok(!p.by('aeth-ticket-save').disabled && !p.by('aeth-ticket-systems-save').disabled && !p.by('aeth-ticket-systems').disabled);
+    p.by('aeth-ticket-save').click(); await p.run(1000); assert.strictEqual(rec(p, 'ticketing').jira_project, 'TYPED', p.text('aeth-ticket-status')); assert.strictEqual(rec(p, 'ticketing').sys_desk_url, ALIEN); assert.strictEqual(rec(p, 'ticketing').provider, used);
+  }
+
+  // ---- the scan that only waits for the clients says so, from whichever side the answers come
+  for (const [both, late] of [[false, /data\/aeth_clients/], [false, /data\/aeth_clients.*skip=[1-9]/], [true, /data\/aeth_clients/]]) {
+    let off = true; p = page(w => { let k = 0; w.fail = (m, u) => m === 'GET' && (off && late.test(u) || both && /aeth_settings\/deployment/.test(u) && k++ < 2) ? DOWN : null; }); await p.run(both ? 8500 : 100); assert.strictEqual(p.text('aeth-scan-status'), 'Waiting for the list of clients…', 'at once'); await p.run(10000);
+    assert.strictEqual(p.text('aeth-scan-status'), 'Waiting for the list of clients…'); p.by('aeth-enable-all').click(); await p.run(100); assert.strictEqual(p.text('aeth-scan-status'), 'Waiting for the list of clients…'); assert.strictEqual(p.sent.filter(x => /tstats/.test(x.body)).length, 0);
+    off = false; await p.run(60000); assert.ok(/^Found data/.test(p.text('aeth-scan-status')), p.text('aeth-scan-status'));
+  }
+  p = page(w => { w.fail = is503(/data\/aeth_clients/); }); await p.run(20000); p.by('aeth-scan').click(); await p.run(60000); assert.ok(/^Found data/.test(p.text('aeth-scan-status')), 'a scan that ran is not covered by the waiting line');
+
+  // ---- the AI form: every field the late answer would write over is shut during the wait, the key is not, and each is left as its provider wants it
+  const AI = ['aeth-ai-model', 'aeth-ai-pick', 'aeth-ai-base', 'aeth-ai-work-model', 'aeth-ai-work-pick'], aiShut = q => AI.map(id => q.by(id).disabled ? 1 : 0).join('');
+  for (const [ai, after, chosen] of [[null, '01100', ''], [{ provider: 'openai', model_openai: 'gpt' }, '00100', 'gpt'], [{ provider: 'custom', model_custom: 'own', base_custom: 'https://m.example' }, '00000', 'own']]) {
+    let off = false; const set = w => { if (ai) w.kv.aeth_settings.ai = ai; else delete w.kv.aeth_settings.ai; w.fail = (m, u) => off && m === 'GET' && /aeth_settings\/ai/.test(u) ? DOWN : null; };
+    p = page(set); await p.run(1000); assert.strictEqual(aiShut(p), after, 'without a wait');
+    off = true; p = page(set); await p.run(20000); assert.strictEqual(aiShut(p), '11111'); assert.ok(!p.by('aeth-ai-key').disabled); p.by('aeth-ai-key').value = 'typed';
+    p.by('aeth-ai-load').click(); await p.run(100); assert.strictEqual(aiShut(p), '11111', 'the model list opens nothing'); off = false; await p.run(60000);
+    assert.strictEqual(aiShut(p), after, 'after the wait'); assert.strictEqual(p.by('aeth-ai-model').value, chosen); assert.strictEqual(p.by('aeth-ai-key').value, 'typed'); allOn(p, ' stayed off after the AI wait');
+  }
+  // the settings are read, a save goes through and the read after it fails: the list of models and another provider come in while the form is shut
+  let aiOff = false; p = page(w => { w.fail = (m, u) => aiOff && m === 'GET' && /aeth_settings\/ai/.test(u) ? DOWN : null; }); await p.run(1000); aiOff = true; p.by('aeth-ai-save').click(); await p.run(100); assert.strictEqual(aiShut(p), '11111');
+  p.by('aeth-ai-load').click(); await p.run(100); assert.ok(/models loaded/.test(p.text('aeth-ai-status'))); assert.strictEqual(aiShut(p), '11111', 'a list that comes during the wait opens nothing'); aiOff = false; await p.run(60000); assert.strictEqual(aiShut(p), '00100');
+  aiOff = false; p = page(w => { w.fail = (m, u) => aiOff && m === 'GET' && /aeth_settings\/ai/.test(u) ? { status: 403, json: {} } : null; }); await p.run(1000); p.set('aeth-ai', 'provider', 'kimi'); assert.ok(!p.by('aeth-ai-base').disabled); p.by('aeth-ai-key').value = 'k2'; aiOff = true; p.by('aeth-ai-save').click(); await p.run(1000);
+  assert.strictEqual(p.w.pw.aeth_ai.kimi, 'k2'); assert.ok(/stays in use until/.test(p.text('aeth-ai-status'))); assert.strictEqual(aiShut(p), '11111', 'a form that was shut for good stays shut');
+
+  // ---- clients: the old list shown while the registry is unread does not stop the scan or Finish, and rows typed during the wait stay
+  p = page(w => { OLD(w); w.fail = is503(/data\/aeth_clients/); }); await p.run(400000); assert.strictEqual(p.by('aeth-clients').querySelector('.aeth-cl-name').value, 'Old'); p.by('aeth-scan').click(); await p.run(1000); assert.ok(/^Found data/.test(p.text('aeth-scan-status')), p.text('aeth-scan-status'));
+  p.by('aeth-finish').click(); await p.run(1000); assert.ok(/aeth_soc$/.test(p.window.location.href), p.text('aeth-scan-status'));
+  n = 0; p = page(w => { w.fail = (m, u) => m === 'GET' && /data\/aeth_clients/.test(u) && n++ < 3 ? DOWN : null; }); await p.run(5000); p.by('aeth-client-add').click(); const wait1 = p.by('aeth-clients').querySelector('.aeth-cl-name'); wait1.value = 'Typed'; wait1.fire('input'); p.button('Add', 'aeth-clients').click(); await p.run(60000);
+  assert.deepStrictEqual(p.by('aeth-clients').querySelector('.aeth-cl-list').querySelectorAll('.aeth-cl-name').map(x => x.value).sort(), ['ACME', 'Typed'], 'a row typed while the registry was unread');
+
   through = true; console.log('Setup when Splunk does not answer: all checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
 
