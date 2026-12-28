@@ -380,6 +380,19 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     if (r.status === 404) return {};
     var e = new Error('HTTP ' + r.status); e.refused = r.status === 401 || r.status === 403; throw e;
   }
+  /* One stored message as appendMessage() writes it: me, ai or sys with its text; work with the searches of an answer (x), as showWork() reads them.
+     What is anything else was not written by this box, or it was damaged since. */
+  function plain(v) { return v === undefined || v === null || typeof v !== 'object'; }
+  function goodWork(x) {
+    var w = null, list = null; try { w = JSON.parse(x); list = JSON.parse(w.searches); } catch (e) { return false; }
+    return typeof w.searches === 'string' && plain(w.soul_name) && Array.isArray(list) && list.every(function (t) {
+      return !!t && typeof t === 'object' && typeof t.tool === 'string' && (t.tool !== 'splunk_search' || typeof t.spl === 'string') && [t.query, t.earliest, t.latest, t.rows].every(plain);
+    });
+  }
+  function goodMessage(m) {
+    return !!m && typeof m === 'object' && ['me', 'ai', 'sys', 'work'].indexOf(m.k) >= 0 && typeof m.t === 'string' && (m.x === undefined || typeof m.x === 'string') &&
+      (m.at === undefined || typeof m.at === 'number') && (m.k !== 'work' || goodWork(m.x));
+  }
   function appendMessage(kind, text, extra) {
     text = String(text);
     saved.push({ k: kind, t: text.length > 6000 ? text.slice(0, 6000) + '\n[Longer than what is kept: the rest is not here.]' : text, x: extra || '', at: Math.floor(Date.now() / 1000) }); saved = saved.slice(-40);
@@ -408,8 +421,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       if (turn !== conversation) return;
       if (chatTimer) { window.clearTimeout(chatTimer); chatTimer = null; }
       if (chatNote && chatNote.parentNode) chatNote.parentNode.removeChild(chatNote);
-      var list = null; try { list = JSON.parse(d.messages || '[]'); } catch (e) { list = null; }
-      if (!Array.isArray(list) || !list.every(function (m) { return m && typeof m === 'object'; })) {
+      /* no such field: there is no conversation. A field that is there holds a list of messages as text; anything else, an empty text too, is a damaged one */
+      var list = null; try { list = !('messages' in d) ? [] : typeof d.messages === 'string' ? JSON.parse(d.messages) : null; } catch (e) { list = null; }
+      if (!Array.isArray(list) || !list.every(goodMessage)) {
         chatRead = 'broken'; say('sys', 'Your earlier conversation is stored, but it is damaged and cannot be shown. It is left as it is: new messages stay on this page only and are not kept. "New chat" deletes the damaged one, and messages are kept again.');
         return;
       }
@@ -419,7 +433,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var newer = history.splice(0), after = since.length ? Array.prototype.slice.call(log.childNodes, 1) : [];
       saved = list.concat(since).slice(-40);
       if (since.length) saveHistory();
-      list.forEach(function (m) { if (m.k === 'work') { try { showWork(JSON.parse(m.x)); } catch (e) { /* skip */ } } else say(m.k === 'me' || m.k === 'ai' ? m.k : 'sys', m.t); });
+      list.forEach(function (m) { if (m.k === 'work') showWork(JSON.parse(m.x)); else say(m.k, m.t); });
       var qs = [], as = [], pending = null;
       list.forEach(function (m) {
         if (m.k === 'me') pending = m;
@@ -512,7 +526,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     say('me', q); text.value = ''; busy(true);
     search('| aethai action=ask prompt="' + quote((past ? past + '\n\nNow: ' : '') + q) + '"' + (s ? ' alert_id="' + s + '"' : '') + (/^[a-z_]{1,40}$/.test(soul.value) ? ' soul="' + soul.value + '"' : '') + (cfg.burnout === 'on' && cfg.burnout_mode === 'act' && /^(?:please\s+)?take\s+(?:(?:it|this|them|everything)\s+)?over\b/i.test(q) ? ' takeover="1"' : ''))
       .then(function (rows) { if (turn !== conversation) return; var r = rows[0] || {}; if (r.ok !== '1') throw new Error(r.error || 'No answer. Check Engine health.'); history.push({ q: q, a: r.answer || '' }); say('ai', r.answer || '(empty answer)'); showWork(r); showActions(r);
-        appendMessage('me', q); appendMessage('ai', r.answer || ''); if (r.searches && r.searches !== '[]') appendMessage('work', '', JSON.stringify({ searches: r.searches, soul_name: r.soul_name })); saveHistory(); })
+        appendMessage('me', q); appendMessage('ai', r.answer || ''); var work = JSON.stringify({ searches: r.searches, soul_name: r.soul_name }); if (r.searches && r.searches !== '[]' && goodWork(work)) appendMessage('work', '', work); saveHistory(); })
       .catch(function (e) { if (turn === conversation) say('err', e.message); }).then(function () { if (turn === conversation) busy(false); });
   });
   text.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask.click(); } });

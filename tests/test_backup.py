@@ -89,6 +89,15 @@ p = many(); p.kvstore['aeth_notes'].data.delete_by_id = lambda key: None
 a, n, kept = B.purge_closed(p, 365, now=NOW)
 assert a == 0 and kept == [('AETH-OLD', 'its notes could not be deleted (they are still there)')] and len(p.kvstore['aeth_alerts'].data.rows) == 1, 'the alert went without its notes'
 B.NOTES = page
+# a note that somebody writes while the last ones are being deleted keeps its alert; the next purge takes both (F10)
+p = many(); d = p.kvstore['aeth_notes'].data; gone_one = d.delete_by_id
+def and_a_new_one(key):
+    gone_one(key)
+    if key == 'n00006': d.rows.append({'_key': 'late', 'alert_id': 'AETH-OLD'})
+d.delete_by_id = and_a_new_one
+assert B.purge_closed(p, 365, now=NOW) == (0, 7, [('AETH-OLD', 'it was not deleted (somebody wrote a note to it meanwhile)')])
+assert [r['_key'] for r in p.kvstore['aeth_alerts'].data.rows] == ['old'] and sorted(r['_key'] for r in d.rows) == ['late', 'x']
+assert B.purge_closed(p, 365, now=NOW) == (1, 1, []) and [r['_key'] for r in d.rows] == ['x']
 # one alert that cannot be purged does not stop the others, and is never deleted without its notes
 class Http(Exception):
     def __init__(self, status): self.status = status

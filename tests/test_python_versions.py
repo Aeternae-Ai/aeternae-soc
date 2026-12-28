@@ -99,7 +99,8 @@ tried = []
 for name in [sys.executable] + ["python3.%d" % n for n in range(7, 16)]:
     python = shutil.which(name)
     if not python: continue
-    version = subprocess.run([python, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"], capture_output=True, text=True).stdout.strip()
+    try: version = subprocess.run([python, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"], capture_output=True, text=True).stdout.strip()
+    except OSError: continue          # on Windows a name in WindowsApps may be a signpost to the Store, not a program
     if not version or version in tried: continue
     r = subprocess.run([python, "-B", "-c", LOAD], capture_output=True, text=True, cwd=BIN)
     assert r.stdout.strip() == "ok", "splunklib does not load on Python %s: %s" % (version, r.stderr[-400:])

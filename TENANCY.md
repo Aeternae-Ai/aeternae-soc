@@ -31,9 +31,11 @@ scale and isolation.
 
 ## Matching order
 
-Most specific first: a rule with a host pattern beats one without; then one with a sourcetype pattern; then an exact
-index beats a wildcard index; then the longer index pattern. Ties go to the lower client id. Matching is case
-insensitive. Federated clients match both `name` and `federated:name`.
+A client's own evidence index comes first: no rule of another client takes it in, whatever host, sourcetype or server
+that rule names (the shared `aeth_audit` is nobody's own and does not count as one). Then the most specific rule: one
+with a host pattern beats one without; then one with a sourcetype pattern; then an exact index beats a wildcard index;
+then the longer index pattern. Ties go to the lower client id. Matching is case insensitive. Federated clients match
+both `name` and `federated:name`.
 
 The Python resolver in `bin/aeth_queue.py` (used for alerts that do not come from a pack, and as a fallback) must give
 the same answer as the lookup for the same rules. `tests/test_tenancy_queue.py` holds the parity cases.
@@ -76,7 +78,10 @@ client gets. "All clients" is always an explicit choice.
 Two tables, both written by `AETH Clients - Rebuild map`: KV `aeth_client_index` (exact index -> client; a hash
 lookup) and the pattern table `aeth_client_map` (only rules with a host, sourcetype or wildcard index; it has a `spec`
 column). The macros check a pattern rule with `spec >= 2` first, then the exact index, then a wildcard index: the same
-order as before, without scanning every client for every event.
+order as before, without scanning every client for every event. An evidence index stands in both tables: in the
+pattern table with `spec` 16 (more than a rule with a server, a host and a sourcetype together has), so it is the first
+row that matches, and in `aeth_client_index` by its name. A map written by a build before 183 has no such rows: press
+Save clients in Setup once after the upgrade, which writes both tables again.
 
 ### Policy scope
 
