@@ -176,8 +176,7 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   assert.deepStrictEqual(p.writes().map(x => x.at), []); allOff(p, ' is on while the store is starting');
   for (const id of ['aeth-scan-status', 'aeth-ticket-status', 'aeth-ai-status', 'aeth-soul-status', 'aeth-hudson-status']) assert.ok(/^Could not read .*HTTP 503.*still starting: wait a minute, this page looks again by itself…$/.test(p.text(id)), id + ': ' + p.text(id));
   assert.ok(/still starting/.test(p.text('aeth-clients')) && /still starting/.test(p.text('aeth-access')) && /still starting/.test(p.text('aeth-queue')));
-  p.by('aeth-scan').click(); await p.run(100); assert.deepStrictEqual(p.writes().map(x => x.at), [], 'Scan again wrote after an unread form'); assert.ok(/so nothing was saved/.test(p.text('aeth-scan-status')));
-  p.by('aeth-finish').click(); await p.run(100); assert.deepStrictEqual(p.writes().map(x => x.at), []); assert.strictEqual(p.window.location.href, ''); assert.ok(!/admin role/.test(p.text('aeth-scan-status')));
+  assert.ok(p.by('aeth-scan').disabled && p.by('aeth-finish').disabled, 'Scan again and Finish look usable while the Data settings are being read'); p.by('aeth-scan').click(); p.by('aeth-finish').click(); await p.run(100); assert.deepStrictEqual(p.writes().map(x => x.at), []); assert.strictEqual(p.window.location.href, '');
   assert.ok(p.field('aeth-soul', 'custom_text').disabled && p.field('aeth-deploy', 'client').disabled, 'nothing can be typed that the late answer would write over');
   down = false; await p.run(120000);
   allOn(p, ' stayed off after the store came up'); assert.strictEqual(p.field('aeth-deploy', 'lookback').value, '-30d'); assert.strictEqual(p.field('aeth-soul', 'custom_text').value, 'be kind'); assert.strictEqual(p.text('aeth-soul-status'), '');
@@ -230,7 +229,7 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   // ---- the Data settings: whatever way the read failed, "Scan again" and "Finish" never write the form's defaults over them (A2 1, Astra 2)
   for (const how of Object.keys(UNREADABLE)) {
     let bad = true; p = page(w => { w.fresh = true; w.fail = (m, u) => bad && m === 'GET' && /aeth_settings\/deployment/.test(u) ? UNREADABLE[how] : null; }); await p.run(400000);
-    p.by('aeth-scan').click(); await p.run(1000); p.by('aeth-finish').click(); await p.run(1000);
+    for (const id of ['aeth-scan', 'aeth-finish']) { assert.ok(!p.by(id).disabled, how + ': ' + id + ' stayed shut after the last look'); p.by(id).click(); await p.run(1000); assert.ok(/so nothing was saved/.test(p.text('aeth-scan-status')) && /admin role/.test(p.text('aeth-scan-status')) === (how === 'refused'), how + ': ' + p.text('aeth-scan-status')); }
     assert.deepStrictEqual(rec(p, 'deployment'), { mode: 'local', client: 'ACME', lookback: '-30d' }, how); assert.deepStrictEqual(p.writes().map(x => x.at), [], how); assert.strictEqual(p.window.location.href, '', how);
     bad = false; p.by('aeth-scan').click(); await p.run(1000); assert.strictEqual(rec(p, 'deployment').lookback, '-30d', how); assert.strictEqual(rec(p, 'deployment').client, 'ACME', how); assert.ok(!p.field('aeth-deploy', 'client').disabled); assert.ok(/^Found data/.test(p.text('aeth-scan-status')), how);
   }
@@ -330,7 +329,8 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   for (const [how, a, re] of [['refused', { status: 403, json: {} }, /^Could not read the Data settings \(HTTP 403\)/], ['503', DOWN, /^Could not read the Data settings \(HTTP 503\).*…$/]]) {
     let bad = true; p = page(w => { w.fail = (m, u) => bad && m === 'GET' && /aeth_settings\/deployment/.test(u) ? a : null; }); await p.run(10000); p.by('aeth-enable-all').click(); await p.run(100);
     assert.ok(re.test(p.text('aeth-scan-status')), how + ': ' + p.text('aeth-scan-status')); assert.ok(/ err/.test(p.by('aeth-scan-status').className)); assert.strictEqual(p.writes().length, 0);
-    bad = false; p.by('aeth-scan').click(); await p.run(1000); p.by('aeth-enable-all').click(); await p.run(1000); assert.strictEqual(p.writes(/conf-macros\/aeth_ls_firewall/).length, 1, how + ': after a scan the button works');
+    bad = false; p.by('aeth-scan').click(); await p.run(60000); p.by('aeth-enable-all').click();        // refused: the press reads; 503: the page still looks by itself
+    await p.run(1000); assert.strictEqual(p.writes(/conf-macros\/aeth_ls_firewall/).length, 1, how + ': after a scan the button works');
   }
 
   // ---- a refusal says what to do: the page loaded again would be refused again
@@ -531,8 +531,13 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
     p = await finish(k => k < 3 ? NOT_YET[how] : REAL); await p.run(4400); assert.strictEqual(p.window.location.href, '', how); assert.strictEqual(looks(p).length, 3, how); assert.strictEqual(p.text('aeth-scan-status'), OPENING, how);
     await p.run(200); assert.strictEqual(p.window.location.href, HREF, how); await p.run(120000); assert.strictEqual(looks(p).length, 4, how + ': it stops looking'); assert.strictEqual(p.text('aeth-scan-status'), OPENING, how);
   }
-  // served, though the name of the view is not in it, or on the same address with something behind it
-  for (const page1 of [{ text: '<title>Loading...</title>' }, { url: 'http://s:8000' + HREF + '/?x=1', text: '<title>Loading...</title>' }, { status: 404, text: '<title>Not there</title>' }]) { p = await finish(() => page1); await p.run(0); assert.strictEqual(p.window.location.href, HREF, JSON.stringify(page1)); }
+  // served, whatever name is in it, or on the same address with something behind it
+  for (const page1 of [{ text: '<title>Loading...</title>' }, { url: 'http://s:8000' + HREF + '/?x=1', text: '<title>Loading...</title>' }]) { p = await finish(() => page1); await p.run(0); assert.strictEqual(p.window.location.href, HREF, JSON.stringify(page1)); }
+  // an error page or the sign-in page is not the Command center, and neither is Splunk's own page, though each names it
+  for (const [how, no] of [['401', { status: 401, text: 'aeth_soc' }], ['403', { status: 403, text: '<title>x</title>' }], ['404', { status: 404, text: '<title>Not there</title>aeth_soc' }], ['the sign-in page', { url: 'http://s:8000/en-US/account/login?return_to=%2Fen-US%2Fapp%2Faeternae_threat_hunting%2Faeth_soc', text: '<title>Splunk</title>return_to=aeth_soc' }],
+    ['the setup page, naming it', { url: 'http://s:8000/en-US/app/aeternae_threat_hunting/aeternae_setup', text: '<title>Loading...</title>aeth_soc' }], ['its words, naming it', { text: '<title>x</title>has not been fully configured aeth_soc' }], ['its title, naming it', { text: '<title>\n Manager - Splunk</title>aeth_soc' }]]) {
+    p = await finish(() => no); await p.run(44900); assert.strictEqual(p.window.location.href, '', how + ' was taken for the Command center'); assert.strictEqual(p.text('aeth-scan-status'), OPENING, how); await p.run(200); assert.strictEqual(p.window.location.href, HREF, how);
+  }
   // never served, or a look that is not answered: opened after 45 seconds all the same, and not before
   for (const never of [OTHER, { none: true }, { after: 1e9, text: '' }]) { p = await finish(() => never); await p.run(44900); assert.strictEqual(p.window.location.href, '', 'too early'); await p.run(200); assert.strictEqual(p.window.location.href, HREF); assert.ok(!/ err/.test(p.by('aeth-scan-status').className)); const seen = looks(p).length; await p.run(60000); assert.strictEqual(looks(p).length, seen, 'it stops looking'); }
   // pressed again while the first is saving or looking: one run
@@ -540,6 +545,23 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   // the app could not be marked: the error line, no look, and the button works again
   let refuse = true; p = page(w => { w.fail = (m, u) => refuse && m === 'POST' && /apps\/local/.test(u) ? { status: 403, json: {} } : null; }); await p.run(1000); p.by('aeth-finish').click(); await p.run(60000); assert.strictEqual(p.text('aeth-scan-status'), 'Could not finish setup (HTTP 403). You need the admin role.'); assert.strictEqual(looks(p).length, 0); assert.strictEqual(p.window.location.href, '');
   refuse = false; p.by('aeth-finish').click(); await p.run(1000); assert.strictEqual(p.window.location.href, HREF);
+
+  // ---- the Data settings: an object or a list in one of the four fields is a failed read as well. Nothing is filled and nothing written until the record is put right
+  const DATA = { mode: 'federated', federated_indexes: 'far_a, far_b', client: 'ACME', lookback: '-30d' }, data = q => q.by('aeth-deploy').querySelectorAll('[data-k]'), shown = q => data(q).map(f => f.value), BOTH = ['aeth-scan', 'aeth-finish'];
+  p = page(); const blank = shown(p); assert.deepStrictEqual(data(p).map(f => f.getAttribute('data-k')).sort(), Object.keys(DATA).sort(), 'the form has another field: try it here too');
+  for (const field of Object.keys(DATA)) for (const value of [{}, { y: 1 }, [], ['-30d'], ['x', { y: 1 }], ODD]) for (const fresh of [false, true]) {
+    p = page(w => { w.fresh = fresh; w.kv.aeth_settings.deployment = Object.assign({}, DATA, { [field]: value }); }); const at = field + ' ' + JSON.stringify(value), was = JSON.stringify(p.w.kv.aeth_settings); await p.run(3600000);
+    const closed = how => { assert.ok(data(p).every(f => f.disabled), at + ': open' + how); assert.deepStrictEqual(shown(p), blank, at + ': filled' + how); assert.strictEqual(JSON.stringify(p.w.kv.aeth_settings), was, at + how); assert.deepStrictEqual(p.writes().map(x => x.at), [], at + how); assert.strictEqual(p.window.location.href, ''); assert.strictEqual(again(p).length, 1, at + how); };
+    assert.ok(/^Could not read the Data settings \(the answer could not be used\)\. Saving is off until they are read: press Read again\.$/.test(p.text('aeth-scan-status')), at + ': ' + p.text('aeth-scan-status')); closed(', at first');
+    for (const id of BOTH.concat('aeth-enable-all')) { p.by(id).click(); await p.run(1000); closed(' after ' + id); }
+    again(p)[0].click(); await p.run(3600000); closed(' after Read again');
+    p.w.kv.aeth_settings.deployment = Object.assign({}, DATA); again(p)[0].click(); await p.run(1000); assert.strictEqual(again(p).length, 0, at); assert.ok(BOTH.every(id => !p.by(id).disabled) && data(p).every(f => !f.disabled), at + ': stayed shut'); data(p).forEach(f => assert.strictEqual(f.value, DATA[f.getAttribute('data-k')], at));
+    assert.deepStrictEqual(p.writes(SETTINGS), [], at); p.by('aeth-scan').click(); await p.run(1000); assert.deepStrictEqual(rec(p, 'deployment'), DATA, at); assert.strictEqual(p.writes(SETTINGS).length, 1, at);
+  }
+  for (const [value, want] of [[7, '7'], [true, 'true'], [0, ''], [false, ''], [null, ''], ['', '']]) { p = page(w => { w.kv.aeth_settings.deployment = Object.assign({}, DATA, { client: value, extra: { a: 1 } }); }); await p.run(1000); assert.strictEqual(p.field('aeth-deploy', 'client').value, want); assert.strictEqual(p.field('aeth-deploy', 'lookback').value, '-30d'); allOn(p, ' is off, client ' + value); }
+  // "Scan again" and "Finish" are shut from the first request until the answer is there, and open with it, before the scan that follows has ended
+  p = page(w => { const real = splunk(w); w.fail = (m, u, b) => m === 'GET' && /aeth_settings\/deployment/.test(u) ? Object.assign({ after: 20000 }, real(m, u, b)) : /search\/jobs/.test(u) && /tstats/.test(b) ? Object.assign({ after: 20000 }, real(m, u, b)) : null; }); assert.ok(BOTH.every(id => p.by(id).disabled), 'open at once'); await p.run(19900); assert.ok(BOTH.every(id => p.by(id).disabled), 'open before the answer');
+  await p.run(200); assert.ok(BOTH.every(id => !p.by(id).disabled), 'shut after the answer'); assert.ok(!/^Found data/.test(p.text('aeth-scan-status'))); await p.run(60000); assert.ok(/^Found data/.test(p.text('aeth-scan-status')));
 
   through = true; console.log('Setup when Splunk does not answer: all checks passed');
 })().catch(e => { console.error(e); process.exit(1); });

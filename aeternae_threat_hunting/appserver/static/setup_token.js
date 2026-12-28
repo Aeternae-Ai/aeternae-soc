@@ -1344,7 +1344,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     if (depRead) return Promise.resolve();
     return call('GET', KV + '/deployment').then(window.aethRecord).then(function (c) {
       if (depRead) return;
-      try { fields.forEach(function (f) { var v = c[f.getAttribute('data-k')]; if (v) f.value = v; }); } catch (e) { throw window.aethFail('the answer could not be used', 0); }
+      try { window.aethPlain(c, fields); fields.forEach(function (f) { var v = c[f.getAttribute('data-k')]; if (v) f.value = v; }); } catch (e) { throw window.aethFail('the answer could not be used', 0); }
       depRead = true; window.aethReadButton(status);
       if (/ err/.test(status.className)) say('The Data settings are read. Scanning…', '');        // not the reading trouble of a minute ago
     });
@@ -2581,7 +2581,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   /* Splunk has the app marked as configured at once, but Splunk Web 10 goes on for some seconds showing its own page "has not been fully configured" in place of every page of the app, and that one
      does not refresh by itself. So the Command center is looked at until Splunk Web serves it, and only then opened. After 45 seconds it is opened all the same. */
-  function openWhenServed(target, view) {
+  function openWhenServed(target) {
     return new Promise(function (done) {
       var over = false;
       function go() { if (over) return; over = true; window.clearTimeout(last); window.location.href = target; done(); }
@@ -2589,8 +2589,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       function look() {
         if (over) return;
         fetch(target, { credentials: 'include', cache: 'no-store' }).then(function (r) {
-          if (r.status >= 500) return false;
-          return r.text().then(function (t) { return t.indexOf(view) >= 0 || !(r.redirected && path(r.url) !== path(target) || /has not been fully configured/i.test(t) || /<title[^>]*>\s*Manager/i.test(t)); });
+          if (!r.ok || r.redirected && path(r.url) !== path(target)) return false;        // an error page, or sent on to another one (setup, manager, sign-in)
+          return r.text().then(function (t) { return !/has not been fully configured/i.test(t) && !/<title[^>]*>\s*Manager/i.test(t); });
         }).then(null, function () { return false; }).then(function (ready) { if (ready) go(); else window.setTimeout(look, 1500); });        // not readable is "not yet"
       }
       var last = window.setTimeout(go, 45000);        // a clock of its own: a look that is never answered does not hold it up
@@ -2603,7 +2603,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     if (finishing) return;
     finishing = true;
     saveSettings().then(function () { return call('POST', '/' + locale + '/splunkd/__raw/services/apps/local/' + APP, form({ configured: 'true' }), 'application/x-www-form-urlencoded'); })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); say('Setup is finished. Opening the Command center…', ''); return openWhenServed('/' + locale + '/app/' + APP + '/aeth_soc', 'aeth_soc'); })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); say('Setup is finished. Opening the Command center…', ''); return openWhenServed('/' + locale + '/app/' + APP + '/aeth_soc'); })
       .catch(function (er) { say(er.clients || er.asIs ? er.message : 'Could not finish setup (' + er.message + '). You need the admin role.', 'err'); }).then(function () { finishing = false; });
   });
   /* Queue: the noise governor, kept in aeth_settings key "queue" (field governor = alerts per rule per client in 24 hours; TENANCY.md).
@@ -3220,8 +3220,12 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   })();
   var clientsReady = loadClients();
   // Without the settings there is no scan: it would look in the wrong place, for the wrong time. The line under the buttons says why; "Scan again" reads them once more.
+  // "Scan again" and "Finish" are shut with the fields until the settings are read. Once the page has stopped looking they are open again: a press then reads first, and writes only after a good read.
   (function loadData() {
-    window.aethReadAgain(readDeployment, 'the Data settings', tellData, fields, undefined, { line: status, go: loadData }).then(function () { scanWaits = true; sayWaiting(); return clientsReady; }).then(function () { return scan(); }, function () { /* told */ });
+    var both = [document.getElementById('aeth-scan'), document.getElementById('aeth-finish')];
+    window.aethReadAgain(readDeployment, 'the Data settings', tellData, fields.concat(both), undefined, { line: status, go: loadData }).then(null, function (e) {
+      both.forEach(function (b) { b.disabled = false; b.removeAttribute('data-shut'); }); throw e;
+    }).then(function () { scanWaits = true; sayWaiting(); return clientsReady; }).then(function () { return scan(); }, function () { /* told */ });
   })();
 });
 
