@@ -171,16 +171,18 @@ def _nobody(unread):
     return dict(NOBODY, unread=UNREAD) if unread else dict(NOBODY)
 
 
-def is_record(got):
-    """Whether an answer of the KV store is a record. A list, nothing, a text are not; neither is Splunk's own error message, which
-    comes as {"messages": [...]} and has no _key: a record of the store always has one, and may have a field of that name beside it."""
-    return isinstance(got, dict) and not (isinstance(got.get("messages"), list) and "_key" not in got)
+def is_record(got, key=None):
+    """Whether an answer of the KV store is a record: every record of the store comes with its _key (the one that was asked for, when
+    key says which). A list, nothing, a text are not records; neither are {}, an answer made for another question ({"entry": []})
+    and Splunk's own error message ({"messages": [...]}). A record may have a field named messages beside its _key."""
+    k = got.get("_key") if isinstance(got, dict) else None
+    return isinstance(k, str) and k != "" and (key is None or k == key)
 
 
-def _record(got):
-    """A record that was read, or ValueError: an answer that is no record ([], null, Splunk's error message) does not say that
-    nothing was ever saved."""
-    if not is_record(got):
+def _record(got, key=None):
+    """A record that was read, or ValueError: an answer that is no record ([], null, {}, Splunk's error message) does not say that
+    nothing was ever saved. That is said by the store itself, with a 404."""
+    if not is_record(got, key):
         raise ValueError("unexpected answer from the KV store")
     return got
 
@@ -213,7 +215,7 @@ def caller_scope(service, who=None):
             return {"known": True, "all": True, "ids": set()}
         kv = service.kvstore
         try:
-            soc = _record(kv["aeth_settings"].data.query_by_id("access")).get("soc_roles") or ""
+            soc = _record(kv["aeth_settings"].data.query_by_id("access"), "access").get("soc_roles") or ""
         except Exception as exc:
             if not _missing(exc):
                 return _nobody(unread or not_readable(exc))      # the setting is there but could not be read: nobody, not "admin and power"
@@ -318,7 +320,7 @@ def external_may(service, what, sc=None):
             return what in (w.get("may") or [])
         if unread:                               # what the caller's groups allow could not be found out: the site's default may be more than that
             return False
-        access = _record(kv(service, {})["aeth_settings"].data.query_by_id("access"))
+        access = _record(kv(service, {})["aeth_settings"].data.query_by_id("access"), "access")
     except Exception as exc:
         if not _missing(exc):
             return False

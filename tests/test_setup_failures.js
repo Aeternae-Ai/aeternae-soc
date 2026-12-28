@@ -148,7 +148,7 @@ function page(change) {
   return { w, by, run, text, button, field, sent, writes, window, body, forget: () => { sent.length = 0; }, set: (box, k, v) => { const f = field(box, k); f.value = v; f.fire('change'); } };
 }
 const rec = (p, k) => p.w.kv.aeth_settings[k], is503 = re => (m, u) => m === 'GET' && re.test(u) ? DOWN : null, SETTINGS = /aeth_settings\//, PASSWORDS = /storage\/passwords\?/;
-const UNREADABLE = { '503': DOWN, 'no answer': { none: true }, 'a page of HTML with 200': { html: true }, 'the wrong shape': { json: [] }, 'refused': { status: 403, json: {} } };
+const UNREADABLE = { '503': DOWN, 'no answer': { none: true }, 'a page of HTML with 200': { html: true }, 'the wrong shape': { json: [] }, 'an empty object with 200': { json: {} }, 'refused': { status: 403, json: {} } };
 let through = false; process.on('exit', () => { if (!through && !process.exitCode) { console.error('the checks of Setup did not come to their end'); process.exitCode = 1; } });
 
 (async () => {

@@ -43,7 +43,7 @@ class Splunkd(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if "/authentication/current-context" in self.path: self.reply({"entry": [{"content": {"username": "zz", "roles": ["admin"]}}]})
         elif "/authorization/roles" in self.path: self.reply({"entry": [{"name": "admin", "content": {"imported_roles": [], "capabilities": ["admin_all_objects"]}}]})
-        else: self.reply({} if "/aeth_settings/" in self.path else [])
+        else: self.reply({"_key": self.path.split("?")[0].rsplit("/", 1)[-1]} if "/aeth_settings/" in self.path else [])   # a record comes with its _key
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode("utf-8")

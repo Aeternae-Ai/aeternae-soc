@@ -135,8 +135,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function scope() {
     var root = KV.split('/servicesNS/')[0], data = KV.replace('aeth_alerts', '');
     function j(u, good) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { credentials: 'include' }).then(function (r) { if (!r.ok && !(r.status === 404 && u === data + 'aeth_settings/access')) throw new Error('HTTP ' + r.status); return !r.ok ? null : good ? r.json().then(good) : r.json(); }); }
-    /* Only 404 says that no access settings were saved (admin and power then). An answer that is no record ([], null, Splunk's error envelope) says nothing: not known. */
-    function record(b) { if (!b || typeof b !== 'object' || Array.isArray(b) || (Array.isArray(b.messages) && !b._key)) throw new Error('Could not check who works every client.'); return b; }
+    /* Only 404 says that no access settings were saved (admin and power then). An answer that is not that record ([], null, {}, Splunk's error envelope: the record comes with its _key) says nothing: not known. */
+    function record(b) { if (!b || typeof b !== 'object' || Array.isArray(b) || b._key !== 'access') throw new Error('Could not check who works every client.'); return b; }
     function names(v) { return (Array.isArray(v) ? v.join(',') : String(v || '')).toLowerCase().split(/[\s,;]+/).filter(Boolean); }
     return askGate().then(function (w) {
       return w && !w.late ? { all: !!w.all, ids: w.ids.map(String) } : legacy().then(function (s) {
@@ -371,8 +371,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   /* chatRead: 'no' (not read, or the read failed), 'asking', 'yes' (read, or there is none). The stored conversation is written only once it was read:
      until then new messages wait here, and restore() puts them behind the stored ones and saves both. */
   var chatRead = 'no', chatLooks = 0, chatTimer = null, chatNote = null, AGAIN = [5, 10, 15, 20, 30, 60];
-  function answered(r) {              /* 200: the record; 404: there is none; anything else says nothing about it */
-    if (r.ok) return r.json().then(function (d) { if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Splunk did not answer with a record.'); return d; });
+  function answered(r) {              /* 200 with the record (it comes with its _key); 404: there is none; anything else says nothing about it */
+    if (r.ok) return r.json().then(function (d) { if (!d || typeof d !== 'object' || Array.isArray(d) || typeof d._key !== 'string' || !d._key) throw new Error('Splunk did not answer with a record.'); return d; });
     if (r.status === 404) return {};
     var e = new Error('HTTP ' + r.status); e.refused = r.status === 401 || r.status === 403; throw e;
   }

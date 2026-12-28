@@ -234,11 +234,13 @@ assert A.UNREAD not in say(through("t-acme", failing("authorization/roles", (500
 kept = S.kv["aeth_settings"]["access"]
 S.kv["aeth_settings"]["access"] = {"_key": "access", "soc_roles": "admin", "external_may": "notes"}
 assert through("t-soc", S.http, c="aeth_alerts")[0] == 403 and through("t-acme", S.http, op="whoami")[1]["may"] == ["notes"]
-for how in ((200, "[]"), (200, "null"), (200, "[1]"), (200, '"x"'), (200, '{"messages": [{"type": "ERROR", "text": "KV Store is initializing"}]}'), (200, '{"messages": []}')):
+for how in ((200, "[]"), (200, "null"), (200, "[1]"), (200, '"x"'), (200, '{"messages": [{"type": "ERROR", "text": "KV Store is initializing"}]}'), (200, '{"messages": []}'),
+            (200, "{}"), (200, '{"error": "x"}'), (200, '{"entry": []}'), (200, '{"messages": "text"}'), (200, '{"_key": "ai", "model": "m"}'), (200, '{"_key": "", "soc_roles": ""}')):
     http = failing("aeth_settings/access", how)
     for who in ("t-soc", "t-acme"):
         st, got = through(who, http, op="whoami"); assert st == 503 and "all" not in got and "may" not in got, (who, how, st, got)
         assert through(who, http, c="aeth_alerts")[0] == 503 and through(who, http, "DELETE", c="aeth_alerts", k="a1")[0] == 503, (who, how)
+    st, got = through("t-admin", http, op="audit"); assert st == 503 and "roles" not in got, (how, st, got)     # the audit reads the same record: no "admin and power" from a guess
 del S.kv["aeth_settings"]["access"]                                                                        # 404: nothing was ever saved, as before
 assert through("t-soc", S.http, op="whoami")[1]["all"] is True and len(through("t-acme", S.http, op="whoami")[1]["may"]) == 5
 S.kv["aeth_settings"]["access"] = kept

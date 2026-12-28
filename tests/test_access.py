@@ -135,8 +135,10 @@ assert X.caller_scope(failing(session(['user']), 'aeth_clients', answer={}))['al
 # an answer that is no record ([], null) is not "nothing was ever saved", which would make power a SOC role and allow client users everything
 strict = lambda roles: session(roles, clients=CLIENTS, soc='admin')
 assert X.caller_scope(strict(['power']))['all'] is False
-assert X.is_record({}) and X.is_record({'_key': 'access', 'messages': ['a field of that name']}) and not X.is_record({'messages': []}) and not X.is_record([])
-for junk in ([], None, [1], 'x', {'messages': [{'type': 'ERROR', 'text': 'KV Store is initializing'}]}):     # the last: Splunk's own error message with HTTP 200
+assert X.is_record({'_key': 'access', 'messages': ['a field of that name']}) and X.is_record({'_key': 'ai'}) and not X.is_record({'_key': 'ai'}, 'access')
+assert not any(X.is_record(x) for x in ({}, [], None, 'x', {'messages': []}, {'error': 'x'}, {'entry': []}, {'soc_roles': 'admin'}, {'_key': ''}, {'_key': None}, {'_key': 7}))
+for junk in ([], None, [1], 'x', {}, {'error': 'x'}, {'entry': []}, {'messages': 'text'}, {'_key': 'ai', 'model': 'm'}, {'_key': '', 'messages': []},
+             {'messages': [{'type': 'ERROR', 'text': 'KV Store is initializing'}]}):                          # the last: Splunk's own error message with HTTP 200
     for roles in (['power'], ['aeth_client_acme']):
         assert X.caller_scope(failing(strict(roles), 'aeth_settings', answer=junk)) == dict(X.NOBODY, unread=X.UNREAD), (roles, junk)
     for what in X.EXTERNAL_MAY:

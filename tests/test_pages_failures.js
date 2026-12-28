@@ -152,7 +152,7 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
     const a = splunk({ up: true, rows, roles: ['power'], clients: two })(m, u), named = (u.match(/"client_id":"[^"]*"/g) || []).map(x => x.slice(13, -1));
     return named.length && Array.isArray(a) ? a.filter(r => named.indexOf(r.client_id) >= 0) : a;
   };
-  const good = { _key: 'access', soc_roles: 'admin' }, noRecord = [['[]', []], ['null', null], ['an error envelope', envelope], ['a text', 'admin']], offered = q => q.all().some(n => n.tagName === 'BUTTON' && n.textContent === 'Restore');
+  const good = { _key: 'access', soc_roles: 'admin' }, noRecord = [['[]', []], ['null', null], ['an error envelope', envelope], ['a text', 'admin'], ['an empty object', {}], ['the answer to another question', { entry: [] }], ['an error of another shape', { error: 'x' }], ['another record', { _key: 'ai', model: 'm' }]], offered = q => q.all().some(n => n.tagName === 'BUTTON' && n.textContent === 'Restore');
   for (const [file, ids, rows, mine, other] of SHOWN) {
     for (const [name, access] of noRecord) {
       const what = { access }; p = open(file, ids, fallback(rows, what)); await rest();
@@ -190,6 +190,12 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
   let kept = JSON.parse(JSON.parse(chatPosts(p)[0].replace(/^\S+ \S+ /, '')).messages).map(x => x.t); assert.deepStrictEqual(kept, ['old question', 'old answer', 'new question', 'An answer.']); assert.strictEqual(chatPosts(p).length, 1);
   let log = p.has('ae-ai-log').textContent; assert.ok(log.indexOf('Ask about an alert') === 0 && log.indexOf('old answer') > 0 && log.indexOf('old answer') < log.indexOf('new question') && !/could not be read/.test(log), log);
   await ask(p, 'third'); const past = p.sent.filter(x => /action=ask/.test(decodeURIComponent(x))).pop(); assert.ok(decodeURIComponent(past).indexOf('old question') < decodeURIComponent(past).indexOf('new question') && /old question/.test(decodeURIComponent(past)));
+  // an answer with 200 that is not the stored conversation (Splunk's own error message, an empty object) is not "there is none" either
+  for (const junk of [{ messages: [{ type: 'ERROR', text: 'KV Store is initializing' }] }, {}, { entry: [] }]) {
+    chat = junk; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); assert.ok(/earlier conversation could not be read yet/.test(p.has('ae-ai-log').textContent), JSON.stringify(junk));
+    await ask(p, 'new question'); assert.deepStrictEqual(chatPosts(p), [], 'the stored conversation was written over after ' + JSON.stringify(junk));
+    chat = { _key: 'ann', messages: old }; await p.tick(); await rest(); assert.deepStrictEqual(JSON.parse(JSON.parse(chatPosts(p)[0].replace(/^\S+ \S+ /, '')).messages).map(x => x.t), ['old question', 'old answer', 'new question', 'An answer.']);
+  }
   // eight questions while the store is down use up no try and do not put off the look that is waiting
   const up = { _key: 'ann', messages: old }, eight = [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'question ' + i), logOf = () => p.has('ae-ai-log').textContent;
   chat = 503; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); for (const q of eight) await ask(p, q);

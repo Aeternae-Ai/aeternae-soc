@@ -342,7 +342,7 @@ def _scope_not_read():
     for k, v in real.items():
         if v is None: sys.modules.pop(k, None)
         else: sys.modules[k] = v
-    DOCS = {"aeth_settings": {"ai": {"provider": "openai", "model_openai": "m"}, "access": {"soc_roles": "power"}}, "aeth_clients": {"acme": {"_key": "acme", "roles": "analyst_a"}}}
+    DOCS = {"aeth_settings": {"ai": {"_key": "ai", "provider": "openai", "model_openai": "m"}, "access": {"_key": "access", "soc_roles": "power"}}, "aeth_clients": {"acme": {"_key": "acme", "roles": "analyst_a"}}}
     class Starting(Exception): status = 503
     class NoGate(Exception): status = 404
     def no_gate(path, **k): raise NoGate()

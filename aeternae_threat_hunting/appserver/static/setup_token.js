@@ -26,10 +26,11 @@ window.aethBody = function (r, what, good) {
   if (!r.ok) return Promise.reject(window.aethFail(at + 'HTTP ' + r.status, r.status));
   return r.json().then(null, function () { return null; }).then(function (j) { if (!good(j)) throw window.aethFail(at + 'the answer could not be read', 0); return j; });
 };
-// One record of a collection: {} when it is not there (404).
+// One record of a collection: {} when it is not there, which only a 404 says. A record comes with its _key; an answer without one
+// ({}, a list, Splunk's own error message, the answer to another question) is not the record and not "nothing saved" either.
 window.aethRecord = function (r) {
   if (r.status === 404) return Promise.resolve({});
-  return window.aethBody(r, '', function (j) { return !!j && typeof j === 'object' && !Array.isArray(j) && (!Array.isArray(j.messages) || !!j._key); });
+  return window.aethBody(r, '', function (j) { return !!j && typeof j === 'object' && !Array.isArray(j) && typeof j._key === 'string' && !!j._key; });
 };
 // A list as splunkd gives it ({entry: [...]}).
 window.aethEntries = function (r, what) { return window.aethBody(r, what, function (j) { return !!j && Array.isArray(j.entry); }); };

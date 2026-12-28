@@ -54,6 +54,7 @@ SCAN_MAX = 200000         # most records one filtered read walks through
 OR_MAX = 100              # most client ids written into one KV query; above it the gate filters the rows itself
 BODY_MAX = 4000000        # largest request body taken
 MAY = ("work", "notes", "tickets", "tasks", "ai")        # what Setup > Access can allow client users (external) to do
+NOT_SAVED = object()                                     # the store said 404 for a record: it is not there. No other answer says so
 
 # What a caller who does not work every client may do with each collection. Collections not named here are not served.
 #   kind    client    records carry client_id                      child   records belong to a parent that carries it
@@ -224,11 +225,14 @@ class Core(object):
         return name, self.expand(roles)
 
     def access(self):
-        """The access settings; {} when nothing was ever saved (404). An answer that is no record refuses the request, for every
-        caller of this: taken for "nothing saved" it would give the site's defaults, which may be more than what was saved."""
+        """The access settings; {} when nothing was ever saved, which only a 404 says. Any other answer that is not that record
+        ([], null, {}, Splunk's own error message) refuses the request, for every caller of this: taken for "nothing saved" it would
+        give the site's defaults, which may be more than what was saved."""
         def read():
-            got = self.sys_json(DATA + "aeth_settings/access", missing={})
-            if not aeth_access.is_record(got):
+            got = self.sys_json(DATA + "aeth_settings/access", missing=NOT_SAVED)
+            if got is NOT_SAVED:
+                return {}
+            if not aeth_access.is_record(got, "access"):
                 raise Refuse(503, "the gate could not read the access settings")
             return got
         return self.cached("access", read)
@@ -237,9 +241,7 @@ class Core(object):
         return self.cached("clients", lambda: self.kv_all("aeth_clients", fields="_key,roles,removed"))
 
     def scope_of(self, roles):
-        access = self.access()
-        if not aeth_access.is_record(access):                 # [], null, Splunk's own error message: that is not "nothing was saved"
-            raise Refuse(503, "the gate could not read the access settings")
+        access = self.access()                               # the record, or {} when none was saved; anything else has refused already
         first = aeth_access.scope(roles, access.get("soc_roles") or "", [{"_key": "x", "roles": ""}])
         return first if first["all"] or not roles else aeth_access.scope(roles, access.get("soc_roles") or "", self.clients())
 
