@@ -1,6 +1,6 @@
 # Tests inside a pack
 
-From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 184. Section numbers are the book's.
 
 ### A.5 Tests inside a pack
 

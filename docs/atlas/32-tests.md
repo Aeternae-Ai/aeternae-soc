@@ -2,7 +2,7 @@
 
 ## Tests
 
-What the tests define: checks, and stand-ins for Splunk and outside services. 1,529 entries in 37 files.
+What the tests define: checks, and stand-ins for Splunk and outside services. 1,531 entries in 37 files.
 
 
 ### tests/test_0106.py
@@ -213,17 +213,19 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 ### tests/test_check_app.py
 
-*Tests the app checker: stanzas and keys that stand twice, Python versions, REST names in savedsearches.conf and the file that names the detections.*
+*Tests the app checker: stanzas and keys that stand twice, Python versions, the lists of roles in the permissions, REST names in savedsearches.conf and the file that names the detections.*
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
 | 29 | `found` | function | `found(conf)` | Runs the app checker over a folder that holds only the given `props.conf` and returns its findings about that file. |
 | 63 | `errors` | function | `errors(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about `python.required`. |
 | 64 | `errors.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
-| 99 | `rest_names` | function | `rest_names(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API. |
-| 100 | `rest_names.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
-| 120 | `source` | function | `source(doc, gone=False)` | Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors. |
-| 121 | `source.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with this file replaced or left out. |
+| 89 | `roles_wrong` | function | `roles_wrong(text)` | Runs the app checker over the app with another permissions file and returns the errors about lists of roles. |
+| 90 | `roles_wrong.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the changed permissions file among them. |
+| 115 | `rest_names` | function | `rest_names(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API. |
+| 116 | `rest_names.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
+| 136 | `source` | function | `source(doc, gone=False)` | Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors. |
+| 137 | `source.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with this file replaced or left out. |
 
 
 ### tests/test_data.py
@@ -1833,4 +1835,4 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 [Contents](README.md) | [Back: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md) | [Next: Settings encyclopedia](33-settings-encyclopedia.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 184. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

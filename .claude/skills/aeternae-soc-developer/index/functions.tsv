@@ -2237,10 +2237,12 @@ conf	tests/test_backup.py	154	conf = lambda f	Returns the text of one shipped co
 found	tests/test_check_app.py	29	found(conf)	Runs the app checker over a folder that holds only the given `props.conf` and returns its findings about that file.
 errors	tests/test_check_app.py	63	errors(changed=None)	Runs the app checker over the app with some files replaced and returns the errors about `python.required`.
 errors.C.read_app	tests/test_check_app.py	64	C.read_app = lambda path	Gives the checker the app's files with the replaced ones among them.
-rest_names	tests/test_check_app.py	99	rest_names(changed=None)	Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API.
-rest_names.C.read_app	tests/test_check_app.py	100	C.read_app = lambda path	Gives the checker the app's files with the replaced ones among them.
-source	tests/test_check_app.py	120	source(doc, gone=False)	Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors.
-source.C.read_app	tests/test_check_app.py	121	C.read_app = lambda path	Gives the checker the app's files with this file replaced or left out.
+roles_wrong	tests/test_check_app.py	89	roles_wrong(text)	Runs the app checker over the app with another permissions file and returns the errors about lists of roles.
+roles_wrong.C.read_app	tests/test_check_app.py	90	C.read_app = lambda path	Gives the checker the app's files with the changed permissions file among them.
+rest_names	tests/test_check_app.py	115	rest_names(changed=None)	Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API.
+rest_names.C.read_app	tests/test_check_app.py	116	C.read_app = lambda path	Gives the checker the app's files with the replaced ones among them.
+source	tests/test_check_app.py	136	source(doc, gone=False)	Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors.
+source.C.read_app	tests/test_check_app.py	137	C.read_app = lambda path	Gives the checker the app's files with this file replaced or left out.
 take	tests/test_data.py	41	take = lambda *a, **k	Returns the row numbers one batch would take from the small manifest, and the reason it stops.
 Sp	tests/test_data.py	51	Sp	Stands in for Splunk in the test data installer: saved state, licence use, index creation, file hand-over and a file that stays 'being read' for some checks.
 Sp.__init__	tests/test_data.py	52	__init__(self, used=0, quota=10 * GB, slow=0, state=None)	Sets used and daily licence bytes, how many times a file is reported as still read, and the starting installer state.
@@ -3610,10 +3612,10 @@ python_required	tools/check_app.py	76	python_required(kv)	Returns what is wrong 
 stanzas	tools/check_app.py	86	stanzas(text, faults=None)	Parses a conf file into a list of stanzas with their settings and line numbers. Raises ValueError for a line that is no setting, and notes in `faults` a stanza or key that stands twice and a blank after a line's last backslash.
 detections_source	tools/check_app.py	114	detections_source(files, build, version)	Returns what is wrong with the file that names the download of the detections: missing, damaged, unknown or missing keys, odd values, or another build or version than `app.conf`.
 png_size	tools/check_app.py	133	png_size(data)	Returns width and height from the header of a PNG file, or None when the data is not a PNG.
-check	tools/check_app.py	137	check(path)	Checks an app against the rules Splunk's AppInspect applies: files, conf files, version, Python versions, scripts, inputs, indexes, pages, icons and paths, and the file that names the detections. Returns a list of errors and notes.
+check	tools/check_app.py	137	check(path)	Checks an app against the rules Splunk's AppInspect applies: files, conf files, version, Python versions, scripts, inputs, indexes, pages, icons, paths, the file that names the detections, and that a list of roles in the permissions names `admin` and `sc_admin` together or neither. Returns a list of errors and notes.
 check.err	tools/check_app.py	140	err = lambda m	Adds one finding of the level `error`, which makes the check fail.
 check.note	tools/check_app.py	140	note = lambda m	Adds one finding of the level `note`, which a person has to judge.
 check.text	tools/check_app.py	142	text = lambda rel	Returns the contents of one file of the app as text.
 check.get	tools/check_app.py	174	get = lambda s, k	Returns one setting from `app.conf`, or an empty string when it is not set.
 check.scripted	tools/check_app.py	211	scripted = lambda s	Returns True when an inputs stanza is a scripted input, which starts with `script://`.
-main	tools/check_app.py	257	main(argv)	Checks the given path, or the app of this repository, prints every finding and a total. Returns 1 when there is an error.
+main	tools/check_app.py	264	main(argv)	Checks the given path, or the app of this repository, prints every finding and a total. Returns 1 when there is an error.

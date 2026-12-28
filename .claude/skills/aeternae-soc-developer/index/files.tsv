@@ -281,7 +281,7 @@ test_0114.py	tests/test_0114.py	1		Regression tests for the decisions of 0.10.14
 test_access.py	tests/test_access.py	1		Tests aeth_access.py: a caller's clients, admin keys for analysts, the audit outbox and aethai's use of them.
 test_ai.py	tests/test_ai.py	1		Offline tests of the aethai command and the burnout-mode limits.
 test_backup.py	tests/test_backup.py	1		Tests the aethbackup command: what is written, kept, restored and purged.
-test_check_app.py	tests/test_check_app.py	1		Tests the app checker: stanzas and keys that stand twice, Python versions, REST names in savedsearches.conf and the file that names the detections.
+test_check_app.py	tests/test_check_app.py	1		Tests the app checker: stanzas and keys that stand twice, Python versions, the lists of roles in the permissions, REST names in savedsearches.conf and the file that names the detections.
 test_data.py	tests/test_data.py	1		Tests the attack_data test bed installer: its limits, the notes beside the files, and one batch at a time.
 test_detections.py	tests/test_detections.py	1		Tests aethdetections: download, checks against damaged and hostile files, writing all or nothing, the lock and the leftovers of a killed install.
 test_discover.js	tests/test_discover.js	1		Tests with Node the data discovery matching of the Setup page script.
