@@ -194,14 +194,19 @@ def ask(url, timeout):
 
 
 def download(source, now=time.time):
-    """The bytes behind the address of the package: never more than one byte beyond the size it names."""
+    """The bytes behind the address of the package: never more than one byte beyond the size it names. The time is for all of it, the
+    requests that only send on included: none is begun after it, and each gets what is left of it. One read that is under way can run
+    over by its own time limit (CONNECT_S at most)."""
     url, end = source["url"], now() + DOWNLOAD_S
     no_route = lambda why: DetectionsError("no_route", "This Splunk could not fetch the detections from GitHub: %s." % str(why).rstrip("."))
     try:
         for _ in range(REDIRECTS + 1):
             if not address_ok(url):
                 raise no_route("it was sent on to %s, which is not an address of GitHub this app fetches from" % (host_of(url) or "an address without a host"))
-            answer = ask(url, CONNECT_S)
+            left = end - now()
+            if left <= 0:
+                raise no_route("the download took longer than %d seconds" % DOWNLOAD_S)
+            answer = ask(url, min(CONNECT_S, left))
             try:
                 status = int(getattr(answer, "status", None) or answer.code)
                 if status in (301, 302, 303, 307, 308):
@@ -502,7 +507,9 @@ def install(service, root, source, who):
                 drop(tmp)
             drop(path)                                      # one of an earlier install would now say something wrong
             said.append("The note about this install could not be written to %s (%s)." % (path, reason(exc)))
-        aeth_access.audit(service, {"time": note["at"], "actor": who, "action": "detections_installed", "build": note["build"], "sha256": note["sha256"], "taken_from": where}, source="aeth")       # "source" is a field of Splunk's own
+        went = aeth_access.audit(service, {"time": note["at"], "actor": who, "action": "detections_installed", "build": note["build"], "sha256": note["sha256"], "taken_from": where}, source="aeth")       # "source" is a field of Splunk's own
+        if went == "lost":                                  # the detections are in place and stay: only the trail of it is missing, and that is said
+            said.append("The audit event of this install could not be written: neither the audit index nor the outbox took it.")
         return where, " ".join(said)
     finally:
         free_lock(root, mine)
@@ -516,7 +523,7 @@ def answer(service, action, force=False, root=APP_ROOT):
     allowed, source = False, None
     try:
         who = aeth_access.caller(service)
-        if "admin_all_objects" not in who["capabilities"] and who["username"] != aeth_access.SYSTEM_USER:
+        if "admin_all_objects" not in who["capabilities"]:          # the capability, and no name in its place: nothing scheduled runs this command
             raise DetectionsError("not_admin", "Only an admin can install the detections.")
         allowed = True
         source = load_source(root)

@@ -25,6 +25,11 @@ node tests/test_discover.js > /tmp/aeth_js_tests.out 2>&1 || { tail -25 /tmp/aet
 tail -1 /tmp/aeth_js_tests.out
 node tests/test_optimize_ui.js > /tmp/aeth_js_opt.out 2>&1 || { tail -25 /tmp/aeth_js_opt.out; echo "OPTIMIZER PAGE TESTS FAILED"; exit 1; }
 tail -1 /tmp/aeth_js_opt.out
+# the pages while Splunk cannot answer (a store that is starting, a refusal, no answer): Setup, the pack installer, the other pages
+for t in setup packs pages; do
+  node "tests/test_${t}_failures.js" > /tmp/aeth_js_fail.out 2>&1 || { tail -25 /tmp/aeth_js_fail.out; echo "FAILED: tests/test_${t}_failures.js"; exit 1; }
+  tail -1 /tmp/aeth_js_fail.out
+done
 for f in aeternae_threat_hunting/appserver/static/*.js; do node -e "new Function(require('fs').readFileSync('$f','utf8').replace(/require\(\[/g,'(function(){})(['))"; done; echo "js syntax ok"
 python3 -m py_compile aeternae_threat_hunting/bin/aeth_*.py && echo "python syntax ok"
 python3 - <<'PY'

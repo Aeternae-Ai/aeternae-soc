@@ -150,7 +150,13 @@ try:
 
     # ---- the way round: the file in local/, under its own name only; it stays there
     r = fresh(); os.makedirs(os.path.join(r, "local")); f = os.path.join(r, "local", PIN["file"]); shutil.copy(det, f); asked = net(); assert status(r)["offline_file"] == "1"
-    who[0] = SYSTEM; a = install(r); who[0] = ADMIN; assert (a["did"], a["source"]) == ("installed", "file") and asked == [] and tree(r) == WANT and open(f, "rb").read() == data
+    # Splunk's own user without the capability is not an admin: nothing scheduled runs this command, so no name stands in for the capability
+    before = tree(r); who[0] = SYSTEM; a = install(r); assert (a["ok"], a["code"]) == ("0", "not_admin") and tree(r) == before and status(r)["code"] == "not_admin", a
+    who[0] = ADMIN; a = install(r); assert (a["did"], a["source"]) == ("installed", "file") and asked == [] and tree(r) == WANT and open(f, "rb").read() == data
+    # an audit event that neither the index nor the outbox took: the install stands, and the answer says that its trail is missing
+    keep_audit, D.aeth_access.audit = D.aeth_access.audit, lambda service, event, **kw: "lost"
+    a = install(r, force=True); D.aeth_access.audit = keep_audit; assert a["ok"] == "1" and "audit event of this install could not be written" in a["message"] and tree(r) == WANT, a
+    a = install(r, force=True); assert a["ok"] == "1" and "audit event" not in a.get("message", ""), a
     r = fresh(); os.makedirs(os.path.join(r, "local")); shutil.copy(det, os.path.join(r, "local", "x-detections.tar.gz")); asked = net(URLError("x")); assert install(r)["code"] == "no_route" and asked == [PIN["url"]]
 
     def refused(code, words, root=None, before=None, **kw):
@@ -179,6 +185,13 @@ try:
     try: D.download(PIN, now=lambda: clock[0])
     except D.DetectionsError as e: assert e.code == "no_route" and "longer than 120 seconds" in str(e)
     else: raise AssertionError("a download without an end")
+    # the time is for the requests that only send on as well: none is begun after it, and each gets what is left of it and never more than CONNECT_S
+    clock, given = [0], []
+    def sent_on(url, timeout): given.append(timeout); clock[0] += 55; return Answer(status=302, to="/again")
+    D.ask = sent_on
+    try: D.download(PIN, now=lambda: clock[0])
+    except D.DetectionsError as e: assert e.code == "no_route" and "longer than 120 seconds" in str(e) and given == [20, 20, 10], (str(e), given)
+    else: raise AssertionError("requests went on after the time for the download was up")
     # the request itself: certificates and host names are checked, a redirect is not followed by itself, the proxy is the environment's
     seen = []; build = D.build_opener
     def opener(*handlers): seen.extend(handlers); return types.SimpleNamespace(open=lambda req, timeout: (seen.append((req.full_url, timeout)), (_ for _ in ()).throw(HTTPError(req.full_url, 302, "m", {"Location": "x"}, io.BytesIO())))[1])
