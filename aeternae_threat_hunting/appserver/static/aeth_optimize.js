@@ -173,10 +173,13 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         return r.text().then(function (t) {
           var j = null; try { j = t ? JSON.parse(t) : {}; } catch (e) { /* an error page of Splunk Web, not JSON */ }
           var said = j && Array.isArray(j.messages) && j.messages.filter(function (m) { return m && /^(FATAL|ERROR)$/i.test(m.type); })[0];
-          if (!r.ok || !j || said) throw new Error(errorSays(said ? said.text : r.ok ? 'The answer of Splunk could not be read' : '', r.ok ? 0 : r.status));
+          if (!r.ok || !j || said) {
+            var wrong = new Error(errorSays(said ? said.text : r.ok ? 'The answer of Splunk could not be read' : '', r.ok ? 0 : r.status));
+            wrong.late = r.ok ? !j : r.status === 404 || r.status === 429 || r.status >= 500; throw wrong;        /* late: a look (never a change) may be repeated */
+          }
           return j;
         });
-      }, function (e) { throw new Error(errorSays(e)); });
+      }, function (e) { var lost = new Error(errorSays(e)); lost.late = true; throw lost; });
   }
   function form(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
   function ask(action, id, value) {
@@ -189,15 +192,15 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function runCheck(took) {
     return post('/search/jobs?output_mode=json', form({ exec_mode: 'normal', max_time: ACTIONS.check, timeout: 600, earliest_time: '-1m', latest_time: 'now', search: spl('check') })).then(function (j) {
       var sid = str(j.sid), job = '/search/jobs/' + encodeURIComponent(sid); if (!sid) throw new Error('Splunk did not start the check.');
-      function look(n) {
+      function look(n, missed) {              /* one look that fails does not end the watching: the check goes on. Five in a row do. */
         return pause(lookIn(n, took)).then(function () { return post(job + '?output_mode=json'); }).then(function (s) {
           var c = ((s.entry || [])[0] || {}).content || {}, bad = (Array.isArray(c.messages) ? c.messages : []).filter(function (m) { return m && /^(FATAL|ERROR)$/i.test(m.type); })[0];
           if (c.isFailed) throw new Error(errorSays(bad ? bad.text : 'The check stopped before it was done'));
-          if (!c.isDone) { if (n > 14) throw new Error('The check is still not done. Reload the page in a few minutes.'); return look(n + 1); }
+          if (!c.isDone) { if (n > 14) throw new Error('The check is still not done. Reload the page in a few minutes.'); return look(n + 1, 0); }
           return post(job + '/results?output_mode=json&count=1').then(function (r) { return answer((r.results || [])[0]); });
-        });
+        }).then(null, function (e) { if (!e.late || missed >= 4 || n > 14) { e.late = false; throw e; } return look(n + 1, missed + 1); });
       }
-      return look(0);
+      return look(0, 0);
     });
   }
 

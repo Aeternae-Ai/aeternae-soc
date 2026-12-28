@@ -37,7 +37,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function now() { return Math.floor(Date.now() / 1000); }
   function when(t) { return t ? new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : ''; }
   var status = el('div', { 'class': 'aj-status' }), list = el('div');
-  function fail(e) { status.textContent = 'That did not go through (' + e.message + ').'; }
+  function fail(e) { status.textContent = 'That did not go through (' + failSays(e) + ').'; }
   function conds(t) { try { return JSON.parse(t.conditions || '[]').map(function (c) { return c.field + ' = ' + c.value; }).join('  AND  '); } catch (e) { return ''; } }
   /* scope: who the entry is for ("All clients", a client's name or "This site"); it leads the line under every card. */
   function card(title, lines, who, cls, buttons, scope) {
@@ -174,6 +174,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Admin and the SOC roles (Setup > Access) work every client. Anyone else works the clients whose record names one of their
   // Splunk roles, or whose own role (aeth_client_<id>) they hold, and nothing else: not the site's own alerts either. A SOC with no clients at all is one site, as it always was.
   // This narrows what the console asks for and shows; the alert collections themselves are closed with the queue lock in Setup.
+  // why: said when Splunk did not answer (known stays false: nothing is shown, and nothing is called empty) or refused to say (known, no client),
+  // or when the gate never answered and nothing else names a client (known, no client).
   var SCOPE = { known: false, all: false, ids: [] };
   function roleNames(v) { return (Array.isArray(v) ? v.join(',') : String(v === undefined || v === null ? '' : v)).toLowerCase().split(/[\s,;]+/).filter(Boolean); }
   // The client's own Splunk role (Setup > Access makes it: it may search that client's indexes and no others). Whoever holds it works the client.
@@ -212,9 +214,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function askGate() {
     if (typeof window === 'undefined' || typeof fetch !== 'function' || !window.location) return Promise.resolve(null);
     if (!window.__aethGate) {
-      window.__aethGate = fetch('/' + (window.location.pathname.split('/')[1] || 'en-US') + '/splunkd/__raw/services/aeth/gate?op=whoami&output_mode=json', { credentials: 'include' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (w) { return w && w.gate === 1 && w.known === true && Array.isArray(w.ids) ? w : null; }, function () { return null; });
+      var mine = window.__aethGate = fetch('/' + (window.location.pathname.split('/')[1] || 'en-US') + '/splunkd/__raw/services/aeth/gate?op=whoami&output_mode=json', { credentials: 'include' })
+        .then(function (r) { if (r.status >= 500) throw new Error('HTTP ' + r.status); return r.ok ? r.json() : null; })
+        .then(function (w) { return w && w.gate === 1 && w.known === true && Array.isArray(w.ids) ? w : null; },
+          function () { if (window.__aethGate === mine) window.__aethGate = null; return { late: true }; });       /* no answer is not "no gate": it is not kept, the next look asks again */
     }
     return window.__aethGate.then(useGate);
   }
@@ -223,10 +226,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var root = '/' + (window.location.pathname.split('/')[1] || 'en-US') + '/splunkd/__raw', data = root + '/servicesNS/nobody/aeternae_threat_hunting/storage/collections/data/';
     function j(u) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { credentials: 'include' }).then(function (r) { if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status); return r.ok ? r.json() : null; }); }
     return askGate().then(function (w) {
-      if (w) return { known: true, all: !!w.all, ids: w.ids.map(String) };          // the server's answer
+      var late = !!(w && w.late);
+      if (w && !late) return { known: true, all: !!w.all, ids: w.ids.map(String) };          // the server's answer
       return Promise.all([j(root + '/services/authentication/current-context'), j(data + 'aeth_settings/access')]).then(function (res) {
       var me = (((res[0] || {}).entry || [])[0] || {}).content || {}, roles = me.roles || [], soc = (res[1] && res[1].soc_roles) || '';
-      if (!roles.length) throw new Error('no roles');
+      if (!roles.length) throw new Error('Splunk did not say which roles you have');
       var first = clientScope(roles, soc, [{ _key: 'x', roles: '' }]), rows = [];        // one stand-in row: "has clients", to ask only whether this is a SOC role
       if (first.all) return first;
       function page(skip) {
@@ -237,10 +241,40 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         });
       }
       return page(0);
-    }).then(null, function () { return { known: true, all: false, ids: [] }; });        // cannot tell who this is: nothing, never everything
+    }).then(function (s) {
+      // Only the gate knows inherited roles and serves a client user: it is asked again for 140 seconds before the page settles for less. They are counted from
+      // the first time the store answered and the gate did not, not in looks: a slow start and presses of Refresh use up looks and say nothing about the gate.
+      if (late && !s.all && Date.now() - (gateLate = gateLate || Date.now()) < 140000) throw new Error('HTTP 503');
+      if (late && !s.all && !s.ids.length) s.why = 'This page could not find out which clients are yours: a part of the app did not answer. Reload the page to look again, or ask an admin.';
+      return s;
+    }).then(null, function (e) {        // cannot tell who this is: nothing, never everything
+      var s = httpOf(e);
+      if (!late && (s === 401 || s === 403)) return { known: true, all: false, ids: [], why: 'Splunk did not let this page see which clients are yours (HTTP ' + s + '). Sign in again, or ask an admin.' };
+      return { known: false, all: false, ids: [], why: failSays(e) };
+    });
     }).then(setScope);
   }
-  var scopeReady = loadScope();
+  // The HTTP status of a failed request, from the error or the end of its text ("GET 503"); 0: no answer, or not the one asked for.
+  function httpOf(e) { var m = /(?:^|\D)(\d{3})$/.exec(String((e && e.message) || e || '')); return e && e.status ? Number(e.status) : m ? Number(m[1]) : 0; }
+  // Not readable right now, which says nothing about what is there. 404 is "not there", 401 and 403 are "refused".
+  function isLate(e) { var s = httpOf(e); return s === 0 || s === 408 || s === 429 || s >= 500; }
+  function failSays(e) {
+    var t = String((e && e.message) || e || 'Splunk did not answer');
+    return httpOf(e) === 503 ? 'Splunk\u2019s store is still starting. Wait a minute' : /failed to fetch|networkerror|load failed/i.test(t) ? 'Splunk did not answer' : t;
+  }
+  /* For about a minute after every start Splunk's KV store answers 503. A look at the scope that failed is not kept: the page looks again by itself after
+     these seconds (then every minute) and at every reload of a list, and calls scopeCame, the page's own function, once it is known after all. */
+  var SCOPE_AGAIN = [5, 10, 15, 20, 30, 60], looks = 0, gateLate = 0, looking = false, lookTimer = null, scopeCame = null, scopeReady = lookScope();
+  function lookScope() {
+    looking = true; looks++;
+    return loadScope().then(function (s) {
+      looking = false;
+      if (s.known) { if (looks > 1 && scopeCame) scopeCame(); }
+      else if (!lookTimer) lookTimer = window.setTimeout(function () { lookTimer = null; scopeAgain(); }, 1000 * SCOPE_AGAIN[Math.min(looks, SCOPE_AGAIN.length) - 1]);
+      return s;
+    });
+  }
+  function scopeAgain() { if (typeof window !== 'undefined' && !SCOPE.known && !looking) scopeReady = lookScope(); }
   // The picks a read may use: what was ticked, narrowed to the user's clients; nothing ticked means all of the user's clients.
   // null: everything (a SOC role with nothing ticked). []: nothing at all.
   function scopedPicks(picks) {
@@ -428,7 +462,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       L.busy = false; L.all = false; L.loading = true;
       if (fresh) { L.rows = []; L.at = []; L.read = 0; L.more = false; L.failed = ''; L.complete = false; }
       if (cut) changed('done');
-      return scopeReady.then(function () { ps = cfg.passes(); return fetch(ps, null, want, gen); })
+      scopeAgain();
+      return scopeReady.then(function () { ps = cfg.passes(); if (!SCOPE.known) throw new Error(SCOPE.why || 'Splunk did not say which clients are yours'); return fetch(ps, null, want, gen); })
         .then(null, function (e) { ps = []; return { rows: [], at: [], read: 0, local: false, failed: String((e && e.message) || e || 'the read failed') }; })
         .then(function (r) {
           if (gen !== L.gen) return false;
@@ -621,13 +656,17 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var ids = [];
     (data || []).forEach(function (rows) { rows.forEach(function (r) { var id = String(r.rule_id || r._key || '').replace(/^[^|]*\|/, ''); if (/^[a-z_0-9]+:/.test(id) && names[id] === undefined && ids.length < 100) { names[id] = ''; ids.push(id); } }); });
     if (!ids.length) return;
+    var missed = false;
     Promise.all(nameQueries(ids).map(function (q) {
       return fetch('/' + locale + '/splunkd/__raw/servicesNS/nobody/' + APP + '/search/jobs?output_mode=json', { method: 'POST', credentials: 'include',
         headers: { 'X-Splunk-Form-Key': key(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'exec_mode=oneshot&count=0&search=' + encodeURIComponent(q) })
-        .then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
           (j.results || []).forEach(function (r) { if (r.rule_id && r.title) names[r.rule_id] = String(r.title); });
-        }).catch(function () { /* the ids stay */ });
-    })).then(function () { draw(); askNames(); });
+        }).catch(function () { missed = true; });
+    })).then(function () {
+      if (missed) ids.forEach(function (id) { if (!names[id]) delete names[id]; });        /* not read is not "has no name": the ids stay for now and are asked for again when the lists are next read */
+      draw(); if (!missed) askNames();
+    });
   }
   function load() {
     var mine = ++seq; asked = picks.slice();
@@ -640,7 +679,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     else if (failed.length) {
       var again = el('button', { 'class': 'btn', type: 'button', text: 'Retry', title: 'Reads on from the page that could not be read. Nothing is skipped.' });
       again.addEventListener('click', function () { failed.forEach(function (l) { l.next(Infinity); }); });
-      readNote.appendChild(el('span', { text: 'Could not read the rest: ' + n + ' loaded so far (' + failed[0].failed + '). The lists below are not complete. ' })); readNote.appendChild(again);
+      readNote.appendChild(el('span', { text: 'Could not read the rest: ' + n + ' loaded so far (' + failSays(failed[0].failed) + '). The lists below are not complete. ' })); readNote.appendChild(again);
     }
     if (lists.every(function (l) { return l.loaded; })) { data = lists.map(function (l) { return l.rows; }); draw(); askNames(); }
   }
@@ -654,6 +693,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     function scope(rec) { return multi || scopeOf(rec) !== 'all' ? scopeLabel(rec, clients) : ''; }       /* a single-site install has nobody to tell apart */
     function known(id) { return names[id] || id; }
     function idLine(id) { return names[id] ? 'Rule id: ' + id : ''; }
+    function none(i, text) { return lists[i].failed ? 'This list could not be read to its end.' : text; }
     list.textContent = '';
     /* make(record) builds one card. Cards are built SHOWN at a time: thousands of entries must not freeze the page. */
     function section(title, rows, make, empty, most) {
@@ -673,38 +713,41 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       return card(known(t.rule_id), ['Stops alerting when: ' + conds(t), 'Why: ' + (t.reason || ''), 'Removed ' + (t.suppressed || 0) + (Number(t.suppressed) === 1 ? ' result row' : ' result rows') + ' so far' + (t.last_hit ? ', last ' + when(t.last_hit) : '') + (t.until ? '. Expires ' + when(t.until) + ' unless kept.' : '.'), idLine(t.rule_id)],
         [ai ? 'made by AI' : 'made by a person', t.by, t.via, when(t.at), t.alert_id, t.tune_id], ai ? 'prio-high' : '',
         canChange(t) ? [button('Undo', function () { return setState(t, 'undone'); }), t.until ? button('Keep for good', function () { return setState(t, 'keep'); }) : null] : [], scope(t));
-    }, 'No exclusions. Add one above, or let the AI propose one in the chat. In burnout mode with "act" and "take over" switched on, the AI adds them itself for low and medium alerts, and they show up here.');
+    }, none(0, 'No exclusions. Add one above, or let the AI propose one in the chat. In burnout mode with "act" and "take over" switched on, the AI adds them itself for low and medium alerts, and they show up here.'));
     section(multi ? 'Detections switched off for all clients' : 'Detections switched off', off.filter(function (o) { return o.state === 'off'; }), function (o) {
       return card(known(o.rule_id || o._key), ['Why: ' + (o.reason || o.why || 'no reason given'), idLine(o.rule_id || o._key)], [o.by, when(o.at)], /governor|engine/.test(o.by || '') ? 'prio-high' : '', SCOPE.known && SCOPE.all ? [button('Switch back on', function () {
         if (!SCOPE.known || !SCOPE.all) return Promise.reject(new Error('You cannot change this detection for all clients.'));
         return call('DELETE', KV + 'aeth_rule_state/' + encodeURIComponent(o._key));
       })] : [], multi ? 'All clients' : '');
-    }, 'None. A detection that an analyst switches off ' + (multi ? 'for every client' : 'on the triage page or in the AI chat') + ' appears here.');
+    }, none(1, 'None. A detection that an analyst switches off ' + (multi ? 'for every client' : 'on the triage page or in the AI chat') + ' appears here.'));
     section(multi ? 'Detections switched off for one client' : 'Detections switched off for this site', per, function (o) {
       var p = switchParts(o), auto = /governor|engine/.test(o.by || '');
       return card(o.rule || known(p.rule_id), ['Why: ' + (o.reason || 'no reason given'), o.rule ? 'Rule id: ' + p.rule_id : idLine(p.rule_id)], [auto ? 'automatic (noise governor)' : '', o.by, when(o.at)], auto ? 'prio-high' : '',
-        SCOPE.known && (SCOPE.all || mayWorkId(p.client_id)) ? [button('Restore', function () {
-          if (!SCOPE.known || (!SCOPE.all && !mayWorkId(p.client_id))) return Promise.reject(new Error('You cannot change this detection for this client.'));
+        canChange(o) ? [button('Restore', function () {
+          if (!canChange(o)) return Promise.reject(new Error('You cannot change this detection for this client.'));
           return call('DELETE', KV + 'aeth_client_rules/' + encodeURIComponent(o._key));
         })] : [], clientLabel({ client_id: p.client_id, client: o.client }, clients));
-    }, multi ? 'None. A detection an analyst switches off for one client, and one the noise governor silences for the client it was noisy for, appear here. It keeps running for every other client.'
-      : 'None. A detection the noise governor silences because it opened too many alerts appears here.');
+    }, none(3, multi ? 'None. A detection an analyst switches off for one client, and one the noise governor silences for the client it was noisy for, appear here. It keeps running for every other client.'
+      : 'None. A detection the noise governor silences because it opened too many alerts appears here.'));
     section('Muted for one entity', mute, function (m) {
       return card(known(m.rule_id), ['Silent for: ' + (m.entity || ''), 'Why: ' + (m.reason || 'no reason given'), idLine(m.rule_id)], [m.by, when(m.at), m.until ? 'until ' + when(m.until) : ''], '', canChange(m) ? [button('Unmute', function () {
         if (!canChange(m)) return Promise.reject(new Error('You cannot change this mute.'));
         return call('DELETE', KV + 'aeth_suppress/' + encodeURIComponent(m._key));
       })] : [], scope(m));
-    }, 'Nothing is muted. Mute a detection for one host, user or address on the triage page.');
+    }, none(2, 'Nothing is muted. Mute a detection for one host, user or address on the triage page.'));
     section('Undone', undone, function (t) {
       return card(known(t.rule_id), ['Stopped alerting when: ' + conds(t), 'Why it was added: ' + (t.reason || ''), idLine(t.rule_id)], ['undone by ' + (t.undone_by || ''), when(t.undone_at), 'made by ' + (t.by || ''), t.tune_id], 'done', canChange(t) ? [button('Restore', function () { return setState(t, 'active'); })] : [], scope(t));
-    }, 'Nothing has been undone.', 50);
+    }, none(0, 'Nothing has been undone.'), 50);
   }
-  scopeReady.then(function () {
-    if (!SCOPE.known) { status.textContent = 'Your client access could not be checked. Reload the page.'; return; }
-    loadClientList(function (path) { return call('GET', KV + path); }).then(function (rows) { clients = rows; }, function () { clientsFailed = true; })
+  function start() {
+    if (!SCOPE.known) { status.textContent = 'Your client access could not be checked yet: ' + failSays(SCOPE.why) + '. This page looks again by itself.'; return; }
+    status.textContent = SCOPE.why || '';
+    loadClientList(function (path) { return call('GET', KV + path); }).then(function (rows) { clients = rows; clientsFailed = false; }, function () { clientsFailed = true; })
       .then(function () { clientsReady = true; drawPickers(); draw(); });
     load();
-  }, function () { status.textContent = 'Your client access could not be checked. Reload the page.'; });
+  }
+  scopeCame = start;        /* the page was opened before Splunk could answer */
+  scopeReady.then(start, function () { status.textContent = 'Your client access could not be checked. Reload the page.'; });
 });
 
 /* LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

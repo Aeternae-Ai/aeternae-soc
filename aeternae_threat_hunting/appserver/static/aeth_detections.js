@@ -33,7 +33,11 @@ require(['splunkjs/mvc', 'splunkjs/mvc/simplexml/ready!'], function (mvc) {
   function search(spl) {
     return fetch(raw + '/search/jobs?output_mode=json', { method: 'POST', credentials: 'include',
       headers: { 'X-Splunk-Form-Key': key(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'exec_mode=oneshot&count=1&search=' + encodeURIComponent(spl) })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { return (j.results || [])[0]; });
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
+        var said = (Array.isArray(j.messages) ? j.messages : []).filter(function (m) { return m && /^(FATAL|ERROR)$/i.test(m.type); })[0];
+        if (said) throw new Error(String(said.text || 'the search failed').replace(/\.$/, ''));        // a search that failed is not "not in the catalogue"
+        return (j.results || [])[0];
+      });
   }
   /*pure:start*/
   function ruleQuery(id) {
