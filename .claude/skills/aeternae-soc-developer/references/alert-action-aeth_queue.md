@@ -70,15 +70,15 @@ not opened with the reason (muted, tuned, switched off, governor, client off).
 | Exit code | Meaning |
 |---|---|
 | 0 | all alerts and events stored, or no rows |
-| 2 | an alert or an event could not be stored, or the action failed. Splunk shows the action as failed |
+| 2 | an alert or an event could not be stored, the run filed nothing, or the action failed. Splunk shows the action as failed |
 
-**Exceptions** (log lines, prefix `INFO aeth_queue:`)
+**Exceptions** (log lines, prefix `INFO aeth_queue:`; `NOTHING FILED` has `ERROR aeth_queue:`)
 
 | Message | Cause |
 |---|---|
-| `failed: <text>` | an error that ended the run, for example the open alerts could not be read. The action does not guess and double every alert |
-| `client registry not read, using the default client: <text>` | the run goes on without client names |
-| `per-client switches not read, none applied: <text>` | a collection that cannot be read never stops alerts |
+| `NOTHING FILED: <what> could not be read (<text>), so the <n> row(s) of "<title>" (search <sid>) are not in the queue. ...` | the client registry, the detections switched off per client, the mutes, the tunings, the governor's setting or the open alerts could not be read within `STORE_WAIT`, or Splunk refused it. The line ends with the `\| sendalert aeth_queue ...` that sends the rows again; exit code 2 |
+| `failed: <text>` | an error that ended the run; it also follows `NOTHING FILED` |
+| `client registry not understood, using the default client: <text>` | a client record was read and makes no sense; the run goes on without client names |
 | `skipping tuning with unreadable expiry`, `skipping malformed tuning record` | a damaged exclusion hides nothing |
 | `alert <id> not saved: <text>` | one document was refused; the others go on |
 | `index <name> did not take this client's events (...): they go to aeth_audit instead` | the client's evidence index is missing or closed |

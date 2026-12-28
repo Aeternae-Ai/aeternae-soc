@@ -252,7 +252,7 @@ store.
 | 404 | `the gate does not serve '<name>'` | not in `RULES` |
 | 413 | `the request is too large`, `too many records to filter in one read; narrow the query` | `BODY_MAX`, `SCAN_MAX` |
 | 500 | `the gate failed; nothing was read or changed by it` | unexpected error |
-| 503 | `the gate could not read <what> (HTTP <n>)` | Splunk did not answer |
+| 503 | `the gate could not read <what> (HTTP <n>)`; for a collection followed by `Splunk's KV store cannot be read right now: it is still starting, or it does not answer. Wait a minute and try again.` | Splunk did not answer |
 
 ### 5.6 Who uses it
 

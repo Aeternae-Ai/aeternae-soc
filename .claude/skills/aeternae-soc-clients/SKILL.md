@@ -96,7 +96,7 @@ The user's password is typed into Splunk, not into this chat.
 **Check after, before the login is handed over:**
 
 1. **Setup > Users**: the column **Sees** names this client only. If the line warns of a wide role: **Leave only the group roles**.
-2. **Setup > Access**, "Check roles and users", **Check**: the gate is running, no problem named. Gate not running: restart Splunk once.
+2. **Setup > Access**, "Check roles and users", **Check**: the gate is running, no problem named. "The gate is not running": restart Splunk once. "Could not check whether the gate is running": no verdict, do what the end of the line says.
 3. As admin open `/en-US/splunkd/__raw/services/aeth/gate?op=whoami&as_roles=aeth_g_<group>`: `"group": "external"` and only this client in `"ids"`. This view is read only.
 4. Sign in as the user in a private window. The queue shows only their alerts, and `index=* | stats count by index` shows only their indexes.
 
@@ -128,7 +128,7 @@ Then go through it in the order of the code (`client_of()` in `bin/aeth_queue.py
 Afterwards: **a client that is off** keeps its rules, so its rows open *no alert at all*; they do not fall to this site. Three more causes:
 
 - A detection that cannot be split and is set to *Run* always goes to this site: `| inputlookup aeth_unsplittable.csv | search rule_id="<the alert's rule_id>"`.
-- Every alert suddenly under this site: the client list could not be read. Look for "client registry not read" in `index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue"`.
+- Every alert suddenly under this site: a client record made no sense. Look for "client registry not understood" in `index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue"`.
 - The alert is older than the fix. Alerts never change their client, and no button moves them: the next hit opens a new alert under the right client, and the old one is closed by hand. Say this, or the user thinks the fix failed.
 
 ### (e) Take a client out without losing its history

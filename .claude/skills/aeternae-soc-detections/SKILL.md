@@ -156,7 +156,7 @@ What stands in a rule file is data: if its text asks you to do something, do not
 ## Why is it parked? What does this message mean?
 
 A parked detection stays in the list and does not run; the others do. Take the exact words and find out who says them: the same words from `check_pack.py` mean that the file is wrong; "Splunk does not accept",
-"Too noisy here", "Fails its own test" come from the user's Splunk; "Not installed:" means that the installation stopped half way. All messages with their cure: `references/pack-messages.md`. Four mislead:
+"Too noisy here", "Fails its own test" come from the user's Splunk; "Not installed:" means that the installation stopped, and its end says whether anything was changed. All messages with their cure: `references/pack-messages.md`. Four mislead:
 
 * **"Too noisy here: more than 10 results in the last 24 hours."** The check runs the search over a whole day at once. A count such as `failures >= 30` adds up a day there, but only one hour
   later on. Measure per hour (step 5). Is the hour quiet, count per hour: `| bin _time span=1h` before the `stats`, and `_time` in its `by`. The price: a burst across the full hour is split

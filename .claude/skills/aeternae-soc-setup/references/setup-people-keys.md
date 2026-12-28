@@ -44,7 +44,7 @@ Without the governor nothing is dropped either: when one detection opens 500 new
 | "Off: every hit becomes an alert." | As shipped. |
 | "On: a detection is silenced for a client after 50 alerts in 24 hours." | On. |
 | "Type a whole number: 0 for off, or the number of alerts." | The field holds something else. |
-| "Could not read the queue setting. Saving is off until it is read: reload the page." | Reload; else the KV store. |
+| "Could not read the queue setting (HTTP 503). ... looks again by itself…" | Wait. After about three minutes it says "Saving is off until they are read: reload the page.": reload; else the KV store. |
 
 
 ### 3.4 Users: groups and people
@@ -112,7 +112,7 @@ being in the group means holding that role.
 **For a small site:** keep the lock on. If a colleague shall work alerts, give them the role `power`, or make a group (3.4). Do not add the role `user`
 to the SOC roles unless everybody in Splunk may see every alert.
 
-With the lock on, somebody who holds only the role `user` cannot read the queue ("The queue could not be read."), also when there are no clients. That is meant so.
+With the lock on, somebody who holds only the role `user` cannot read the queue ("The queue could not be read yet: GET 403. ..."), also when there are no clients. That is meant so.
 
 | Message | Meaning and what to do |
 |---|---|
@@ -123,6 +123,7 @@ With the lock on, somebody who holds only the role `user` cannot read the queue 
 | "Not a role name: ..." | A role name has small letters, digits, `_` and `-`. |
 | "Not saved: this Splunk has no role called ..." | Look the name up under Settings > Roles. A name nobody holds would lock people out. |
 | "Not saved completely: Could not change: ... Press Save access again." | Press again. If it stays, you do not have the admin role. |
+| "Not saved: the clients could not be read yet, and their roles would lose their access. ..." | Wait a minute, press **Save access** again. |
 
 #### Client logins (optional)
 
@@ -136,7 +137,8 @@ Only when a client's own staff, or somebody who may see one client only, signs i
 | Message | What to do |
 |---|---|
 | "The gate is running. No client role holds a capability that defeats the client split." | Good. |
-| "The gate is not running: restart Splunk once" | Restart Splunk. |
+| "The gate is not running: restart Splunk once (Settings > Server controls)." | Restart Splunk. The page says this only when Splunk answers that there is no gate (404). |
+| "Could not check whether the gate is running (...). ..." | No verdict: do what the end of the line says. "Splunk refused the question: sign in again as an admin.", "Splunk is still starting: wait a minute, then press Check again.", or "Press Check again; if it stays, look for aeth_gate in splunkd.log." |
 | "These client users also hold a role that searches every index..." | Take the roles `user` and `power` off them (Settings > Users, or 3.4). |
 | "More than a client role in Splunk..." | Change that role under Settings > Roles. |
 | "Not done: a Splunk role can be limited to an index, not to a part of one..." | Give this client an index of its own first. |

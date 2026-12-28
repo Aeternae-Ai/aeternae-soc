@@ -58,6 +58,7 @@ a customer. `test`: `ok`, `records`, `credentials`, `more`, `domains`, `domain_c
 | `Hudson Rock rate limit reached; the next run will continue` | 429 |
 | `Hudson Rock answered HTTP <n>` | any other error answer |
 | `Hudson Rock settings could not be read` | `aeth_settings` did not answer |
+| `Splunk's store did not give <what> (<Type>). ...` | the clients, the site's name or a stored credential could not be read. The run ends; the next one carries on where the last one stopped |
 
 **Example**
 

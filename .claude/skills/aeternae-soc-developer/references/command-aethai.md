@@ -194,6 +194,7 @@ queue collections or the shared audit index.
 | Message | Cause |
 |---|---|
 | `AI assist is not set up yet: choose a provider and save a key on the Setup page` | no provider in the settings |
+| `the AI settings could not be read: Splunk's store does not answer (<Type>). ...` | the KV store did not answer, which is not "not set up" |
 | `AI assist: you are not assigned to a client: ...` | the caller works no client, so no key is handed out |
 | `client users may not use the AI here (Setup > Access)` | CLIENT without `ai` |
 | `no API key saved for <provider>: add it in Setup > AI assistant` | no key, and the provider is not `custom` |

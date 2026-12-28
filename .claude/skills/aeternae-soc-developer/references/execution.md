@@ -72,7 +72,7 @@ listed networks) use the same alert action as the packs.
 | F4 | `PACK_TAIL`; `TAIL` in `static/aeth_packs.js` | Installed packs read `aeth_pack_rules` instead of the catalogue. |
 | F5 | macro `aeth_client_tail` in `default/macros.conf` | Rows that a rule labelled itself keep their label. |
 | F6 | `action.aeth_queue = 1` on the saved search | Trigger: number of events greater than 0. No throttling: `alert.suppress = 0`. |
-| Q1 | `read_results()`, `load_clients()`, `rules_off()` | No results file means no rows, and the action ends with code 0. |
+| Q1 | `read_results()`, `load_clients()`, `rules_off()` | No results file means no rows, and the action ends with code 0. What Q1, Q5 and Q6 read is waited for, 180 seconds in all; when it cannot be read the run files nothing (`need()`). |
 | Q2 | `client_of()` | Same order as the lookup: server, host, sourcetype, exact index, longer pattern, lower id. |
 | Q3 | `main()` | The switch for one client is applied here, before grouping. |
 | Q4 | `entity_of()` | `auto` joins host, user and source address with ` / `; nothing found gives `(none)`. |

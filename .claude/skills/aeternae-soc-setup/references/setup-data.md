@@ -55,8 +55,9 @@ Test data         install, pause
 1. **Nothing is saved until you press the button of that block.** Each block has its own. Leaving the page loses what you typed.
 2. **A field that is not shown keeps its value.** Fields appear and disappear with the choices above them. Hidden ones stay saved.
 3. **A key or password never comes back.** After saving, the field is empty and says "saved, not shown". An empty field keeps the saved key.
-4. **When settings cannot be read, saving is off.** Then the page says "Could not read the ... settings (HTTP ...). Saving is off until they are read:
-   reload the page." That protects what is there. Reload; if it stays, the KV store is not running (part 5).
+4. **When settings cannot be read, saving is off.** That protects what is there. After a start of Splunk the page says "Could not read the ... settings (HTTP 503).
+   Splunk's store is still starting: wait a minute, this page looks again by itself…". It does so for about three minutes. Then it says "Saving is off until they are read:
+   reload the page." Reload; if it stays, the KV store is not running (part 5). After "Splunk refused it: sign in again, or ask for the admin role." a reload does not help: do what it says.
 
 "Could not save (HTTP 403). You need the admin role." means just that: you are signed in with a user that may not.
 
@@ -133,6 +134,7 @@ The line under the buttons tells the result:
 | "Scan failed: ..." | The rest is Splunk's own message. Often the search took longer than 4 minutes: choose 24 hours as **Look back**. |
 | "Field check failed: ..." | The sources are listed, only the comparison of names stopped. **Scan again**. |
 | "could not write ... (HTTP 403); you need the admin role" | Sign in as admin. |
+| "Could not read the saved Data settings (...), so nothing was saved: ..." | Splunk's store did not answer. Wait a minute, then press the button again. |
 
 #### The list of log sources
 
@@ -298,11 +300,11 @@ without any log, because the Windows sources ship switched on.
 |---|---|
 | Built-in packs | A table by origin: **Detections**, **Live** (runs now), **Waiting** (starts when its log source is switched on, or with Splunk's Common Information Model add-on), **Parked** (does not run), **Licence**. Nothing to press. |
 | **Packs you installed** | Each with "N live, N parked". Click "N parked" to read why. **Switch off**, **Remove** (asks once). |
-| **Packs that come with the app** | Four: Okta customer detections (48), MITRE Cyber Analytics Repository (42), Panther analysis rules (162), Microsoft Sentinel rules (36). The first run installs Okta and Panther. **Look at it** shows what is in one; **Try the parked ones again** repeats the test. |
+| **Packs that come with the app** | Four: Okta customer detections (48), MITRE Cyber Analytics Repository (42), Panther analysis rules (162), Microsoft Sentinel rules (36). The first run installs Okta and Panther. **Look at it** shows what is in one; **Try the parked ones again** repeats the test. **Install all packs** installs every one that is missing or older; a newer installed version stays. |
 | **Install a pack from a file** | Choose the `.json` file, up to 8 MB. Nothing is installed until you press **Install this pack**. |
 | **Your own alerts** | **+ Add an alert**: one search, a severity, how often. |
 
-A detection of a pack is parked when your Splunk does not accept its search, when it finds something where there is no data, when it found more than 10 things in the last 24 hours, or when it fails its own test. Parked means: stored, not running, harmless.
+A detection of a pack is parked when your Splunk does not accept its search, when it finds something where there is no data, when it found more than 10 things in the last 24 hours, when its try took too long, or when it fails its own test. Parked means: stored, not running, harmless.
 
 **For a small site:** leave it as the first run made it. Okta or AWS packs without these logs do no harm.
 

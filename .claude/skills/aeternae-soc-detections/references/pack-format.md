@@ -24,7 +24,7 @@ One wrong thing in the head or in a source stops the whole pack. One wrong thing
 | `aeth_pack` | number | yes | exactly `1` | Marks the file as a pack. |
 | `id` | text | yes | 3 to 31 characters: `a-z`, `0-9`, `_`, first a letter | Name for the machine: part of every rule id, of the search names and of the pack's own macros. The same id again means "this is a newer version of that pack". |
 | `name` | text | yes | 3 to 80 characters: letters, digits, spaces and `_ . , ( ) & + -`, first a letter or a digit | Shown in the list. Stands in front of every alert title. |
-| `version` | text | yes | 1 to 31 characters: letters, digits, `.`, `_`, `-`, first a letter or a digit | Shown in the list. The page only asks whether two versions are the same text; it does not know which is newer. |
+| `version` | text | yes | 1 to 31 characters: letters, digits, `.`, `_`, `-`, first a letter or a digit | Shown in the list. For a file the page only asks whether two versions are the same text. For the packs that come with the app it compares the numbers, part by part, so that an older one does not replace a newer one by itself. |
 | `license` | text | yes | not empty; 200 characters are kept | Shown in the list, and with every alert for detections that name no licence of their own. |
 | `author` | text | no | 200 characters are kept | "Made by". Used for detections that name no author. |
 | `homepage` | text | no | 300 characters are kept | Kept with the pack. No page shows it today. |

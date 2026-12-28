@@ -68,7 +68,7 @@ plain Simple XML with searches; only `dashboard.js` runs there.
 |---|---|---|
 | `window.AETH_SELECTED` | set by `aeth_triage.js` | the alert the AI box may send along |
 | `window.AETH_reload()` | set by `aeth_triage.js` | the AI box refreshes the queue after a change |
-| `window.__aethGate`, `window.__aethGated` | `dashboard.js` and the shared block | one `whoami` per page view; routes addresses through the gate |
+| `window.__aethGate`, `window.__aethGated` | `dashboard.js` and the shared block | one `whoami` per page view, asked again while the gate does not answer; routes addresses through the gate |
 | `window.aethReadSettings()` | `setup_token.js` | switches Save off while a settings record could not be read |
 | events `aeth-keys-changed`, `aeth-clients-saved` | `setup_token.js` | one part of Setup tells the others |
 

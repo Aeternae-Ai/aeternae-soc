@@ -16,6 +16,7 @@ From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the 
 | `LOOKUP_KEYS`, `LOOKUP_CHARS`, `LOOKUP_ROWS` | 200, 6000, 5000 | `bin/aeth_queue.py` | one lookup of open alerts |
 | `FLOOD_NOTICE` | 500 | `bin/aeth_queue.py` | new alerts of one rule for one client that open a notice |
 | `OSINT_SECONDS` | 120 | `bin/aeth_queue.py` | enrichment time of one run |
+| `STORE_WAIT`, `STORE_PAUSE`, `STORE_SPREAD` | 180, 5, 5 s | `bin/aeth_queue.py` | longest wait of a run for the KV store; pause between two tries, and up to so much more by chance |
 | `GOVERNOR_ALERTS` | 15 | `bin/aeth_queue.py` | an example only; the governor is off until a site sets a number |
 | `maxtime` | 30 min | `default/alert_actions.conf` | longest run of the action |
 | `dispatch.max_count` | 10,000,000 | `build.py` | result rows of a pack |

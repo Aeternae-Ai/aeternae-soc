@@ -355,7 +355,7 @@ Both must be right. A client's user who also holds Splunk's role `user` or `powe
 | **Alert queue: Locked to the SOC roles** is ticked, and the line below says "The alert queue is locked to: admin, power." | **Setup > Access** |
 | Everybody on your own team has one of the **SOC roles**. | same place |
 | **Client logins may** has only the ticks you want. | same place |
-| "The gate is running." If not: restart Splunk once. | same place, "Check roles and users", **Check** |
+| "The gate is running." If it says "The gate is not running": restart Splunk once. If it says "Could not check whether the gate is running": do what the end of the line says. | same place, "Check roles and users", **Check** |
 
 
 #### Step by step
@@ -748,7 +748,8 @@ still in Splunk.
 | The clients were saved, but the client map could not be rebuilt (...). | Alerts still get their client from the old map. Press **Save clients** again. |
 | The client map has not been built from this list yet: press Save clients. | The same, seen when the page opens. |
 | 2 search macros are not written yet or out of date: press Save clients to write them. | Normal after an upgrade. |
-| Could not read the client registry (...), so clients cannot be saved from this page right now. | The KV store does not answer. Reload the page later. |
+| Could not read the client registry (...). ... looks again by itself… | The KV store does not answer, mostly because Splunk was just started. Wait: the list comes by itself. |
+| Could not read the client registry (...), so clients cannot be saved from this page right now. | It did not answer for about three minutes: reload the page later. Or Splunk refused it: sign in as admin. |
 | The lock could not be brought up to date with the clients (...). Press Save access. | Under **Setup > Access** press **Save access**. |
 
 

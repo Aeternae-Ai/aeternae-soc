@@ -130,11 +130,14 @@ app's own folder. If your Splunk reaches the internet through a proxy, it has to
 
 **A Splunk that cannot reach GitHub:** fetch `...-detections.tar.gz` of the same version and build on another computer, put it under its own name
 into `$SPLUNK_HOME/etc/apps/aeternae_threat_hunting/local/` on the Splunk server, and press the same button.
+When Setup says that the file "is not at its address on GitHub (yet)", GitHub was reached and the file is not published there yet: press the button again
+later, or bring the file in the same way.
 
 **Without the button:** unpack the detections over the app (`tar -xzf ...-detections.tar.gz -C "$SPLUNK_HOME/etc/apps"`), restart
 Splunk, then press **Set everything up and check it**.
 
-Until then the app has its pages, its queue and its commands and no detection, and Setup says so. With the detections in place the
+Until then the app has its pages, its queue and its commands and no detection, and Setup says so. When the installed detections belong to another build, Setup says
+"Detections of another build are in place. Install the detections to get the ones that belong to this build." With the detections in place the
 app is the complete one, byte for byte, but for the test events: no page, no search and no detection of the installed app reads
 those, they are for whoever works on detections (`python3 -m aeth_pipeline validate` runs them in a Splunk).
 `python3 -m aeth_pipeline release` makes all the files, and `SHA256SUMS.txt` in the two repositories has the checksums.

@@ -53,14 +53,24 @@ The pack can be installed; this detection will not run.
 
 These are explained in A.7: "Splunk does not accept the search: ...", "It fails when run: ...", "It finds something even where there is no data, so it
 would alert every hour.", "It fails on real data: ...", "Too noisy here: more than 10 results in the last 24 hours. Tune its search in the pack file,
-then update the pack.", "Its own test could not be run: ...", "Fails its own test: ...", "Could not be checked: ...".
+then update the pack.", "Its own test could not be run: ...", "Fails its own test: ...", "Too slow here: ...".
 
 #### The installation stopped
 
-The message begins with "Not installed:" and ends with "If the pack shows up half done in the list above, remove it, then try again."
+The message begins with "Not installed:". Its end says how things stand:
+
+| End of the message | Meaning |
+|---|---|
+| Nothing was changed. Try again in a minute. | It stopped during the tries. An installed version goes on running. |
+| Version ... was being replaced and may no longer be whole: ... Press the button again. | It stopped while the new version was written. The list shows the old one as "(incomplete)" until the pack is installed again. |
+| If the pack shows up half done in the list above, remove it, then try again. | It stopped while a pack that was not there before was written. |
+
+The reasons:
 
 | Message | Reason | Cure |
 |---|---|---|
+| Splunk could not check "...": ... | Splunk was busy, starting or did not answer, or refused the question. | Wait a minute, try again. After a refusal sign in again as admin. |
+| the installed packs could not be read: ... | The KV store is starting, or you were signed out. | The same. |
 | could not write a source macro: ... | You are not an admin, or Splunk refused the macro. | Sign in as admin. |
 | could not write the detections: ... | The KV store is not running, or you were signed out. | Sign in again. If it stays, restart Splunk once and look at its messages about the KV store. |
 | could not schedule a search: ... already exists | A search of that name belongs to somebody else in this app. Searches that an earlier, broken installation left behind are cleared away first. | Under `Settings > Searches, reports, and alerts` choose the app and the owner "All", find `AETHP <pack id>`, look whose they are, delete them, and install again. |
@@ -70,11 +80,11 @@ The message begins with "Not installed:" and ends with "If the pack shows up hal
 
 | Message | Reason | Cure |
 |---|---|---|
-| Could not read the installed packs: ... | KV store or session. | Reload the page. |
+| Could not read the installed packs: ... | The KV store is starting, or Splunk refused it. | "This page looks again by itself.": wait, it does so for about three minutes. Then reload the page. After a refusal sign in again as admin. |
 | Could not read them: ... | The same, for the parked ones. | Reload the page. |
 | No record says which. Install the pack again to try every detection. | The parked ones have mistakes that did not allow a record, for example a wrong id or severity. | Choose the file again: the preview names them under **Will be parked**. |
 | Not changed: ... | Switching on or off failed for a search. | Press the button again. |
-| Not removed completely: ... | A search could not be deleted. The pack stays in the list, so that you can remove it again. | Press **Remove** again. |
+| Not removed completely: ... | A search, the detections or a source could not be deleted. The pack stays in the list, so that you can remove it again. | Press **Remove** again. |
 
 #### On the command line
 
