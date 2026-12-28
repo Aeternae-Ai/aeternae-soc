@@ -123,7 +123,44 @@ sc, got = Q.load(s, "aeth_alerts", slept.append)
 assert sc["all"] and [d["_key"] for d in got] == ["1"] and slept == [Q.PAUSE] * 2, (sc, got, slept)
 s.down, slept[:] = 10 ** 6, []
 try: Q.load(s, "aeth_alerts", slept.append); raise AssertionError("no rows, and not a word")
-except A.AccessError as exc: assert str(exc) == A.UNREAD and 50 <= sum(slept) <= 70
+except A.AccessError as exc: assert str(exc) == A.UNREAD and sum(slept) == 50        # Splunk ends a search inside a join after 60
+# both commands end with that sentence, through splunklib's own protocol: exit 1 and an ERROR message, not an empty table
+import io, tempfile, aeth_mine as M
+import splunklib.searchcommands as SC
+def command(module, args, service, body=""):
+    """What Splunk gets from the command: (exit code, everything written)."""
+    made, keep, tmp = [], (SC.dispatch, Q.load.__defaults__, tempfile.tempdir), tempfile.gettempdir()
+    chunk = lambda meta, text: b"chunked 1.0,%d,%d\n" % (len(meta), len(text)) + meta + text
+    info = {"args": args, "dispatch_dir": tmp, "earliest_time": "0", "latest_time": "0", "search": "", "sid": "1", "splunk_version": "9.0.0", "splunkd_uri": "", "username": "u", "app": "a"}
+    sent, out, code = chunk(json.dumps({"action": "getinfo", "preview": False, "searchinfo": info}).encode(), b"") + chunk(b'{"action": "execute", "finished": true}', body.encode()), io.BytesIO(), 0
+    SC.dispatch = lambda cls, *a, **k: made.append(cls)
+    try:
+        module.main(); c = made[0](); c._service = service; Q.load.__defaults__ = (slept.append,)
+        c.process([args and "x"], io.BytesIO(sent), out)
+    except SystemExit as exc: code = exc.code
+    finally: SC.dispatch, Q.load.__defaults__, tempfile.tempdir = keep
+    return code, out.getvalue().decode()
+trail = "alert_id,action\nA1,created\n"
+for module, args, body in ((Q, ["collection=aeth_alerts"], ""), (M, ["fields=mitre"], trail)):
+    s.down = 10 ** 6; code, text = command(module, args, s, body)
+    assert code == 1 and A.UNREAD in text and '"ERROR"' in text, (module.__name__, code, text)
+    s.down = 0; code, text = command(module, args, s, body)
+    assert not code and "A1" in text and "ERROR" not in text, (module.__name__, code, text)
+# when everything answers, the requests are the ones build 183 sent, none more
+class Counted(Svc):
+    """No gate here (before the first restart): Splunk's own store. Notes every request, the store's too."""
+    def __init__(self, whoami, roles): Svc.__init__(self, whoami); self.roles = roles; self.kvstore = {c: Count(self, c) for c in ("aeth_settings", "aeth_clients", "aeth_alerts")}
+    def get(self, path, **q):
+        if path == A.GATE: return Svc.get(self, path, **q)
+        self.calls.append(("GET", path, q)); return self._r({"entry": [{"content": {"username": "u", "roles": self.roles}}]})
+class Count(object):
+    def __init__(self, svc, name): self.svc, self.name, self.data = svc, name, self
+    def query(self, **q): self.svc.calls.append(("KV", self.name, q)); return [{"_key": "acme", "client_id": "acme"}]
+    def query_by_id(self, key): self.svc.calls.append(("KV", self.name + "/" + key, {})); return {"_key": key}
+asked = lambda s: (len(Q.load(s, "aeth_alerts", lambda t: 1 / 0)[1]), [c[1].rsplit("/", 1)[-1] if c[0] == "GET" else c[1] for c in s.calls])
+assert asked(Counted(None, ["admin"])) == (1, ["gate", "gate", "current-context", "aeth_settings/access", "aeth_alerts"])
+assert asked(Counted(None, ["aeth_client_acme"])) == (1, ["gate", "gate", "current-context", "aeth_settings/access", "aeth_clients", "aeth_alerts"])
+assert asked(Counted(dict(ext, all=True), ["admin"])) == (1, ["gate", "aeth_alerts"]) and asked(Counted(ext, ["aeth_client_acme"])) == (1, ["gate", "gate"])
 class Refused(Exception):
     status = 403
 def no(*a, **k): raise Refused("HTTP 403")

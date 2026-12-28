@@ -34,6 +34,7 @@ import gzip
 import io
 import json
 import os
+import random
 import re
 import secrets
 import ssl
@@ -151,22 +152,24 @@ LOOKUP_ROWS = 5000        # most alerts one lookup request may answer with
 FLOOD_NOTICE = 500        # new alerts from one rule for one client in one run that open a notice alert; nothing is dropped
 FLOOD_RULE = "Engine: a detection is flooding"
 STORE_WAIT = 180          # most time one run waits for a KV store that does not answer (it needs about a minute after a start; Splunk lets
-STORE_PAUSE = 5           # the action run for 30 minutes, alert_actions.conf), and the seconds between two tries
+STORE_PAUSE = 5           # the action run for 30 minutes, alert_actions.conf), and the seconds between two tries...
+STORE_SPREAD = 5          # ...with up to this many more, by chance: runs that wait together must not all wake, look and file at the same moment
 OSINT_SECONDS = 120       # most time one run spends on source address lookups; alerts are never held up by enrichment
 
 
 def patient(read, until):
-    """read(), asked again every STORE_PAUSE seconds until then while the store does not answer (HTTP 5xx, no answer, an answer
+    """read(), asked again every STORE_PAUSE seconds and a bit until then while the store does not answer (HTTP 5xx, no answer, an answer
     that is not what it should be). Only for reads. What is refused, or still does not answer at the end, is raised."""
     while True:
+        pause = STORE_PAUSE + random.uniform(0, STORE_SPREAD)
         try:
             return read()
         except Exception as exc:
             code = getattr(exc, "code", None)
             passing = code >= 500 if isinstance(code, int) else isinstance(exc, (OSError, HTTPException, ValueError))
-            if not passing or time.time() + STORE_PAUSE > until:
+            if not passing or time.time() + pause > until:
                 raise
-        time.sleep(STORE_PAUSE)
+        time.sleep(pause)
 
 
 def records(read):
@@ -496,9 +499,10 @@ def client_of(row, clients):
 def governor_limit(sd):
     """The noise governor's limit: alerts per rule per client in 24 hours that silence the rule for that client (KV
     aeth_settings, key "queue", field "governor"; TENANCY.md, "No caps"). 0 is off, and off is the default: a setting that
-    is missing, unreadable, not a number or below 1 never silences anything."""
+    is missing, not a number or below 1 never silences anything. Raises when it cannot be read: that does not say it is off."""
+    docs = records(lambda: sd.find("aeth_settings", {"_key": "queue"}))
     try:
-        value = (sd.find("aeth_settings", {"_key": "queue"}) or [{}])[0].get("governor")
+        value = (docs or [{}])[0].get("governor")
         n = 0 if isinstance(value, bool) else int(float(str(value).strip()))
         return n if n > 0 else 0
     except Exception:
@@ -868,13 +872,19 @@ def main():
     rule_id = rule.lower().replace(" ", "_")[:120]
     until = time.time() + STORE_WAIT
 
+    quoted = lambda text: str(text).replace("\\", "\\\\").replace('"', '\\"')
+    again = "| sendalert aeth_queue param.rule=\"%s\" param.severity=\"%s\" param.entity_fields=\"%s\"" % (quoted(rule), severity, quoted(",".join(entity_fields)))
+
     def need(what, read, name=rule):                  # name: rule is every group's own further down
         """What this run cannot do without: waited for, and never taken for empty. Without it nothing is filed, and the log says so."""
         try:
             return patient(read, until)
         except Exception as exc:
-            log("NOTHING FILED: %s could not be read (%s), so the %d row(s) of \"%s\" (search %s) are not in the queue. They are not tried again: "
-                "when the KV store answers, run this search again over the same time." % (what, exc, len(rows), name, sid or "without an id"), "ERROR")
+            refused = getattr(exc, "code", None) in (401, 403)
+            log("NOTHING FILED: %s could not be read (%s), so the %d row(s) of \"%s\" (search %s) are not in the queue. They are not tried again, and "
+                "running the search by itself does not send them. %s run it over the same time with this at its end: %s (or the app's macro aeth_to_queue)."
+                % (what, exc, len(rows), name, sid or "without an id", "Splunk refused it: check the permissions of the collection. When they are right,"
+                   if refused else "When the KV store answers,", again), "ERROR")
             raise
 
     def entity_of(row):
@@ -933,7 +943,7 @@ def main():
     base = {"rule": rule, "rule_id": rule_id, "severity": severity, "mitre": mitre}
     muted = need("the list of mutes", lambda: suppressed(sd, now))
     tunings, hits = need("the list of tunings", lambda: load_tunings(sd, now)), {}
-    gov = governor_limit(sd)                          # 0: the governor is off (the default)
+    gov = need("the governor's setting", lambda: governor_limit(sd))      # 0: the governor is off (the default)
 
     # First everything that needs no alert from the store: mutes, tunings, severity and the dedupe key of each group. Then the
     # open alerts for all those keys are read in a few requests, and create or update is decided in memory.

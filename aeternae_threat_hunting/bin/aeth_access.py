@@ -171,13 +171,20 @@ def _nobody(unread):
     return dict(NOBODY, unread=UNREAD) if unread else dict(NOBODY)
 
 
+def _record(got):
+    """A record that was read, or ValueError: an answer that is no record ([], null) does not say that nothing was ever saved."""
+    if not isinstance(got, dict):
+        raise ValueError("unexpected answer from the KV store")
+    return got
+
+
 def _kv_all(data, page=1000):
     out, seen = [], set()
     while True:
         got = data.query(sort="_key:1", limit=page, skip=len(out))
-        if not isinstance(got, list):            # not a list of records: not "no clients", which would be everybody's
+        if not isinstance(got, list) or not all(isinstance(d, dict) and d.get("_key") for d in got):     # not a list of records: not "no clients", which would be everybody's
             raise ValueError("unexpected answer from the KV store")
-        fresh = [d for d in got if isinstance(d, dict) and d.get("_key") not in seen]
+        fresh = [d for d in got if d["_key"] not in seen]
         seen.update(d.get("_key") for d in fresh)
         out += fresh
         if len(got) < page or not fresh:
@@ -199,7 +206,7 @@ def caller_scope(service, who=None):
             return {"known": True, "all": True, "ids": set()}
         kv = service.kvstore
         try:
-            soc = (kv["aeth_settings"].data.query_by_id("access") or {}).get("soc_roles") or ""
+            soc = _record(kv["aeth_settings"].data.query_by_id("access")).get("soc_roles") or ""
         except Exception as exc:
             if not _missing(exc):
                 return _nobody(unread or not_readable(exc))      # the setting is there but could not be read: nobody, not "admin and power"
@@ -302,7 +309,7 @@ def external_may(service, what, sc=None):
             return what in (w.get("may") or [])
         if unread:                               # the gate is there and could not read the caller's groups: the site's default may be more than theirs
             return False
-        access = kv(service, {})["aeth_settings"].data.query_by_id("access") or {}
+        access = _record(kv(service, {})["aeth_settings"].data.query_by_id("access"))
     except Exception as exc:
         if not _missing(exc):
             return False

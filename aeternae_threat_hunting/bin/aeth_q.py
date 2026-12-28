@@ -34,7 +34,8 @@ import aeth_access  # noqa: E402
 PAGE = 5000
 BY_CLIENT = ("aeth_alerts", "aeth_jobs", "aeth_client_rules")
 BY_POLICY = ("aeth_suppress", "aeth_tuning")
-TRIES, PAUSE = 13, 5              # while Splunk's store does not answer (about a minute after a start) it is asked again, a minute in all
+TRIES, PAUSE = 11, 5              # while Splunk's store does not answer (about a minute after a start) it is asked again, for 50 seconds in
+                                  # all: after 60 Splunk itself ends a search inside a join, and the sentence below would never be seen
 
 
 def lookup_fields(collection, path=None):
@@ -75,8 +76,8 @@ def read(data, keep):
 
 
 def load(service, collection, sleep=time.sleep):
-    """(the caller's scope, the rows of the collection they may see). A store that does not answer yet is asked again for a
-    minute; then AccessError says so, because no rows would read as "there is nothing"."""
+    """(the caller's scope, the rows of the collection they may see). A store that does not answer yet is asked again for
+    50 seconds; then AccessError says so, because no rows would read as "there is nothing"."""
     for n in range(TRIES):
         if n:
             sleep(PAUSE)
@@ -90,7 +91,7 @@ def load(service, collection, sleep=time.sleep):
                 continue
             if not aeth_access.works_something(sc):
                 return sc, []
-            return sc, read(aeth_access.kv(service, who)[collection].data, visible(collection, sc))
+            return sc, read(aeth_access.kv(service, who or {})[collection].data, visible(collection, sc))
         except Exception as exc:
             if not aeth_access.not_readable(exc):
                 raise

@@ -119,6 +119,21 @@ for roles in (['admin'], ['power'], ['aeth_client_acme']):
     assert X.caller_scope(failing(session(roles, clients=CLIENTS), 'aeth_settings', Http(403))) == X.NOBODY
 assert X.caller_scope(failing(session(['user']), 'aeth_clients', Http(503))).get('unread') and X.caller_scope(failing(session(['user']), 'aeth_clients', Http(403))) == X.NOBODY
 assert X.caller_scope(failing(session(['user']), 'aeth_clients', answer={}))['all'] is False                   # not a list: not "no clients", which is everybody's
+# an answer that is no record ([], null) is not "nothing was ever saved", which would make power a SOC role and allow client users everything
+strict = lambda roles: session(roles, clients=CLIENTS, soc='admin')
+assert X.caller_scope(strict(['power']))['all'] is False
+for junk in ([], None, [1], 'x'):
+    for roles in (['power'], ['aeth_client_acme']):
+        assert X.caller_scope(failing(strict(roles), 'aeth_settings', answer=junk)) == dict(X.NOBODY, unread=X.UNREAD), (roles, junk)
+    for what in X.EXTERNAL_MAY:
+        assert X.external_may(failing(strict(['aeth_client_acme']), 'aeth_settings', answer=junk), what, some) is False, (what, junk)
+kept = failing(strict(['aeth_client_acme']), 'aeth_settings', answer={'_key': 'access', 'soc_roles': 'admin', 'external_may': 'notes'})
+assert [w for w in X.EXTERNAL_MAY if X.external_may(kept, w)] == ['notes']
+none = session(['aeth_client_acme'], clients=CLIENTS)                                                          # not there: no settings, as before
+assert all(X.external_may(none, w) for w in X.EXTERNAL_MAY) and X.caller_scope(session(['power'], clients=CLIENTS))['all'] is True
+# a client list of things that are no records is not "no clients" either
+for junk in ([1], [None], [{}], [{'_key': 'acme'}, []]):
+    assert X.caller_scope(failing(session(['user']), 'aeth_clients', answer=junk)) == dict(X.NOBODY, unread=X.UNREAD), junk
 assert 'unread' not in X.caller_scope(session(['user'], clients=CLIENTS)) and X.NOBODY == {'known': False, 'all': False, 'ids': set()}
 try: X.secrets(failing(session(['admin'], clients=CLIENTS), 'aeth_settings', Http(503)), 'aeth_ai', '/nonexistent/x', b'0123456789abcdef0123'); raise SystemExit('a key while nobody knows who asks')
 except X.AccessError as exc: assert str(exc) == X.UNREAD                                                        # not "you are not assigned to a client"

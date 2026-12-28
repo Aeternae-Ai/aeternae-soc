@@ -175,9 +175,9 @@ class Core(object):
             if fields:
                 params["fields"] = fields
             got = self.sys_json(DATA + coll, params, missing=missing)
-            if not isinstance(got, list):
+            if not isinstance(got, list) or not all(isinstance(d, dict) and d.get("_key") for d in got):      # not records: that does not say there are none
                 raise Refuse(503, "the gate could not read %s" % coll)
-            fresh = [d for d in got if isinstance(d, dict) and d.get("_key") not in seen]
+            fresh = [d for d in got if d["_key"] not in seen]
             seen.update(d.get("_key") for d in fresh)
             out += fresh
             if len(got) < PAGE or not fresh:
@@ -224,7 +224,7 @@ class Core(object):
         return name, self.expand(roles)
 
     def access(self):
-        return self.cached("access", lambda: self.sys_json(DATA + "aeth_settings/access", missing={}) or {})
+        return self.cached("access", lambda: self.sys_json(DATA + "aeth_settings/access", missing={}))
 
     def clients(self):
         return self.cached("clients", lambda: self.kv_all("aeth_clients", fields="_key,roles,removed"))
@@ -332,7 +332,9 @@ class Core(object):
         if not isinstance(value, str) or not value:
             return False
         got = self.sys_json(DATA + rule["parent"], {"query": json.dumps({rule["link"]: value}), "limit": 5})
-        return isinstance(got, list) and bool(got) and all(isinstance(d, dict) and self.mine(d) for d in got)
+        if not isinstance(got, list):                          # not a list of records: that does not say there is none
+            raise Refuse(503, "the gate could not read %s" % rule["parent"])
+        return bool(got) and all(isinstance(d, dict) and self.mine(d) for d in got)
 
     def needs(self, rule):
         need = rule.get("needs")

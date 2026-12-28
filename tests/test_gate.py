@@ -230,6 +230,27 @@ for how in ((200, "<html>"), (200, '{"no": "list"}'), (503, "{}")):
     st, got = through("t-acme", failing("aeth_clients", how), op="whoami"); assert st == 503 and "all" not in got, (how, got)
 assert through("t-acme", failing("current-context", (503, "{}")), op="whoami")[0] == 503 and through("t-acme", failing("current-context", (401, "{}")), op="whoami")[0] == 401
 assert A.UNREAD not in say(through("t-acme", failing("authorization/roles", (500, "x")), op="whoami")[1])             # that is not the store
+# an access record that comes back as something else is not "no settings", which would make power a SOC role and allow client users everything
+kept = S.kv["aeth_settings"]["access"]
+S.kv["aeth_settings"]["access"] = {"_key": "access", "soc_roles": "admin", "external_may": "notes"}
+assert through("t-soc", S.http, c="aeth_alerts")[0] == 403 and through("t-acme", S.http, op="whoami")[1]["may"] == ["notes"]
+for how in ((200, "[]"), (200, "null"), (200, "[1]"), (200, '"x"')):
+    http = failing("aeth_settings/access", how)
+    for who in ("t-soc", "t-acme"):
+        st, got = through(who, http, op="whoami"); assert st == 503 and "all" not in got and "may" not in got, (who, how, st, got)
+        assert through(who, http, c="aeth_alerts")[0] == 503 and through(who, http, "DELETE", c="aeth_alerts", k="a1")[0] == 503, (who, how)
+del S.kv["aeth_settings"]["access"]                                                                        # 404: nothing was ever saved, as before
+assert through("t-soc", S.http, op="whoami")[1]["all"] is True and len(through("t-acme", S.http, op="whoami")[1]["may"]) == 5
+S.kv["aeth_settings"]["access"] = kept
+# a client list of things that are no records is not "no clients", which would be everybody's; an empty list is, as designed
+for how in ((200, "[1]"), (200, "[null]"), (200, "[{}]"), (200, '[{"_key": "acme"}, []]')):
+    for who in ("t-acme", "t-none"):
+        st, got = through(who, failing("aeth_clients", how), op="whoami"); assert st == 503 and "all" not in got, (who, how, got)
+assert through("t-none", failing("aeth_clients", (200, "[]")), op="whoami")[1]["all"] is True
+# the alert a note belongs to came back as no list: that is not "this alert has no notes"
+assert "n1" in keys(through("t-acme", S.http, c="aeth_notes", query='{"alert_id": "AETH-1"}')[1])
+for how in ((200, "{}"), (200, "null")):
+    assert through("t-acme", failing("aeth_alerts", how), c="aeth_notes", query='{"alert_id": "AETH-1"}')[0] == 503, how
 # a record that came back as something else is not "no such record": nothing is written over it
 for how in ((200, "[]"), (200, "junk"), (503, "{}")):
     st, got = through("t-acme", failing("aeth_alerts/a2", how), "POST", {"client_id": "acme", "alert_id": "AETH-2"}, c="aeth_alerts", k="a2")

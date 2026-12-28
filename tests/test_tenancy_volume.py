@@ -18,7 +18,7 @@ and no lump, open alerts looked up in bulk, alerts saved in batches with a one-b
 
 The stand-in here replaces only Splunkd.call, so every request the action makes is built by the real helper and is
 counted and checked as splunkd would see it (method, path, query string, body)."""
-import collections, csv, fnmatch, gzip, io, json, os, random, sys, tempfile, time
+import collections, csv, fnmatch, gzip, io, json, os, random, re, sys, tempfile, time
 from urllib.error import HTTPError
 from urllib.parse import quote_plus, unquote, urlencode
 BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'bin')
@@ -250,10 +250,8 @@ for settings in (DEPLOY, gov(0), gov('0'), gov(''), gov(None), gov('abc'), gov(-
     out = run(forty)
     assert len(real()) == 40 and not store['aeth_client_rules'] and not engine('engine:silenced') and not governor_asked(), settings   # all forty; nothing silenced; nothing even counted
     assert reqs['find aeth_settings'] == 2 and 'governor (off)' in out                                         # the settings are read once: deployment, queue
-reset(aeth_settings=gov(15), aeth_clients=[client('a', 'Client A', 'idx_a')]); knob['down'] = {'aeth_settings'}
-assert Q.governor_limit(Http()) == 0 and Q.GOVERNOR_ALERTS == 15
-knob.clear()
-assert Q.governor_limit(Http()) == 15
+reset(aeth_settings=gov(15), aeth_clients=[client('a', 'Client A', 'idx_a')])
+assert Q.governor_limit(Http()) == 15 == Q.GOVERNOR_ALERTS                                                      # a setting that cannot be read: see the starting store, below
 # on (governor = 15): the sixteenth alert of the rule for the client trips it, for that client only, and the stored alerts are counted once
 reset(aeth_settings=gov(15), aeth_clients=[client('a', 'Client A', 'idx_a'), client('b', 'Client B', 'idx_b')])
 out = run(forty + [row('M%02d' % i, 'b', 'sigma:n') for i in range(14)] + [row('U%02d' % i, 'a', 'sigma:u') for i in range(10)])
@@ -372,6 +370,7 @@ def begin(collections, how):
     global clock
     clock = Q.time = Clock(); clock.down, clock.asked = True, 0
     reset(**json.loads(json.dumps(POLICY))); answers(collections, how)
+HAND = '| sendalert aeth_queue param.rule="AETH Alert - Test" param.severity="low" param.entity_fields="auto"'      # as run() configures the action
 def failed():
     try: run(MIX)
     except Exception: return run.log
@@ -381,19 +380,49 @@ for which in [ALL_C] + [(c,) for c in ALL_C]:
         begin(which, how)
         clock.on_sleep = lambda: setattr(clock, 'down', len(clock.naps) < 12)                                  # up after a minute
         run(MIX)
-        assert [(a['client_id'], a['entity']) for a in alerts()] == [('a', 'YES')] and clock.naps == [Q.STORE_PAUSE] * 12, (which, how, alerts(), clock.naps)
+        assert [(a['client_id'], a['entity']) for a in alerts()] == [('a', 'YES')] and len(clock.naps) == 12, (which, how, alerts(), clock.naps)
+        assert all(Q.STORE_PAUSE <= x <= Q.STORE_PAUSE + 5 for x in clock.naps) and len(set(clock.naps)) > 1, clock.naps      # runs that wait together do not all wake at once
+        if which[0] in ALL_C[:3]:                                                                          # waited at the first reads: the alert's time is the one after the wait
+            assert alerts()[0]['created'] == int(clock.t), (which, how, 'the time from before the wait')
         begin(which, how)                                                                                # never up
         out = failed()
         assert alerts() == [] and not indexed and 0 < sum(clock.naps) <= Q.STORE_WAIT < 1800, (which, how, clock.naps)
         assert out.count('ERROR aeth_queue: NOTHING FILED: ') == 1 and '4 row(s)' in out and 'not tried again' in out, out
+        assert 'When the KV store answers, run it over the same time' in out and HAND in out and 'refused' not in out, out
     begin(which, 403)                                                                                    # refused: said at once, waiting does not help
     out = failed()
     assert alerts() == [] and clock.naps == [] and 'NOTHING FILED' in out, out
+    assert 'Splunk refused it: check the permissions of the collection' in out and HAND in out and 'KV store answers' not in out, out
 begin(('aeth_alerts',), 503); clock.on_sleep = lambda: setattr(clock, 'down', False); run(MIX + [row('H%d' % i, 'a', 'sigma:y') for i in range(150)])
 assert clock.asked == 1 and len(alerts()) == 151                                                               # a store that is not up is not asked again in halves
 for c in ALL_C[1:5]:                                                                                           # 404: no such collection (before the restart that makes it), and nothing to wait for
     begin((c,), 404); run(MIX)
     assert clock.naps == [] and 'YES' in [a['entity'] for a in alerts()], c
+# the governor's setting is one of the things a run cannot do without: "could not be read" is not "off"
+def queue_setting(until):
+    """Only the read of aeth_settings/queue gets a 503, until so many naps were taken."""
+    global clock
+    clock = Q.time = Clock()
+    def call(s, method, path, body=None, ctype='application/json', query=None):
+        if path == KV + 'aeth_settings' and json.loads(query['query']) == {'_key': 'queue'} and len(clock.naps) < until: refuse(503, 'KV Store is not available')
+        return real_call(s, method, path, body, ctype, query)
+    reset(aeth_settings=gov(15), aeth_clients=REG_A); Http.call = call
+queue_setting(10 ** 6)
+try: run(forty); raise SystemExit('the run went on as if the governor were off')
+except HTTPError: pass
+assert not alerts() and not indexed and "NOTHING FILED: the governor's setting could not be read" in run.log and 'governor (off)' not in run.log, run.log
+queue_setting(3); run(forty)
+assert len(real()) == 15 and len(clock.naps) == 3 and list(store['aeth_client_rules']) == ['a|sigma:n']         # a 503 that passes: the limit holds
+begin(('aeth_settings',), 404); run(MIX)
+assert clock.naps == [] and 'YES' in [a['entity'] for a in alerts()]                                           # nothing ever saved: off, as before
+# "AETH Alert - SOC engine problem" looks for that line and opens an alert of its own kind
+ss = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'default', 'savedsearches.conf'), encoding='utf-8').read()
+spl = ss.split('[AETH Alert - SOC engine problem]')[1].split('\nsearch = ')[1].split('\nenableSched')[0].replace('\\\n', '\n')
+assert '[search index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" "NOTHING FILED" | stats count as unfiled]' in spl and 'fillnull value=0 ok skipped stuck unfiled' in spl
+texts = dict(re.findall(r'if\((\w+)[=>]\d+,(?:\w+\.)?"([^"]*)",null\(\)\)', spl))
+cases = re.findall(r'like\(problem,"([^"]*)"\),"([^"]*)"', spl); last = re.search(r'true\(\),"([^"]*)"\)', spl).group(1)
+kind = lambda text: next((k for p, k in cases if re.fullmatch('.*'.join(re.escape(x) for x in p.split('%')), text)), last)
+assert {k: kind(v if k == 'ok' else '3' + v) for k, v in texts.items()} == {'ok': 'detections stopped', 'skipped': 'detections skipped', 'stuck': 'audit stuck', 'unfiled': 'alerts not filed'}, texts
 Q.time, Http.call = time, real_call
 print('starting store tests passed: waited for, never taken for empty; what still cannot be read files nothing and says so')
 
