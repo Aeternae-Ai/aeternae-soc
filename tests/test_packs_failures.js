@@ -26,7 +26,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
   const SHELF = ['one', 'two', 'three'].map((id, i) => ({ id: 'p_' + id, name: 'Pack p_' + id, version: '2', license: 'MIT', author: 'me', detections: 1, description: 'A pack.', file: 'p_' + id + '.aethpack.json', first_run: i === 0 }));
 
   // w: what this Splunk holds. w.install: what the command answers (a row, or a function of the search); w.job(sid, n): the nth look at a job, or nothing for "done".
-  // w.on(address, method, body): what Splunk answers instead, or nothing. sent: every request in its order.
+  // w.on(address, method, body): what Splunk answers instead, or nothing; __after: that many milliseconds later. w.forms: the page has the blocks of the add-ons and of Okta. sent: every request in its order.
   function page(w) {
     w = Object.assign({ here: false, packs: [], status: null, install: doneRow, job: () => null, broken: {} }, w);
     const log = [], sent = [], asked = [], events = [], jobs = {}; let clock = 1e12, timers = [], seq = 0;
@@ -37,7 +37,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
       appendChild(c) { this.take(c); this.kids.push(c); return c; } insertBefore(c, b) { this.take(c); const i = b ? this.kids.indexOf(b) : -1; if (i < 0) this.kids.push(c); else this.kids.splice(i, 0, c); return c; }
       addEventListener(e, fn) { this.on[e] = fn; } click() { if (!this.disabled && this.on.click) this.on.click({ preventDefault() { } }); } all() { return this.kids.reduce((a, k) => a.concat(k.kids ? [k, ...k.all()] : []), []); }
       querySelector(q) { return this.all().filter(x => x.className.split(' ').includes(q.slice(1)))[0] || null; } }
-    const top = new Node('div'); ['aeth-firstrun', 'aeth-scan-status', 'aeth-enable-all', 'aeth-packs', 'aeth-expacks'].forEach(id => { const n = new Node('div'); n.at.id = id; top.appendChild(n); });
+    const top = new Node('div'); ['aeth-firstrun', 'aeth-scan-status', 'aeth-enable-all', 'aeth-packs', 'aeth-expacks'].concat(w.forms ? ['aeth-addons', 'aeth-okta'] : []).forEach(id => { const n = new Node('div'); n.at.id = id; top.appendChild(n); });
     const by = id => top.all().filter(x => x.at.id === id)[0] || null; by('aeth-scan-status').textContent = 'Found data for 3 sources.';
     const doc = { cookie: 'splunkweb_csrf_token_8000=k', createElement: t => new Node(t), createTextNode: t => ({ textContent: String(t) }), getElementById: by, querySelectorAll: () => [], dispatchEvent: e => events.push(e.type) };
     const answer = (u, method, b) => {
@@ -64,6 +64,9 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
       const method = (o && o.method) || 'GET'; assert.ok((u.match(/output_mode=json/g) || []).length <= 1, 'output_mode twice: ' + u); assert.ok(method !== 'GET' || !/aethdetections|makeresults/.test(decodeURIComponent(u)), 'a search in the address of a GET');
       const j = answer(decodeURIComponent(u), method, decodeURIComponent((o && o.body) || ''));
       sent.push(method + ' ' + decodeURIComponent(u).replace(/^.*?(?:__raw|\/static)/, '') + (method === 'GET' ? '' : ' ' + decodeURIComponent((o && o.body) || '')));
+      if (j.__after) return new Promise(go => later(go, j.__after)).then(() => reply(j)); return reply(j);
+    };
+    const reply = j => {
       if (j.__down) return Promise.reject(new Error('Failed to fetch'));
       return Promise.resolve({ ok: !j.__http, status: j.__http || 200, text: () => Promise.resolve(JSON.stringify(j)), json: () => j.__html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify('__list' in j ? j.__list : j))) });
     };
@@ -87,7 +90,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
   const only = { p_two: rec('p_two', '2'), p_three: rec('p_three', '2') }, others = [only.p_two, only.p_three];          // so that "Install all packs" has one pack to do
   (async () => {
     let t, n, down;
-    const D = new Function(pj.slice(pj.indexOf('/*expack:start*/'), pj.indexOf('/*expack:end*/')) + '; return { newer: newer, todo: packsToDo, left: packsLeft, room: NO_ROOM };')();
+    const D = new Function(pj.slice(pj.indexOf('/*expack:start*/'), pj.indexOf('/*expack:end*/')) + '; return { newer: newer, todo: packsToDo, left: packsLeft, room: NO_ROOM, problem: detProblem, state: detState };')();
     [['2026.12.24', '2026.12.9', true], ['2026.12.9', '2026.12.24', false], ['2026.12.24', '2026.12.24', false], ['2026.12.23.2', '2026.12.23', true], ['2027.1.1', '2026.12.31', true], ['1.10', '1.9.9', true]].forEach(x => assert.strictEqual(D.newer(x[0], x[1]), x[2], x.join()));
     ["The maximum number of concurrent historical searches on this instance has been reached.", "This search could not be dispatched because the role-based concurrency limit of historical searches for user \"a\" has been reached.", "KV Store initialization has not completed yet."].forEach(x => assert.ok(D.room.test(x), x));
     ["Error in 'concurrency' command: The argument 'x' is invalid.", "Unknown search command 'kvstore'.", "Error in 'lookup' command: Could not construct lookup 'a'."].forEach(x => assert.ok(!D.room.test(x), x));
@@ -127,7 +130,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
     // the old version is taken out only then; when the writing fails after that, the page and the list say what state the pack is in, and it is still to do
     const gone = (u, m) => /\/saved\/searches\?/.test(u) && m === 'GET' && /AETHP p_one/.test(u) && { entry: [{ name: 'AETHP p_one 001 - x' }] };
     t = await ready({ packs: others.concat([rec('p_one', '1')]), on: (u, m) => gone(u, m) || /batch_save/.test(u) && BUSY }); t.press(ALL); await t.idle();
-    assert.ok(/could not write the detections: [^]*Version 1 was being replaced and is no longer whole/.test(text(t)) && t.w.packs.some(p => p.version === '1 (incomplete)') && t.button(ALL), text(t)); assert.strictEqual(t.sent.filter(x => /batch_save/.test(x)).length, 1, 'a write is not sent twice');
+    assert.ok(/could not write the detections: [^]*Version 1 was being replaced and may no longer be whole: some or all of its detections may not run/.test(text(t)) && t.w.packs.some(p => p.version === '1 (incomplete)') && t.button(ALL), text(t)); assert.strictEqual(t.sent.filter(x => /batch_save/.test(x)).length, 1, 'a write is not sent twice');
     // the searches cannot even be listed: nothing went
     t = await ready({ packs: others.concat([rec('p_one', '1')]), on: u => /\/saved\/searches\?/.test(u) && /AETHP p_one/.test(u) && {} }); t.press(ALL); await t.idle(); assert.deepStrictEqual(writes(t), []); assert.ok(/Nothing was changed/.test(text(t)));
 
@@ -165,6 +168,55 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
     t = await ready({ packs: [rec('p_one', '10'), rec('p_two', '1')] }); t.log.length = 0; t.press(ALL); await t.idle(); assert.deepStrictEqual(t.log, ['file two', 'installed p_two', 'file three', 'installed p_three']);
     assert.ok(/Installed 2 packs: [^]*Left as they are, because the installed version is newer: Pack p_one \(10 is installed, 2 is here\)\./.test(text(t)), text(t));
     t = await ready({ packs: [rec('p_one', '10')] }); t.log.length = 0; t.press(FIRST); await t.idle(); assert.ok(!t.log.some(x => /^installed/.test(x)));
+    // one whose replacement was cut off is mended from the shelf, also when its number is the higher one
+    assert.ok(!D.newer('3 (incomplete)', '2')); t = await ready({ packs: others.concat([rec('p_one', '3 (incomplete)')]) }); t.press(ALL); await t.idle(); assert.ok(t.w.packs.some(p => p._key === 'p_one' && p.version === '2') && !/Left as they are/.test(text(t)), text(t));
+
+    // a try Splunk Web gave up on after 30 seconds costs that one detection: it is parked, the others go live, and every write is sent once
+    const three = Object.assign(packFile('p_one'), { detections: ['a1', 'a2', 'a3'].map(id => ({ id, title: 'Finds ' + id, severity: 'low', search: 'index=main ' + id })) }), day = (u, b, id) => /search\/jobs\?/.test(u) && b.includes('earliest_time=-24h') && b.includes('index=main ' + id);
+    t = await ready({ packs: others, broken: { one: three }, on: (u, m, b) => day(u, b, 'a2') && { __http: 504, __after: 30000 } }); t.press(ALL); await t.idle();
+    assert.deepStrictEqual(rules(t).map(x => x.title + ' ' + x.state).sort(), ['Finds a1 live', 'Finds a2 parked', 'Finds a3 live'], text(t)); assert.ok(/^Too slow here: after 30 seconds its try had given no result \(HTTP 504\)\./.test(rules(t).filter(x => x.state === 'parked')[0].reason)); assert.ok(/2 detections live, 1 parked/.test(text(t)), text(t));
+    assert.ok(writes(t).length === 4 && new Set(writes(t)).size === 4, writes(t).join('\n')); assert.strictEqual(t.sent.filter(x => /24h/.test(x) && /index=main a2/.test(x)).length, 1, 'a slow try is not made again');
+    // the same fault at once, a slow parser and a slow "no room" say nothing about the detection
+    for (const f of [(u, m, b) => day(u, b, 'a2') && { __http: 504 }, u => /search\/parser/.test(u) && { __http: 504, __after: 30000 }, (u, m, b) => day(u, b, 'a2') && { __after: 30000, messages: [{ type: 'FATAL', text: 'The maximum number of concurrent historical searches on this instance has been reached.' }] }]) {
+      t = await ready({ packs: others, broken: { one: three }, on: f }); t.press(ALL); await t.idle(); assert.deepStrictEqual(writes(t), []); assert.ok(/could not check "Finds a[^]*Nothing was changed/.test(text(t)), text(t)); }
+
+    // the list of installed packs fails before the checks: nothing is tried. It fails only after them: nothing is removed and nothing written
+    for (const early of [true, false]) { down = false; t = await ready({ packs: others.concat([rec('p_one', '1')]), on: (u, m, b) => { if (day(u, b, 'p_one')) down = true; return packsUrl(u) && down ? BUSY : gone(u, m); } }); down = early; t.press(ALL); await t.idle();
+      assert.deepStrictEqual(writes(t), []); assert.strictEqual(t.sent.some(x => /search\/parser/.test(x)), !early); assert.ok(/the installed packs could not be read: Splunk's store is still starting\. Wait a minute\. Nothing was changed/.test(text(t)), text(t)); }
+    // a source macro that is answered with 503 is not written a second time; one that is there already (409) is written over, as before
+    for (const [code, posts] of [[503, 1], [409, 2]]) { t = await ready({ packs: others, broken: { one: src }, on: u => /conf-macros\?/.test(u) && { __http: code } }); t.press(ALL); await t.idle(); assert.strictEqual(t.sent.filter(x => /^POST \S*conf-macros/.test(x)).length, posts); assert.strictEqual(/could not write a source macro/.test(text(t)), code === 503); }
+
+    // a message said between two failed looks at the list comes back, not the one before it
+    down = false; t = await ready({ packs: [rec('p_one', '2')], on: u => down && packsUrl(u) && BUSY }); const off = () => { t.press('Switch off'); return t.run(1000); }; await off(); assert.ok(/Switched off: /.test(text(t)));
+    down = true; t.press('Switch on'); await t.run(1000); assert.ok(/still starting/.test(text(t)) && !/Not changed/.test(text(t))); t.by('aeth-expacks').kids[0].textContent = 'Said in between.'; await t.run(6000); assert.ok(/still starting/.test(text(t))); down = false; await t.run(6000); assert.ok(/Said in between\./.test(text(t)), text(t));
+
+    // Okta: while what is saved cannot be read, Save is off and the page looks again; nothing is written over it
+    const okta = (key, f) => u => new RegExp('aeth_settings/' + key + '\\?').test(u) && f(), kept = { url: 'https://my.okta.com', on: '0' }, parts = t => { const a = t.by('aeth-okta').all(); return { url: a.filter(x => /okta\.com/.test(x.at.placeholder))[0], on: a.filter(x => x.at.type === 'checkbox')[0], tok: a.filter(x => x.at.type === 'password')[0], save: a.filter(x => x.tag === 'button')[0] }; }, saves = t => t.sent.filter(x => /^POST \S*aeth_settings/.test(x));
+    for (const f of [BUSY, { __http: 500 }, { __down: 1 }, { __html: 1 }]) { down = true; t = page({ here: true, forms: 1, on: okta('okta', () => down ? f : kept) }); await t.run(9000); let o = parts(t); assert.ok(o.save.disabled && /Could not read what is saved[^]*This page looks again by itself\./.test(t.text('aeth-okta')), t.text('aeth-okta')); if (f === BUSY) assert.ok(/Splunk's store is still starting\. Wait a minute\. This/.test(t.text('aeth-okta')));
+      o.save.click(); await t.run(100); assert.deepStrictEqual(saves(t), []); down = false; await t.run(6000); assert.ok(!o.save.disabled && o.url.value === kept.url && o.on.checked === false && !/Could not read/.test(t.text('aeth-okta')), t.text('aeth-okta')); }
+    t = page({ here: true, forms: 1, on: okta('okta', () => ({ __http: 403, messages: [{ text: 'no right' }] })) }); await t.run(60000); assert.ok(parts(t).save.disabled && /refused it \(no right\)\./.test(t.text('aeth-okta'))); assert.strictEqual(t.sent.filter(x => /aeth_settings\/okta\?/.test(x)).length, 1);
+    // nothing saved (404): the form is open with its defaults, and the first Save makes the record; a write that failed otherwise is sent once
+    for (const [code, posts, says] of [[404, 2, /Saved\. The next run/], [503, 1, /Not saved: /], [403, 1, /Not saved: /], [0, 1, /Saved\. The next run/]]) { t = page({ here: true, forms: 1, on: (u, m) => m === 'POST' && /aeth_settings\/okta\?/.test(u) && code && { __http: code } }); await t.run(5000); const o = parts(t); assert.ok(!o.save.disabled && o.on.checked === true && /It has not run yet/.test(t.text('aeth-okta')));
+      o.url.value = kept.url; o.save.click(); await t.run(1000); assert.strictEqual(saves(t).length, posts, String(code)); assert.ok(says.test(t.text('aeth-okta')) && !o.save.disabled, t.text('aeth-okta')); }
+    t = page({ here: true, forms: 1, on: (u, m) => m === 'POST' && /storage\/passwords/.test(u) && { __http: 503 } }); await t.run(5000); parts(t).url.value = kept.url; parts(t).tok.value = 'x'; parts(t).save.click(); await t.run(1000); assert.strictEqual(t.sent.filter(x => /^POST \S*storage\/passwords/.test(x)).length, 1);
+    // when it last ran: a store that is starting is not "It has not run yet", here and in the report
+    down = true; const ran = okta('okta_status', () => down ? BUSY : { at: 1e9, status: 'ok', events: 7 }); t = page({ here: true, forms: 1, on: u => ran(u) || okta('okta', () => Object.assign({}, kept, { on: '1' }))(u) }); await t.run(9000); assert.ok(/when it last ran: Splunk's store is still starting/.test(t.text('aeth-okta')) && !/not run yet/.test(t.text('aeth-okta')));
+    t.press(FIRST); await t.idle(); assert.ok(/^differs: Could not be checked: Splunk's store is still starting/.test(t.report()['Okta System Log']), JSON.stringify(t.report())); down = false; await t.run(200000); assert.ok(/7 new events/.test(t.text('aeth-okta')));
+
+    // Splunk's add-ons: not readable is not "not installed", nor "Work alongside is off"; the table comes right by itself and the report says it
+    for (const re of [/apps\/local\/Splunk_TA_windows/, /aeth_settings\/addons/]) { down = true; t = page({ here: true, forms: 1, on: (u, m) => re.test(u) && down && m === 'GET' && BUSY }); await t.run(9000); assert.ok(/Could not read the add-ons: [^]*This page looks again by itself\./.test(t.text('aeth-addons')) && !/not installed|is off/.test(t.text('aeth-addons')), t.text('aeth-addons'));
+      t.press(FIRST); await t.idle(); assert.ok(/^differs: Could not set "Work alongside": /.test(t.report()['Splunk add-ons']), JSON.stringify(t.report())); assert.ok(!writes(t).some(x => /conf-macros|settings\/addons/.test(x))); down = false; await t.run(200000); assert.ok(/not installed[^]*Work alongside is off: /.test(t.text('aeth-addons')), t.text('aeth-addons')); }
+    // the mode and the report are written once when the store does not take them
+    t = page({ here: true, forms: 1, on: (u, m) => m === 'POST' && /aeth_settings/.test(u) ? BUSY : /apps\/local\/Splunk_TA_windows/.test(u) && { entry: [{ content: { version: '8' } }] } }); await t.run(5000); t.press(FIRST); await t.idle(); assert.deepStrictEqual(saves(t).map(x => /aeth_settings\/?(\w*)/.exec(x)[1]), ['addons', 'first_run']); assert.ok(/listed below|matches the build/.test(t.text('aeth-firstrun')));
+
+    // the list of searches cannot be read: no "undefined of" in the report
+    t = await ready({ manifest: { cim_searches: 1, cim_detections: 5, pack_searches: 2 }, on: u => /apps\/local\/Splunk_SA_CIM/.test(u) ? { entry: [{ content: { disabled: false } }] } : /\/saved\/searches\?/.test(u) && /AETHD/.test(u) && { __http: 503 } }); t.press(FIRST); await t.idle(); assert.ok(/^differs: Could not be checked: /.test(t.report()['Data-model detections']) && !/undefined/.test(JSON.stringify(t.report())), JSON.stringify(t.report()));
+
+    // the detections file is not at its address: said as that, not as "cannot reach GitHub". Detections of another build are here: the command's sentence stands in place of "came without"
+    const away = Object.assign({}, bareRow, { action: 'install', ok: '0', code: 'not_there', error: 'The file is not at https://example.org/x.tar.gz', url: 'https://example.org/x.tar.gz', file: 'x.tar.gz' });
+    assert.strictEqual(D.problem(away), 'The file is not at https://example.org/x.tar.gz. It is not published at that address yet. Later, press the button again. Or, if you have the file from elsewhere, put it, under its own name (x.tar.gz), into /x on the Splunk server, and press the button again.');
+    t = page({ install: away }); await t.run(5000); t.press('Download and install the detections'); await t.idle(); await t.run(5000); assert.ok(t.text('aeth-detections').includes(D.problem(away)) && !/cannot reach/.test(t.text('aeth-detections')), t.text('aeth-detections'));
+    t = page({ status: Object.assign({}, bareRow, { message: 'Detections of build 182 are here' }) }); await t.run(5000); assert.ok(/Detections of build 182 are here\./.test(t.text('aeth-detections')) && !/came without/.test(t.text('aeth-detections'))); assert.ok(/^This package came without its detections: /.test(D.state(bareRow)));
     through = true; console.log('pack page checks of failed reads passed');
   })().catch(e => { console.error(e); process.exit(1); });
 }
