@@ -41,10 +41,11 @@ FOLDER = "aeternae_held"
 VERSION = 1
 HOLD_FILES = 500            # most runs that wait at a time: some hours of every detection pack failing, and a folder that is still quick to list...
 HOLD_BYTES = 200 * 1000000  # ...and most bytes in the folder, bad/ included: an outage must not fill the disk Splunk itself needs
-HOLD_DAYS = 7               # older rows are not filed any more: an alert about last week helps nobody, and client data must not lie here for good
-CLAIM_STALE = 900           # seconds after which a claim is taken to be left over from a run that died (a replay is far quicker than that)
+HOLD_DAYS = 7               # older rows are not filed any more: an alert about last week helps nobody. (What is in bad/ stays until a person deletes it or its
+                            # room is needed: a log line told somebody to look at it there.)
+CLAIM_STALE = 900           # seconds after which a claim is taken to be left over from a run that died: a run that works renews its claim (aeth_queue.py, Held.alive)
 LOCK_WAIT = 20              # most seconds a run waits for the lock; then it goes on without it
-LOCK_STALE = 120            # seconds after which a lock is taken to be left over from a run that died
+LOCK_STALE = 120            # seconds after which a lock is taken to be left over from a run that died: a run that works renews it before every request (Lock.alive)
 
 HELD = re.compile(r"aeth-(\d{8}-\d{6})\d{3}-[0-9a-f]{8}\.json\.gz\Z")
 CLAIM = re.compile(r"(aeth-\d{8}-\d{9}-[0-9a-f]{8}\.json\.gz)\.claim-(\d+)-\d+-[0-9a-f]{8}\Z")
@@ -95,8 +96,14 @@ def waits():
 
 
 def waiting():
-    """The held files nobody works on, oldest first."""
-    return [n for n in names() if HELD.match(n)]
+    """The held files nobody works on: the one that was not touched for the longest time first. That is the order in which they were held, but a
+    file that could not be filed goes behind the others (release), so that it does not keep them waiting."""
+    def touched(name):
+        try:
+            return os.stat(os.path.join(folder(), name)).st_mtime
+        except OSError:                                # somebody took it just now
+            return 0
+    return sorted((n for n in names() if HELD.match(n)), key=lambda n: (touched(n), n))
 
 
 def when(name):
@@ -125,7 +132,14 @@ def write(data, path):
     temp = os.path.join(os.path.dirname(path), "tmp-%d-%s" % (time.time(), secrets.token_hex(4)))
     create(temp, data)
     try:
-        os.replace(temp, path)
+        for n in range(5):
+            try:
+                os.replace(temp, path)
+                break
+            except OSError:
+                if os.name != "nt" or n == 4:          # Windows may need a moment while a virus scanner has the new file open, as in remove()
+                    raise
+                time.sleep(0.2)
     except BaseException:
         remove(temp)
         raise
@@ -199,14 +213,17 @@ def checked(note):
     and options of the alert action."""
     if not isinstance(note, dict) or note.get("version") != VERSION:
         raise ValueError("not a held run of this version")
-    rows, tried = note.get("rows"), note.get("tried")
+    rows, tried, clients = note.get("rows"), note.get("tried"), note.get("clients")
     if not isinstance(rows, list) or not rows or not all(flat(r) for r in rows):
         raise ValueError("its rows are not rows")
     if not flat(note.get("configuration")) or not all(isinstance(note.get(k), str) for k in ("why", "search_name", "sid", "app", "owner", "server_host", "user")):
         raise ValueError("its options are not options")
     if not all(is_count(note.get(k)) for k in ("held_at", "tries", "failed")):
         raise ValueError("its counts are not counts")
-    if not isinstance(tried, dict) or not all(isinstance(v, list) and len(v) in (0, 2) and all(is_count(x) for x in v) for v in tried.values()):
+    if clients is not None and not (isinstance(clients, list) and len(clients) == len(rows) and all(isinstance(c, str) for c in clients)):
+        raise ValueError("its list of clients is not one")
+    if not isinstance(tried, dict) or not all(isinstance(v, list) and len(v) == 3 and is_count(v[0]) and is_count(v[1]) and isinstance(v[2], list)
+                                              and all(is_count(x) and x < len(rows) for x in v[2]) for v in tried.values()):
         raise ValueError("its list of saved alerts is not one")
     return note
 
@@ -243,18 +260,25 @@ def renew(path):
 
 
 def rewrite(path, note):
-    """Puts the note into a claimed file, when it can be written; else what was in it stays."""
+    """Puts the note into a claimed file. Returns (its path now, whether it was written). The claim is renewed first: when it is not ours any
+    more, nothing is written, because a file made under its name would be a second one with the same rows. A file that could not be
+    written keeps what was in it."""
+    mine = renew(path)
+    if not mine:
+        return path, False
     try:
-        write(packed(note), path)
-        return True
+        write(packed(note), mine)
+        return mine, True
     except (OSError, ValueError):
-        return False
+        return mine, False
 
 
-def release(path):
-    """Gives a claimed file its old name back: the next replay finds it."""
+def release(path, behind=False):
+    """Gives a claimed file its old name back: a later replay finds it. behind: it could not be filed, so the others come first (waiting)."""
     old = path[:path.rindex(".claim-")]
     try:
+        if behind:
+            os.utime(path, None)
         if not os.path.exists(old):
             os.rename(path, old)
     except OSError:                                    # it stays a claim, and is released when it is stale
@@ -287,7 +311,7 @@ class Lock(object):
     to keep doubles out, never alerts: who cannot have it goes on without it. A file made with O_EXCL; it holds for this machine only."""
 
     def __init__(self):
-        self.mark = b""
+        self.mark, self.lost = b"", False              # lost: another run took it over while this one worked
 
     def path(self):
         return os.path.join(folder(), "lock")
@@ -343,6 +367,20 @@ class Lock(object):
                 pass
         remove(aside)
         return got == theirs
+
+    def alive(self):
+        """Says that the holder still works, so that nobody takes the lock for left over. Called before every request it makes (Splunkd.alive)."""
+        if not self.mark:
+            return
+        try:
+            if self.look(self.path()) in (self.mark, b""):         # b"": it could not be read just now; when it is gone, utime says so
+                os.utime(self.path(), None)
+                return
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return
+        self.mark, self.lost = b"", True
 
     def release(self):
         if self.mark:

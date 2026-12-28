@@ -18,12 +18,13 @@ and no lump, open alerts looked up in bulk, alerts saved in batches with a one-b
 
 The stand-in here replaces only Splunkd.call, so every request the action makes is built by the real helper and is
 counted and checked as splunkd would see it (method, path, query string, body)."""
-import collections, csv, fnmatch, gzip, io, json, os, random, re, sys, tempfile, time
+import atexit, collections, csv, fnmatch, gzip, io, json, os, random, re, shutil, sys, tempfile, time
 from urllib.error import HTTPError
 from urllib.parse import quote_plus, unquote, urlencode
 BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'bin')
 sys.path.insert(0, BIN)
 os.environ['SPLUNK_HOME'] = tempfile.mkdtemp()             # a run that waited for the store makes the holding folder there (test_queue_hold.py)
+atexit.register(shutil.rmtree, os.environ['SPLUNK_HOME'], True)
 import aeth_queue as Q
 
 KV = '/servicesNS/nobody/%s/storage/collections/data/' % Q.APP
@@ -137,7 +138,7 @@ class Http(Real):
 
 
 Q.Splunkd = Http
-TMP = tempfile.mkdtemp()
+TMP = tempfile.mkdtemp(); atexit.register(shutil.rmtree, TMP, True)
 
 
 def run(rows, expect=0, **cfg):
