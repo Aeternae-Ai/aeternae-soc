@@ -219,6 +219,14 @@ H.HOLD_FILES, H.HOLD_BYTES = keep; del H.open
 # one that died has not taken any room
 reset(); down[('GET', 'aeth_clients')] = 503; run(ROWS, code=2)
 left = 'new-%d-%d-00000000' % (time.time() - H.CLAIM_STALE - 5, H.HOLD_BYTES); open(os.path.join(PLACE, left), 'w').close(); run(ROWS, code=2); assert len(here()) == 3; H.tidy(); assert left not in here() and len(here()) == 2
+# bad/ is emptied only when that makes the room, no more of it than needed, and each file is named
+reset(); one_name = held(); piece = H.size(os.path.join(PLACE, one_name)); keep = H.HOLD_BYTES; H.made('bad')
+olds = ['aeth-20260101-%09d-0000000%d.json.gz' % (n, n) for n in range(3)]
+for n in olds: shutil.copy(os.path.join(PLACE, one_name), os.path.join(PLACE, 'bad', n))
+down[('GET', 'aeth_clients')] = 503; H.HOLD_BYTES = int(piece * 1.5); out = run(ROWS, code=2)
+assert here('bad') == olds and 'NOTHING FILED' in out and 'is full' in out and 'deleted for good' not in out, (here('bad'), out)
+H.HOLD_BYTES = int(piece * 3.5); out = run(ROWS, code=2); H.HOLD_BYTES = keep; lines = [l for l in out.split('\n') if 'deleted for good' in l]
+assert here('bad') == olds[2:] and 'HELD: ' in out and [l.split()[4] for l in lines] == olds[:2] and all(l.startswith('WARN') and '(%d bytes) was in %s and is' % (piece, os.path.join(PLACE, 'bad')) in l for l in lines), (here('bad'), out)
 def plain(): reset(); down[('GET', 'aeth_clients')] = 503; return re.sub(r'\d\.\ds', '', run(ROWS, code=2))
 real = H.folder
 def none(): raise OSError('no home')
@@ -429,7 +437,14 @@ state = lambda: [(n, os.stat(os.path.join(PLACE, n)).st_mtime, open(os.path.join
 was = state()
 assert H.claim(a) == '' and H.renew(c) == '' and H.rewrite(c, one_note) == (c, False) and H.release(c, True) is None and H.finish(c) is False and H.spoil(c) is False and H.Lock().take_over() is False
 L.alive(); L.release(); H.tidy(); assert state() == was and L.mark and not L.lost, (state(), was)
-out = replay(); assert not alerts() and state() == was and out == '', out                             # a replay leaves everything to the next one
+keep_open, H.GUARD_WAIT = H.GUARD_WAIT, 0.5; begun = time.monotonic(); out = replay(); H.GUARD_WAIT = keep_open
+assert not alerts() and state() == was and time.monotonic() - begun < 1.2, out                          # a replay leaves everything to the next one, at once and not after a wait for each file
+assert out.count('\n') == 0 and out.startswith('WARN aeth_queue: HELD: another process kept the file "guard" in ') and 'so 1 held run(s) still wait' in out and 'The oldest is file %s.' % a in out, out
+begun = time.monotonic(); asked_before = len(asked); out = run([row('PC9')]); lines = [l for l in out.split('\n') if 'was kept locked by another process, so this run went on without it' in l]
+assert len(lines) == 1 and lines[0].startswith('WARN') and [x['entity'] for x in alerts()] == ['PC9'], out                                  # a fresh run files all the same, and says it once
+L2 = H.Lock(); L2.mark = b'x'; tries, real = [], H.Guard.take; H.Guard.take = lambda s, w: tries.append(1) or real(s, w); [L2.alive() for _ in range(9)]; H.Guard.take = real; assert len(tries) == 1      # and does not wait for it at every request
+if not os.path.exists(L.path()): open(L.path(), 'wb').write(L.mark)
+store['aeth_alerts'].clear(); was = state()
 down[('GET', 'aeth_clients')] = 503; out = run(ROWS, code=2); assert 'HELD: ' in out and len(here()) == len(was) + 1, out      # and a run that has to hold its rows holds them all the same
 one.kill(); H.GUARD_WAIT = keep; begun = time.monotonic(); assert H.claim(a) and time.monotonic() - begun < 2                 # it died with the guard: the system has let go of it at once
 # a system that gives no such lock, or a guard that belongs to somebody else: said, and the rows are filed all the same, or they would wait for ever. The 7 days count too
@@ -670,6 +685,85 @@ assert 'ERROR aeth_queue: NOTHING FILED: 2 alert(s) could not be saved, so their
 reset(); a = held(); before = open(os.path.join(PLACE, a), 'rb').read(); down[('POST', 'aeth_alerts')] = picky(400, ('PC9',)); run([row('PC9')], code=2); assert here() == [a] and open(os.path.join(PLACE, a), 'rb').read() == before and not alerts()
 # many in a row: the ones that were not tried any more are held too
 reset(); down[('POST', 'aeth_alerts')] = 503; run([row('H%02d' % i) for i in range(30)], code=2); assert len(note(here()[0])['rows']) == 30; down.clear(); replay(); assert len(alerts()) == 30
+
+# ---- every row is filed, held, or named in a line NOTHING FILED: also when a run ends in a way nobody foresaw -------------------------------------------------------------
+def odd_run(raw=None, rows=ROWS, code=2, gone=False, text=None, **payload):
+    """One run of the real main() with this results file and these things in the payload."""
+    p = os.path.join(HOME, 'odd.csv.gz'); local.lines = []; names = []
+    for x in rows: names += [k for k in x if k not in names]
+    if raw is None: out = io.StringIO(newline=''); w = csv.DictWriter(out, fieldnames=names); w.writeheader(); w.writerows(rows); raw = gzip.compress(out.getvalue().encode('utf-8'))
+    open(p, 'wb').write(raw)
+    if gone: os.remove(p)
+    doc = dict({'server_uri': 'https://%s:8089' % HOST, 'session_key': KEY, 'search_name': 'Odd', 'sid': 'o1', 'server_host': 'sh1', 'app': Q.APP, 'owner': 'nobody', 'results_file': p,
+                'result': {'host': 'PC1'}, 'configuration': {'severity': 'low', 'entity_fields': 'host'}}, **payload)
+    sys.stdin = io.StringIO(json.dumps(doc) if text is None else text); sys.argv = ['x', '--execute']
+    try: got = Q.main()
+    except Exception as exc: got = 2; local.lines.append('INFO aeth_queue: failed: %s' % exc)
+    assert got == code, (got, local.lines); return '\n'.join(local.lines)
+ODD = '| sendalert aeth_queue param.rule="Odd" param.severity="low" param.entity_fields="host"'
+def named(out, *has):
+    lines = [l for l in out.split('\n') if 'NOTHING FILED' in l]
+    assert len(lines) == 1 and lines[0].startswith('ERROR aeth_queue: NOTHING FILED: ') and 'HELD:' not in out and here() == [] and all(x in lines[0] for x in has), out
+# a field as long as they come, one the action throws away anyway, and a NUL
+csv.field_size_limit(131072); reset(); odd_run(rows=ROWS + [row('PC4', text='x' * 3000000), row('PC5', __mv_text='$x$;' * 40000)], code=0); assert [x['entity'] for x in alerts()] == ['PC1', 'PC2', 'PC3', 'PC4', 'PC5']
+assert max(len(e['result'].get('text', '')) for e in events('aeth:evidence')) == 3000000 and 10 ** 8 <= csv.field_size_limit() < 2 ** 31
+reset(); odd_run(raw=gzip.compress(b'host,_time\r\nPC\x001,1\r\nPC2,2\r\n'), code=0); assert [x['entity'] for x in alerts()] == ['PC1', 'PC2']
+# the results file: damaged from the start, not there, empty, with its column names only
+for how in (dict(raw=b'host\nPC1\n'), dict(raw=gzip.compress(b'host\nPC1\n')[:12])): reset(); named(odd_run(**how), 'the results of the search could not be read', '"Odd" (search o1)', ODD); assert not alerts()
+for how in (dict(gone=True), dict(raw=b''), dict(raw=gzip.compress(b'host,_time\n'))):
+    reset(); named(odd_run(**how), 'the search found something', '"Odd" (search o1)', ODD)
+    reset(); assert odd_run(code=0, result={}, **how) == '' and not asked                                # an honest "no results"
+# cut short: what can be read is filed, and the rest is named
+import random as chance; chance.seed(7); lines = ['host,_time'] + ['PC%d-%s,%d' % (n, chance.getrandbits(200), n) for n in range(3000)]; whole = gzip.compress('\n'.join(lines).encode('utf-8'))
+reset(); out = odd_run(raw=whole[:len(whole) // 2]); got = {(x['entity'], x['last_seen']) for x in alerts() if x['rule'] == 'Odd'}; assert 100 < len(got) < 2900 and got <= {(l.split(',')[0], int(l.split(',')[1])) for l in lines[1:]}
+named(out, 'could be read only in part', 'the rows after the first %d of "Odd"' % len(got), ODD, 'the first %d row(s) are not part of this' % len(got))
+# the payload, the server, the TLS context
+for text in ('{"server_uri": ', '[]', '"x"', '', '{"configuration": ["x"]}', '{"results_file": 5}'): reset(); named(odd_run(text=text), 'what Splunk gave the alert action could not be read', '| sendalert aeth_queue')
+Q.Splunkd = Real
+for uri in ('http://sh1:8089', 'nonsense', None, 5): reset(); named(odd_run(server_uri=uri), 'the run ended with an error', 'so the 4 row(s) of "Odd" (search o1) are not in the queue', ODD)
+real = Q.ssl.create_default_context
+def no_tls(*a, **k): raise OSError('no certificates')
+Q.ssl.create_default_context = no_tls; reset(); named(odd_run(), 'no certificates', 'so the 4 row(s)', ODD); Q.ssl.create_default_context, Q.Splunkd = real, Http
+# an error nobody foresaw. Before the save: held, or named when the caller is not one whose rows are held; and what is held is filed once
+def broken(*a, **k): raise KeyError('nobody foresaw this')
+for what in ('dedupe_key', 'summarise', 'client_of'):
+    real = getattr(Q, what); setattr(Q, what, broken); reset(); out = odd_run(); assert len(here()) == 1 and 'WARN aeth_queue: HELD: the run ended with an error (KeyError' in out and 'the 4 row(s) of "Odd" (search o1)' in out and here()[0] in out and 'NOTHING FILED' not in out and not alerts(), out
+    out = odd_run(); setattr(Q, what, real); store['aeth_alerts'].clear(); [os.remove(os.path.join(PLACE, n)) for n in here()[1:]]; replay(); assert [x['hits'] for x in alerts()] == [2, 1, 1] and here() == [] and len(events('aeth:evidence')) == 4
+    setattr(Q, what, broken); reset(); me = person(['power']); named(odd_run(), 'the run ended with an error', 'the 4 row(s)', ODD); setattr(Q, what, real)
+# in the middle of the save: some are in the store. Held with their marks, so nothing is filed twice; and a caller whose rows are not held is told
+real = Q.save_alerts
+def halfway(sd, docs, fresh, later=None): real(sd, docs[:2], fresh, later); raise KeyError('nobody foresaw this')
+for old in ([], OLD):
+    reset(aeth_alerts=old); Q.save_alerts = halfway; out = odd_run(); Q.save_alerts = real; assert len(here()) == 1 and 'or not all of them' in out and 'NOTHING FILED' not in out and not events('aeth:audit'), out
+    replay(); assert [x['hits'] for x in alerts()] == [2, 1, 8 if old else 1] and here() == [] and len(events('aeth:evidence')) == 4 and len(events('aeth:audit')) == 3, alerts()
+reset(); me = person(['power']); Q.save_alerts = halfway; out = odd_run(); Q.save_alerts = real; named(out, 'Some of their alerts may be saved already', ODD)
+# after it: the alerts are there, nothing is held, and the log says what may be missing
+real = Q.send_events; Q.send_events = broken; reset(); out = odd_run(); Q.send_events = real; assert len(alerts()) == 3 and here() == [] and 'NOTHING FILED' not in out and 'HELD' not in out and 'ERROR aeth_queue: the run ended with an error after its alerts were saved' in out, out
+# said once: a read that failed has had its line
+reset(); down[('GET', 'aeth_suppress')] = 403; named(odd_run(), 'the list of mutes could not be read'); down[('GET', 'aeth_suppress')] = 503; out = odd_run(); assert out.count('HELD: ') == 1 and 'NOTHING FILED' not in out
+# a stored alert with a number that is none does not stop the others, and is not lowered
+for field, bad, want in (('hits', '7 or 8', 1), ('hits', [7], 1), ('hits', '7.0', 8), ('severity_rank', 'high', 8), ('last_seen', 'nan', 8), ('hits', 'inf', 1)):
+    reset(aeth_alerts=[dict(OLD[0], severity='critical', severity_rank=4, last_seen=t0 - 50)]); real = Http.answer
+    def damaged(s, *a):
+        got = real(s, *a)
+        if a[0] == 'GET' and a[1] == KV + 'aeth_alerts': [d.update({field: bad}) for d in got if d.get('_key') == 'old']
+        return got
+    Http.answer = damaged; out = odd_run(code=0); Http.answer = real; x = store['aeth_alerts']['old']
+    assert len(alerts()) == 3 and x['hits'] == want and x['severity'] == 'critical' and ('WARN aeth_queue: alert AETH-1 has no number in %s' % field in out) == (bad != '7.0'), (field, bad, x, out)
+# the store hangs while the alerts are saved: held with two minutes to go before Splunk stops the action, however many clients there are and however long the reads took
+conf_text = open(os.path.join(APP, 'default', 'alert_actions.conf'), encoding='utf-8').read(); assert '\nmaxtime = 30m\n' in conf_text and Q.READ_LIMIT + 30 + 25 < Q.SAVE_LIMIT and Q.SAVE_LIMIT + 30 <= 1800 - 120
+def hangs(self, method, path, body=None, ctype='', query=None, real=Http.call):
+    if self.limit is not None and Q.time.monotonic() >= self.limit: raise OSError(Q.USED_UP)
+    if method == 'GET' and path == KV + 'aeth_tuning': Q.time.m += reads
+    if method == 'POST' and 'aeth_alerts' in path: Q.time.m += 30; real(self, method, path, body, ctype, query) if silently else None; raise IOError('timed out')
+    return real(self, method, path, body, ctype, query)
+keep, Http.call = Http.call, hangs
+for reads, n, silently in ((0, 1, False), (0, 10, False), (880, 40, False), (880, 3, True)):
+    many = [row('H%02d' % i, aeth_client='c%d' % c) for c in range(n) for i in range(12)]; reset(); at, begun, put = [], Q.time.monotonic(), H.put
+    H.put = lambda x: at.append(Q.time.monotonic() - begun) or put(x)
+    out = run(many, code=2); H.put = put; assert len(at) == 1 and at[0] <= 1800 - 120 and 'HELD: ' in out and len(note(here()[0])['rows']) == len(many), (at, out)
+    Http.call = keep; replay(); assert len(alerts()) == len(many) and {x['hits'] for x in alerts()} == {1} and here() == []; Http.call = hangs        # what got through without an answer is not filed again
+Http.call = keep
 
 # ---- the lock --------------------------------------------------------------------------------------------------------------------------------------------------------
 taken = []; real_take = H.Lock.take

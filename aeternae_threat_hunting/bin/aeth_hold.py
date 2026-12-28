@@ -61,6 +61,9 @@ HELD = re.compile(r"aeth-(\d{8}-\d{6})\d{3}-[0-9a-f]{8}\.json\.gz\Z")
 CLAIM = re.compile(r"(aeth-\d{8}-\d{9}-[0-9a-f]{8}\.json\.gz)\.claim-(\d+)-\d+-[0-9a-f]{8}\Z")
 LEFT = re.compile(r"(?:tmp|lock\.old|new)-(\d+)-(?:\d+-)?[0-9a-f]{8}\Z")
 TAKEN = re.compile(r"new-(\d+)-(\d+)-[0-9a-f]{8}\Z")
+TOUCH_PAUSE = 30            # seconds in which a run does not try again to renew its lock when the guard was not to be had: well before LOCK_STALE
+missed = []                 # why this run did not get the guard, when it did not (aeth_queue.py says so, once)
+dropped = []                # (name, bytes) of the files of bad/ that were deleted to make room (aeth_queue.py names each)
 MINE, BUSY, NONE = "mine", "busy", "none"            # what Lock.take() answers (Guard.take() too says BUSY)
 
 
@@ -208,6 +211,8 @@ def guarded(instead, wait=60):
         def under(*args, **more):
             guard = Guard()
             why = guard.take(min(wait, GUARD_WAIT))
+            if why:
+                missed.append(why)
             if why and not without_guard(why):
                 return instead
             try:
@@ -284,15 +289,19 @@ def size(path):
 
 
 def room_for(n):
-    """Whether n more bytes fit. The oldest files of bad/ go first when they are in the way; a run that waits is never deleted for another."""
+    """Whether n more bytes fit. The oldest files of bad/ go when they are in the way, and only when that makes the room: what is there can be the only
+    copy of rows that were never filed. Each one that goes is named (dropped). A run that waits is never deleted for another."""
     place = folder()
     bad = [os.path.join(place, "bad", x) for x in names("bad")]
     used = sum(max(size(os.path.join(place, x)), promised(x)) for x in names() if x != "bad") + sum(size(p) for p in bad)
+    if used + n - sum(size(p) for p in bad) > HOLD_BYTES:
+        return False
     while used + n > HOLD_BYTES and bad:
         path = bad.pop(0)
         took = size(path)
         if remove(path):
             used -= took
+            dropped.append((os.path.basename(path), took))
     return used + n <= HOLD_BYTES
 
 
@@ -307,7 +316,9 @@ def take_room(n):
     is one step for the runs of this machine (Guard): else all runs that hold at the same moment would see the same free place. A run
     that does not get its turn looks and takes all the same: the limits are there for the disk, they must never cost an alert."""
     turn = Guard()
-    turn.take(GUARD_WAIT)
+    why = turn.take(GUARD_WAIT)
+    if why:
+        missed.append(why)
     try:
         if sum(1 for x in names() if HELD.match(x) or CLAIM.match(x) or promised(x)) >= HOLD_FILES or not room_for(n):
             raise Full()
@@ -507,6 +518,7 @@ class Lock(object):
 
     def __init__(self):
         self.mark, self.lost = b"", False              # lost: another run took it over while this one worked
+        self.later = 0                                 # no try to renew it before this time of time.monotonic()
 
     def path(self):
         return os.path.join(folder(), "lock")
@@ -566,20 +578,21 @@ class Lock(object):
 
     def alive(self):
         """Says that the holder still works, so that nobody takes the lock for left over. Called before every request it makes (Splunkd.alive)."""
-        if self.mark:
-            self.touch()
+        if self.mark and time.monotonic() >= self.later and not self.touch():
+            self.later = time.monotonic() + TOUCH_PAUSE          # not at every request: each try waits a second
 
-    @guarded(None, 1)                                  # when it is not to be had the next request tries again, long before the lock is stale
+    @guarded(False, 1)
     def touch(self):
         try:
             if self.look(self.path()) in (self.mark, b""):         # b"": it could not be read just now; when it is gone, utime says so
                 os.utime(self.path(), None)
-                return
+                return True
         except FileNotFoundError:
             pass
         except OSError:
-            return
+            return True
         self.mark, self.lost = b"", True
+        return True
 
     def release(self):
         if self.mark:
