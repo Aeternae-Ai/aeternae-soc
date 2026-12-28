@@ -70,7 +70,7 @@ plain Simple XML with searches; only `dashboard.js` runs there.
 | `window.AETH_SELECTED` | set by `aeth_triage.js` | the alert the AI box may send along |
 | `window.AETH_reload()` | set by `aeth_triage.js` | the AI box refreshes the queue after a change |
 | `window.__aethGate`, `window.__aethGated` | `dashboard.js` and the shared block | one `whoami` per page view, asked again while the gate does not answer; routes addresses through the gate |
-| `window.aethReadAgain()` | `setup_token.js` | reads what a form shows and puts it in (`again.fill`): fields shut until both worked, looks again for about three minutes, then the button Read again (`aethReadButton()`) |
+| `window.aethReadAgain()` | `setup_token.js` | reads what a form shows and puts it in (`again.fill`): fields shut until both worked, looks again for about three minutes, then the button Read again (`aethReadButton()`). It sets no time limit for a read; only `askDeployment()`, the read of the Data settings, has one: 30 seconds |
 | `window.aethReadSettings()`, `aethRecord()`, `aethEntries()`, `aethKeys()`, `aethResults()` | `setup_token.js` | take an answer only for what was asked: a record with its key (404: none), a list whose entries all have a name and content, a list of saved keys that all name their user, a list of results |
 | `window.aethPlain()`, `window.aethHold()` | `setup_token.js` | refuse a record that holds an object where the form shows text; shut the Save buttons of a form |
 | events `aeth-keys-changed`, `aeth-clients-saved`, `aeth-clients-read`, `aeth-access-asked` | `setup_token.js` | one part of Setup tells the others |

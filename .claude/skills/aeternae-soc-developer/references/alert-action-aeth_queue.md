@@ -81,7 +81,7 @@ governor's limit, puts its rows away and ends with exit code 2. Every row a run 
 | not there | `null` | the same |
 | not there | absent, or anything else | nobody can tell: `RESULTS NOT KNOWN:`, exit code 0 |
 
-A file that is there and may not be looked at is not "not there": the run says `NOTHING FILED:` when it cannot be opened. A name that ends with `.zst` counts as not there; such a file is never read as CSV. What Splunk gives the action was
+A file that is there and may not be looked at is not "not there": the run says `NOTHING FILED:` when it cannot be opened. A name that ends with `.zst`, in capital or small letters, counts as not there before anything is looked at; such a file is never read as CSV. A `results_file` that is neither text nor `null` makes the payload one that could not be read. What Splunk gives the action was
 taken down on 10.9.0.3 only; nothing is known from a running 9.0.0.
 
 ```text
