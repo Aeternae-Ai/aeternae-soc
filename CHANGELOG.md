@@ -15,14 +15,19 @@ that comes without its detections, the update takes the detections out and that 
     names `admin`: as far as its own capabilities go it can read and write the app's collections whole (the alerts of every client, the
     settings, the list of clients), open Setup and reach the admin commands. That does not make it `admin` or a SOC role, and it gives it
     no capability. Treat the name as an administrator's: never give it to a client's users, and never name it as a client's role.
-  * Setup > Access shows the lists as Splunk gives them. Where they still come from the app, its line now reads "The alert queue is
-    locked to: admin, power, sc_admin." Lists that Setup wrote before this update stay as they were written. Where some were written and
-    others still come from the app, the line says "The access lists differ. Press Save access to make them match."; do that.
-  * **Save access** writes the lists of the queue from your SOC roles, as before, and so does **Save clients** while the lock is on.
-    With this build the first Save clients after a new install does it even when no role changed (14 lists), because the shipped lists
-    now differ from the SOC roles. `sc_admin` stays in those lists only if it is among the SOC roles. The lists Setup does not write keep
-    it: the app's own and that of all collections, the settings, the groups, the packs and their rules, the Optimizer's findings, the
-    validation results, the read list of the audit outbox, the five admin commands and the Setup page.
+  * Setup > Access shows the read lists of the queue as Splunk gives them, in Splunk's order. Where they still come from the app, its
+    line now names all three roles; on the 10.9.0.3 test copy it read "The alert queue is locked to: admin, power, sc_admin." Lists that
+    Setup wrote before this update stay as they were written. Where that leaves the read lists different from one another, the line
+    says "The access lists differ. Press Save access to make them match."; look at the SOC roles and the lock, then do that.
+  * **Save access** writes the lists of the queue, as before: the writers from your SOC roles (`admin` alone for the stolen-credential
+    records and the list of clients), and the readers from them too while the lock is on. **Save clients** writes the same lists when
+    it finds them different from that.
+    On a new install of this build, where Save access was not pressed first, the first Save clients therefore writes them even when
+    no role changed (14 collections), because the shipped lists now differ from the SOC roles. `sc_admin` is in the lists written this
+    way only if it is among the SOC roles.
+  * These keep `sc_admin` whatever Setup saves: the app's own list and that of all collections, the settings, the groups, the packs
+    and their rules, the Optimizer's findings, the validation results, the five admin commands, the Setup page, and the read list of
+    the audit outbox, which Setup writes back as it finds it. Taking the name out of the queue's lists does not take these away.
   * **This does not make the app run on Splunk Cloud, where it has never been tried.** The lists Setup writes, who works every client
     (`admin` and the SOC roles), the gate's audit and "view as" (`admin`) and the checks of the admin commands (the capability
     `admin_all_objects`) are as they were.
@@ -35,12 +40,17 @@ that comes without its detections, the update takes the detections out and that 
   * "private IP 10.9.0.3" and "public IP 192.0.0.9, 192.0.0.10": the first is a version of Splunk in the list of versions the build was run
     on, the others are the two public addresses inside a reserved range that the OSINT page leaves out of that range;
   * the rest say that the app has Python scripts, a scripted and a modular input, a KV store and pages made with SplunkJS, and ask for nothing.
-* `tools/check_app.py` refuses a list of roles in `metadata/default.meta` that names `admin` or `sc_admin` and not both (the key `access`,
-  also with blanks before it); `tests/test_check_app.py` takes `sc_admin` out of each of the 56 lists in turn and wants the line named. The
-  checker reads the shipped file only: the lists Setup saves on a server are not its business.
-* What was run: the test suite on Linux; on the Splunk Enterprise 10.9.0.3 test copy an install over build 183 (Splunk started without a
-  word about the role, the lists show it, the administrator can still write), the detections installed again with the button from the file
-  in `local/`, all 15 pages, and Save access. Not run: Splunk Cloud; Splunk 9.0.0; an install on Windows.
+* `tools/check_app.py` refuses a list of roles in `metadata/default.meta` that names `admin` or `sc_admin` and not both. It reads the
+  lists that stand on the line of their key `access` (also with blanks before the key), as all 31 of the file do; a value carried on
+  to a next line it would not see. `tests/test_check_app.py` takes `sc_admin` out of each of the 56 lists in turn and wants the line
+  named. The checker reads the shipped file only: the lists Setup saves on a server are not its business.
+* What was run: the test suite on Linux, and on Windows without a Splunk (of its 43 entries 40 passed, none failed, and three could not
+  run for want of pySigma on that computer: the pipeline's licence command, `test_pipeline.py` and `test_texts.py`). On the Splunk
+  Enterprise 10.9.0.3 test copy, with the first state of this build: an install over build 183 (Splunk started without a word about the
+  role, the lists show it, the administrator can still write), the detections installed again with the button from the file in
+  `local/`, all 15 pages, and Save access. There, with the files as released: a new install, the detections installed the same way,
+  one client added and saved twice (the first save wrote the lists of 14 collections, the second none), and all 15 pages. Not run:
+  Splunk Cloud; Splunk 9.0.0; an install on Windows.
 
 ## 0.11.0 build 183: what a Splunk 10 showed, "cannot be read" is no longer "empty", and alert runs that cannot file wait (28 December 2026)
 

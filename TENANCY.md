@@ -187,8 +187,8 @@ selected in the list whatever clients the rows belong to; each alert keeps its o
 
 The admin installs the app and owns Setup. Every other role can open the app and sees the clients it is assigned to.
 
-**Setup** (`views/aeternae_setup`) is readable by `admin` only (`metadata/default.meta`; since build 184 the list also names
-`sc_admin`, see below): Splunk leaves it out of the menu and refuses the page for everyone else. Every other page is open to every role.
+**Setup** (`views/aeternae_setup`) is readable by `admin` and, since build 184, `sc_admin` only (`metadata/default.meta`; see
+below): Splunk leaves it out of the menu and refuses the page for everyone else. Every other page is open to every role.
 
 **Who works which client** (0.10.3). One rule, spelled the same in the console (`clientScope()` in the shared clients
 block), the header counters (`dashboard.js`) and the dashboards (macro `aeth_mine`):
@@ -236,9 +236,11 @@ reading the collection through REST or `| inputlookup`. The controls Splunk does
 * **`sc_admin` in the shipped lists** (0.11.0 build 184). Every list in `metadata/default.meta` that names `admin` names `sc_admin`
   too: Splunk Cloud gives its admin role that name, and AppInspect asks for it. On Splunk Enterprise no role has that name unless
   somebody makes one. A role of that name is an administrator's: the shipped lists let it read and write the collections whole, past
-  the gate, so it is never a client's role. Nothing else knows the name: who works every client is still `admin` and the SOC roles,
-  and the lists Setup > Access writes (`accessRoles()`, `collWrite()`) carry `sc_admin` only when it is among the SOC roles. The
-  lists Setup does not write keep it (the settings, groups, packs, the Optimizer's findings, the commands, the Setup page).
+  the gate, as far as its own capabilities go, so it is never a client's role. The name gives no capability and no place among the
+  SOC roles: who works every client is still `admin` and the SOC roles, and the lists Setup > Access writes from the SOC roles
+  (`accessRoles()`, `collRead()`, `collWrite()`) carry `sc_admin` only when it is among them. These keep it whatever Setup saves:
+  the app's own list and that of all collections, the settings, groups, packs and their rules, the Optimizer's findings, the
+  validation results, the commands, the Setup page, and the read list of the audit outbox, which Setup writes back as it finds it.
 
 With a role per client, a client's user cannot search another client's logs or evidence. Between two assigned analysts the
 queue itself is split by the pages, not by Splunk. Closing that needs a server-side gate in front of the queue (a REST
