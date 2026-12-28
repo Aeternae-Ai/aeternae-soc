@@ -22,13 +22,16 @@ files and nothing else: no Splunk, no alerts. It is a folder of this machine: ea
     aeth-YYYYMMDD-HHMMSSmmm-XXXXXXXX.json.gz      one held run (UTC, so the names sort by time)
     aeth-....json.gz.claim-<time>-<pid>-<random>   the same file while a replay works on it
     lock                                           one run reads the open alerts and saves (Lock)
-    bad/                                           files that could not be used: kept for a person to look at
+    room                                           one run looks whether there is room and takes it (put), for a moment
+    new-<time>-<bytes>-<random>                    the room a run has taken for the file it is writing
+    bad/                                           files that could not be used, and rows whose client is not known any more: kept for a person to look at
 
-A file under its final name is always whole: it is written under another name (tmp-...) and then renamed. The rows are data of the site's
+A file under its final name is always whole: it is written under another name (tmp-... or new-...) and then renamed. The rows are data of the site's
 clients: the folder and its files are for Splunk's own account only. No session key and no server address is ever written here.
 """
 import calendar
 import gzip
+import io
 import json
 import os
 import random
@@ -41,20 +44,32 @@ FOLDER = "aeternae_held"
 VERSION = 1
 HOLD_FILES = 500            # most runs that wait at a time: some hours of every detection pack failing, and a folder that is still quick to list...
 HOLD_BYTES = 200 * 1000000  # ...and most bytes in the folder, bad/ included: an outage must not fill the disk Splunk itself needs
+HOLD_OPEN = 500 * 1000000   # most bytes one held run may have when it is unpacked: far more than a search gives, and little enough to be read. put() keeps to it
+                            # too, so a file that is larger was not made here
 HOLD_DAYS = 7               # older rows are not filed any more: an alert about last week helps nobody. (What is in bad/ stays until a person deletes it or its
                             # room is needed: a log line told somebody to look at it there.)
 CLAIM_STALE = 900           # seconds after which a claim is taken to be left over from a run that died: a run that works renews its claim (aeth_queue.py, Held.alive)
+CLAIM_SETTLE = 0.05         # seconds after which a claim is looked at on Windows, where two renames of one file at the same moment can both be told "done"
+ROOM_WAIT = 5               # most seconds a run waits for its turn to take room; it is a matter of milliseconds. Then it holds its rows without a turn
+ROOM_STALE = 30             # seconds after which such a turn is taken to be left over from a run that died
+FIRST_TIME = 1577836800     # 1 January 2020: no row was held before that...
+AHEAD = 86400               # ...nor more than a day from now (a clock that was set back): a time outside of this is not one of ours
 LOCK_WAIT = 20              # most seconds a run waits for the lock; then it goes on without it
 LOCK_STALE = 120            # seconds after which a lock is taken to be left over from a run that died: a run that works renews it before every request (Lock.alive)
 
 HELD = re.compile(r"aeth-(\d{8}-\d{6})\d{3}-[0-9a-f]{8}\.json\.gz\Z")
 CLAIM = re.compile(r"(aeth-\d{8}-\d{9}-[0-9a-f]{8}\.json\.gz)\.claim-(\d+)-\d+-[0-9a-f]{8}\Z")
-LEFT = re.compile(r"(?:tmp|lock\.old)-(\d+)-[0-9a-f]{8}\Z")
+LEFT = re.compile(r"(?:tmp|lock\.old|new)-(\d+)-(?:\d+-)?[0-9a-f]{8}\Z")
+TAKEN = re.compile(r"new-(\d+)-(\d+)-[0-9a-f]{8}\Z")
 MINE, BUSY, NONE = "mine", "busy", "none"            # what Lock.take() answers
 
 
 class Full(Exception):
     """There is no room for another held run."""
+
+
+class TooLarge(Exception):
+    """The rows of this run are more than one held file may have (HOLD_OPEN)."""
 
 
 def folder():
@@ -131,6 +146,11 @@ def write(data, path):
     """The bytes under this name, whole or not at all."""
     temp = os.path.join(os.path.dirname(path), "tmp-%d-%s" % (time.time(), secrets.token_hex(4)))
     create(temp, data)
+    publish(temp, path)
+
+
+def publish(temp, path):
+    """Gives a finished file its name. When that cannot be done the file is deleted and the error raised."""
     try:
         for n in range(5):
             try:
@@ -161,7 +181,10 @@ def remove(path):
 
 
 def packed(note):
-    return gzip.compress(json.dumps(note, separators=(",", ":")).encode("utf-8"))
+    data = json.dumps(note, separators=(",", ":")).encode("utf-8")
+    if len(data) > HOLD_OPEN:
+        raise TooLarge()
+    return gzip.compress(data)
 
 
 def size(path):
@@ -175,7 +198,7 @@ def room_for(n):
     """Whether n more bytes fit. The oldest files of bad/ go first when they are in the way; a run that waits is never deleted for another."""
     place = folder()
     bad = [os.path.join(place, "bad", x) for x in names("bad")]
-    used = sum(size(os.path.join(place, x)) for x in names() if x != "bad") + sum(size(p) for p in bad)
+    used = sum(max(size(os.path.join(place, x)), promised(x)) for x in names() if x != "bad") + sum(size(p) for p in bad)
     while used + n > HOLD_BYTES and bad:
         path = bad.pop(0)
         took = size(path)
@@ -184,16 +207,52 @@ def room_for(n):
     return used + n <= HOLD_BYTES
 
 
+def promised(name):
+    """The bytes a run has taken room for and may still be writing; 0 for any other file, and for one whose run died."""
+    taken = TAKEN.match(name)
+    return int(taken.group(2)) if taken and abs(time.time() - int(taken.group(1))) <= CLAIM_STALE else 0
+
+
+def take_room(n):
+    """Takes the room for one more file of n bytes: an empty file whose name says how many. Returns its path; raises Full. To look and to take
+    is one step for the runs of this machine (the lock "room"): else all runs that hold at the same moment would see the same free place. A run
+    that does not get its turn looks and takes all the same: the limits are there for the disk, they must never cost an alert."""
+    turn = Lock("room")
+    turn.take()
+    try:
+        if sum(1 for x in names() if HELD.match(x) or CLAIM.match(x) or promised(x)) >= HOLD_FILES or not room_for(n):
+            raise Full()
+        path = os.path.join(folder(), "new-%d-%d-%s" % (time.time(), n, secrets.token_hex(4)))
+        create(path, b"")
+        return path
+    finally:
+        turn.release()
+
+
 def put(note):
-    """Holds one run. Returns the file's name. Raises Full when there is no room, OSError when it cannot be written.
-    Two runs that hold at the same moment may both see the last free place: the limits are there for the disk, one file more does no harm."""
+    """Holds one run. Returns the file's name. Raises Full or TooLarge when there is no room, OSError when it cannot be written."""
     data, place = packed(note), made()
-    if sum(1 for n in names() if HELD.match(n) or CLAIM.match(n)) >= HOLD_FILES or not room_for(len(data)):
-        raise Full()
+    temp = take_room(len(data))
+    try:
+        with open(temp, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())                      # as in create()
+    except BaseException:
+        remove(temp)
+        raise
     now = time.time()
     name = "aeth-%s%03d-%s.json.gz" % (time.strftime("%Y%m%d-%H%M%S", time.gmtime(now)), int(now * 1000) % 1000, secrets.token_hex(4))
-    write(data, os.path.join(place, name))
+    publish(temp, os.path.join(place, name))
     return name
+
+
+def set_aside(name, note):
+    """Puts a note of its own into bad/: rows of the held file of this name that are not to be filed while the others are. Returns its name, which is
+    made from the held file's: a run that dies right after this and is done again writes the same file, not a second one. Raises OSError."""
+    other = "%s-%08x.json.gz" % (name[:-len("-xxxxxxxx.json.gz")], zlib.crc32(name.encode("utf-8")) & 0xffffffff)
+    write(packed(note), os.path.join(made("bad"), other))
+    return other
 
 
 def is_text(value):
@@ -201,7 +260,7 @@ def is_text(value):
 
 
 def is_count(value):
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 10 ** 15        # no count and no time of ours has more digits
 
 
 def flat(value):
@@ -220,6 +279,8 @@ def checked(note):
         raise ValueError("its options are not options")
     if not all(is_count(note.get(k)) for k in ("held_at", "tries", "failed")):
         raise ValueError("its counts are not counts")
+    if not FIRST_TIME <= note["held_at"] <= time.time() + AHEAD:
+        raise ValueError("the time it was held at cannot be right")
     if clients is not None and not (isinstance(clients, list) and len(clients) == len(rows) and all(isinstance(c, str) for c in clients)):
         raise ValueError("its list of clients is not one")
     if not isinstance(tried, dict) or not all(isinstance(v, list) and len(v) == 3 and is_count(v[0]) and is_count(v[1]) and isinstance(v[2], list)
@@ -228,35 +289,52 @@ def checked(note):
     return note
 
 
+def at_most(fh, most):
+    """What is in an open file, read in pieces and no further than just past this many bytes. ValueError: there is more."""
+    parts, left = [], most
+    while left >= 0:
+        part = fh.read(1 << 20)
+        if not part:
+            return b"".join(parts)
+        parts.append(part)
+        left -= len(part)
+    raise ValueError("it holds more than %d MB" % (most // 1000000))
+
+
 def read(path):
     """The note in a held file. ValueError: it is damaged or not one of ours. OSError: the disk did not give it."""
     with open(path, "rb") as fh:
-        data = fh.read()
+        data = at_most(fh, HOLD_BYTES)
     try:
-        return checked(json.loads(gzip.decompress(data).decode("utf-8")))
+        with gzip.GzipFile(fileobj=io.BytesIO(data)) as fh:
+            text = at_most(fh, HOLD_OPEN)              # no more than that is unpacked, whatever the file has in it
+        return checked(json.loads(text.decode("utf-8")))
     except (OSError, EOFError, zlib.error, ValueError, RecursionError) as exc:     # Python 3.7 says OSError for "not a gzip file"
         raise ValueError(str(exc)[:200])
 
 
-def claim(name):
-    """Takes a held file for this run: its path under the name of the claim, or "" when somebody else was quicker. The rename decides."""
-    path = os.path.join(folder(), name)
-    mine = "%s.claim-%d-%d-%s" % (path, time.time(), os.getpid(), secrets.token_hex(4))
+def moved(path, mine):
+    """Renames a held file or a claim to this claim. Returns the new path, or "" when somebody else was quicker. The rename decides; but on Windows
+    two runs that rename one file at the same moment can both be told that it worked, and only the later name is there: so ours counts
+    when it is there afterwards."""
     try:
         os.rename(path, mine)
-        return mine
     except OSError:
         return ""
+    if os.name == "nt":
+        time.sleep(CLAIM_SETTLE)
+    return mine if os.path.exists(mine) else ""
+
+
+def claim(name):
+    """Takes a held file for this run: its path under the name of the claim, or "" when somebody else was quicker."""
+    path = os.path.join(folder(), name)
+    return moved(path, "%s.claim-%d-%d-%s" % (path, time.time(), os.getpid(), secrets.token_hex(4)))
 
 
 def renew(path):
     """The claim with the time of now, or "" when it is not ours any more (it was taken for stale)."""
-    mine = "%s.claim-%d-%d-%s" % (path[:path.rindex(".claim-")], time.time(), os.getpid(), secrets.token_hex(4))
-    try:
-        os.rename(path, mine)
-        return mine
-    except OSError:
-        return ""
+    return moved(path, "%s.claim-%d-%d-%s" % (path[:path.rindex(".claim-")], time.time(), os.getpid(), secrets.token_hex(4)))
 
 
 def rewrite(path, note):
@@ -308,13 +386,15 @@ def tidy():
 
 class Lock(object):
     """One run at a time between "which alerts are open" and "saved", so that two runs do not both find none and both open one. It is there
-    to keep doubles out, never alerts: who cannot have it goes on without it. A file made with O_EXCL; it holds for this machine only."""
+    to keep doubles out, never alerts: who cannot have it goes on without it. A file made with O_EXCL; it holds for this machine only.
+    The same kind of file, with the name "room" and shorter times, is the turn of a run that takes room for its rows (take_room)."""
 
-    def __init__(self):
-        self.mark, self.lost = b"", False              # lost: another run took it over while this one worked
+    def __init__(self, name="lock"):
+        self.name, self.mark, self.lost = name, b"", False              # lost: another run took it over while this one worked
+        self.wait, self.stale, self.pause = (ROOM_WAIT, ROOM_STALE, 0.02) if name == "room" else (LOCK_WAIT, LOCK_STALE, 0.1)
 
     def path(self):
-        return os.path.join(folder(), "lock")
+        return os.path.join(folder(), self.name)
 
     def look(self, path):
         try:
@@ -325,7 +405,7 @@ class Lock(object):
 
     def take(self):
         """MINE; BUSY when another run had it all the time; NONE when a lock cannot be made here."""
-        until, mark = time.monotonic() + LOCK_WAIT, ("%d %d %s" % (os.getpid(), time.time(), secrets.token_hex(8))).encode("ascii")
+        until, mark = time.monotonic() + self.wait, ("%d %d %s" % (os.getpid(), time.time(), secrets.token_hex(8))).encode("ascii")
         try:
             made()
         except OSError:
@@ -346,14 +426,14 @@ class Lock(object):
                 continue
             if time.monotonic() >= until:
                 return BUSY
-            time.sleep(0.1 + random.uniform(0, 0.2))
+            time.sleep(self.pause + random.uniform(0, 2 * self.pause))
 
     def take_over(self):
         """Puts a lock aside whose holder died. True when it is gone. Two runs may see the same old lock: the second would put the first
         one's new lock aside, so what was moved is looked at, and put back when it is not the old one."""
         path = self.path()
         try:
-            if abs(time.time() - os.stat(path).st_mtime) <= LOCK_STALE:
+            if abs(time.time() - os.stat(path).st_mtime) <= self.stale:
                 return False
             theirs, aside = self.look(path), os.path.join(folder(), "lock.old-%d-%s" % (time.time(), secrets.token_hex(4)))
             os.rename(path, aside)
