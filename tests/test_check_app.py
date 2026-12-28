@@ -98,6 +98,13 @@ for a, b, t in with_admin:                                                   # e
     assert len(got) == 1 and ("line %d:" % line) in got[0], (line, got)
 assert len(roles_wrong(meta.replace("[ * ]", "[ sc_admin ]", 1))) == 1          # and sc_admin alone is as wrong
 assert roles_wrong(meta.replace("[ * ]", "[ user ]", 1)) == []                  # a list without either is none of this rule's business
+# the key is "access", also with blanks before it (the checker's own reader of stanzas takes it so); another key that begins with those letters is none
+one = "access = read : [ * ], write : [ admin, sc_admin ]\n"
+assert one in meta
+for blanks in ("  ", "\t"):
+    assert len(roles_wrong(meta.replace(one, blanks + "access = read : [ * ], write : [ admin ]\n", 1))) == 1, repr(blanks)
+assert len(roles_wrong(meta.replace(one, "access=read : [ * ], write : [ admin ]\n", 1))) == 1
+assert roles_wrong(meta.replace("export = none\n", "access_hint = [ admin ]\nexport = none\n", 1)) == []
 print("check_app: all %d lists of roles that name admin name sc_admin too" % len(with_admin))
 
 # AppInspect's check_runshellscript_command searches every file for this expression; our lists of refused commands must not look like a use of it

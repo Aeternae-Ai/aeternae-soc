@@ -9,13 +9,23 @@ that comes without its detections, the update takes the detections out and that 
 
 * **Permissions.** Every list of roles in `metadata/default.meta` that names `admin` now names `sc_admin` too, the role Splunk Cloud gives a
   customer's administrators in place of `admin`. Splunk's AppInspect warned about each such list (`check_kos_are_accessible`, 25 messages);
-  it no longer does. Nothing else in the app changed: no page, no search, no script.
-  * On Splunk Enterprise there is no role `sc_admin` unless somebody makes one; a role of that name then has in this app what `admin` has.
-  * Setup > Access shows the lists as Splunk gives them, so after the install its line reads "The alert queue is locked to: admin, power,
-    sc_admin." **Save access** writes the lists from your SOC roles, as before, and the line then names those: `sc_admin` is in them only if
-    you put it among the SOC roles.
-  * **This does not make the app run on Splunk Cloud, where it has never been tried.** Setup's own access lists and the gate still go by the
-    role `admin` and the capability `admin_all_objects`.
+  it no longer does. No page, no search and no script changed. Besides that file, the build number (`app.conf`, the manifest) and the
+  file that names this build's detections are new.
+  * On Splunk Enterprise there is no role `sc_admin` unless somebody makes one. A role of that name is then in every shipped list that
+    names `admin`: as far as its own capabilities go it can read and write the app's collections whole (the alerts of every client, the
+    settings, the list of clients), open Setup and reach the admin commands. That does not make it `admin` or a SOC role, and it gives it
+    no capability. Treat the name as an administrator's: never give it to a client's users, and never name it as a client's role.
+  * Setup > Access shows the lists as Splunk gives them. Where they still come from the app, its line now reads "The alert queue is
+    locked to: admin, power, sc_admin." Lists that Setup wrote before this update stay as they were written. Where some were written and
+    others still come from the app, the line says "The access lists differ. Press Save access to make them match."; do that.
+  * **Save access** writes the lists of the queue from your SOC roles, as before, and so does **Save clients** while the lock is on.
+    With this build the first Save clients after a new install does it even when no role changed (14 lists), because the shipped lists
+    now differ from the SOC roles. `sc_admin` stays in those lists only if it is among the SOC roles. The lists Setup does not write keep
+    it: the app's own and that of all collections, the settings, the groups, the packs and their rules, the Optimizer's findings, the
+    validation results, the read list of the audit outbox, the five admin commands and the Setup page.
+  * **This does not make the app run on Splunk Cloud, where it has never been tried.** The lists Setup writes, who works every client
+    (`admin` and the SOC roles), the gate's audit and "view as" (`admin`) and the checks of the admin commands (the capability
+    `admin_all_objects`) are as they were.
 * AppInspect 4.4.1 on the package for Splunkbase: 0 errors, 0 failures, 11 warnings (12 before); with the Splunk Cloud checks 10 (11 before).
   The warnings that stay, and why:
   * the Splunk SDK for Python in the app is 2.1.1: version 3 needs Python 3.13, and Splunk 9 brings 3.7 or 3.9;
@@ -25,8 +35,9 @@ that comes without its detections, the update takes the detections out and that 
   * "private IP 10.9.0.3" and "public IP 192.0.0.9, 192.0.0.10": the first is a version of Splunk in the list of versions the build was run
     on, the others are the two public addresses inside a reserved range that the OSINT page leaves out of that range;
   * the rest say that the app has Python scripts, a scripted and a modular input, a KV store and pages made with SplunkJS, and ask for nothing.
-* `tools/check_app.py` refuses a list of roles that names `admin` or `sc_admin` and not both; `tests/test_check_app.py` takes `sc_admin` out of
-  each of the 56 lists in turn and wants the line named.
+* `tools/check_app.py` refuses a list of roles in `metadata/default.meta` that names `admin` or `sc_admin` and not both (the key `access`,
+  also with blanks before it); `tests/test_check_app.py` takes `sc_admin` out of each of the 56 lists in turn and wants the line named. The
+  checker reads the shipped file only: the lists Setup saves on a server are not its business.
 * What was run: the test suite on Linux; on the Splunk Enterprise 10.9.0.3 test copy an install over build 183 (Splunk started without a
   word about the role, the lists show it, the administrator can still write), the detections installed again with the button from the file
   in `local/`, all 15 pages, and Save access. Not run: Splunk Cloud; Splunk 9.0.0; an install on Windows.

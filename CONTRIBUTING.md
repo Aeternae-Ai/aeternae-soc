@@ -59,8 +59,9 @@ Splunk's own checker, if you want it as well: `pip install splunk-appinspect`, t
 (AppInspect 4.4.1), and `tools/check_app.py` refuses what it used to fail on. It still warns about a few things we know about:
 the bundled SDK is 2.1.1 and not 3.x (3.x needs Python 3.13; Splunk 9 brings 3.7 or 3.9), `rm -f` in three Linux detections,
 sourcetype names with a slash in them, the stanza `[access_combined]` that gives web access logs their CIM field names, and the
-addresses in the examples of one pack. Since build 184 the permissions name `sc_admin` wherever they name `admin`, and
-`tools/check_app.py` refuses a list of roles that names one without the other.
+addresses in the examples of one pack. Since build 184 the shipped permissions (`metadata/default.meta`) name `sc_admin` wherever
+they name `admin`, and `tools/check_app.py` refuses a list of roles in that file that names one without the other. The lists Setup
+saves on a server are written from the SOC roles and may differ.
 
 You do not have to rebuild the detections. That needs the rule sets and a Splunk (`pipeline/README.md`); we do it before a release.
 

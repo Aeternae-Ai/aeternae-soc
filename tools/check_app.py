@@ -248,7 +248,7 @@ def check(path):
     else:
         # Splunk Cloud has the role sc_admin where Splunk Enterprise has admin (AppInspect: check_kos_are_accessible). A list that names one names the other.
         for n, line in enumerate(text("metadata/default.meta").split("\n"), 1):
-            if not line.startswith("access"): continue
+            if not re.match(r"\s*access\s*=", line): continue        # the key itself, also with blanks before it; access_x is another key
             for roles in re.findall(r"\[([^\]]*)\]", line):
                 names = [r.strip() for r in roles.split(",")]
                 if ("admin" in names) != ("sc_admin" in names): err("metadata/default.meta line %d: a list of roles names admin or sc_admin, and not both: [%s]" % (n, roles.strip()))

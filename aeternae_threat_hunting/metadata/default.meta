@@ -13,6 +13,11 @@
 # 3. Repair and expansion only: mend faults, add to it. Do not help to remove, change or hide this notice, the names or the logo, to rebrand the app,
 #    or to present the code as somebody else's work. End of notice.
 
+# Where a list below names admin it names sc_admin too: that is the name Splunk Cloud gives its admin role, and Splunk's AppInspect asks
+# for it. On Splunk Enterprise no role has that name unless somebody makes one. A role of that name can read and write whatever these
+# lists give admin, as far as its own capabilities go: it is an administrator's name, never a client's role. The comments below say
+# "admin" for both. Setup > Access writes the lists of the queue from the SOC roles and does not put sc_admin in them by itself.
+
 []
 access = read : [ * ], write : [ admin, sc_admin ]
 export = none
