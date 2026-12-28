@@ -59,23 +59,44 @@ again, a write is not sent a second time on a guess.
   (rows with a rule id) also the detections switched off per client and the governor's limit. When one of them cannot be read it asks again for up
   to three minutes; on the test copy an alert sent in the first minute after a start was filed about 45 seconds later. Before, it filed the rows
   without the rules it could not read: muted detections opened alerts, and a client's alert could be filed as the site's own. Now it files nothing
-  by guesswork, **and the rows are kept**:
-  * **Held.** When the store still does not answer, or the reads of a run have taken 15 minutes together, the run puts its rows into a file in
-    `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that begins `HELD:` and ends with exit code 2. So do the rows of alerts that could not be
-    saved because the store went away between the reading and the writing. At most 500 files, 200 MB, 7 days. The files hold rows of your logs,
-    and of your clients' logs; they hold no key and no password.
+  by guesswork, and **every row a search found is filed, held, or named in a line `NOTHING FILED` with the way to send it again.** Only a run that
+  is killed, or a machine that goes down, can say nothing.
+  * **Held.** When the store still does not answer, or the reads of a run have taken 15 minutes together (an answer that comes drop by drop is
+    given up then too, at most 30 seconds later), the run puts its rows into a file in `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that
+    begins `HELD:` and ends with exit code 2. So do the rows of alerts that could not be saved because the store went away between the reading and
+    the writing, the rows a run has not saved 26 minutes after its start (Splunk stops the action after 30, and a store that hangs while it saves
+    would use them up), and the rows of a run that ends with an error nobody foresaw. At most 500 files, 200 MB and 7 days; a few files more
+    when a run gets no turn at the folder within 5 seconds, and copies while rows are being filed. The files hold rows of your logs, and of your
+    clients' logs, as the search found them: no key or password of the app is written there, but a row can hold a password that was in a log.
   * **Filed later.** The new search "AETH Queue - File held rows" (every 5 minutes) and every run of the system or an admin that has filed its own
     rows file what waits (`FILED FROM HOLD:`): by the mutes, tunings, switches and governor as they are then, and for the client each row was found
-    for, when the clients could be read before the run had to stop. When they could not, the client is looked up at filing; one that was removed
-    while the rows waited still owns them. An open alert for the same thing gets the hits; the audit event says how long the rows waited (`held_s`).
+    for, when the clients could be read before the run had to stop. A row that carries its client (every detection pack puts it there) keeps it.
+    For the other rows of a run that could not read the clients, the client is looked up at filing, but only while the clients are still the ones
+    of then: **when the clients were changed while such rows waited, they are not filed.** Whose they are is not known any more, and the rules of
+    now could give one client's rows to another. They go to the folder `bad` in there, in a file of their own, with a `NOTHING FILED` line; the
+    other rows of the run are filed. "Changed" means that Save clients was pressed in Setup after the rows were held, also when nothing was
+    different, or that a client was removed since. An open alert for the same thing gets the hits; the audit event says how long the rows waited
+    (`held_s`).
   * **Who is held.** Runs of Splunk's system user (every search that belongs to nobody: all that ship with the app) and of holders of the right
     `admin_all_objects`. A search owned by somebody else, a `power` user too, is not held: the system would store evidence for him that he may not
     store himself. Give such a detection to an admin or to nobody.
-  * **`NOTHING FILED:`** (ERROR, with the search, the number of rows and a `| sendalert aeth_queue ...` that sends them again) is still what a run
-    says when Splunk refuses a read (401, 403), when its owner is not held, when the holding place is full, when rows have waited more than 7
-    days, and when a held file failed five times for a reason of its own (it is then in the folder `bad` in there, kept for a person to look at).
-  * The search "AETH Alert - SOC engine problem" keeps its kind "alerts not filed" for those lines and has the new kind "alerts waiting" for rows
-    held more than 10 minutes; Engine health shows "Runs held / filed later". The app's own README says the rest: clusters, the lock, the limits.
+  * **`NOTHING FILED:`** (ERROR, with the search, the number of rows and a `| sendalert aeth_queue ...` that sends them again) is what a run says
+    when Splunk refuses a read (401, 403) or refuses to save an alert (400, 401, 403, 404), when its owner is not held, when the holding place is
+    full, when rows have waited more than 7 days, when the clients were changed while rows without a known client waited, when the results file
+    of the search is damaged or missing (the rows before a damaged spot are filed), when a run of somebody who is not held ends with an error,
+    and when a held file failed five times for a reason of its own (it is then in the folder `bad` in there, kept for a person to look at).
+    `bad` has no age limit: its oldest files are deleted only when that makes the room rows need that have to wait, and a WARN line names each.
+  * **One at a time in the folder.** Every change in the held folder is made under a lock of the operating system (on the empty file `guard`,
+    which stays there): two runs cannot take one held file, and none can remove another's lock. A second model's run of the tests on Windows
+    had shown both: there, two renames of one file at the same moment can both be told that it worked. When another process keeps that lock, the
+    log says so in a `HELD:` line with the number of runs that wait.
+  * **Events once.** When a filed file cannot be deleted (on Windows while another program, such as a virus scanner, has it open), its alerts
+    are in the queue, and their evidence and audit events are written once, by the run that can delete it; until then a `HELD:` line says so.
+  * One very long field in a result (over 131,072 characters) or a NUL byte no longer stops a whole run without a word, and one damaged number in
+    a stored alert no longer stops every client's alerts of that run.
+  * The search "AETH Alert - SOC engine problem" keeps its kind "alerts not filed" for the `NOTHING FILED` lines and has the new kind "alerts
+    waiting" for rows held more than 10 minutes; Engine health shows "Runs held / filed later". The app's own README says the rest: clusters, the
+    two locks, the limits, what is in `bad`.
   The governor: when its count of a rule's alerts cannot be read, it does nothing for that rule in that run, the alerts are filed, and a WARN line
   says so; an answer that is not a list of alerts no longer switches a detection off. One tuning record that makes no sense no longer hides the
   tunings after it.
@@ -156,12 +177,21 @@ Known and not changed in this build:
 
 * **Held rows.** An alert can in rare cases be there twice, or have its hits twice: a run that had to wait and a run that starts just as the store
   is back can both open the same alert, and after a lost answer an alert that was already there is recognised only while nobody and no other run
-  has changed it since. Rows without a client of their own (`aeth_client`, which every detection pack sets) keep their client only when the
-  clients could be read before the run stopped: do not change a client's patterns while rows wait. In a search head cluster every member holds
-  its own rows, only a run on that member files them, and the lock works on one member. When a run is killed after its held file is done and
-  before its events are stored, that evidence is lost, as for any run. What is in the folder `bad` stays until a person deletes it or its room is
-  needed. A custom role with `admin_all_objects` but without the right to write to an index is held all the same. A site that set the action's
-  `maxtime` lower than the app's 30 minutes can have a run killed before it holds.
+  has changed it since (so too while a filed file cannot be deleted: each change to such an alert can add the held hits again). Pressing Save
+  clients sets waiting rows without a known client aside also when nothing was different, and so does anything else that writes the map file;
+  this includes rows a pack marked as the site's own ("-") that have an index. So wait with Save clients until nothing waits. A change to the
+  clients made outside Setup, a record deleted and not marked removed, or a save whose map could not be written while the browser's clock is
+  over an hour slow, is not noticed. An old client list that was never moved to the registry has no map file: its rows without a known client go
+  to `bad`. A run that is killed between deleting a filed file and writing its events loses those events, and nothing says so. With a clock that
+  was set back and a kill at the wrong moment a row can be both in `bad` and filed. A run that dies while it takes room keeps that room for 15
+  minutes. In a search head cluster every member holds its own rows, only a run on that member files them, and both locks work on one member.
+  What is in the folder `bad` stays until a person deletes it or its room is needed. Whoever can write to the held folder can file alerts for
+  any client: it is for Splunk's own account. A custom role with `admin_all_objects` but without the right to write to an index is held all
+  the same. A site that set the action's `maxtime` lower than the app's 30 minutes can have a run killed before it holds. Answers whose headers
+  or chunk-size lines come drop by drop are not stopped by the time limits.
+* **Windows and file systems without locks.** When the file `guard` cannot be locked at all on Windows, held rows wait without an age limit and
+  every run says so in a `HELD:` line; a leftover `lock` file then makes every fresh run wait 20 seconds. On Linux and macOS without file locks
+  the rows are filed without the guard, with a WARN line, and rare doubles are possible.
 * **The rule above is not kept everywhere yet.** Known places: the password store when it is read through Splunk's own library (the Hudson Rock
   key, the keys for analysts): a wrong answer arrives there as an empty list. Evidence and rule text for the AI and for tickets are best effort.
   The search parser's answer is accepted whatever its body (an install runs every detection after it; the first-run row "Searches Splunk
