@@ -892,15 +892,16 @@ def send_events(sd, sourcetype, rows, host, failed):
 def read_results(path, broken=None, missing=None):
     """The rows of a results file. broken, when given, is a list that gets the error a file ends with that is damaged or cut short; the rows before
     it are whole, and are what is returned. missing, when given, is a list that gets the path of a file that is not there (or none was named).
-    Splunk's own results.srs.zst, which it names when a search found nothing, counts as not there: it is no CSV, and read as one it would give nonsense for rows."""
+    Splunk's own results.srs.zst, which it names when a search found nothing, counts as not there: it is no CSV, and read as one it would give nonsense for rows. Its name
+    decides that, before anything is looked at."""
+    gone = not path or path.lower().endswith(".zst")
     try:
-        if path:
+        if not gone:
             os.stat(path)
-        gone = not path or path.endswith(".zst")
     except (FileNotFoundError, NotADirectoryError):  # Splunk runs the action for some searches that found nothing, and then there is no file: no rows, not an error
         gone = True
     except (OSError, ValueError):                    # it does not say: opening it does
-        gone = False
+        pass
     if gone:
         if missing is not None:
             missing.append(path)
@@ -1085,13 +1086,14 @@ def may_file(sd):
 
 
 def hold(sd, payload, rows, what, exc, owners=None, tried=None):
-    """Puts the rows of this run where a later run finds them. Returns (the file's name, ""), or ("", why there was no room), or ("", ""):
-    then the run ends as if there were no holding place. Never raises. owners: the client id of each row, when the registry was read (None: it
+    """Puts the rows of this run where a later run finds them. Returns (the file's name, ""), or ("", why they are not kept): a sentence for the
+    end of the line NOTHING FILED. Never raises. owners: the client id of each row, when the registry was read (None: it
     was not). tried: see tried_before()."""
     try:
         user = may_file(sd)
         if not user:
-            return "", ""
+            return "", (" They could not be kept for later: that is done only for searches that belong to nobody (Splunk's system user) and for users with the capability admin_all_objects, and "
+                        "this run is of neither, or Splunk did not say whose it is.")
         note = {k: str(payload.get(k) or "") for k in ("search_name", "sid", "app", "owner", "server_host")}       # these and no more: never the session key, the server's address or a path
         note.update({"version": aeth_hold.VERSION, "held_at": int(time.time()), "user": user, "rows": rows, "tries": 0, "failed": 0, "tried": tried or {}, "clients": owners,
                      "why": "%s (%s)" % (what, "HTTP %s" % exc.code if getattr(exc, "code", None) else type(exc).__name__),
@@ -1102,8 +1104,8 @@ def hold(sd, payload, rows, what, exc, owners=None, tried=None):
             aeth_hold.folder(), aeth_hold.HOLD_FILES, aeth_hold.HOLD_BYTES // 1000000)
     except aeth_hold.TooLarge:
         return "", " They could not be kept for later: they are more than one held file may have (%d MB)." % (aeth_hold.HOLD_OPEN // 1000000)
-    except Exception:
-        return "", ""
+    except Exception:                                 # the folder is not asked for its name here: that can be what failed
+        return "", " They could not be kept for later: the file for them could not be written in the holding folder, var/%s in Splunk's home folder." % aeth_hold.FOLDER
     finally:
         while aeth_hold.dropped:
             log("the file %s (%d bytes) was in %s and is deleted for good, to make room for rows that have to wait. Rows in it that were not filed are gone" % (
@@ -1451,7 +1453,7 @@ def fair(payload):
             raise ValueError("it has no %s" % key)
     if not isinstance(payload.get("configuration"), dict):
         raise ValueError("its configuration is no object")
-    if not isinstance(payload.get("results_file") or "", str):
+    if not isinstance(payload.get("results_file"), (str, type(None))):         # the value as it was given: false, 0 and [] are no text either
         raise ValueError("its results_file is no text")
     payload["configuration"] = {k: v if v is None or isinstance(v, str) else str(v) for k, v in payload["configuration"].items()}
     payload.update({k: str(payload[k]) for k in ("search_name", "sid", "server_host") if payload.get(k) is not None})
