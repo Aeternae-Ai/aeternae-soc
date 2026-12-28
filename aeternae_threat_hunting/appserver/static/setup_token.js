@@ -50,20 +50,22 @@ window.aethResults = function (r) {
 };
 // What to do after a refusal (401, 403): loading the page again would not help. keys: it was the password store that was asked.
 window.aethRefused = function (keys) { return 'Splunk refused it: sign in again, or ask for the admin role' + (keys ? ' (to read saved keys the role needs the capability list_storage_passwords)' : '') + '.'; };
-// The button "Read again" under a status line: it does the read of that block once more, without a reload of the page. go left out: takes the button away.
+// The button "Read again" under a status line: it does the read of that block once more, without a reload of the page. What follows a good read is what follows it when
+// the page is opened, and some forms write then (an old list of clients or an old webhook URL is moved, a first run switches sources on). go left out: takes the button away.
 window.aethReadButton = function (line, go) {
   if (!line) return;
   if (line.aethButton && line.aethButton.parentNode) line.aethButton.parentNode.removeChild(line.aethButton);
   line.aethButton = null;
   if (!go || !line.parentNode) return;
   var b = document.createElement('button'), row = b;
-  b.type = 'button'; b.className = 'btn'; b.textContent = 'Read again'; b.title = 'Reads what is saved once more. Nothing is written.';
+  b.type = 'button'; b.className = 'btn'; b.textContent = 'Read again'; b.title = 'Reads what is saved once more, then goes on as when the page is opened.';
   b.addEventListener('click', function () { window.aethReadButton(line); line.aethPressed = true; go(); });
   if (!/^span$/i.test(line.tagName)) { row = document.createElement('div'); row.className = 'aeth-acc-row'; row.appendChild(b); }        // a line of its own; a note inside a row has the button beside it
   line.parentNode.insertBefore(row, line.nextSibling); line.aethButton = row;
 };
-// Shuts the fields of a form, so nothing is typed that a late answer would write over. aethReadAgain opens them.
-window.aethShut = function (controls) { (controls || []).forEach(function (c) { if (!c.disabled) { c.disabled = true; c.setAttribute('data-shut', '1'); } }); };
+// Shuts the fields of a form, so nothing is typed that a late answer would write over. aethReadAgain opens them. One that is shut already is marked too: a browser may keep that over a reload,
+// and nothing would open it again. So controls holds only fields that nothing else shuts for good, or that the form sets right after the read (the model list and the API address of the AI form).
+window.aethShut = function (controls) { (controls || []).forEach(function (c) { c.disabled = true; c.setAttribute('data-shut', '1'); }); };
 /* Runs read() and, while it is not readable right now, looks again by itself for about three minutes. A read may be repeated; nothing is written here.
    tell(text, class) says how it stands (the line ends in … while it goes on: the first run in aeth_packs.js waits for that); controls are shut from the first request until a read succeeded. A refusal is final.
    again {line, go}: when the looks are used up, or Splunk refused, the button "Read again" comes under that line and calls go(). A later run for the same line takes over from an earlier one, which then never ends. */
@@ -320,7 +322,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var k = f.getAttribute('data-k'), v = k in typed && (k !== 'provider' || typed[k]) ? typed[k] : lastTicketing[k];
       if (v !== undefined && v !== null && !(v === '' && !(k in typed) && f.getAttribute('data-default'))) f.value = v;
     });
-    tokenName(); if (systemsRead) tell('The list of ticket systems is read now. Nothing is saved yet: look over the form and press Save ticketing again.', '');
+    tokenName(); if (systemsRead) tell('The list of ticket systems is read now. Nothing is saved yet: look over the form and press Save ticketing.', '');
   }
   if (document.getElementById('aeth-ticket-systems-save')) document.getElementById('aeth-ticket-systems-save').addEventListener('click', function () {
     var text = mineBox.value.trim(), list;
@@ -2709,7 +2711,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     function byClients() { checkRoles(); fillClients(); }
     document.addEventListener('aeth-clients-read', byClients);
     var accessReady, modeReady, accessState = '';        // '': being read; 'read'; 'unread': the looks are used up, or Splunk refused
-    function readAccess() { accessState = ''; accessReady = window.aethReadAgain(function () { return Promise.all([call('GET', KV + '/access').then(window.aethRecord), readers()]); }, 'the access settings', say3, [roles].concat(mayBoxes), undefined, { line: note, go: function () { readAccess(); readMode(); document.dispatchEvent(new CustomEvent('aeth-access-asked')); } }).then(function (res) {
+    /* Its button starts the held detections again only when they were given up too: a run that is still looking waits for these settings by itself, and a client save may be waiting for that run. */
+    function readAccess() { accessState = ''; accessReady = window.aethReadAgain(function () { return Promise.all([call('GET', KV + '/access').then(window.aethRecord), readers()]); }, 'the access settings', say3, [roles].concat(mayBoxes), undefined, { line: note, go: function () { readAccess(); if (modeNote.aethButton) readMode(); document.dispatchEvent(new CustomEvent('aeth-access-asked')); } }).then(function (res) {
       accessState = 'read'; doc = res[0]; if (doc.soc_roles) roles.value = String(doc.soc_roles);
       if (typeof doc.external_may === 'string') { var allowed = roleList(doc.external_may).roles; mayBoxes.forEach(function (c) { c.checked = allowed.indexOf(c.getAttribute('data-may')) >= 0; }); }
       Promise.resolve(clientsReady).then(byClients, byClients);
@@ -2764,7 +2767,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         return applyReads(want, soc).then(function () { if (locked) say3('The alert queue is locked to: ' + want.join(', ') + '.', 'ok'); });
       })
         .catch(function (e) {
-          var message = 'The lock could not be brought up to date with the clients (' + e.message + ').' + (accessState === 'read' ? ' Press Save access.' : ' Press Read again, then Save access.');
+          var message = 'The lock could not be brought up to date with the clients (' + e.message + ').' + (accessState === 'read' ? ' Press Save access.' : accessState ? ' Press Read again, then Save access.' : ' Wait until the access settings are read, then press Save access.');
           say3(message, 'err'); return message;
         }).then(function (lockError) {
           if (!liveClients().length) {
@@ -3049,7 +3052,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     // the detections the build could not split per client; "held" ones are switched off for everyone by this page (by = setup:unsplit)
     function held() { return call('GET', DATA + 'aeth_rule_state?query=' + encodeURIComponent(JSON.stringify({ by: 'setup:unsplit' }))).then(function (r) { return ok(r, 'Could not read the held detections').json(); }).then(function (rows) { if (!Array.isArray(rows)) throw new Error('Could not read the held detections'); return rows; }); }
     applyMode.disabled = true;
-    function readMode() { modeReady = window.aethReadAgain(function () { return Promise.all([search('| inputlookup aeth_unsplittable.csv | table rule_id', '-1m'), held(), accessReady]).then(function (res) {
+    function readMode() { modeReady = window.aethReadAgain(function () { return Promise.all([search('| inputlookup aeth_unsplittable.csv | table rule_id', '-1m'), held()]).then(function (res) { return Promise.resolve(accessReady).then(function (read) { return res.concat(read); }); }).then(function (res) {        // accessReady as it is by then: Read again under it may have been pressed meanwhile
       if (!res[2]) { var e = window.aethFail('the access settings above are not read'); e.refused = true; throw e; }        // asking the rest again would not help: its button reads both
       return res;
     }); }, 'the held detections', function (t) { modeNote.textContent = ' ' + t; }, [mode], undefined, { line: modeNote, go: function () { if (accessState === 'unread') readAccess(); readMode(); } }).then(function (res) {
@@ -3092,8 +3095,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
             var k = rows[j++]._key;
             if (!k) throw new Error('Could not identify a held detection');
             var url = DATA + 'aeth_rule_state/' + encodeURIComponent(k);
-            return call('GET', url).then(function (r) { return ok(r, k).json(); }).then(function (row) {
-              if (!row || row.by !== 'setup:unsplit') return;
+            return call('GET', url).then(function (r) { ok(r, k); return window.aethRecord(r).then(null, function () { throw new Error('Could not check ' + k); }); }).then(function (row) {
+              if (row.by !== 'setup:unsplit') return;
               return call('DELETE', url).then(function (r) { ok(r, k); n++; });
             }).then(del);
           }
