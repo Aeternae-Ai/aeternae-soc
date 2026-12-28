@@ -18,7 +18,7 @@
 | `.windsurfrules` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Windsurf reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `AGENTS.md` | 256 | 22,572 | `16504b9a9bc29c51` | 2026-12-20 04:22:26 | Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built. |
 | `BRANDING.md` | 57 | 4,605 | `c0fdac5d2d12443d` | 2026-12-20 18:34:07 | States the AETERNAE service mark and logo terms that every copy of the app must keep; the source file headers point to it. |
-| `CHANGELOG.md` | 339 | 39,263 | `4d162897326bd41a` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
+| `CHANGELOG.md` | 353 | 41,067 | `d860ae4e3b66fc22` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
 | `CLAUDE.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `CODE_OF_CONDUCT.md` | 24 | 1,285 | `9c1443a6a5df1cde` | 2026-12-24 06:25:33 | Short rules for how contributors and users of the project treat each other. |
 | `CONTRIBUTING.md` | 73 | 5,703 | `fbd3ab0d98dc409a` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
@@ -63,7 +63,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 347 | 32,648 | `ae8a3062c30270ae` | 2026-12-20 00:41:04 | README shipped inside the Splunk app: what each page is for, for the admin and analysts who install it. |
+| `README.md` | 347 | 32,711 | `793f559fea15eb5f` | 2026-12-20 00:41:04 | README shipped inside the Splunk app: what each page is for, for the admin and analysts who install it. |
 
 
 ### Folder aeternae_threat_hunting/README
@@ -95,7 +95,7 @@
 | `dashboard.css` | 349 | 36,563 | `0ab5c8cef8a1629a` | 2026-12-20 07:10:12 | App-wide dark theme that Splunk loads on every dashboard of the app. |
 | `dashboard.js` | 647 | 54,707 | `e2f7010206e5ed6d` | 2026-12-20 07:10:12 | Script that Splunk loads on every dashboard: draws the brand bar with the open-alert counts that link to the triage queue. |
 | `setup_token.css` | 288 | 27,542 | `5d95d90046532b59` | 2026-12-20 00:41:04 | Style sheet of the Setup page, loaded by aeternae_setup.xml. |
-| `setup_token.js` | 3,681 | 348,128 | `4f5af197d250cd9e` | 2026-12-20 00:41:04 | Script of the Setup page: data discovery, clients, access, keys, tickets, AI assistant, detection packs, test data and the other settings, saved in this Splunk. |
+| `setup_token.js` | 3,689 | 348,909 | `eea2c6b31d8b05c8` | 2026-12-20 00:41:04 | Script of the Setup page: data discovery, clients, access, keys, tickets, AI assistant, detection packs, test data and the other settings, saved in this Splunk. |
 
 
 ### Folder aeternae_threat_hunting/appserver/static/packs
@@ -127,7 +127,7 @@
 | `aeth_optimize.py` | 1,991 | 121,126 | `0d78868ebfea141f` | 2026-12-24 06:24:50 | The aethoptimize command behind the Optimizer page: measures what floods Splunk, applies a fix and undoes it. |
 | `aeth_osint.py` | 294 | 14,945 | `4ebef7573b211313` | 2026-12-20 04:22:26 | Modular input that downloads public threat lists and IP-to-network data into lookups used for enrichment. |
 | `aeth_q.py` | 145 | 9,130 | `b253acb1f2e168cd` | 2026-12-22 05:24:08 | The aethq command: reads a queue collection narrowed to the clients of the user who runs the search. |
-| `aeth_queue.py` | 2,023 | 129,207 | `c6b608ef923d96a4` | 2026-12-20 04:01:34 | Alert action aeth_queue: turns detection results into alerts, evidence and audit events per entity and client. Holds the rows of a run that cannot file and files them later. |
+| `aeth_queue.py` | 2,025 | 129,831 | `788879928aa92372` | 2026-12-20 04:01:34 | Alert action aeth_queue: turns detection results into alerts, evidence and audit events per entity and client. Holds the rows of a run that cannot file and files them later. |
 | `aeth_replay.py` | 198 | 13,312 | `18f71aacad3541a9` | 2026-12-22 05:24:08 | Admin command aethreplay: runs detections before and after a change and compares the results they return. |
 | `aeth_ticket.py` | 1,011 | 64,922 | `cffb5d562701d5a9` | 2026-12-20 07:58:39 | The aethticket command: opens, comments, closes and reads tickets for an alert in the configured ticket system. |
 | `aethenrich.py` | 294 | 15,971 | `c83947afd57781c3` | 2026-12-20 04:22:26 | The aethenrich command: looks up IPs, hashes and domains in AbuseIPDB, GreyNoise, VirusTotal and Shodan on demand. |
@@ -215,7 +215,7 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `aeth_brand.json` | 89 | 7,842 | `7d221a5361e08047` | 2026-12-20 18:34:07 | SHA-256 hashes of the brand images and the mark's details that aethbrand compares the installed files with. |
-| `aeth_detections_source.json` | 9 | 363 | `6a53d7b1dba49ade` | 2026-12-27 23:07:39 | Names the one file of detections that belongs to this build: address, size and SHA-256. `package` writes it, and aethdetections installs no other file. |
+| `aeth_detections_source.json` | 9 | 363 | `729e386bcf94d562` | 2026-12-27 23:07:39 | Names the one file of detections that belongs to this build: address, size and SHA-256. `package` writes it, and aethdetections installs no other file. |
 | `alert_actions.conf` | 64 | 5,868 | `48bbeb42e80065f0` | 2026-12-20 04:01:34 | Registers the aeth_queue alert action and its default severity, entity, rule and de-duplication settings. |
 | `app.conf` | 58 | 5,043 | `d616a87771d7a7b2` | 2026-12-20 00:41:04 | Identifies the app to Splunk: name, label, author, version, build and Setup page. |
 | `collections.conf` | 297 | 12,354 | `99b02b83b28e362d` | 2026-12-20 04:01:34 | Defines the KV store collections that hold alerts, notes, clients, tickets, tuning, jobs and the other app state. |
@@ -500,9 +500,9 @@
 | `test_pipeline.py` | 189 | 18,122 | `683090f905b0abb1` | 2026-12-20 07:10:12 | Offline tests of the pipeline's conversion and gating code. |
 | `test_python_versions.py` | 135 | 12,310 | `d386724e7e768f2e` | 2026-12-24 06:10:20 | Checks that the app's commands run on the Python versions supported Splunk releases bring. |
 | `test_queue.py` | 107 | 10,890 | `7fc0859279898afd` | 2026-12-20 04:01:34 | Tests the queue alert action against a fake splunkd. |
-| `test_queue_hold.py` | 955 | 95,053 | `0ceae09feffa8446` | 2026-12-28 14:37:40 | Tests the alert action's holding of rows: a store that is away, comes back, loses an answer or dies half way, clients that were changed, damaged results, two runs at once, the locks and the limits. |
+| `test_queue_hold.py` | 971 | 97,259 | `74a1033b2363c307` | 2026-12-28 14:37:40 | Tests the alert action's holding of rows: a store that is away, comes back, loses an answer or dies half way, clients that were changed, damaged results, two runs at once, the locks and the limits. |
 | `test_replay.py` | 115 | 12,099 | `4782ea33895a102b` | 2026-12-22 05:24:08 | Tests the replay plan and the aethreplay command. |
-| `test_setup_failures.js` | 587 | 100,989 | `3aa2740383abb7c3` | 2026-12-28 00:19:24 | Tests with Node the forms of Setup while Splunk cannot answer: fields stay shut, nothing is written, Read again works. |
+| `test_setup_failures.js` | 621 | 107,829 | `8607600af7f5723e` | 2026-12-28 00:19:24 | Tests with Node the forms of Setup while Splunk cannot answer: fields stay shut, nothing is written, Read again works. |
 | `test_tenancy.py` | 406 | 35,073 | `8e07e0bd67b7e4d9` | 2026-12-20 23:41:48 | Tests the client-preserving rewrite of detection searches and the pack builder. |
 | `test_tenancy_policy.py` | 433 | 40,839 | `cef8df03ab889f43` | 2026-12-21 00:24:15 | Tests per-client tuning, mutes, switched-off detections and client lifecycle in the queue action. |
 | `test_tenancy_queue.py` | 470 | 44,773 | `845504229089cec0` | 2026-12-20 23:41:48 | Tests client resolution and per-client alert splitting in the queue action. |

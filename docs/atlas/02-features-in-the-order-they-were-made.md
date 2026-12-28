@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-227 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-28 18:41:42 UTC** (December 28, 2026, 1:41:42 PM EST). This book was made from the source as it stood on **2026-12-28 19:51:14 UTC** (December 28, 2026, 2:51:14 PM EST).
+227 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-28 18:41:42 UTC** (December 28, 2026, 1:41:42 PM EST). This book was made from the source as it stood on **2026-12-28 20:36:43 UTC** (December 28, 2026, 3:36:43 PM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -221,7 +221,7 @@
 | 211 | 2026-12-28 00:10:56 | 0.11.0 build 183 | **The queue action waits for Splunk's store** | Triage | A run that cannot read the clients, switches, mutes, tunings or open alerts asks again for up to three minutes and opens nothing by guesswork. |
 | 212 | 2026-12-28 00:10:56 | 0.11.0 build 183 | **Unreadable is not empty** | Foundation | Pages, commands and the gate tell four answers apart: there, not there, refused, and not readable right now. From the last two nothing is concluded and nothing is written; places where this does not hold yet are named in the changelog. |
 | 213 | 2026-12-28 00:19:24 | 0.11.0 build 183 | **Setup looks again by itself** | Setup | While Splunk is starting, the forms of Setup stay shut and are read again by themselves for about three minutes. No form is saved over settings that were not read. |
-| 214 | 2026-12-28 14:34:24 | 0.11.0 build 183 | **Read again** | Setup | A form that could not be read has a button that reads it once more, after a refusal or when the page has stopped looking. No reload is needed. |
+| 214 | 2026-12-28 14:34:24 | 0.11.0 build 183 | **Read again** | Setup | A form that could not be read has a button that reads it once more, after a refusal or when the page has stopped looking. After a read that failed no reload is needed. |
 | 215 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **Alert runs that cannot file keep their rows** | Triage | When the store still does not answer, the rows of the system's and the admins' searches go into a file and are filed later, by the rules of that moment and for the client they were found for. At most 500 files, 200 MB and 7 days. |
 | 216 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **Held rows are filed every five minutes** | Triage | The search "AETH Queue - File held rows" and every later run of the system or an admin file what waits. Engine health counts it, and the search "SOC engine problem" speaks up after ten minutes. |
 | 217 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **One run at a time where doubles could arise** | Triage | Runs that had to wait, and runs that file held rows, take turns between reading the open alerts and saving, so that two of them rarely open the same alert. The lock holds on one server. |
@@ -234,7 +234,7 @@
 | 224 | 2026-12-28 17:56:21 | 0.11.0 build 183 | **A damaged list of ticket systems is shown for repair** | Setup | A saved list of your own ticket systems that is damaged is not taken for none. Setup says what is wrong, shows the text in its box, and saves no ticketing settings until it is right. |
 | 225 | 2026-12-28 17:56:21 | 0.11.0 build 183 | **Setup asks for the client map to be written again** | Setup | After an update that changes how the client map is written, Setup tells a site with clients to press Save clients once. |
 | 226 | 2026-12-28 18:19:23 | 0.11.0 build 183 | **Every row is filed, held or named** | Triage | A row that a run knows of becomes part of an alert, waits in a file, or is named in a log line, also when a run ends with an error or its results file is damaged. When nobody can tell whether a search found something, a log line says that. |
-| 227 | 2026-12-28 18:41:42 | 0.11.0 build 183 | **Finish setup waits for the Command center** | Setup | After setup is finished the page waits until Splunk shows the Command center and not a page of its own, an error or the sign-in page; Splunk 10 needs about ten seconds. After 45 seconds it opens it in any case. |
+| 227 | 2026-12-28 18:41:42 | 0.11.0 build 183 | **Finish setup waits for the Command center** | Setup | After setup is finished the page looks at the Command center's address until the answer is a good one, comes from that address and is not Splunk's own page; Splunk 10 needs about ten seconds. After 45 seconds it opens it in any case. |
 
 
 ## Versions

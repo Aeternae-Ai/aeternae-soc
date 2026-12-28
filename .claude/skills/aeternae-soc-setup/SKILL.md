@@ -61,7 +61,7 @@ production system, and some buttons with harmless names write to other systems.
    version, licence kind, what was done just before (upgrade, restart, new machine, new key). Someone who writes "it's broken" has
    usually left out the one word that decides it. If the message is already there, look it up first and ask less.
 2. **A message:** search the reference files for its first words. Nearly all messages of Setup stand there with their cure.
-   503 while reading settings is the KV store: normal for about a minute after a start, and the page looks again by itself for about three. Then the button **Read again** stands there; no reload is needed. 403 is a missing admin role. Neither is a fault in the settings.
+   503 while reading settings is the KV store: normal for about a minute after a start, and the page looks again by itself for about three. Then the button **Read again** stands there; no reload is needed, except where Splunk never answers at all: then a form other than Data stays shut without the button. 403 is a missing admin role. Neither is a fault in the settings.
 3. **No alerts, or too few:** the four questions of 5.1, in this order, because each one makes the next one pointless:
    does the log arrive (search 1), does its source look there (search 2 or the list in **Setup > Data**), did the searches run (search 3),
    did the queue take the hits (search 4). Then the table in 5.2.
