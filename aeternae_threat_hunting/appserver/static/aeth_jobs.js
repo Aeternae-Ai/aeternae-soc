@@ -39,7 +39,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     url = gated(url);
     return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { method: method, credentials: 'include',
       headers: { 'X-Splunk-Form-Key': key(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.status === 204 ? {} : r.json(); });
   }
   function now() { return Math.floor(Date.now() / 1000); }
   function clean(j) { var o = {}; Object.keys(j).forEach(function (k) { if (k.charAt(0) !== '_') o[k] = j[k]; }); return o; }
@@ -56,7 +56,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     }).then(load);
   }
   var status = el('span', { 'class': 'aj-status' }), board = el('div', { 'class': 'aj-board' });
-  function fail(e) { status.textContent = 'That did not go through (' + e.message + ').'; }
+  function fail(e) { status.textContent = 'That did not go through (' + failSays(e) + ').'; }
 
   /*clients:start*/
   /* Clients on the console pages. The same lines are in aeth_triage.js, aeth_tuning.js and aeth_jobs.js (there is no module system);
@@ -167,6 +167,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Admin and the SOC roles (Setup > Access) work every client. Anyone else works the clients whose record names one of their
   // Splunk roles, or whose own role (aeth_client_<id>) they hold, and nothing else: not the site's own alerts either. A SOC with no clients at all is one site, as it always was.
   // This narrows what the console asks for and shows; the alert collections themselves are closed with the queue lock in Setup.
+  // why: said when Splunk did not answer (known stays false: nothing is shown, and nothing is called empty) or refused to say (known, no client).
   var SCOPE = { known: false, all: false, ids: [] };
   function roleNames(v) { return (Array.isArray(v) ? v.join(',') : String(v === undefined || v === null ? '' : v)).toLowerCase().split(/[\s,;]+/).filter(Boolean); }
   // The client's own Splunk role (Setup > Access makes it: it may search that client's indexes and no others). Whoever holds it works the client.
@@ -205,9 +206,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function askGate() {
     if (typeof window === 'undefined' || typeof fetch !== 'function' || !window.location) return Promise.resolve(null);
     if (!window.__aethGate) {
-      window.__aethGate = fetch('/' + (window.location.pathname.split('/')[1] || 'en-US') + '/splunkd/__raw/services/aeth/gate?op=whoami&output_mode=json', { credentials: 'include' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (w) { return w && w.gate === 1 && w.known === true && Array.isArray(w.ids) ? w : null; }, function () { return null; });
+      var mine = window.__aethGate = fetch('/' + (window.location.pathname.split('/')[1] || 'en-US') + '/splunkd/__raw/services/aeth/gate?op=whoami&output_mode=json', { credentials: 'include' })
+        .then(function (r) { if (r.status >= 500) throw new Error('HTTP ' + r.status); return r.ok ? r.json() : null; })
+        .then(function (w) { return w && w.gate === 1 && w.known === true && Array.isArray(w.ids) ? w : null; },
+          function () { if (window.__aethGate === mine) window.__aethGate = null; return { late: true }; });       /* no answer is not "no gate": it is not kept, the next look asks again */
     }
     return window.__aethGate.then(useGate);
   }
@@ -216,10 +218,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var root = '/' + (window.location.pathname.split('/')[1] || 'en-US') + '/splunkd/__raw', data = root + '/servicesNS/nobody/aeternae_threat_hunting/storage/collections/data/';
     function j(u) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { credentials: 'include' }).then(function (r) { if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status); return r.ok ? r.json() : null; }); }
     return askGate().then(function (w) {
-      if (w) return { known: true, all: !!w.all, ids: w.ids.map(String) };          // the server's answer
+      var late = !!(w && w.late);
+      if (w && !late) return { known: true, all: !!w.all, ids: w.ids.map(String) };          // the server's answer
       return Promise.all([j(root + '/services/authentication/current-context'), j(data + 'aeth_settings/access')]).then(function (res) {
       var me = (((res[0] || {}).entry || [])[0] || {}).content || {}, roles = me.roles || [], soc = (res[1] && res[1].soc_roles) || '';
-      if (!roles.length) throw new Error('no roles');
+      if (!roles.length) throw new Error('Splunk did not say which roles you have');
       var first = clientScope(roles, soc, [{ _key: 'x', roles: '' }]), rows = [];        // one stand-in row: "has clients", to ask only whether this is a SOC role
       if (first.all) return first;
       function page(skip) {
@@ -230,10 +233,37 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         });
       }
       return page(0);
-    }).then(null, function () { return { known: true, all: false, ids: [] }; });        // cannot tell who this is: nothing, never everything
+    }).then(function (s) {
+      if (late && !s.all && looks <= SCOPE_AGAIN.length) throw new Error('HTTP 503');       // only the gate knows inherited roles and serves a client user: ask it again before settling for less
+      return s;
+    }).then(null, function (e) {        // cannot tell who this is: nothing, never everything
+      var s = httpOf(e);
+      if (!late && (s === 401 || s === 403)) return { known: true, all: false, ids: [], why: 'Splunk did not let this page see which clients are yours (HTTP ' + s + '). Sign in again, or ask an admin.' };
+      return { known: false, all: false, ids: [], why: failSays(e) };
+    });
     }).then(setScope);
   }
-  var scopeReady = loadScope();
+  // The HTTP status of a failed request, from the error or the end of its text ("GET 503"); 0: no answer, or not the one asked for.
+  function httpOf(e) { var m = /(?:^|\D)(\d{3})$/.exec(String((e && e.message) || e || '')); return e && e.status ? Number(e.status) : m ? Number(m[1]) : 0; }
+  // Not readable right now, which says nothing about what is there. 404 is "not there", 401 and 403 are "refused".
+  function isLate(e) { var s = httpOf(e); return s === 0 || s === 408 || s === 429 || s >= 500; }
+  function failSays(e) {
+    var t = String((e && e.message) || e || 'Splunk did not answer');
+    return httpOf(e) === 503 ? 'Splunk\u2019s store is still starting. Wait a minute' : /failed to fetch|networkerror|load failed/i.test(t) ? 'Splunk did not answer' : t;
+  }
+  /* For about a minute after every start Splunk's KV store answers 503. A look at the scope that failed is not kept: the page looks again by itself after
+     these seconds (then every minute) and at every reload of a list, and calls scopeCame, the page's own function, once it is known after all. */
+  var SCOPE_AGAIN = [5, 10, 15, 20, 30, 60], looks = 0, looking = false, lookTimer = null, scopeCame = null, scopeReady = lookScope();
+  function lookScope() {
+    looking = true; looks++;
+    return loadScope().then(function (s) {
+      looking = false;
+      if (s.known) { if (looks > 1 && scopeCame) scopeCame(); }
+      else if (!lookTimer) lookTimer = window.setTimeout(function () { lookTimer = null; scopeAgain(); }, 1000 * SCOPE_AGAIN[Math.min(looks, SCOPE_AGAIN.length) - 1]);
+      return s;
+    });
+  }
+  function scopeAgain() { if (typeof window !== 'undefined' && !SCOPE.known && !looking) scopeReady = lookScope(); }
   // The picks a read may use: what was ticked, narrowed to the user's clients; nothing ticked means all of the user's clients.
   // null: everything (a SOC role with nothing ticked). []: nothing at all.
   function scopedPicks(picks) {
@@ -421,7 +451,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       L.busy = false; L.all = false; L.loading = true;
       if (fresh) { L.rows = []; L.at = []; L.read = 0; L.more = false; L.failed = ''; L.complete = false; }
       if (cut) changed('done');
-      return scopeReady.then(function () { ps = cfg.passes(); return fetch(ps, null, want, gen); })
+      scopeAgain();
+      return scopeReady.then(function () { ps = cfg.passes(); if (!SCOPE.known) throw new Error(SCOPE.why || 'Splunk did not say which clients are yours'); return fetch(ps, null, want, gen); })
         .then(null, function (e) { ps = []; return { rows: [], at: [], read: 0, local: false, failed: String((e && e.message) || e || 'the read failed') }; })
         .then(function (r) {
           if (gen !== L.gen) return false;
@@ -600,8 +631,12 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var f = clientPicker(clients, newFor, function (v) { newFor = v; }, 'assign');
     if (f) fClient.appendChild(f);
   }
-  var whenClients = loadClientList(function (path) { return call('GET', DATA + path); }).then(function (rows) { clients = rows; }, function () { clientsFailed = true; })
-    .then(function () { drawPickers(); draw(); });
+  function readClients() {
+    return loadClientList(function (path) { return call('GET', DATA + path); }).then(function (rows) { clients = rows; clientsFailed = false; }, function () { clientsFailed = true; })
+      .then(function () { drawPickers(); draw(); });
+  }
+  var whenClients = readClients();
+  scopeCame = function () { whenClients = readClients(); load(); };        // the page was opened before Splunk could answer
 
   function card(j) {
     var acts = el('div', { 'class': 'aj-acts' });
@@ -642,6 +677,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function draw() {
     if (selected && !list.loading && !list.busy && !selectedTask()) clearChat();
     board.textContent = '';
+    var unread = list.failed && !list.rows.length;
     COLS.forEach(function (c) {
       var list = jobs.filter(function (j) { return (j.status || 'todo') === c[0] && (!mine || j.owner === me); });
       var rank = { high: 0, medium: 1, low: 2 };
@@ -649,7 +685,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         var ad = a.due || '9', bd = b.due || '9';
         return (rank[a.priority] - rank[b.priority]) || (ad < bd ? -1 : ad > bd ? 1 : 0) || (a.created - b.created);
       });
-      board.appendChild(el('div', { 'class': 'aj-col' }, [el('h3', { text: c[1] + ' (' + list.length + ')' })].concat(list.length ? list.map(card) : [el('p', { 'class': 'aj-none', text: mine ? 'None of yours.' : 'No tasks.' })])));
+      board.appendChild(el('div', { 'class': 'aj-col' }, [el('h3', { text: c[1] + ' (' + list.length + ')' })].concat(list.length ? list.map(card) : [el('p', { 'class': 'aj-none', text: unread ? 'Not read yet.' : mine ? 'None of yours.' : 'No tasks.' })])));
     });
     owners.textContent = ''; var seen = {}; [me].concat(jobs.map(function (j) { return j.owner; })).forEach(function (o) { if (o && !seen[o]) { seen[o] = 1; owners.appendChild(el('option', { value: o })); } });
   }
@@ -701,8 +737,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     else if (list.failed) {
       var again = el('button', { 'class': 'btn', type: 'button', text: 'Retry', title: 'Reads on from the page that could not be read. Nothing is skipped.' });
       again.addEventListener('click', function () { list.next(Infinity); });
-      readNote.appendChild(el('span', { text: 'Could not read the rest: ' + list.rows.length + ' loaded so far (' + list.failed + '). The board below is not complete. ' })); readNote.appendChild(again);
-    }
+      readNote.appendChild(el('span', { text: !list.rows.length ? 'The tasks could not be read yet: ' + failSays(list.failed) + '. This page looks again by itself. ' : 'Could not read the rest: ' + list.rows.length + ' loaded so far (' + failSays(list.failed) + '). The board below is not complete. ' })); readNote.appendChild(again);
+    } else if (SCOPE.why && !list.rows.length) readNote.textContent = SCOPE.why;
     draw(); drawSwarm();
   }
   function drawSwarm() {
