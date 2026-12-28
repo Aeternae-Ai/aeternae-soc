@@ -140,7 +140,8 @@ function page(change) {
     const method = (o && o.method) || 'GET', at = decodeURIComponent(u), b = o && o.body ? String(o.body) : ''; assert.ok((u.match(/output_mode=json/g) || []).length <= 1, u);
     const a = w.fail(method, at, b) || real(method, at, b); sent.push({ method, at, body: b, status: a.status || 200 });
     if (a.none) return Promise.reject(new TypeError('Failed to fetch'));
-    const s = a.status || 200, reply = { ok: s < 300, status: s, redirected: !!a.url, url: a.url || 'http://s:8000' + u, text: () => a.torn ? Promise.reject(new TypeError('network error')) : Promise.resolve(a.text === undefined ? JSON.stringify(a.json) : a.text), json: () => a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) };
+    if (a.hang) return new Promise(() => { });        // never answered; half: the answer begins and its body never ends
+    const s = a.status || 200, reply = { ok: s < 300, status: s, redirected: !!a.url, url: a.url || 'http://s:8000' + u, text: () => a.torn ? Promise.reject(new TypeError('network error')) : Promise.resolve(a.text === undefined ? JSON.stringify(a.json) : a.text), json: () => a.half ? new Promise(() => { }) : a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) };
     return a.after ? new Promise(go => setT(() => go(reply), a.after)) : Promise.resolve(reply);        // after: the answer takes that many milliseconds
   };
   class FakeDate extends Date { static now() { return clock; } }
@@ -562,6 +563,39 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   // "Scan again" and "Finish" are shut from the first request until the answer is there, and open with it, before the scan that follows has ended
   p = page(w => { const real = splunk(w); w.fail = (m, u, b) => m === 'GET' && /aeth_settings\/deployment/.test(u) ? Object.assign({ after: 20000 }, real(m, u, b)) : /search\/jobs/.test(u) && /tstats/.test(b) ? Object.assign({ after: 20000 }, real(m, u, b)) : null; }); assert.ok(BOTH.every(id => p.by(id).disabled), 'open at once'); await p.run(19900); assert.ok(BOTH.every(id => p.by(id).disabled), 'open before the answer');
   await p.run(200); assert.ok(BOTH.every(id => !p.by(id).disabled), 'shut after the answer'); assert.ok(!/^Found data/.test(p.text('aeth-scan-status'))); await p.run(60000); assert.ok(/^Found data/.test(p.text('aeth-scan-status')));
+
+  // ---- a read of the Data settings that is never answered has an end: 30 seconds, then it is a failed read. The page looks again, and at last "Read again", "Scan again" and "Finish" are there
+  const DEP = /aeth_settings\/deployment/, asks = q => q.sent.filter(x => x.method === 'GET' && DEP.test(x.at)).length, GAVE_UP = /^Could not read the Data settings \(no answer in 30 seconds\)\. Saving is off until they are read: press Read again\.$/;
+  const saved = async (q, id, at) => { const n0 = q.writes(SETTINGS).length; q.by(id).click(); await q.run(5000); assert.strictEqual(q.writes(SETTINGS).length, n0 + 1, at); assert.strictEqual(q.window.location.href, id === 'aeth-finish' ? HREF : '', at); };
+  for (const mute of [{ hang: true }, { half: true, json: {} }]) for (const id of BOTH) {
+    for (const start of ['the first', 'after 403, Read again', 'after 503, the next look']) for (const way of ['press', 'Read again']) {
+      let k = 0, well = false; const at = [start, id, way, Object.keys(mute)[0]].join(', '); p = page(w => { w.fail = (m, u) => m !== 'GET' || !DEP.test(u) || well ? null : k++ === 0 && start !== 'the first' ? (/403/.test(start) ? { status: 403, json: {} } : DOWN) : mute; }); const was = JSON.stringify(p.w.kv.aeth_settings);
+      await p.run(1000); if (/403/.test(start)) { again(p)[0].click(); await p.run(0); } else if (/503/.test(start)) await p.run(3000);
+      assert.ok(BOTH.every(b => p.by(b).disabled), at); const n0 = asks(p); await p.run(28900); assert.strictEqual(asks(p), n0, at); await p.run(2100); assert.ok(/\(no answer in 30 seconds\)\. .*looks again by itself…$/.test(p.text('aeth-scan-status')), at + ': ' + p.text('aeth-scan-status')); assert.ok(BOTH.every(b => p.by(b).disabled), at); await p.run(900000);
+      const stopped = how => { assert.ok(data(p).every(f => f.disabled), at + how); assert.ok(BOTH.every(b => !p.by(b).disabled), at + how + ': Scan again and Finish are shut for good'); assert.strictEqual(again(p).length, 1, at + how); assert.deepStrictEqual(p.writes().map(x => x.at), [], at + how); assert.strictEqual(JSON.stringify(p.w.kv.aeth_settings), was, at + how); assert.strictEqual(p.window.location.href, '', at + how); };
+      assert.ok(GAVE_UP.test(p.text('aeth-scan-status')), at + ': ' + p.text('aeth-scan-status')); assert.strictEqual(asks(p), /403/.test(start) ? 11 : 10, at); stopped(', given up');
+      // a press reads first, and that read has an end as well
+      p.by(id).click(); await p.run(29900); assert.ok(!/nothing was saved/.test(p.text('aeth-scan-status')), at); await p.run(200); assert.ok(/^Could not read the saved Data settings \(no answer in 30 seconds\), so nothing was saved/.test(p.text('aeth-scan-status')), at + ': ' + p.text('aeth-scan-status')); stopped(', after a press'); await p.run(600000); stopped(', later');
+      well = true; if (way === 'Read again') { again(p)[0].click(); await p.run(1000); assert.deepStrictEqual(p.writes(), [], at); assert.strictEqual(p.field('aeth-deploy', 'client').value, 'ACME', at); assert.ok(data(p).every(f => !f.disabled), at); }
+      await saved(p, id, at); assert.deepStrictEqual(rec(p, 'deployment'), { mode: 'local', federated_indexes: '', client: 'ACME', lookback: '-30d' }, at); assert.strictEqual(again(p).length, 0, at); assert.ok(data(p).every(f => !f.disabled) && BOTH.every(b => !p.by(b).disabled), at);
+    }
+  }
+  // an answer that comes after its time changes nothing: not the form a later read filled, not what was typed since, and it opens nothing by itself
+  const LATE = { good: { json: { _key: 'deployment', mode: 'federated', federated_indexes: 'old', client: 'Old', lookback: '0' } }, damaged: { json: { _key: 'deployment', client: { a: 1 } } }, '503': DOWN, 'no answer': { none: true } };
+  for (const how of Object.keys(LATE)) for (const id of BOTH) {
+    let k = 0; p = page(w => { w.fail = (m, u) => m === 'GET' && DEP.test(u) && k++ === 0 ? Object.assign({ after: 60000 }, LATE[how]) : null; }); await p.run(40000); assert.strictEqual(k, 2, how); assert.strictEqual(p.field('aeth-deploy', 'client').value, 'ACME', how);
+    p.set('aeth-deploy', 'client', 'Typed'); const said = p.text('aeth-scan-status'), vals = shown(p); await p.run(600000); assert.deepStrictEqual(shown(p), vals, how); assert.strictEqual(p.text('aeth-scan-status'), said, how); assert.ok(data(p).every(f => !f.disabled) && BOTH.every(b => !p.by(b).disabled) && again(p).length === 0, how); assert.strictEqual(k, 2, how);
+    await saved(p, id, how); assert.deepStrictEqual(rec(p, 'deployment'), { mode: 'local', federated_indexes: '', client: 'Typed', lookback: '-30d' }, how);
+    // before any good read: the late answer is not taken either
+    k = 0; p = page(w => { w.fail = (m, u) => m === 'GET' && DEP.test(u) ? (k++ === 0 ? Object.assign({ after: 32000 }, LATE[how]) : { hang: true }) : null; }); await p.run(40000); assert.deepStrictEqual(shown(p), blank, how); assert.ok(data(p).every(f => f.disabled) && p.by(id).disabled, how); p.by(id).click(); await p.run(100); assert.strictEqual(p.writes().length, 0, how);
+  }
+  // a press waits for its read, "Read again" fills the form meanwhile and something is typed: the end of the first read shuts nothing, and what is saved is what is in the form
+  for (const id of BOTH) for (const mute of [{ hang: true }, { after: 20000, status: 503, json: {} }, { after: 40000, json: { _key: 'deployment', client: 'Old' } }]) {
+    let answer = { status: 403, json: {} }; p = page(w => { w.fail = (m, u) => m === 'GET' && DEP.test(u) ? answer : null; }); await p.run(1000); answer = mute; p.by(id).click(); await p.run(1000); answer = null; again(p)[0].click(); await p.run(1000); p.set('aeth-deploy', 'client', 'Typed'); await p.run(600000);
+    assert.ok(data(p).every(f => !f.disabled) && BOTH.every(b => !p.by(b).disabled), id + ': shut again by a read that is over'); assert.strictEqual(p.field('aeth-deploy', 'client').value, 'Typed'); assert.strictEqual(rec(p, 'deployment').client, 'Typed', id); assert.strictEqual(p.writes(SETTINGS).length, 1, id);
+  }
+  // the healthy path: the clock stops with the answer, and ten minutes later nothing has happened (the test data block asks how it stands by itself)
+  for (const act of [null].concat(BOTH)) { p = page(); await p.run(5000); if (act) { p.by(act).click(); await p.run(5000); } const all = () => JSON.stringify([p.sent.filter(x => !/aethdata/.test(decodeURIComponent(x.body))), p.w.kv, p.text('aeth-deploy'), p.text('aeth-scan-status'), p.window.location.href, shown(p), BOTH.map(b => p.by(b).disabled), again(p).length]), then = all(); await p.run(600000); assert.strictEqual(all(), then, String(act)); assert.strictEqual(asks(p), 1); }
 
   through = true; console.log('Setup when Splunk does not answer: all checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
