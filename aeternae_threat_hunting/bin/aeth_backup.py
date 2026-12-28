@@ -188,6 +188,12 @@ def purge_closed(service, days, now=None):
                     gone_n += 1
                 if len(page) < NOTES:
                     break
+            if page:                                    # one more look: a note that somebody wrote meanwhile keeps its alert. One written after this look stays without it
+                step = "its notes could not be read"
+                late = listed(notes.query(query=json.dumps({"alert_id": a.get("alert_id")}), limit=NOTES))
+                if [n for n in late if n["_key"] not in seen]:
+                    step = "it was not deleted"
+                    raise BackupError("somebody wrote a note to it meanwhile")
             step = "the alert could not be deleted"
             alerts.delete_by_id(a["_key"])
             gone_a += 1

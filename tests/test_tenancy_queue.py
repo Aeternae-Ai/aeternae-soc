@@ -188,7 +188,7 @@ def lookup(records, idx, host, st, sv=''):
                 for h in ([x for x in strip(c['hosts']).split(',') if x] if c.get('hosts', '').strip() else ['*']):
                     for s in ([x for x in strip(c['sourcetypes']).split(',') if x] if c.get('sourcetypes', '').strip() else ['*']):
                         for v in ([x for x in strip(c.get('servers')).split(',') if x] if (c.get('servers') or '').strip() else ['*']):
-                            # | eval spec=if(server!="*",8,0)+if(host!="*",4,0)+if(sourcetype!="*",2,0)+if(like(index,"%*%"),0,1), plen=len(index) | sort 0 - spec - plen str(client_id)
+                            # | eval spec=if(server!="*",8,0)+if(host!="*",4,0)+if(sourcetype!="*",2,0)+if(like(index,"%*%"),0,1), plen=len(index) | sort 0 -num(spec), -num(plen), +str(client_id)
                             rows.append((-((v != '*') * 8 + (h != '*') * 4 + (s != '*') * 2 + ('*' not in i2)), -len(i2), c['_key'], i2, h, s, v))
     lit = lambda p: p.replace('[', '[[]').replace('?', '[?]')
     for _, _, cid, i, h, s, v in sorted(rows):                                                                  # first match wins (max_matches = 1); every column is matched as a pattern

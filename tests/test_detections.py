@@ -22,6 +22,18 @@ sys.path[:0] = [os.path.join(ROOT, "pipeline"), os.path.join(APP, "bin")]
 from aeth_pipeline import package as P
 import aeth_brand, aeth_detections as D
 
+def link_to(target, name):
+    """Makes a link, where this account may: Windows needs a right for it that an ordinary account does not have. False: the case that needs it is left out."""
+    try: os.symlink(target, name); return True
+    except (OSError, NotImplementedError): return False
+
+
+def starts(python):
+    """Whether this interpreter can be started at all: on Windows a name in WindowsApps may be a signpost to the Store, not a program."""
+    try: return subprocess.run([python, "-c", ""], capture_output=True).returncode == 0
+    except OSError: return False
+
+
 W = tempfile.mkdtemp(prefix="detections-test-")
 ADMIN, USER, SYSTEM = ({"username": n, "roles": [], "capabilities": c} for n, c in (("root", {"admin_all_objects"}), ("sam", {"search"}), ("splunk-system-user", set())))
 who, audits, posts = [ADMIN], [], []
@@ -261,7 +273,7 @@ try:
     for n in range(len(steps) - 1):
         def fail(a, b, count=[0], n=n):
             count[0] += 1
-            if count[0] == n + 1: raise PermissionError(13, "Permission denied")
+            if n < count[0] <= n + (4 if os.name == "nt" else 1): raise PermissionError(13, "Permission denied")      # on Windows the installer tries a swap four times: all four fail
             return REAL_REPLACE(a, b)
         os.replace = fail; net(Answer(data)); a = refused("not_writable", "Permission denied"); assert os.path.join(*steps[n].split("/")) in a["error"] and "Nothing was changed" in a["error"], (n, a)
     os.replace = REAL_REPLACE; fsync, calls = os.fsync, []
@@ -270,7 +282,8 @@ try:
         if len(calls) == 3: raise OSError(28, "No space left on device")
         return fsync(fd)
     os.fsync = full; net(Answer(data)); refused("not_writable", "No space left on device"); os.fsync = fsync
-    r = fresh(); shutil.rmtree(os.path.join(r, "lookups")); os.makedirs(outside); os.symlink(outside, os.path.join(r, "lookups")); net(Answer(data)); a = install(r); assert a["code"] == "not_writable" and "link" in a["error"] and os.listdir(outside) == [], a
+    r = fresh(); shutil.rmtree(os.path.join(r, "lookups")); os.makedirs(outside)
+    if link_to(outside, os.path.join(r, "lookups")): net(Answer(data)); a = install(r); assert a["code"] == "not_writable" and "link" in a["error"] and os.listdir(outside) == [], a
     r = fresh(); open(os.path.join(r, "local"), "w").close(); net(); a = install(r); assert a["code"] == "not_writable" and a["writable"] == "0", a
 
     # ---- one at a time; a lock older than ten minutes was left by a run that died
@@ -298,9 +311,9 @@ try:
     for n in strange: f = os.path.join(r, *n.split("/")); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "w").write("mine")
     mine = ["savedsearches.conf.%s.tmp" % x, "aeth_sealed.json.%s.tmp" % x]
     for n in mine + ["%s.%s.tmp" % (D.RECORD, x)]: open(os.path.join(r, "local", n), "w").write("mine")
-    folder, link = os.path.join(r, "lookups", "escu_dir.csv.%s.tmp" % x), os.path.join(r, "lookups", "escu_link.csv.%s.tmp" % x); os.makedirs(folder); os.symlink(os.path.join(r, "default", "app.conf"), link)
+    folder, link = os.path.join(r, "lookups", "escu_dir.csv.%s.tmp" % x), os.path.join(r, "lookups", "escu_link.csv.%s.tmp" % x); os.makedirs(folder); linked = link_to(os.path.join(r, "default", "app.conf"), link)
     open(lock, "w").write("%d 1 x" % (int(D.time.time()) - 610)); net(Answer(data)); a = install(r); got = tree(r)
-    assert a["ok"] == "1" and not [n for n in left if n in got] and all(got.pop(n) == b"mine" for n in strange) and os.path.isdir(folder) and os.path.islink(link) and got.pop("lookups/" + os.path.basename(link)) and got == WANT, (a, sorted(set(got) ^ set(WANT)))
+    assert a["ok"] == "1" and not [n for n in left if n in got] and all(got.pop(n) == b"mine" for n in strange) and os.path.isdir(folder) and (not linked or os.path.islink(link) and got.pop("lookups/" + os.path.basename(link))) and got == WANT, (a, sorted(set(got) ^ set(WANT)))
     assert local(r) == sorted(mine + [D.RECORD]), local(r)
     # killed at its very last file, the note about the install: everything is in place, so the next press installs nothing, and takes that one away all the same; while another run holds the lock it stays
     last = os.path.join(r, "local", "%s.%s.tmp" % (D.RECORD, x)); open(last, "w").write("mine"); was = tree(r); net()
@@ -347,7 +360,7 @@ info = {"action": "getinfo", "preview": False, "searchinfo": {"args": ["action=s
 tried = []
 for name in [sys.executable] + ["python3.%d" % n for n in range(7, 15)]:
     python = shutil.which(name)
-    if not python or os.path.realpath(python) in tried or subprocess.run([python, "-c", ""], capture_output=True).returncode: continue
+    if not python or os.path.realpath(python) in tried or not starts(python): continue
     r = subprocess.run([python, "-B", "aeth_detections.py"], input=chunk(info) + chunk({"action": "execute", "finished": True}), capture_output=True, cwd=os.path.join(APP, "bin"), timeout=60); text = r.stdout.decode("utf-8", "replace")
     assert r.returncode == 0 and r.stderr == b"" and '"generating"' in text and "The command for the detections failed" in text and "Traceback" not in text, (name, text[-600:], r.stderr[-600:])       # there is no splunkd to ask who calls
     tried.append(os.path.realpath(python))

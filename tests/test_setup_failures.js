@@ -17,6 +17,9 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..', 'aeternae_threat_hunting'), js = fs.readFileSync(path.join(root, 'appserver', 'static', 'setup_token.js'), 'utf8');
 const xml = fs.readFileSync(path.join(root, 'default', 'data', 'ui', 'views', 'aeternae_setup.xml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+// Splunk Web's answers for the Command center, as measured on 10.9.0.3: the page itself, and Splunk's own page while it still takes the app for not configured
+const SOC = /\/app\/aeternae_threat_hunting\/aeth_soc$/, REAL = { text: '<html><head><title>Loading...</title></head><body data-view="aeth_soc">aeth_soc</body></html>' };
+const OTHER = { text: '<html><head><title>\n    Manager - Splunk\n  </title></head><body>The app has not been fully configured yet.</body></html>' };
 const ALIEN = 'https://desk.example', KVP = '/storage/collections/data/', DOWN = { status: 503, json: { messages: [{ type: 'ERROR', text: 'KV Store is initializing. Please try again later.' }] } };
 
 // ---- a small browser: elements, the selectors the page uses, a clock that jumps to the next timer
@@ -68,7 +71,7 @@ function markup(text) {
 
 // ---- a small Splunk. w.kv: {collection: {key: record}}, w.pw: {realm: {user: value}}, w.fail(method, address, body): an answer in place of the real one, or nothing
 function splunk(w) {
-  const conf = w.conf, form = b => Object.fromEntries(new URLSearchParams(b || '')), list = e => ({ json: { entry: e } });
+  const conf = w.conf, form = b => Object.fromEntries(new URLSearchParams(b || '')), list = e => ({ json: { entry: e } }), key = (realm, user) => ({ name: realm + ':' + user + ':', content: { realm, username: user, clear_password: 'x', encr_password: '$7$x', password: '********' }, acl: { app: 'aeternae_threat_hunting', owner: 'nobody', perms: null } });        // every entry has its name, content and acl
   return (method, u, body) => {
     let m;
     if (/aeth_ticket_systems\.json/.test(u)) return { json: { systems: [{ id: 'desk', label: 'Desk', secret: 'Token', auth: { type: 'bearer' }, fields: [{ k: 'url', label: 'Address', required: true }, { k: 'team', label: 'Team' }], create: { method: 'POST', url: '{url}/t', id: 'id' } }] } };
@@ -80,19 +83,19 @@ function splunk(w) {
       if (c[d._key]) return { status: 409, json: {} }; c[d._key] = d; delete d._key; return { json: {} };
     }
     if ((m = /\/storage\/passwords(?:\/([^?]+))?/.exec(u))) {
-      if (m[1]) { const p = m[1].split(':'), r = w.pw[p[0]] || {}; if (!(p[1] in r)) return { status: 404, json: {} }; if (method === 'POST') r[p[1]] = form(body).password; return list([{ content: { username: p[1] } }]); }
-      if (method === 'GET') return list(Object.keys(w.pw[/realm=(\w+)/.exec(u)[1]] || {}).map(x => ({ content: { username: x } })));
+      if (m[1]) { const p = m[1].split(':'), r = w.pw[p[0]] || {}; if (!(p[1] in r)) return { status: 404, json: {} }; if (method === 'POST') r[p[1]] = form(body).password; return list([key(p[0], p[1])]); }
+      if (method === 'GET') { const at = /realm=(\w+)/.exec(u)[1]; return list(Object.keys(w.pw[at] || {}).map(x => key(at, x))); }
       const f = form(body), r = w.pw[f.realm] = w.pw[f.realm] || {}; if (/^bad/.test(f.password)) return { status: 400, json: {} }; if (f.name in r) return { status: w.twice || 409, json: {} }; r[f.name] = f.password; return { json: {} };
     }
     if ((m = /\/storage\/collections\/config\/(\w+)/.exec(u))) {
       const a = w.acl[m[1]] = w.acl[m[1]] || { read: ['*'], write: ['admin'] }; if (method === 'POST') { const f = form(body); w.acl[m[1]] = { read: f['perms.read'].split(','), write: f['perms.write'].split(',') }; return { json: {} }; }
-      return list([{ acl: { sharing: 'app', owner: 'nobody', perms: a } }]);
+      return list([{ name: m[1], content: {}, acl: { sharing: 'app', owner: 'nobody', perms: a } }]);
     }
     if (/\/acl\?/.test(u)) return { json: {} };
-    if (/\/data\/(transforms\/lookups|lookup-table-files)\//.test(u)) return list([{ acl: { sharing: 'app', owner: 'nobody', perms: {} } }]);
+    if (/\/data\/(transforms\/lookups|lookup-table-files)\//.test(u)) return list([{ name: 'lookup', content: {}, acl: { sharing: 'app', owner: 'nobody', perms: {} } }]);
     if ((m = /\/configs\/conf-(\w+)(?:\/([^?]+))?/.exec(u))) {
       const c = conf[m[1]] = conf[m[1]] || {}, k = m[2] && decodeURIComponent(m[2]);
-      if (method === 'GET') return c[k] ? list([{ content: c[k], acl: { perms: {} } }]) : { status: 404, json: {} };
+      if (method === 'GET') return c[k] ? list([{ name: k, content: c[k], acl: { perms: {} } }]) : { status: 404, json: {} };
       const f = form(body); if (k) { if (!c[k]) return { status: 404, json: {} }; Object.assign(c[k], f); return { json: {} }; }
       if (c[f.name]) return { status: 409, json: {} }; c[f.name] = f; return { json: {} };
     }
@@ -110,14 +113,15 @@ function splunk(w) {
     }
     if (/\/authorization\/roles/.test(u)) { if ((m = /roles\/([^?]+)/.exec(u))) return method === 'GET' ? (w.roles[m[1]] ? list([{ name: m[1], content: w.roles[m[1]] }]) : { status: 404, json: {} }) : { json: {} }; return method === 'GET' ? list(Object.keys(w.roles).map(n => ({ name: n, content: w.roles[n] }))) : { json: {} }; }
     if (/\/authentication\/users/.test(u)) return list([{ name: 'ann', content: { roles: ['admin'] } }]);
-    if (/\/apps\/local\//.test(u)) return method === 'GET' ? list([{ content: { configured: !w.fresh } }]) : { json: {} };
+    if (/\/apps\/local\//.test(u)) return method === 'GET' ? list([{ name: 'aeternae_threat_hunting', content: { configured: !w.fresh } }]) : { json: {} };
     if (/aeth\/gate/.test(u)) return { json: { gate: 1 } };
+    if (SOC.test(u)) return REAL;
     return list([]);
   };
 }
 const FULL = () => ({ kv: { aeth_settings: {
   deployment: { mode: 'local', client: 'ACME', lookback: '-30d' }, ticketing: { provider: 'jira', jira_url: 'https://a.example', jira_project: 'SOC', token_dest: 'jira|https://a.example', sys_desk_url: ALIEN }, ticket_systems: { list: '[]' },
-  ai: { provider: 'openai', model_openai: 'gpt', burnout: 'off' }, queue: { governor: 5, other: 'x' }, access: { soc_roles: 'admin, power', unsplit: 'run' }, soul: { custom_on: '1', custom_text: 'be kind', default: 'custom' }, hudson: { domains: 'acme.example', enabled: '1' } },
+  ai: { provider: 'openai', model_openai: 'gpt', burnout: 'off' }, queue: { governor: 5, other: 'x' }, access: { soc_roles: 'admin, power', unsplit: 'run' }, soul: { custom_on: '1', custom_text: 'be kind', default: 'custom' }, hudson: { domains: 'acme.example', enabled: '1' }, client_map: { format: 2, at: 1 } },
   aeth_clients: { acme: { name: 'ACME', mode: 'local', indexes: 'acme', enabled: '1' } }, aeth_groups: { tier_1: { name: 'Tier 1', kind: 'soc', role: 'aeth_g_tier_1' } }, aeth_rule_state: {} },
   pw: { aeth_ticket: { jira: 'old-token' }, aeth_ai: { openai: 'k' }, aeth_osint: { vt: 'v' } }, conf: { macros: { aeth_ls_firewall: { definition: '`aeth_ls_unavailable`' }, aeth_audit_idx: { definition: 'mine' } }, transforms: {}, props: {} },
   roles: { admin: {}, power: {}, aeth_analyst: { srchIndexesAllowed: [], imported_roles: [], capabilities: ['search', 'get_metadata', 'get_typeahead', 'rest_properties_get', 'list_all_objects'] } }, search: {}, acl: {}, fail: () => null });
@@ -136,7 +140,7 @@ function page(change) {
     const method = (o && o.method) || 'GET', at = decodeURIComponent(u), b = o && o.body ? String(o.body) : ''; assert.ok((u.match(/output_mode=json/g) || []).length <= 1, u);
     const a = w.fail(method, at, b) || real(method, at, b); sent.push({ method, at, body: b, status: a.status || 200 });
     if (a.none) return Promise.reject(new TypeError('Failed to fetch'));
-    const s = a.status || 200, reply = { ok: s < 300, status: s, json: () => a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) };
+    const s = a.status || 200, reply = { ok: s < 300, status: s, redirected: !!a.url, url: a.url || 'http://s:8000' + u, text: () => a.torn ? Promise.reject(new TypeError('network error')) : Promise.resolve(a.text === undefined ? JSON.stringify(a.json) : a.text), json: () => a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) };
     return a.after ? new Promise(go => setT(() => go(reply), a.after)) : Promise.resolve(reply);        // after: the answer takes that many milliseconds
   };
   class FakeDate extends Date { static now() { return clock; } }
@@ -413,8 +417,130 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
     odd = false; p.button('Apply', 'aeth-access').click(); await p.run(1000); assert.strictEqual(rec(p, 'access').unsplit, want); assert.strictEqual('r1' in p.w.kv.aeth_rule_state, want === 'hold'); }
   // a list of clients whose rows have no _key is not the registry, and not an empty one
   p = page(w => { OLD(w); w.search = MAP; w.fail = (m, u) => m === 'GET' && /data\/aeth_clients\?.*skip=0/.test(u) ? { json: [{ name: 'ACME' }] } : null; }); await p.run(400000); assert.ok(p.button('Save clients', 'aeth-clients').disabled && /Could not read the client registry \(the answer could not be read\)/.test(p.text('aeth-clients')), p.text('aeth-clients')); assert.deepStrictEqual(p.writes().map(x => x.at), [], 'the old list is not moved over it');
-  // ---- tickets: a list of tokens that trips the form up is said, with the button, and the button mends it
-  let torn = true; p = page(w => { w.fail = (m, u) => torn && m === 'GET' && PASSWORDS.test(u) && /aeth_ticket/.test(u) ? { json: { entry: [null] } } : null; }); await p.run(1000); assert.strictEqual(p.text('aeth-ticket-status'), 'Could not read the ticketing settings. Press Read again.'); torn = false; p.button('Read again', 'aeth-ticket').click(); await p.run(1000); assert.ok(/^Ticket system: Jira/.test(p.text('aeth-ticket-status')), p.text('aeth-ticket-status'));
+  // ---- a list whose entries are not what Splunk sends (no name, no content, a key without its user) is not a list, and not an empty one either: every form that rests on it stays shut and has its button
+  const GOOD = { name: 'aeth_ticket:jira:', content: { username: 'jira' } }, TORN = [[null], [{}], [{ content: {} }], ['jira'], [[]], [{ name: 'a:b:', content: {} }], [{ name: 'a:b:', content: [] }], [{ name: 'a:b:', content: { username: null } }], [{ name: 'a:b:', content: { username: '' } }], [{ content: { username: 'jira' } }], [GOOD, null]];
+  for (const entry of TORN) {
+    let torn = true; const how = JSON.stringify(entry); p = page(w => { w.fail = (m, u) => torn && m === 'GET' && PASSWORDS.test(u) ? { json: { entry } } : null; }); const was = JSON.stringify(p.w.kv.aeth_settings);
+    for (const wait of [1000, 3600000]) {
+      await p.run(wait); for (const id of ['ticket', 'ai']) {
+        assert.ok(p.by('aeth-' + id + '-save').disabled, how + ': Save is on, ' + id); p.by('aeth-' + id).querySelectorAll('[data-k]').forEach(f => assert.ok(f.disabled, how + ': open, ' + JSON.stringify(f.at)));
+        assert.ok(/^Could not read the (ticketing|AI) settings \(the password store: the answer could not be read\)\. /.test(p.text('aeth-' + id + '-status')), how + ': ' + p.text('aeth-' + id + '-status')); p.by('aeth-' + id + '-save').click(); }
+      assert.ok(/^Could not read/.test(p.text('aeth-osint-status')) && !/No keys saved/.test(p.text('aeth-osint-status')), how + ': ' + p.text('aeth-osint-status')); }
+    await p.run(1000); assert.deepStrictEqual(p.writes().map(x => x.at), [], how); assert.strictEqual(JSON.stringify(p.w.kv.aeth_settings), was, how);
+    for (const id of ['ticket', 'ai']) assert.ok(/Saving is off until they are read: press Read again\.$/.test(p.text('aeth-' + id + '-status')), how + ': ' + p.text('aeth-' + id + '-status')); assert.strictEqual(again(p).length, 3, how);
+    torn = false; for (let b; (b = again(p)[0]);) { b.click(); await p.run(1000); } allOn(p, ' stayed off, ' + how); assert.deepStrictEqual(p.writes().map(x => x.at), [], how);
+    assert.ok(/^Ticket system: Jira\. A token is saved/.test(p.text('aeth-ticket-status')) && /A key is saved/.test(p.text('aeth-ai-status')) && /^Keys saved for/.test(p.text('aeth-osint-status')), how); assert.strictEqual(p.field('aeth-ticket', 'jira_url').value, 'https://a.example'); assert.strictEqual(p.field('aeth-ai', 'provider').value, 'openai');
+  }
+  // what Splunk sends passes: a realm that is null, further fields, and an empty list is still "none"
+  p = page(w => { w.fail = (m, u) => m === 'GET' && PASSWORDS.test(u) ? { json: { links: {}, origin: 'x', updated: 'x', generator: {}, messages: [], paging: { total: 1 }, entry: [{ name: ':openai:', id: 'x', acl: {}, content: { 'eai:acl': null, clear_password: 'x', encr_password: 'x', password: '********', realm: null, username: 'openai' } }] } } : null; }); await p.run(1000); assert.ok(/A key is saved/.test(p.text('aeth-ai-status'))); allOn(p, ' is off with a real answer');
+  p = page(w => { w.pw = {}; }); await p.run(1000); assert.ok(p.text('aeth-osint-status') === 'No keys saved yet.' && /No token saved yet/.test(p.text('aeth-ticket-status')) && /No key saved yet/.test(p.text('aeth-ai-status'))); allOn(p, ' is off with no key saved');
+  // the lists of roles and users
+  for (const re of [/authorization\/roles\?/, /authentication\/users/]) for (const entry of [[null], [{}], [{ name: 'x' }], [{ content: {} }]]) {
+    let torn = true; const how = re + JSON.stringify(entry); p = page(w => { w.fail = (m, u) => torn && m === 'GET' && re.test(u) ? { json: { entry } } : null; }); await p.run(3600000); assert.ok(/Could not check the roles: /.test(p.text('aeth-access')) && !/No client role holds/.test(p.text('aeth-access')), how); assert.ok(/Could not read the users, roles or groups .*press Read again\./.test(p.text('aeth-users')) && p.button('+ Add a group', 'aeth-users').disabled, how + p.text('aeth-users'));
+    if (/roles/.test(re)) { p.button('Save access', 'aeth-access').click(); await p.run(1000); assert.deepStrictEqual(p.writes().map(x => x.at), [], how); }
+    torn = false; p.button('Read again', 'aeth-users').click(); await p.run(1000); assert.ok(/Tier 1/.test(p.text('aeth-users')) && /ann/.test(p.text('aeth-users')) && !p.button('+ Add a group', 'aeth-users').disabled, how); }
+
+  // ---- the answer came, and the form could not be filled from it (a value that is no text and cannot be made one): that is a failed read like any other, for every form
+  const ODD = { toString: 0, valueOf: 0 }, BUTTONS = { 'aeth-queue': ['Save'], 'aeth-access': ['Save access'] };
+  for (const [key, field, box, line, saves] of [['ticketing', 'jira_url', 'aeth-ticket', 'aeth-ticket-status', ['aeth-ticket-save']], ['ai', 'model_openai', 'aeth-ai', 'aeth-ai-status', ['aeth-ai-save']], ['soul', 'custom_text', 'aeth-soul', 'aeth-soul-status', ['aeth-soul-save']],
+    ['hudson', 'domains', 'aeth-hudson', 'aeth-hudson-status', ['aeth-hudson-save', 'aeth-hudson-test']], ['deployment', 'lookback', 'aeth-deploy', 'aeth-scan-status', []], ['queue', 'governor', 'aeth-queue', 'aeth-queue', []], ['access', 'soc_roles', 'aeth-access', 'aeth-access', []]]) {
+    let odd = true; p = page(w => { const real = splunk(w); w.fail = (m, u, b) => { if (!odd || m !== 'GET' || !new RegExp('aeth_settings/' + key + '\\?').test(u)) return null; const a = real(m, u, b); a.json[field] = ODD; return a; }; }); const was = JSON.stringify(p.w.kv.aeth_settings);
+    const press = () => { saves.forEach(id => p.by(id).click()); (BUTTONS[box] || []).forEach(t => p.button(t, box).click()); if (key === 'deployment') { p.by('aeth-scan').click(); p.by('aeth-finish').click(); } };
+    const shut = say => { saves.forEach(id => assert.ok(p.by(id).disabled, key + ': ' + id + say)); (BUTTONS[box] || []).forEach(t => assert.ok(p.button(t, box).disabled, key + ': ' + t + say)); p.by(box).querySelectorAll('[data-k]').forEach(f => assert.ok(f.disabled, key + ': open' + say)); };
+    await p.run(1000); shut(', at once'); press(); await p.run(3600000); shut(', later'); assert.ok(/Could not read [^(]*\(the answer could not be used\)\. Saving is off until they are read: press Read again\./.test(p.text(line)), key + ': ' + p.text(line)); press(); await p.run(1000);
+    assert.deepStrictEqual(p.writes().map(x => x.at), [], key); assert.strictEqual(JSON.stringify(p.w.kv.aeth_settings), was, key); assert.strictEqual(p.window.location.href, '');
+    assert.ok(again(p).length >= 1, key + ': no Read again'); odd = false; for (let b; (b = again(p)[0]);) { b.click(); await p.run(1000); } allOn(p, ' stayed off, ' + key); FIELDS(p).forEach(f => assert.ok(!f.disabled, key)); assert.strictEqual(p.field('aeth-soul', 'custom_text').value, 'be kind'); assert.strictEqual(p.field('aeth-deploy', 'lookback').value, '-30d'); assert.strictEqual(p.field('aeth-ticket', 'jira_url').value, 'https://a.example');
+    assert.deepStrictEqual(p.writes().filter(x => key !== 'deployment' || !/deployment/.test(x.at)).map(x => x.at), [], key);
+  }
+  // the same for the users and the clients
+  let odd = true; p = page(w => { w.fail = (m, u) => odd && m === 'GET' && /authentication\/users/.test(u) ? { json: { entry: [{ name: 'ann', content: { roles: 'admin' } }] } } : null; }); await p.run(3600000); assert.ok(/Could not read the users, roles or groups \(the answer could not be used\).*press Read again\./.test(p.text('aeth-users')) && p.button('+ Add a group', 'aeth-users').disabled, p.text('aeth-users')); odd = false; p.button('Read again', 'aeth-users').click(); await p.run(1000); assert.ok(/ann/.test(p.text('aeth-users')) && !p.button('+ Add a group', 'aeth-users').disabled);
+  odd = true; p = page(w => { w.fail = (m, u) => odd && m === 'GET' && /data\/aeth_clients\?.*skip=0/.test(u) ? { json: [{ _key: 'acme', name: ODD, indexes: 'acme' }] } : null; }); await p.run(1000); assert.ok(p.button('Save clients', 'aeth-clients').disabled && /Could not read the client registry .*Press Read again/.test(p.text('aeth-clients')), p.text('aeth-clients')); odd = false; p.button('Read again', 'aeth-clients').click(); await p.run(1000); assert.ok(/1 client, 1 shown/.test(p.text('aeth-clients')) && !p.button('Save clients', 'aeth-clients').disabled, p.text('aeth-clients')); assert.strictEqual(again(p).length, 0);
+
+  // ---- a field of a settings record that holds an object or a list, where the form shows text: it is not shown as "[object Object]" and saved as that. Text, numbers, a yes or no and nothing are values
+  for (const [key, field, id, save] of [['ticketing', 'jira_project', 'aeth-ticket-status', 'aeth-ticket-save'], ['ticketing', 'sys_desk_url', 'aeth-ticket-status', 'aeth-ticket-save'], ['ai', 'burnout', 'aeth-ai-status', 'aeth-ai-save'], ['ai', 'base_kimi', 'aeth-ai-status', 'aeth-ai-save'], ['ai', 'work_model', 'aeth-ai-status', 'aeth-ai-save'], ['soul', 'custom_text', 'aeth-soul-status', 'aeth-soul-save'],
+    ['soul', 'custom_on', 'aeth-soul-status', 'aeth-soul-save'], ['hudson', 'domains', 'aeth-hudson-status', 'aeth-hudson-save'], ['queue', 'governor', 'aeth-queue', ''], ['access', 'soc_roles', 'aeth-access', ''], ['access', 'external_may', 'aeth-access', '']]) for (const value of [{ y: 1 }, ['x', { y: 1 }], []]) {
+    p = page(w => { w.kv.aeth_settings[key][field] = value; }); const was = JSON.stringify(p.w.kv.aeth_settings), at = key + '.' + field + ' ' + JSON.stringify(value), b = save ? p.by(save) : p.button(key === 'queue' ? 'Save' : 'Save access', id); await p.run(3600000);
+    assert.ok(/\(the answer could not be used\)\. Saving is off until they are read: press Read again\./.test(p.text(id)), at + ': ' + p.text(id)); assert.ok(b.disabled, at); b.click(); await p.run(1000); assert.strictEqual(JSON.stringify(p.w.kv.aeth_settings), was, at); assert.strictEqual(again(p).length, key === 'access' ? 2 : 1, at);        // the held detections wait for the access settings and have a button too
+  }
+  p = page(w => { Object.assign(w.kv.aeth_settings.ai, { max_per_run: 5, min_confidence: null, work_model: '', extra: { kept: 1 } }); Object.assign(w.kv.aeth_settings.soul, { custom_name: 7, custom_tools: null }); Object.assign(w.kv.aeth_settings.hudson, { marks: { 'acme.example': 3 }, last_new: 0 }); w.kv.aeth_settings.ticketing.jira_labels = false; }); await p.run(1000);
+  allOn(p, ' is off: a number, null or a record beside the form is no fault'); p.by('aeth-ai-save').click(); p.by('aeth-hudson-save').click(); await p.run(1000); assert.deepStrictEqual(rec(p, 'ai').extra, { kept: 1 }); assert.strictEqual(rec(p, 'ai').max_per_run, '5'); assert.deepStrictEqual(rec(p, 'hudson').marks, { 'acme.example': 3 });
+
+  // ---- a damaged list of own ticket systems is not "none": the settings of those systems stay, and the box is where it is put right
+  const MINE = { id: 'mine', label: 'Mine', fields: [{ k: 'url', label: 'Address', required: true }], create: { method: 'POST', url: '{url}/t', id: 'id' } }, MYLIST = JSON.stringify([MINE]);
+  const OWN = list => w => { Object.assign(w.kv.aeth_settings.ticketing, { provider: 'mine', sys_mine_url: 'https://m.example', token_dest: 'mine|https://m.example' }); w.kv.aeth_settings.ticket_systems = { list }; };
+  const line = q => q.text('aeth-ticket-systems-status'), tbox = q => q.by('aeth-ticket-systems'), mend = q => q.by('aeth-ticket-systems-save'), lists = q => q.sent.filter(x => x.method === 'GET' && /aeth_settings\/ticket_systems/.test(x.at)).length;
+  for (const [bad, why] of [[MYLIST.slice(0, 40), 'it is not valid JSON'], [' ', 'it is not valid JSON'], ['{"id":"mine"}', 'it is not a JSON list'], ['null', 'it is not a JSON list'], ['0', 'it is not a JSON list'], ['["mine"]', 'a ticket system is a JSON object'], ['[null]', 'a ticket system is a JSON object'], ['[[]]', 'a ticket system is a JSON object'], ['[{"id":"mine"}]', 'mine: one field must be url'], ['[{"id":{"toString":0,"valueOf":0}}]', 'a description in it cannot be used'],
+    [[MINE], 'it is not text'], [{ a: 1 }, 'it is not text'], [ODD, 'it is not text'], [5, 'it is not text'], [0, 'it is not text'], [false, 'it is not text']]) {
+    const at = JSON.stringify(bad), text = typeof bad === 'string' ? bad : ''; p = page(OWN(bad)); const was = JSON.stringify(p.w.kv.aeth_settings); await p.run(3600000);
+    assert.ok(line(p).startsWith('The saved list of ticket systems is damaged and cannot be used (' + why), at + ': ' + line(p)); assert.ok(/ err/.test(p.by('aeth-ticket-systems-status').className) && (text ? /Correct the text in the box/ : /The box cannot show it/).test(line(p)) && /or empty the box and press it to have none of your own/.test(line(p)), at + ': ' + line(p));
+    assert.strictEqual(lists(p), 1, at + ': it was read, so it is not asked for again and again'); assert.deepStrictEqual(again(p).map(b => b.parentNode.parentNode.at.id), ['aeth-ticket-more'], at); assert.strictEqual(tbox(p).value, text, at); assert.ok(!tbox(p).disabled && !mend(p).disabled, at + ': the box is shut');
+    for (let i = 0; i < 2; i++) { p.by('aeth-ticket-save').click(); assert.ok(/^Not saved: your saved list of ticket systems is damaged/.test(p.text('aeth-ticket-status')), p.text('aeth-ticket-status')); await p.run(1000); }
+    if (text.trim() && !/toString/.test(text)) { mend(p).click(); await p.run(1000); }            // the damaged text itself is refused by the box
+    assert.deepStrictEqual(p.writes().map(x => x.at), [], at); assert.strictEqual(JSON.stringify(p.w.kv.aeth_settings), was, at);
+    // typed into the box: it stays over another look, and saving it brings the form back with everything in it
+    tbox(p).value = MYLIST; p.button('Read again', 'aeth-ticket-more').click(); await p.run(1000); assert.strictEqual(tbox(p).value, MYLIST, at); assert.ok(!tbox(p).disabled && !mend(p).disabled, at); p.forget(); mend(p).click(); await p.run(1000);
+    assert.deepStrictEqual(p.writes().map(x => x.at.replace(/.*data\/|\?.*/g, '')), ['aeth_settings/ticket_systems'], at); assert.strictEqual(line(p), 'Saved: Mine is in the Ticket system list now.', at); allOn(p, ' stayed off after the repair, ' + at); assert.strictEqual(again(p).length, 0, at);
+    assert.strictEqual(p.field('aeth-ticket', 'provider').value, 'mine', at); assert.strictEqual(p.field('aeth-ticket', 'sys_mine_url').value, 'https://m.example', at); p.by('aeth-ticket-save').click(); await p.run(1000); assert.strictEqual(rec(p, 'ticketing').provider, 'mine', at); assert.strictEqual(rec(p, 'ticketing').sys_mine_url, 'https://m.example', at);
+  }
+  p = page(OWN('[{')); await p.run(1000); tbox(p).value = ''; mend(p).click(); await p.run(1000); assert.strictEqual(rec(p, 'ticket_systems').list, '[]', 'an emptied box means none'); assert.strictEqual(line(p), 'Saved: no ticket systems of your own.'); allOn(p, ' stayed off');
+  p = page(OWN('[{')); await p.run(1000); p.w.kv.aeth_settings.ticket_systems.list = MYLIST; p.button('Read again', 'aeth-ticket-more').click(); await p.run(1000); assert.strictEqual(tbox(p).value, MYLIST, 'put right somewhere else: the damaged text does not stay in the box'); assert.strictEqual(line(p), ''); assert.strictEqual(p.field('aeth-ticket', 'sys_mine_url').value, 'https://m.example'); allOn(p, ' stayed off');
+  for (const none of [undefined, null, '', '[]', MYLIST]) { p = page(w => { OWN(none)(w); if (none !== MYLIST) w.kv.aeth_settings.ticketing = { provider: 'jira', jira_url: 'https://a.example', jira_project: 'SOC', token_dest: 'jira|https://a.example' }; }); await p.run(1000); assert.strictEqual(line(p), '', String(none)); assert.strictEqual(tbox(p).value, none || ''); allOn(p, ' is off, list ' + none); assert.strictEqual(again(p).length, 0); }
+
+  // ---- who wrote the client map: a site whose map an earlier version of the app wrote is asked to press Save clients once
+  const clientLine = q => q.by('aeth-clients').querySelector('.aeth-status').textContent, marks = q => q.sent.filter(x => /aeth_settings\/client_map/.test(x.at)), EARLIER = /^The client map was written by an earlier version of the app: press Save clients to write it again\.$/;
+  p = page(w => { w.search = MAP; delete w.kv.aeth_settings.client_map; }); await p.run(1000); assert.ok(!EARLIER.test(clientLine(p)), 'the more serious line wins: ' + clientLine(p)); p.button('Save clients', 'aeth-clients').click(); await p.run(1000); assert.ok(/^Saved: 1 client\./.test(clientLine(p)), clientLine(p)); assert.strictEqual(rec(p, 'client_map').format, 2);
+  const built = p.w, site = more => w => { w.search = MAP; w.kv.aeth_clients = JSON.parse(JSON.stringify(built.kv.aeth_clients)); w.conf = JSON.parse(JSON.stringify(built.conf)); if (more) more(w); };       // a site whose map and macros are written
+  const rebuilds = q => q.sent.filter(x => /search\/jobs/.test(x.at) && /Rebuild/.test(decodeURIComponent(x.body))).length;
+  for (const mark of [null, {}, { format: 1, at: 5 }, { format: '1' }, { format: 'x' }, { format: [2] }]) {
+    p = page(site(w => { if (mark) w.kv.aeth_settings.client_map = mark; else delete w.kv.aeth_settings.client_map; })); await p.run(1000); const at = JSON.stringify(mark);
+    assert.ok(EARLIER.test(clientLine(p)), at + ': ' + clientLine(p)); assert.ok(!/ err/.test(p.by('aeth-clients').querySelector('.aeth-status').className), at); assert.deepStrictEqual(p.writes().map(x => x.at), [], at); assert.strictEqual(rebuilds(p), 0); assert.strictEqual(marks(p).length, 1);
+    p.forget(); p.button('Save clients', 'aeth-clients').click(); await p.run(1000); assert.strictEqual(rebuilds(p), 1, at); assert.ok(/^Saved: 1 client\./.test(clientLine(p)) && !/could not be noted/.test(clientLine(p)), clientLine(p)); assert.strictEqual(rec(p, 'client_map').format, 2, at); assert.ok(rec(p, 'client_map').at > 1.7e9 && rec(p, 'client_map').at < 1.9e9, 'seconds');
+    assert.deepStrictEqual(marks(p).map(x => x.method), ['POST'], at); p.forget(); p.by('aeth-scan').click(); await p.run(1000); assert.strictEqual(rebuilds(p) + marks(p).length, 0, at + ': done once');
+    const next = page(site(w => { w.kv.aeth_settings.client_map = rec(p, 'client_map'); })); await next.run(1000); assert.strictEqual(clientLine(next), '', at);
+  }
+  // marked: one read, no line, no write; and the scan has nothing to rebuild
+  for (const format of [2, '2', 3]) { p = page(site(w => { w.kv.aeth_settings.client_map = { format, at: 5 }; })); await p.run(1000); assert.strictEqual(clientLine(p), ''); assert.deepStrictEqual(marks(p).map(x => x.method), ['GET']); assert.deepStrictEqual(p.writes().map(x => x.at), []); p.by('aeth-scan').click(); await p.run(1000); assert.strictEqual(rebuilds(p), 0); assert.strictEqual(marks(p).length, 1); }
+  // not readable, or refused: nothing is said, concluded or written
+  for (const how of Object.keys(UNREADABLE).concat('401')) {
+    p = page(site(w => { delete w.kv.aeth_settings.client_map; w.fail = (m, u) => m === 'GET' && /aeth_settings\/client_map/.test(u) ? UNREADABLE[how] || { status: 401, json: {} } : null; })); await p.run(400000);
+    assert.strictEqual(clientLine(p), '', how); assert.strictEqual(marks(p).length, 1, how); p.by('aeth-scan').click(); await p.run(1000); assert.strictEqual(rebuilds(p), 0, how); assert.strictEqual(rec(p, 'client_map'), undefined, how);
+  }
+  // a macro out of date is said first, and the map is written again all the same
+  p = page(site(w => { delete w.kv.aeth_settings.client_map; delete w.kv.aeth_clients.acme.macro; delete w.kv.aeth_clients.acme.macro_def; })); await p.run(1000); assert.ok(/^1 search macro is not written yet/.test(clientLine(p)), clientLine(p)); p.by('aeth-scan').click(); await p.run(1000); assert.strictEqual(rebuilds(p), 1); assert.strictEqual(rec(p, 'client_map').format, 2);
+  // the mark cannot be saved: the save is a save, the mark is sent once, and it is asked for again by the next save and the next time the page is opened
+  for (const no of [DOWN, { none: true }, { status: 403, json: {} }]) {
+    let off = true; p = page(site(w => { delete w.kv.aeth_settings.client_map; w.fail = (m, u) => off && m === 'POST' && /aeth_settings\/client_map/.test(u) ? no : null; })); await p.run(1000); p.forget(); p.button('Save clients', 'aeth-clients').click(); await p.run(1000);
+    assert.ok(/^Saved: 1 client\. .*could not be noted/.test(clientLine(p)) && / ok/.test(p.by('aeth-clients').querySelector('.aeth-status').className), clientLine(p)); assert.strictEqual(marks(p).length, 1, 'sent once'); assert.strictEqual(rec(p, 'client_map'), undefined);
+    const next = page(site(w => { delete w.kv.aeth_settings.client_map; })); await next.run(1000); assert.ok(EARLIER.test(clientLine(next)));
+    off = false; p.by('aeth-scan').click(); await p.run(1000); assert.strictEqual(rebuilds(p), 2); assert.strictEqual(rec(p, 'client_map').format, 2);
+  }
+  // a map that could not be rebuilt gets no mark
+  p = page(site(w => { delete w.kv.aeth_settings.client_map; w.search = { 'Rebuild map': DOWN }; })); await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(1000); assert.ok(/client map could not be rebuilt/.test(clientLine(p)), clientLine(p)); assert.strictEqual(marks(p).filter(x => x.method === 'POST').length, 0); assert.strictEqual(rec(p, 'client_map'), undefined);
+  // Save clients is pressed before the answer about the mark is there: the late answer does not go over what the save said
+  p = page(site(w => { delete w.kv.aeth_settings.client_map; w.fail = (m, u) => m === 'GET' && /aeth_settings\/client_map/.test(u) ? { after: 5000, status: 404, json: {} } : null; })); await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(9000); assert.ok(/^Saved: 1 client\./.test(clientLine(p)), clientLine(p));
+  // no clients: the mark is neither read nor written
+  p = page(w => { w.kv.aeth_clients = {}; delete w.kv.aeth_settings.client_map; }); await p.run(1000); p.by('aeth-scan').click(); await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(1000); assert.strictEqual(p.sent.filter(x => /client_map/.test(x.at + x.body) && /aeth_settings/.test(x.at)).length, 0);
+
+  // ---- Finish: the Command center is opened when Splunk Web serves it, not while it still shows its own page "has not been fully configured"
+  const looks = q => q.sent.filter(x => SOC.test(x.at)), HREF = '/en-US/app/aeternae_threat_hunting/aeth_soc', OPENING = 'Setup is finished. Opening the Command center…';
+  const finish = async answer => { let k = 0; const q = page(w => { w.fail = (m, u) => SOC.test(u) ? answer(k++) : null; }); await q.run(1000); q.forget(); q.by('aeth-finish').click(); return q; };
+  p = await finish(() => REAL); await p.run(0); assert.strictEqual(p.window.location.href, HREF, 'served at the first look: opened at once'); assert.strictEqual(p.text('aeth-scan-status'), OPENING); await p.run(120000); assert.deepStrictEqual(looks(p).map(x => x.method), ['GET']); assert.strictEqual(p.writes(/apps\/local/).length, 1);
+  const NOT_YET = { 'the other page': OTHER, 'its title alone': { text: '<title>\n Manager - Splunk</title>' }, 'its words alone': { text: '<title>x</title>has not been fully configured' }, 'sent on to the setup page': { url: 'http://s:8000/en-US/app/aeternae_threat_hunting/aeternae_setup', text: '<title>Loading...</title>' }, 'sent on to the manager': { url: 'http://s:8000/en-US/manager/aeternae_threat_hunting/apps/local', text: '<title>x</title>' },
+    '503': { status: 503, text: 'aeth_soc' }, '500': { status: 500, text: '' }, 'no answer': { none: true }, 'a broken answer': { torn: true } };
+  for (const how of Object.keys(NOT_YET)) {
+    p = await finish(k => k < 3 ? NOT_YET[how] : REAL); await p.run(4400); assert.strictEqual(p.window.location.href, '', how); assert.strictEqual(looks(p).length, 3, how); assert.strictEqual(p.text('aeth-scan-status'), OPENING, how);
+    await p.run(200); assert.strictEqual(p.window.location.href, HREF, how); await p.run(120000); assert.strictEqual(looks(p).length, 4, how + ': it stops looking'); assert.strictEqual(p.text('aeth-scan-status'), OPENING, how);
+  }
+  // served, though the name of the view is not in it, or on the same address with something behind it
+  for (const page1 of [{ text: '<title>Loading...</title>' }, { url: 'http://s:8000' + HREF + '/?x=1', text: '<title>Loading...</title>' }, { status: 404, text: '<title>Not there</title>' }]) { p = await finish(() => page1); await p.run(0); assert.strictEqual(p.window.location.href, HREF, JSON.stringify(page1)); }
+  // never served, or a look that is not answered: opened after 45 seconds all the same, and not before
+  for (const never of [OTHER, { none: true }, { after: 1e9, text: '' }]) { p = await finish(() => never); await p.run(44900); assert.strictEqual(p.window.location.href, '', 'too early'); await p.run(200); assert.strictEqual(p.window.location.href, HREF); assert.ok(!/ err/.test(p.by('aeth-scan-status').className)); const seen = looks(p).length; await p.run(60000); assert.strictEqual(looks(p).length, seen, 'it stops looking'); }
+  // pressed again while the first is saving or looking: one run
+  p = await finish(k => k < 3 ? OTHER : REAL); p.by('aeth-finish').click(); await p.run(2000); p.by('aeth-finish').click(); await p.run(60000); assert.strictEqual(p.writes(/apps\/local/).length, 1); assert.strictEqual(p.writes(SETTINGS).length, 1); assert.strictEqual(looks(p).length, 4); assert.strictEqual(p.window.location.href, HREF);
+  // the app could not be marked: the error line, no look, and the button works again
+  let refuse = true; p = page(w => { w.fail = (m, u) => refuse && m === 'POST' && /apps\/local/.test(u) ? { status: 403, json: {} } : null; }); await p.run(1000); p.by('aeth-finish').click(); await p.run(60000); assert.strictEqual(p.text('aeth-scan-status'), 'Could not finish setup (HTTP 403). You need the admin role.'); assert.strictEqual(looks(p).length, 0); assert.strictEqual(p.window.location.href, '');
+  refuse = false; p.by('aeth-finish').click(); await p.run(1000); assert.strictEqual(p.window.location.href, HREF);
+
   through = true; console.log('Setup when Splunk does not answer: all checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
 

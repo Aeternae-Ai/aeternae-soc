@@ -5,7 +5,8 @@ Newest first. "Do once" lines are steps an admin has to take after installing th
 ## 0.11.0 build 183: what a Splunk 10 showed, "cannot be read" is no longer "empty", and alert runs that cannot file wait (28 December 2026)
 
 Install it over the version you have. **Do once, on Splunk 10 only, if you installed a pack there with build 182:** Setup > Detection packs, remove
-the pack and install it again. Its detections were all parked.
+the pack and install it again. Its detections were all parked. **Do once, if you have clients:** Setup > Clients, press Save clients (Setup reminds
+you). The client map is written again, in the order described under "Whose a row is" below.
 
 **Know before you install: an alert run that cannot read its rules no longer files by guesswork. It keeps its rows in a file and files them when
 Splunk's store answers again.** See "Alerts" below: who is held, where, for how long.
@@ -31,6 +32,10 @@ Splunk's store answers again.** See "Alerts" below: who is held, where, for how 
 * Setup > Clients: one request carried `output_mode` twice, which every Splunk answers with 400, so the audit-trail macro was written again at every
   save.
 * The first-run report knows 10.9.0.3 as a version the app was run on.
+* **Finish setup on Splunk 10.** "Finish setup and open the Command center" landed on Splunk's own page 'The app has not been fully configured':
+  splunkd has the app marked as configured at once, but Splunk Web 10 goes on for about ten seconds showing that page in place of every page of
+  the app, and it does not refresh by itself. Setup now says "Setup is finished. Opening the Command center…", waits until Splunk Web serves
+  the Command center, and then opens it (after 45 seconds in any case). Measured and tried on the test copy.
 * **Setup fetches the detections.** The package for Splunkbase comes without them (build 182), and until now you had to unpack a second file over the
   app by hand and restart Splunk. Now Setup > Detection packs has a button for it, and "Set everything up and check it" does it by itself. No command
   line, no restart. A Splunk that cannot reach GitHub takes the file from the app's folder `local/`: fetch it on another computer, put it there under
@@ -58,23 +63,44 @@ again, a write is not sent a second time on a guess.
   (rows with a rule id) also the detections switched off per client and the governor's limit. When one of them cannot be read it asks again for up
   to three minutes; on the test copy an alert sent in the first minute after a start was filed about 45 seconds later. Before, it filed the rows
   without the rules it could not read: muted detections opened alerts, and a client's alert could be filed as the site's own. Now it files nothing
-  by guesswork, **and the rows are kept**:
-  * **Held.** When the store still does not answer, or the reads of a run have taken 15 minutes together, the run puts its rows into a file in
-    `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that begins `HELD:` and ends with exit code 2. So do the rows of alerts that could not be
-    saved because the store went away between the reading and the writing. At most 500 files, 200 MB, 7 days. The files hold rows of your logs,
-    and of your clients' logs; they hold no key and no password.
+  by guesswork, and **every row a search found is filed, held, or named in a line `NOTHING FILED` with the way to send it again.** Only a run that
+  is killed, or a machine that goes down, can say nothing.
+  * **Held.** When the store still does not answer, or the reads of a run have taken 15 minutes together (an answer that comes drop by drop is
+    given up then too, at most 30 seconds later), the run puts its rows into a file in `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that
+    begins `HELD:` and ends with exit code 2. So do the rows of alerts that could not be saved because the store went away between the reading and
+    the writing, the rows a run has not saved 26 minutes after its start (Splunk stops the action after 30, and a store that hangs while it saves
+    would use them up), and the rows of a run that ends with an error nobody foresaw. At most 500 files, 200 MB and 7 days; a few files more
+    when a run gets no turn at the folder within 5 seconds, and copies while rows are being filed. The files hold rows of your logs, and of your
+    clients' logs, as the search found them: no key or password of the app is written there, but a row can hold a password that was in a log.
   * **Filed later.** The new search "AETH Queue - File held rows" (every 5 minutes) and every run of the system or an admin that has filed its own
     rows file what waits (`FILED FROM HOLD:`): by the mutes, tunings, switches and governor as they are then, and for the client each row was found
-    for, when the clients could be read before the run had to stop. When they could not, the client is looked up at filing; one that was removed
-    while the rows waited still owns them. An open alert for the same thing gets the hits; the audit event says how long the rows waited (`held_s`).
+    for, when the clients could be read before the run had to stop. A row that carries its client (every detection pack puts it there) keeps it.
+    For the other rows of a run that could not read the clients, the client is looked up at filing, but only while the clients are still the ones
+    of then: **when the clients were changed while such rows waited, they are not filed.** Whose they are is not known any more, and the rules of
+    now could give one client's rows to another. They go to the folder `bad` in there, in a file of their own, with a `NOTHING FILED` line; the
+    other rows of the run are filed. "Changed" means that Save clients was pressed in Setup after the rows were held, also when nothing was
+    different, or that a client was removed since. An open alert for the same thing gets the hits; the audit event says how long the rows waited
+    (`held_s`).
   * **Who is held.** Runs of Splunk's system user (every search that belongs to nobody: all that ship with the app) and of holders of the right
     `admin_all_objects`. A search owned by somebody else, a `power` user too, is not held: the system would store evidence for him that he may not
     store himself. Give such a detection to an admin or to nobody.
-  * **`NOTHING FILED:`** (ERROR, with the search, the number of rows and a `| sendalert aeth_queue ...` that sends them again) is still what a run
-    says when Splunk refuses a read (401, 403), when its owner is not held, when the holding place is full, when rows have waited more than 7
-    days, and when a held file failed five times for a reason of its own (it is then in the folder `bad` in there, kept for a person to look at).
-  * The search "AETH Alert - SOC engine problem" keeps its kind "alerts not filed" for those lines and has the new kind "alerts waiting" for rows
-    held more than 10 minutes; Engine health shows "Runs held / filed later". The app's own README says the rest: clusters, the lock, the limits.
+  * **`NOTHING FILED:`** (ERROR, with the search, the number of rows and a `| sendalert aeth_queue ...` that sends them again) is what a run says
+    when Splunk refuses a read (401, 403) or refuses to save an alert (400, 401, 403, 404), when its owner is not held, when the holding place is
+    full, when rows have waited more than 7 days, when the clients were changed while rows without a known client waited, when the results file
+    of the search is damaged or missing (the rows before a damaged spot are filed), when a run of somebody who is not held ends with an error,
+    and when a held file failed five times for a reason of its own (it is then in the folder `bad` in there, kept for a person to look at).
+    `bad` has no age limit: its oldest files are deleted only when that makes the room rows need that have to wait, and a WARN line names each.
+  * **One at a time in the folder.** Every change in the held folder is made under a lock of the operating system (on the empty file `guard`,
+    which stays there): two runs cannot take one held file, and none can remove another's lock. A second model's run of the tests on Windows
+    had shown both: there, two renames of one file at the same moment can both be told that it worked. When another process keeps that lock, the
+    log says so in a `HELD:` line with the number of runs that wait.
+  * **Events once.** When a filed file cannot be deleted (on Windows while another program, such as a virus scanner, has it open), its alerts
+    are in the queue, and their evidence and audit events are written once, by the run that can delete it; until then a `HELD:` line says so.
+  * One very long field in a result (over 131,072 characters) or a NUL byte no longer stops a whole run without a word, and one damaged number in
+    a stored alert no longer stops every client's alerts of that run.
+  * The search "AETH Alert - SOC engine problem" keeps its kind "alerts not filed" for the `NOTHING FILED` lines and has the new kind "alerts
+    waiting" for rows held more than 10 minutes; Engine health shows "Runs held / filed later". The app's own README says the rest: clusters, the
+    two locks, the limits, what is in `bad`.
   The governor: when its count of a rule's alerts cannot be read, it does nothing for that rule in that run, the alerts are filed, and a WARN line
   says so; an answer that is not a list of alerts no longer switches a detection off. One tuning record that makes no sense no longer hides the
   tunings after it.
@@ -91,18 +117,34 @@ again, a write is not sent a second time on a guess.
   page says that the queue could not be read yet, looks again by itself and loads its lists without a reload. Counters show "–", not 0, while
   nothing was read. The AI box saves the conversation only after it asked for the stored one and got it, or was told that there is none; the
   burnout switch does not save from settings it could not read. Tuning's "Restore" is offered to the SOC roles only (the gate refused it for
-  everybody else already). A hunt sent to the queue says how its search ended. A stored conversation of the AI box that is damaged is left as it
-  is: the box says so and keeps new messages on that page only, until "New chat" replaces it. Where the site's name, the site's own age targets or
+  everybody else already). A hunt sent to the queue says how its search ended. A stored conversation of the AI box that is damaged, in whole or
+  in one message, is left as it is: the box says so and keeps new messages on that page only, until "New chat" replaces it. Where the site's name, the site's own age targets or
   the swarm's model could not be read, the pages say so.
+* **Whose a row is.** A client's own evidence index comes before every other rule now: another client's pattern that names a host, a sourcetype or
+  a server no longer takes it in. That holds in what detection packs label rows with (the client map and the table of exact index names, where
+  an evidence index is now marked as one), in the macros Setup writes and in the alert action alike. The shared `aeth_audit`, and a name no
+  index can have, give no rule. The same pattern of two clients, and two patterns of the same
+  rank, go to the lower client id in the map too: the search that writes the map sorted the ids the wrong way round, so packs labelled such rows
+  with the higher id while Setup's macros and the alert action gave them to the lower one. The wrong order was seen on the Splunk 10 test copy,
+  and the corrected search was run there with the real macro: an evidence index, the same index of two clients, two patterns of the same rank and
+  the same host rule of two clients each came out as described here. The map of a site is written again when you press Save clients; until then
+  it is the one the earlier build wrote.
 * **Setup.** Every form that shows what is saved reads it first. Its fields and its Save are shut from the moment the page asks until Splunk
   answered with the record or said that there is none, so a late answer no longer replaces what you typed (the OSINT keys form shows no saved key
-  and writes only the keys you type). When the page has stopped looking by itself, or Splunk refused, the button **Read again** comes under the
-  form's line: it reads once more and then goes on as when the page is opened. No form needs a reload any more. A list of saved keys, tokens,
-  roles or users that comes back empty beside an error message of Splunk's is a failed read, not "none saved". While
+  and writes only the keys you type). When the page has stopped looking by itself, Splunk refused, or the answer could not be put into the form,
+  the button **Read again** comes under the form's line: it reads once more and then goes on as when the page is opened. No form needs a reload
+  any more. A list of saved keys, tokens, roles or users that comes back empty beside an error message of Splunk's is a failed read, not "none
+  saved", and so is a list with an entry that has no name, no content or, for a key, no user name: the forms that rest on it stay shut. While
   Splunk is starting the page looks again by itself for about three minutes; after a refusal it says what to do. "Saved", "No key saved" and
   "Restart Splunk" are no longer said after a read that failed. "Scan again" and "Finish setup" read the Data settings first and write nothing when
   that read fails or is refused. A role, a field stanza, a macro or a group is created only after Splunk said that it is not there (404). Save ticketing needs
-  the settings and the list of saved tokens.
+  the settings and a readable list of saved tokens; with either missing the form stays shut. A saved list of your own ticket systems that is
+  damaged is no longer taken for "none": Setup says what is wrong, shows the text in the box so that you can correct it, and does not save the
+  ticketing form until then, so the settings of those systems stay. A settings field that holds something other than text or a number is no
+  longer shown as "[object Object]" and saved as that in the ticketing, AI, AI profile, Hudson Rock, queue and access forms: the form stays
+  shut and offers Read again. **After the update Setup tells a site with clients that its client map was written by an earlier version: press
+  Save clients once** (Scan again and Finish do it too). If Save clients names a problem first, such as a pattern that covers another client's
+  evidence index, put that right first; until then Scan again and Finish stop on it as well.
 * **Detection packs.** A detection is parked when Splunk refuses its search, when it fails one of the tries, or when a try fails after 25 seconds
   or more ("Too slow here"). A Splunk that says at once that it is busy or starting, or does not answer, gives no verdict: the question is
   asked three times, then the pack stops with "Nothing was changed". When more than a few detections of a pack come out as too slow (more than
@@ -122,10 +164,13 @@ again, a write is not sent a second time on a guess.
   read, or that your role may not read them, where it said "not set up yet", and it picks no alert when it cannot read the clients, whose own
   limits it would overrun. A search that answers with an error and no rows is a failed search, not "no rows" (the AI, the Optimizer, Setup,
   Detections). The Hudson Rock pull ends when the read of the clients fails; before, it went on with the site's own domains.
-  The test-data loader writes its state once, keeps a Pause that was pressed meanwhile, and does not hand a file to Splunk a second time on a
-  guess: a file of which Splunk did not say whether it took it is counted as "may be missing" and named. Enrichment makes no paid lookup while
+  The test-data loader writes its state once and keeps a Pause that was pressed meanwhile. On one machine only one batch runs at a time: the
+  operating system holds the lock and lets go of it when the batch ends or dies. A file is handed to Splunk a second time only when Splunk
+  refused it or could not be reached. A file of which it is not known whether Splunk took it, also after a run that was killed, is counted as
+  "may be missing" and named, not as installed. When the install cannot make its lock file, the page goes on saying why. Enrichment makes no paid lookup while
   its cache does not answer or is refused. The backup writes nothing when a collection does not come as a list of records; its purge deletes
-  the notes of an alert page by page and the alert last, goes on past an alert it cannot purge, and says how many stayed and why. The Okta input
+  the notes of an alert page by page and the alert last, looks for new notes once more before it deletes the alert and keeps it when it finds one,
+  goes on past an alert it cannot purge, and says how many stayed and why. The Okta input
   writes UTF-8 on every platform and talks to splunkd without a proxy; a token whose read fails, or does not come as JSON, is not "no token saved".
 * **The installer of the detections.** A second independent review ran it, as first built, on Windows against 55 files: the real one, and 54
   damaged or hostile ones, which were all refused; a third ran the released file again. Changed after them: detections of another build count as
@@ -142,21 +187,38 @@ Known and not changed in this build:
 
 * **Held rows.** An alert can in rare cases be there twice, or have its hits twice: a run that had to wait and a run that starts just as the store
   is back can both open the same alert, and after a lost answer an alert that was already there is recognised only while nobody and no other run
-  has changed it since. Rows without a client of their own (`aeth_client`, which every detection pack sets) keep their client only when the
-  clients could be read before the run stopped: do not change a client's patterns while rows wait. In a search head cluster every member holds
-  its own rows, only a run on that member files them, and the lock works on one member. When a run is killed after its held file is done and
-  before its events are stored, that evidence is lost, as for any run. What is in the folder `bad` stays until a person deletes it or its room is
-  needed. A custom role with `admin_all_objects` but without the right to write to an index is held all the same. A site that set the action's
-  `maxtime` lower than the app's 30 minutes can have a run killed before it holds.
+  has changed it since (so too while a filed file cannot be deleted: each change to such an alert can add the held hits again). Pressing Save
+  clients sets waiting rows without a known client aside also when nothing was different, and so does anything else that writes the map file;
+  this includes rows a pack marked as the site's own ("-") that have an index. So wait with Save clients until nothing waits. A change to the
+  clients made outside Setup, a record deleted and not marked removed, or a save whose map could not be written while the browser's clock is
+  over an hour slow, is not noticed. An old client list that was never moved to the registry has no map file: its rows without a known client go
+  to `bad`. A run that is killed between deleting a filed file and writing its events loses those events, and nothing says so. With a clock that
+  was set back and a kill at the wrong moment a row can be both in `bad` and filed. A run that dies while it takes room keeps that room for 15
+  minutes. In a search head cluster every member holds its own rows, only a run on that member files them, and both locks work on one member.
+  What is in the folder `bad` stays until a person deletes it or its room is needed. Whoever can write to the held folder can file alerts for
+  any client: it is for Splunk's own account. A custom role with `admin_all_objects` but without the right to write to an index is held all
+  the same. A site that set the action's `maxtime` lower than the app's 30 minutes can have a run killed before it holds. Answers whose headers
+  or chunk-size lines come drop by drop are not stopped by the time limits.
+* **Windows and file systems without locks.** When the file `guard` cannot be locked at all on Windows, held rows wait without an age limit and
+  every run says so in a `HELD:` line; a leftover `lock` file then makes every fresh run wait 20 seconds. On Linux and macOS without file locks
+  the rows are filed without the guard, with a WARN line, and rare doubles are possible.
 * **The rule above is not kept everywhere yet.** Known places: the password store when it is read through Splunk's own library (the Hudson Rock
   key, the keys for analysts): a wrong answer arrives there as an empty list. Evidence and rule text for the AI and for tickets are best effort.
   The search parser's answer is accepted whatever its body (an install runs every detection after it; the first-run row "Searches Splunk
   accepts" does not). A pack's own test that returns no row means "matched nothing". The site's name and the swarm's model are read once per
   page. Setup's and the AI box's reads by key ask for a key, not for the very key that was asked for. The Optimizer's hourly look takes an empty
   body for a failed search; on 9.0.0 and 10.9.0.3 a search without rows answers with an empty list, as it should.
-* **The test-data loader.** A file of which Splunk did not say whether it took it may be missing from the index: it is counted and named, its
-  raw file is deleted, and no button fetches it again. If one file takes more than 15 minutes to download, the lease runs out and a second batch
-  can hand it over as well. A Pause pressed in the instant between the loader's read of its state and its write is lost.
+* **The test-data loader.** A file of which it is not known whether Splunk took it may be missing from the index: it is counted and named, its
+  raw file is deleted, and no button fetches it again. The lock and the notes hold for one machine. On two search heads that share the KV store
+  a file can be indexed twice when two batches start at the same moment, when one file takes more than 15 minutes to download, or when one
+  machine goes on after a batch died on the other. A Pause or Start pressed in the instant between a read of the state and its write can be lost
+  or can put back an older state; after an older state a file can be handed over again. A power cut can lose the note of the file that was on
+  its way.
+* **The purge of old alerts.** A note written in the instant between the purge's last look and the deletion of its alert stays without the
+  alert. A purged alert that got a new note meanwhile is kept, but its older notes are gone (they are in the backup made before).
+* **Clients.** Until Save clients is pressed once, the client map and the clients' macros are the ones the earlier build wrote: packs go on
+  labelling rows by that map, while the alert action, which reads the clients itself, already uses the corrected order. An evidence index that was typed as `aeth_audit` counted as that
+  client's own index in the map of earlier builds; it is the shared index for everybody now.
 * An install of the detections: two installs started within the same moment are kept apart by a lock file, not by the operating system; the
   lock file of a run that died stays.
 

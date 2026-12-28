@@ -235,38 +235,58 @@ A mapping is promoted into the shipped app only after it has been checked on rea
 
 The queue lives in Splunk's KV store. When a search finds something and the store does not answer, the alert action asks again for up to three
 minutes. If it still does not answer, the rows are kept in a file and filed later, by the rules as they are then: a mute or a tuning you add in the
-meantime counts. The same happens to rows whose alerts could not be saved. An open alert for the same thing gets the hits added; otherwise a new
+meantime counts. The same happens to rows whose alerts could not be saved because the store did not answer. All reads of a run together may take 15 minutes, an answer that
+comes too slowly included; then its rows are held too. An open alert for the same thing gets the hits added; otherwise a new
 one opens, with the times of the rows. Its audit event says in `held_s` how many seconds the rows waited.
 
 - **When they are filed:** after the next run of the system or an admin that can file its own rows, and by the search **AETH Queue - File held rows**, which
   runs every 5 minutes. You do nothing. A file that cannot be filed goes behind the others, so it does not keep them waiting.
 - **Where they wait:** `$SPLUNK_HOME/var/aeternae_held`, one file for each run (`aeth-<date>-<time>-....json.gz`). The files hold rows of your logs, so of
-  your clients too; on Linux and macOS only Splunk's own account can read them, on Windows the rights of Splunk's `var` folder apply. They hold no key and no password of the app.
+  your clients too. They are kept as the search found them, with whatever the logs contain: the app never writes its own keys or the session key there, but a row can itself hold a
+  password that was in a log. On Linux and macOS only Splunk's own account can read them, on Windows the folder has the rights of Splunk's `var` folder.
+- **Who can write there can file alerts for any client.** The app trusts what is in that folder. Splunk's own account and an administrator of the machine can put rows into the
+  queue through it, for any client. Give nobody else the right to write there, and on Windows look at the rights of the `var` folder.
 - **How to see what waits:** list that folder, or look at **Runs held / filed later** on Engine health. In the log:
   `index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" ("HELD:" OR "FILED FROM HOLD:" OR "NOTHING FILED:")`.
   After 10 minutes the search **AETH Alert - SOC engine problem** says so as well (kind "alerts waiting"). Check the KV store then: `splunk show kvstore-status`.
-- **Limits:** 500 files, 200 MB, 7 days. When there is no room, or the rows are older, they are not filed, and an ERROR line with `NOTHING FILED` says how to
+- **Limits:** 500 files, 200 MB, 7 days, and 500 MB for one run when it is unpacked. Runs that hold at the same moment take their room one after the other; a run that does not get its turn within 5
+  seconds holds its rows all the same, so in a rush there can be a few files more. When there is no room, or the rows are older, they are not filed, and an ERROR line with `NOTHING FILED` says how to
   send them again.
 - **Whose rows are held:** those of searches that run as Splunk's system user (all of the app's own; a scheduled search that belongs to nobody) or as a user
   with the right `admin_all_objects`, so an admin. The app asks Splunk for this; when Splunk does not answer or does not name the right, nothing is held. A search owned by
   somebody who is neither (a `power` user too) is not held: its run says `NOTHING FILED` as before. Give such a detection to an admin or to nobody. Held rows are
   filed with the system's rights, evidence and audit events included, which a `power` user cannot write himself. For the same reason only runs of the system or an admin file what waits.
-- **When Splunk refuses a read** (no right to it), nothing is held: the line `NOTHING FILED` says what to put right.
-- **Whose client the rows are:** when the clients could be read before the run had to stop, each row keeps the client it was found for. When they could not
-  be read either, the client is looked up when the rows are filed; a client removed in the meantime (or in the hour before) still counts then. What the app cannot know:
-  the index, host, sourcetype or server patterns of a client that you changed while the rows waited. Rows without a client of their own (`aeth_client`, which every
-  detection pack sets) are then matched with the new patterns. So do not change patterns while rows wait after an outage, or look at the alerts with `held_s` afterwards.
-- **What cannot be used:** a damaged file, or one that failed 5 times for a reason of its own (such as a read that fails while other files are filed), goes to the
-  folder `bad` in there, with an ERROR line. The 7 days do not apply there: it stays, with the rows of your clients in it, until you delete it or its room is needed.
+- **When Splunk refuses** (no right to read something or to save an alert, or an alert it cannot store), nothing is held: the line `NOTHING FILED` says how many alerts and rows it is about, what to
+  put right, and how to send them again.
+- **Whose client the rows are:** when the clients could be read before the run had to stop, each row keeps the client it was found for, whatever you change afterwards. A row that
+  carries its client (`aeth_client`) keeps it too. For the other rows of a run that could not read the clients, the client is looked up when they are filed, but only when the clients are still the ones of then.
+- **When you changed the clients while such rows waited, they are not filed.** After you removed one client and added another, the new rules could give the first one's rows to the second,
+  with the evidence, and nobody could see it. So the app does not guess: it puts those rows into the folder `bad` in there, in a file of their own, and writes an ERROR line `NOTHING FILED` with the
+  `| sendalert aeth_queue ...` of the run. The other rows are filed. Look whose the rows are before you send them again. "Changed" means: "Save clients" was pressed in Setup after the
+  rows were held, also when nothing was different (the app looks at the time of the file `lookups/aeth_client_map_local.csv`, which each save writes, and at the times in the client records), or a client was removed after that or in
+  the hour before, because that time comes from the clock of a browser. When the app cannot tell, that counts as changed. A site without clients has nothing to mix up. If you can, wait with
+  "Save clients" until nothing waits any more.
+- **What cannot be used:** a damaged file, one that is larger or has other times in it than the app writes, or one that failed 5 times for a reason of its own (such as a read that fails while other files are filed), goes to the
+  folder `bad` in there, with an ERROR line. The 7 days do not apply there: it stays, with the rows of your clients in it, until you delete it or its room is needed: then the oldest files there are deleted, only when that makes enough room for rows that have to
+  wait, and a WARN line names each of them. It can be the only copy of rows that were never filed, so look there after an outage.
 - **An alert can still be there twice, or have its hits twice.** The app keeps this rare, it cannot rule it out. A run that had to wait and a run that starts just as the store is
   back can both open the same alert. When the store took an alert but its answer got lost, a new alert is recognised later in any case; an alert that was
   already there is recognised only while nobody and no other run has changed it since: else its hits are added again, or a second alert opens when it was closed.
+- **When a filed file cannot be deleted** (on Windows while another program, such as a virus scanner, has it open), its alerts are in the queue, but their evidence and audit events are not written
+  yet: the next run that can delete the file writes them, once. An alert that was already there and that somebody or another run has changed since is not recognised: then the hits of the held rows are
+  added again, as said above. Until then a line that begins `HELD:` says so and names the file, also after the 7 days, for as long as the store can say that the alerts are saved.
+- **A run that is killed right after it deleted a filed file** has not written its evidence and audit events yet, and nothing can say so: the alerts are in the queue without them.
+- **Every row is filed, held, or named in a line `NOTHING FILED`:** also when the results file is damaged or missing, or a run ends with an error nobody foresaw. Rows before a damaged spot are
+  filed. A run that could not save everything 26 minutes after its start holds the rest, because Splunk stops it after 30. Only a run that is killed before that, or a machine that goes down, can say nothing.
 - **Evidence that could not be stored** is not tried again: the alerts are in the queue, an ERROR line says how many events are missing and of which search, and
   the run ends as failed.
 - **Search head cluster:** every member holds its own rows, and only a run on that member files them. Splunk runs a scheduled search on one member each time, which the
   captain chooses, so **AETH Queue - File held rows** does not reach every member every 5 minutes, and never one that is set to run no scheduled searches: rows there wait
   for the next run on that member, and the 7-day limit too is only seen by such a run. After an outage look into the folder on every member. The
   lock (a file named `lock`) that keeps two runs from opening one alert twice works on one member, not between them. A run that cannot have it files all the same and says so in its last line.
+  The same holds for the empty file `guard`, which every run of that member locks for the moment in which it changes something in the folder. It stays there; leave it.
+  When it cannot be locked at all (it belongs to another user, or the file system has no locks), the rows are filed without it on Linux and macOS, and the log says so; on Windows they wait until it can be, and each run says so in a `HELD:` line.
+  The same line comes when another process keeps it locked: look then for an old process of `aeth_queue.py` that hangs.
 
 ### AI assist and burnout mode
 
