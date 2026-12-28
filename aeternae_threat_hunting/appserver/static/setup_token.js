@@ -1938,9 +1938,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       return { rec: c, id: id, index: ix, hosts: parts.host, sts: parts.sourcetype, servers: servers.length ? servers : ['*'], spec: base + (ix.indexOf('*') < 0 ? 1 : 0), plen: ix.length };
     });
     // A client's evidence index is its data as well, and it comes before every rule that is not one (16, more than 8 + 4 + 2 + 1): no pattern of another client takes in
-    // acme_fw_aeth, whatever host, sourcetype or server it names. The shared index is nobody's own. client_rules() in bin/aeth_queue.py keeps to the same order.
+    // acme_fw_aeth, whatever host, sourcetype or server it names. The shared index is nobody's own, and a name no index can have is none: no rule for either, as in
+    // index_name() and client_rules() of bin/aeth_queue.py and in the search "AETH Clients - Rebuild map", which keep to the same order.
     var ev = clientEvidence(c.evidence_index);
-    if (ev && !/[^a-z0-9_\-]/.test(ev)) groups.push({ rec: c, id: id, index: ev, hosts: ['*'], sts: ['*'], servers: ['*'], spec: ev === 'aeth_audit' ? 1 : EVIDENCE_SPEC, plen: ev.length });
+    if (ev !== 'aeth_audit' && ev.length <= 255 && /^[a-z0-9][a-z0-9_-]*$/.test(ev)) groups.push({ rec: c, id: id, index: ev, hosts: ['*'], sts: ['*'], servers: ['*'], spec: EVIDENCE_SPEC, plen: ev.length });
     return groups;
   }
   function ruleBeats(o, mine) { return o.spec !== mine.spec ? o.spec > mine.spec : o.plen !== mine.plen ? o.plen > mine.plen : o.id <= mine.id; }
