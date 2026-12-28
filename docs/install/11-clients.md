@@ -358,7 +358,7 @@ Both must be right. A client's user who also holds Splunk's role `user` or `powe
 |---|---|
 | The client has an index of its own, which no other client reads and which your own site does not use under that name either, on any server (never `main`), and no host or source type patterns. A role cannot be limited to a part of an index. | **Setup > Clients** |
 | The clients are saved. | same place |
-| **Alert queue: Locked to the SOC roles** is ticked, and the line below says "The alert queue is locked to: admin, power." (before the first **Save access** it also names `sc_admin`, the admin role of Splunk Cloud) | **Setup > Access** |
+| **Alert queue: Locked to the SOC roles** is ticked, and the line below says "The alert queue is locked to: admin, power." (as long as neither **Save access** nor **Save clients** has written the lists, it also names `sc_admin`, the admin role of Splunk Cloud) | **Setup > Access** |
 | Everybody on your own team has one of the **SOC roles**. | same place |
 | **Client logins may** has only the ticks you want. | same place |
 | "The gate is running." If it says "The gate is not running": restart Splunk once. If it says "Could not check whether the gate is running": do what the end of the line says. | same place, "Check roles and users", **Check** |
