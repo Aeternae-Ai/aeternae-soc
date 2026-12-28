@@ -194,6 +194,13 @@ again, a write is not sent a second time on a guess.
 * Tests: `tests/test_queue_hold.py` runs the alert action against a store that is away, comes back, loses an answer or dies half way.
   `tests/test_setup_failures.js`, `tests/test_packs_failures.js` and `tests/test_pages_failures.js` run the real page scripts against a
   Splunk that answers 503, 401, 403, 404, nothing, or something else than asked. Each repair was taken out once to see its test fail.
+* What was run, and where. On the Splunk Enterprise 10.9.0.3 test copy (Linux): a first install from the two release files, the first run, every
+  page, Setup with its forms, the packs, alerts by `| sendalert` and by scheduled searches with rows and without, a hold with the store switched
+  off and the filing afterwards, the client rules, Finish, and a saved Data record with an object in one field. On Windows 10 (Python 3.12.5, no
+  Splunk): a second model ran the test suite three times; in the third run, on the source before the last two repairs, 40 of its 43 entries
+  passed and 3 could not run because pySigma is not installed there, the hold test passed 20 times in a row, and 500 two-process tries at one
+  held file on the real Windows lock gave no double claim. Not run: an install on Windows; any Splunk 9.0.0 with builds 181 to 183; the tests'
+  symbolic-link cases on Windows (that account may not make links); what Splunk 9.0.0 gives an alert action.
 
 Known and not changed in this build:
 
@@ -211,6 +218,13 @@ Known and not changed in this build:
   any client: it is for Splunk's own account. A custom role with `admin_all_objects` but without the right to write to an index is held all
   the same. A site that set the action's `maxtime` lower than the app's 30 minutes can have a run killed before it holds. Answers whose headers
   or chunk-size lines come drop by drop are not stopped by the time limits.
+* **A run without rows of which nobody can tell whether it had some.** When the results file Splunk named is not there, and what Splunk gave
+  the action neither says that there is no first result nor carries one, the run is taken for one that found nothing; the WARN line
+  `RESULTS NOT KNOWN:` says so, with the way to send the rows again. The search "AETH Alert - SOC engine problem" does not count that line. A
+  results file that is there and empty, without a first result, is a search that found nothing, without a line. What Splunk gives the action
+  was taken down on 10.9.0.3 only, in five kinds of runs, and none was of this kind; 9.0.0 was not tried. Every search that ships with the app,
+  and every one that Setup or the pack page makes, triggers on "more than 0 results": Splunk does not run the action for them when they found
+  nothing.
 * **Client records that Setup did not write.** A record written by something else can be spelled in a way that the search, Setup and the alert
   action read differently: a list such as `*,pc1`, a mode in capitals or with spaces around it, a name with a no-break space, a list that is
   only a line break. Setup's Save does not write a record again for its spelling alone. Records that Setup wrote are not affected.
