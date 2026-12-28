@@ -516,6 +516,20 @@ assert sv.calls == [('POST', '/servicesNS/nobody/Splunk_TA_windows/configs/conf-
                     ('POST', '/services/data/inputs/win-event-log-collections/_reload', {}), ('POST', '/services/data/inputs/script/_reload', {})]
 assert isinstance(sp._input('a', SEC), UrlEncoded)
 assert sp.inputs() == [{'stanza': SEC, 'app': 'search', 'content': {'disabled': False, 'blacklist1': None}}] and sp.search('index=x', 1, 2) == [{'a': 1}] and sv.calls[-1][2]['search'] == 'search index=x' and sv.calls[-1][2]['exec_mode'] == 'oneshot'
+# a search that failed answers with HTTP 200 and an error in its messages: no measurement of nothing (build 184)
+def says(doc):
+    sv.post = lambda path, **kw: Body(doc)
+    try: return sp.search('index=x', 1, 2)
+    except O.OptError as e: return str(e)
+fatal, error = [{'type': 'FATAL', 'text': 'Unknown index'}], [{'type': 'ERROR', 'text': 'Search peer is down'}]
+assert says({'messages': fatal}) == says({'messages': fatal, 'results': [{'a': '1'}]}) == 'Splunk could not run the search: Unknown index'
+assert 'peer is down' in says({'messages': error, 'results': []}) and 'peer is down' in says({'messages': error, 'results': [{'count': '0'}]}), 'a count of nothing beside an error is no count'
+assert says({'messages': error, 'results': [{'count': '7'}]}) == [{'count': '7'}] and says({'messages': [{'type': 'INFO', 'text': 'x'}], 'results': []}) == [] and says({'messages': []}) == [] and says({'results': [{'count': '0'}]}) == [{'count': '0'}]
+assert 'could not be read' in says([]) and 'could not be read' in says({'results': 'x'})
+w2 = World(); w2.search = lambda *a, **k: O.search_rows({'messages': error, 'results': []}); w2.kv['usual'] = ('usual', json.dumps({'hour': 5, 'sources': {}})); w2.kv['settings'] = ('settings', json.dumps({'mode': 'tell'})); was = dict(w2.kv)
+try: O.watch(w2, 100 * 3600); raise SystemExit('an hour that could not be read was looked at')
+except O.OptError: assert w2.kv == was, 'the hour stays to be looked at'
+del sv.post
 assert sp.load('state') is None and sp.take('lease', {'at': 5}) and not sp.take('lease', {'at': 6}); sp.save('change:x', 'change', {'id': 'x'}); sp.save('change:x', 'change', {'id': 'x', 'n': 2}); assert sp.changes() == [{'id': 'x', 'n': 2}]
 sp.drop('lease'); sp.drop('lease'); assert sp.load('lease') is None
 sv.kvstore = {}; assert sp.load('state') is None and sp.changes() == []; refused(lambda: sp.save('a', 'b', {}), 'Restart Splunk once')

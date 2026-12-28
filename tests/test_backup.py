@@ -81,6 +81,14 @@ assert sorted(r['_key'] for r in p.kvstore['aeth_alerts'].data.rows) == ['nodate
 for d in (0, 1, 89):
     try: B.purge_closed(p, d, now=NOW); raise SystemExit('purged with days=%d' % d)
     except B.BackupError: pass
+# an alert with more notes than one page: all of them go before it does; notes that cannot be deleted keep their alert (build 184)
+many = lambda: service(aeth_alerts=[{'_key': 'old', 'alert_id': 'AETH-OLD', 'status': 'closed_fp', 'closed_at': NOW - 400 * day}], aeth_notes=[{'_key': 'n%05d' % i, 'alert_id': 'AETH-OLD'} for i in range(7)] + [{'_key': 'x', 'alert_id': 'AETH-X'}])
+page, B.NOTES = B.NOTES, 3; p = many()
+assert page == 5000 and B.purge_closed(p, 365, now=NOW) == (1, 7) and [r['_key'] for r in p.kvstore['aeth_notes'].data.rows] == ['x'] and p.kvstore['aeth_alerts'].data.rows == []
+p = many(); p.kvstore['aeth_notes'].data.delete_by_id = lambda key: None
+try: B.purge_closed(p, 365, now=NOW); raise SystemExit('the alert went without its notes')
+except B.BackupError as e: assert 'AETH-OLD' in str(e) and len(p.kvstore['aeth_alerts'].data.rows) == 1
+B.NOTES = page
 # the command: the admin's; restore needs the collection twice; a purge writes a backup first; splunklib's own attribute names are not reused
 src = open(os.path.join(APP, 'bin', 'aeth_backup.py'), encoding='utf-8').read()
 assert '"admin_all_objects" not in who["capabilities"] and who["username"] != aeth_access.SYSTEM_USER' in src

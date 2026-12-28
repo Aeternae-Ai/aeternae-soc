@@ -1175,6 +1175,19 @@ def num(v, default=0.0):
         return default
 
 
+def search_rows(doc):
+    """The rows in the answer to a search. A search that failed answers with HTTP 200 as well and says so in its messages: that is no
+    measurement of nothing. An error beside real rows (a lookup of another app that is missing, say) does not spoil them."""
+    rows, said = (doc.get("results") or [], doc.get("messages") or []) if isinstance(doc, dict) else (None, [])
+    if not isinstance(rows, list) or not isinstance(said, list):
+        raise OptError("Splunk's answer to a search could not be read.")
+    bad = [m for m in said if isinstance(m, dict) and str(m.get("type") or "").upper() in ("ERROR", "FATAL")]
+    real = [r for r in rows if isinstance(r, dict) and [v for v in r.values() if v not in ("0", "", None)]]
+    if bad and (not real or [m for m in bad if str(m["type"]).upper() == "FATAL"]):
+        raise OptError("Splunk could not run the search: %s" % (" ".join(aeth_access.redact(str(bad[0].get("text") or "it gave no reason")).split())[:200]))
+    return rows
+
+
 class Splunk(object):
     """What the optimizer asks of Splunk, so the tests can stand in for it."""
 
@@ -1190,7 +1203,7 @@ class Splunk(object):
     def search(self, spl, earliest, latest, count=0, max_time=SEARCH_SECONDS):
         body = self.s.post("/servicesNS/nobody/%s/search/jobs" % APP, search=spl if spl.lstrip().startswith("|") else "search " + spl, exec_mode="oneshot", output_mode="json", count=count,
                            max_count=50000, max_time=max_time, earliest_time=earliest, latest_time=latest).body.read()
-        return json.loads(body.decode("utf-8")).get("results") or [] if body.strip() else []
+        return search_rows(json.loads(body.decode("utf-8"))) if body.strip() else []
 
     def server(self):
         """The server's name, the host names its own logs carry, SPLUNK_HOME, SPLUNK_DB and what it runs on."""

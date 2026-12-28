@@ -51,6 +51,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aeth_access  # noqa: E402
+from aeth_data import missing, read_again, unreadable  # noqa: E402
 
 try:
     from urllib.request import Request, urlopen
@@ -894,6 +895,20 @@ def client_limits(records):
     return out
 
 
+def search_answer(body):
+    """(rows, error text or "") of a search's JSON answer. A search that failed answers with HTTP 200 as well and says so in its messages:
+    without rows that is an error, not "no rows"."""
+    doc = json.loads(body.decode("utf-8"))
+    if not isinstance(doc, dict) or not isinstance(doc.get("results", []), list):
+        raise AiError("Splunk's answer to the search could not be read")
+    rows, said = doc.get("results", []), doc.get("messages")
+    bad = [m for m in (said if isinstance(said, list) else []) if isinstance(m, dict) and str(m.get("type") or "").upper() in ("ERROR", "FATAL")]
+    wrong = clip(redact(bad[0].get("text") or "it gave no reason"), 300) if bad else ""
+    if bad and (not rows or [m for m in bad if str(m["type"]).upper() == "FATAL"]):
+        raise AiError("the search failed: %s" % wrong)
+    return rows, wrong
+
+
 def kv_all(data, page=1000):
     """Every record of a KV collection, in pages (one request is cut off at its limit). Stops when a page brings nothing new."""
     out, seen = [], set()
@@ -930,8 +945,10 @@ def main():
         def _setup(self):
             kv = aeth_access.kv(self.service)
             try:
-                cfg = dict(DEFAULTS, **{k: v for k, v in kv["aeth_settings"].data.query_by_id("ai").items() if not k.startswith("_")})
-            except Exception:
+                cfg = dict(DEFAULTS, **{k: v for k, v in read_again(lambda: kv["aeth_settings"].data.query_by_id("ai")).items() if not k.startswith("_")})
+            except Exception as exc:
+                if unreadable(exc):               # not "not set up yet": what is saved cannot be read right now
+                    raise AiError("the AI settings could not be read: Splunk's store does not answer (%s). If Splunk has just started, wait a minute and try again" % type(exc).__name__)
                 cfg = dict(DEFAULTS)
             if self.action == "test" and self.daybreak in ("on", "off"):
                 cfg["daybreak"] = self.daybreak
@@ -940,6 +957,8 @@ def main():
             provider = (self.provider or cfg.get("provider") or "").strip().lower()
             if not provider:
                 raise AiError("AI assist is not set up yet: choose a provider and save a key on the Setup page")
+            if not self._caller_scope().get("known"):          # worked out before the store answered. Not asked again here: the check in generate() went by this one
+                raise AiError("AI assist: which clients you work could not be read from Splunk. If Splunk has just started, wait a minute and try again")
             try:                                  # the admin's key: from the store for the admin, from the sealed copy for an assigned analyst
                 key = aeth_access.secrets(self.service, REALM, sc=self._caller_scope()).get(provider, "")
             except aeth_access.AccessError as exc:
@@ -1226,9 +1245,9 @@ def main():
             if len(trace) >= 12:
                 raise AiError("search budget for this question is used up; answer with what you have")
             r = self.service.jobs.oneshot(full, output_mode="json", count=30, earliest_time=earliest, latest_time=latest, max_time=40)
-            rows = json.loads(r.read().decode("utf-8")).get("results", [])
+            rows, wrong = search_answer(r.read())
             trace.append({"tool": "splunk_search", "spl": full[7:] if task is not None and full.startswith("search ") else spl, "earliest": earliest, "latest": latest, "rows": len(rows)})
-            return "<data>\n" + fence(clip(json.dumps(rows, sort_keys=True), 7000)) + ("\n(no rows)" if not rows else "") + "\n</data>"
+            return "<data>\n" + fence(clip(json.dumps(rows, sort_keys=True), 7000)) + ("\n(no rows)" if not rows else "") + ("\n(Splunk also reported an error, so rows may be missing: %s)" % fence(wrong) if wrong else "") + "\n</data>"
 
         def _swarm_job(self, kv, title, detail, alert_id, agents, by, priority="medium", alert=None):
             now, jid = int(time.time()), new_id("JOB")
@@ -1458,18 +1477,23 @@ def main():
                 # One client's switch is its own record (aeth_client_rules, key "<client>|<rule_id>", "-" for the default client), which the queue
                 # applies; the switch for everyone stays in aeth_rule_state, which the packs apply. Neither one touches the other.
                 key, more = "%s|%s" % (cid or "-", rid), ""
+                not_off = "it is not certain that the detection was switched off: Splunk's store did not take the change (%s). Look on the Tuning page, then try again"
                 if do == "rule_off" and scope == "all":
                     doc = {"rule_id": rid, "state": "off", "reason": reason, "by": user, "at": now}
                     try:
                         kv["aeth_rule_state"].data.update(rid, json.dumps(doc))
-                    except Exception:
+                    except Exception as exc:
+                        if not missing(exc):
+                            raise AiError(not_off % type(exc).__name__)
                         kv["aeth_rule_state"].data.insert(json.dumps(dict(doc, _key=rid)))
                 elif do == "rule_off":
                     doc = {"client_id": cid, "client": cname, "rule_id": rid, "rule": str(alert.get("rule") or "")[:200] if str(alert.get("rule_id") or "") == rid else "",
                            "state": "off", "reason": reason, "by": user, "at": now}
                     try:
                         kv["aeth_client_rules"].data.update(key, json.dumps(doc))
-                    except Exception:
+                    except Exception as exc:
+                        if not missing(exc):
+                            raise AiError(not_off % type(exc).__name__)
                         kv["aeth_client_rules"].data.insert(json.dumps(dict(doc, _key=key)))
                 elif do == "rule_on":
                     try:

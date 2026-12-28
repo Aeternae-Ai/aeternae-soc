@@ -100,6 +100,41 @@ try:
         assert ("okta_state" in sp.saved) == bool(runs), "the place it stopped at is only written by a run that fetched"
 finally:
     o.Splunk, sys.stdin, o.collect = _real_splunk, _real_stdin, _real_collect
+# ---- one event with a character the platform's encoding does not have does not stop the collector (build 184): the lines are UTF-8 bytes
+class _Out(object):
+    def __init__(self): self.buffer = io.BytesIO(); self.text = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    def write(self, s): self.text.write(s)
+    def flush(self): self.text.flush()
+_real_stdout = sys.stdout
+event = {"published": "2026-12-22T10:00:00.000Z", "actor": {"displayName": "\u0141ukasz \u65e5"}, "displayMessage": "half \ud83d"}
+try:
+    sp = _Sp({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}')}); sp.save = lambda key, doc: sp.saved.append((key, doc)); o.Splunk = lambda key: sp
+    o.collect = lambda *a, **k: ([o.line(event)], {"next": nxt}, {"status": "ok", "events": 1, "message": ""})
+    sys.stdin, out = io.StringIO("sessionkey\n"), _Out(); sys.stdout = out
+    _, said = _stderr(o.main)
+finally:
+    o.Splunk, sys.stdin, o.collect, sys.stdout = _real_splunk, _real_stdin, _real_collect, _real_stdout
+raw = out.buffer.getvalue()
+assert raw.count(b"\n") == 1 and raw.endswith(b"\n") and "\u0141ukasz \u65e5".encode("utf-8") in raw and json.loads(raw.decode("utf-8")) == event and said == "", raw
+assert [k for k, _ in sp.saved] == ["okta_state", "okta_status"] and sp.saved[0][1]["next"] == nxt and sp.saved[1][1]["status"] == "ok", sp.saved
+# a password store that does not answer is not "no token saved"
+class _Tok(_Sp):
+    token = o.Splunk.token
+assert _stderr(_Tok({}).token) == ("", "") and _stderr(_Tok({"aeternae_threat_hunting%3Aokta_token%3A": (503, "")}).token)[0] is None
+got, said = _stderr(_Tok({"aeternae_threat_hunting%3Aokta_token%3A": (200, "<html>starting</html>")}).token); assert got is None and "not JSON" in said and "starting" not in said, (got, said)
+for answer, saved in (((503, ""), []), ((200, "<html>starting</html>"), []), ((404, ""), ["okta_status"])):
+    sp = _Tok({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}'), "aeternae_threat_hunting%3Aokta_token%3A": answer})
+    try: o.Splunk, sys.stdin = (lambda key: sp), io.StringIO("sessionkey\n"); _stderr(o.main)
+    finally: o.Splunk, sys.stdin = _real_splunk, _real_stdin
+    assert sp.saved == saved, (answer, sp.saved)
+# the call to splunkd on this machine takes no proxy from the environment; the one to Okta may
+had = {k: os.environ.pop(k, None) for k in ("https_proxy", "HTTPS_PROXY", "no_proxy", "NO_PROXY")}
+try:
+    os.environ["https_proxy"] = "http://127.0.0.1:9"
+    assert not [h for h in o.Splunk("k", "https://127.0.0.1:8089").opener.handlers if getattr(h, "proxies", None)]
+    assert [h for h in o.build_opener().handlers if getattr(h, "proxies", None)], "the environment does name one"
+finally:
+    os.environ.pop("https_proxy", None); os.environ.update({k: v for k, v in had.items() if v is not None})
 print("okta collector tests passed")
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

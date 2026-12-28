@@ -328,6 +328,46 @@ def _hand_0109():
     print("0.10.9 hand fixes (aeth_ai) passed")
 _hand_0109()
 
+def _scope_not_read():
+    """Build 184: an analyst asks while Splunk's store starts. His clients were looked for before the settings, so that look found nothing out: "wait", not "you are not assigned"."""
+    import types
+    import aeth_ai as X
+    import aeth_data
+    built = {}; sc = types.ModuleType("splunklib.searchcommands")
+    sc.Configuration = lambda **k: (lambda cls: cls); sc.GeneratingCommand = object; sc.Option = lambda require=False, default="", validate=None: default
+    sc.validators = types.SimpleNamespace(Set=lambda *a: None, Integer=lambda *a: None); sc.dispatch = lambda cls, *a: built.__setitem__(cls.__name__, cls)
+    real = {k: sys.modules.get(k) for k in ("splunklib", "splunklib.searchcommands")}
+    sys.modules["splunklib"], sys.modules["splunklib.searchcommands"] = types.ModuleType("splunklib"), sc
+    X.main()
+    for k, v in real.items():
+        if v is None: sys.modules.pop(k, None)
+        else: sys.modules[k] = v
+    DOCS = {"aeth_settings": {"ai": {"provider": "openai", "model_openai": "m"}, "access": {"soc_roles": "power"}}, "aeth_clients": {"acme": {"_key": "acme", "roles": "analyst_a"}}}
+    class Starting(Exception): status = 503
+    def run(roles, failures):
+        """One question by a user with these roles; the first reads of the store fail. Returns (row, reads, times the key was asked for)."""
+        left, reads, asked = [failures], [], []
+        def answer(name, give):
+            reads.append(name)
+            if left[0]: left[0] -= 1; raise Starting()
+            return give()
+        data = lambda c: types.SimpleNamespace(query_by_id=lambda k: answer(c + "/" + k, lambda: dict(DOCS[c][k])), query=lambda **q: answer(c, lambda: [dict(d) for d in DOCS[c].values()]))
+        cmd = built["AethAi"](); cmd.action, cmd._metadata, cmd.logger = "models", None, types.SimpleNamespace(error=lambda *a: None, warning=lambda *a: None)
+        cmd.service = types.SimpleNamespace(kvstore={c: types.SimpleNamespace(data=data(c)) for c in DOCS})
+        Y = X.aeth_access; keep = Y.caller, Y.gate_whoami, Y._store_keys, Y.load_sealed, aeth_data.STORE_WAITS, X.Client.models
+        Y.caller, Y.gate_whoami = (lambda s: {"username": "ana", "roles": roles, "capabilities": set()}), (lambda s: None)
+        Y._store_keys, Y.load_sealed = (lambda s: asked.append(1) or {}), (lambda *a: {"aeth_ai\nopenai": "K-AI"})
+        aeth_data.STORE_WAITS, X.Client.models = (0, 0), lambda self: ["m"] if self.key == "K-AI" else []
+        try: return list(cmd.generate())[0], reads, len(asked)
+        finally: Y.caller, Y.gate_whoami, Y._store_keys, Y.load_sealed, aeth_data.STORE_WAITS, X.Client.models = keep
+    row, reads, asked = run(["user", "analyst_a"], 0); assert row["ok"] == "1" and row["models"] == ["m"] and asked == 1, row
+    row, reads, asked = run(["user", "analyst_a"], 2)         # the store comes back while the settings are waited for
+    assert row["ok"] == "0" and "wait a minute" in row["error"] and "not assigned" not in row["error"] and "K-AI" not in str(row) and asked == 0, (row, asked)
+    assert reads == ["aeth_settings/access", "aeth_settings/ai", "aeth_settings/ai"], "his clients are not looked for a second time inside _setup: %s" % reads
+    row, reads, asked = run(["user"], 0); assert row["ok"] == "0" and "not assigned to a client" in row["error"], row        # read, and he has none: as before
+    print("scope that could not be read passed")
+_scope_not_read()
+
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,
 # https://aeternaeresearch.com, and is free software under the GNU General Public License, version 3 (GPL-3.0-only), with the additional terms in LICENSING.md.

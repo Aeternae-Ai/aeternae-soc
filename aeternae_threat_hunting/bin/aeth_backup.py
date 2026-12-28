@@ -42,6 +42,7 @@ import aeth_access  # noqa: E402
 
 KEEP = 14
 PAGE = 2000
+NOTES = 5000                                                # notes of one alert read at a time by the purge
 NAME_OK = re.compile(r"^aeth-\d{8}-\d{6}\.json\.gz$")
 COLL_OK = re.compile(r"^aeth_[a-z0-9_]{1,60}$")
 SKIP = ("aeth_audit_outbox", "aeth_enrich_cache")           # passing through, or rebuilt by itself
@@ -165,9 +166,17 @@ def purge_closed(service, days, now=None):
             continue
         if not 0 < closed < cut:
             continue
-        for n in notes.query(query=json.dumps({"alert_id": a.get("alert_id")}), limit=5000):
-            notes.delete_by_id(n["_key"])
-            gone_n += 1
+        seen = set()
+        while True:                                     # page by page until none is left: the alert goes last, so no note is left behind without it
+            page = notes.query(query=json.dumps({"alert_id": a.get("alert_id")}), limit=NOTES)
+            if [n for n in page if n["_key"] in seen]:
+                raise BackupError("the notes of alert %s could not be deleted, so the alert was kept" % a.get("alert_id"))
+            for n in page:
+                notes.delete_by_id(n["_key"])
+                seen.add(n["_key"])
+                gone_n += 1
+            if len(page) < NOTES:
+                break
         alerts.delete_by_id(a["_key"])
         gone_a += 1
     return gone_a, gone_n

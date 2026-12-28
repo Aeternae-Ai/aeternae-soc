@@ -32,7 +32,7 @@ import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlencode, urlparse
-from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
 
 APP = "aeternae_threat_hunting"
 HOSTS = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}\.(okta|oktapreview|okta-emea|okta-gov)\.com$")
@@ -139,7 +139,7 @@ class Splunk(object):
         ctx = ssl.create_default_context()          # splunkd's own port on this machine has a self-signed certificate
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
-        self.opener = build_opener(_NoRedirect(), HTTPSHandler(context=ctx))
+        self.opener = build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=ctx))       # this machine: never through a proxy
 
     def call(self, method, path, body=None):
         data = json.dumps(body).encode("utf-8") if body is not None else None
@@ -177,19 +177,30 @@ class Splunk(object):
             say("could not save %s in Splunk (HTTP %s)" % (key, code))
 
     def token(self):
+        """The saved token; "" when there is none; None when Splunk did not say."""
         code, body = self.call("GET", "storage/passwords/" + quote("%s:okta_token:" % APP, safe="") + "?output_mode=json")
         if code not in (200, 404):
             say("could not read the Okta token from Splunk's password store (HTTP %s)" % code)
+            return None
         try:
             return ((json.loads(body).get("entry") or [{}])[0].get("content") or {}).get("clear_password") or "" if code == 200 else ""
-        except ValueError:
-            return ""
+        except ValueError:                               # an answer, but not Splunk's: that does not say that no token is saved
+            say("could not read the Okta token from Splunk's password store (the answer is not JSON)")
+            return None
 
 
 def say(text):
     """One line for splunkd.log (Splunk logs a script's stderr). Only for what stops the collector: never a secret."""
     sys.stderr.write("aeth_okta: %s\n" % text)
     sys.stderr.flush()
+
+
+def write(lines):
+    """The events for Splunk, as UTF-8 whatever encoding this platform gives stdout. Half a character pair is written as its JSON escape."""
+    data = "".join(ln + "\n" for ln in lines).encode("utf-8", "backslashreplace")
+    sys.stdout.flush()
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
 
 
 def read_session_key(line):
@@ -213,6 +224,8 @@ def main():
     try:
         base = valid_base(cfg["url"])
         token = sp.token()
+        if token is None:
+            return                                       # not "no token saved": it cannot be read right now; the next run tries again
         if not token:
             status.update(status="no_token", message="No API token saved. Type it in Setup > Your data > Okta System Log.")
         else:
@@ -222,9 +235,7 @@ def main():
             if state.get("base") != base:
                 state = {}                               # another tenant: start over
             lines, new_state, status = collect(base, token, state, okta_get)
-            for ln in lines:
-                sys.stdout.write(ln + "\n")
-            sys.stdout.flush()
+            write(lines)
             sp.save("okta_state", dict(new_state, base=base))
     except ValueError as exc:
         status.update(status="bad_address", message=str(exc))

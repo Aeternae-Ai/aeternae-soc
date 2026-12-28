@@ -154,13 +154,18 @@ def may_write(root):
     return True
 
 
-def look(root):
-    """What is in place now, in the fields of the answer."""
+def look(root, source=None):
+    """What is in place now, in the fields of the answer. source: what the package names; detections of another build do not count as installed.
+    The build is the one in the manifest that came with them. The record in local/ has no say: it outlives an upgrade and files unpacked by hand."""
     searches, manifest, shelf = read_or(path_of(root, SEARCHES)), as_dict(read_or(path_of(root, MANIFEST))), as_dict(read_or(path_of(root, SHELF))).get("packs")
     rows, own = rows_of(read_or(path_of(root, CATALOGUE))), parts(searches)
     there = bool(rows and own and count_packs(own[1]) and manifest and "detections_download" not in manifest)
-    return {"installed": "1" if there else "0", "detections": str(rows), "pack_searches": str(count_packs(searches)), "shelf": str(len(shelf) if isinstance(shelf, list) else 0),
-            "writable": "1" if may_write(root) else "0"}
+    other = bool(there and source and str(manifest.get("build")) != source["build"])
+    out = {"installed": "1" if there and not other else "0", "detections": str(rows), "pack_searches": str(count_packs(searches)), "shelf": str(len(shelf) if isinstance(shelf, list) else 0),
+           "writable": "1" if may_write(root) else "0"}
+    if other:
+        out["message"] = "Detections of another build are in place. Install the detections to get the ones that belong to this build."
+    return out
 
 
 # ---------------------------------------------------------------- getting the file
@@ -202,6 +207,8 @@ def download(source, now=time.time):
                 if status in (301, 302, 303, 307, 308):
                     url = urljoin(url, answer.headers.get("Location") or "http:")
                     continue
+                if status == 404:                                                         # GitHub was reached: the way there is not what is wrong
+                    raise DetectionsError("not_there", "The file of detections for this build is not at its address on GitHub (yet): %s answered with status 404. Try again later." % host_of(url))
                 if status != 200:
                     raise no_route("%s answered with status %d" % (host_of(url), status))
                 got, some = io.BytesIO(), getattr(answer, "read1", answer.read)          # read1 gives what has come, so a slow sender cannot hold this loop past its time
@@ -493,8 +500,9 @@ def install(service, root, source, who):
         except OSError as exc:
             if tmp:
                 drop(tmp)
+            drop(path)                                      # one of an earlier install would now say something wrong
             said.append("The note about this install could not be written to %s (%s)." % (path, reason(exc)))
-        aeth_access.audit(service, {"time": note["at"], "actor": who, "action": "detections_installed", "build": note["build"], "sha256": note["sha256"], "source": where}, source="aeth")
+        aeth_access.audit(service, {"time": note["at"], "actor": who, "action": "detections_installed", "build": note["build"], "sha256": note["sha256"], "taken_from": where}, source="aeth")       # "source" is a field of Splunk's own
         return where, " ".join(said)
     finally:
         free_lock(root, mine)
@@ -505,7 +513,7 @@ def answer(service, action, force=False, root=APP_ROOT):
     started = time.time()
     row = dict.fromkeys(("build", "version", "file", "url", "bytes", "sha256", "offline_dir"), "")
     row.update(action=action, ok="0", installed="0", offline_file="0", detections="0", pack_searches="0", shelf="0", writable="0")
-    allowed = False
+    allowed, source = False, None
     try:
         who = aeth_access.caller(service)
         if "admin_all_objects" not in who["capabilities"] and who["username"] != aeth_access.SYSTEM_USER:
@@ -514,7 +522,7 @@ def answer(service, action, force=False, root=APP_ROOT):
         source = load_source(root)
         row.update((k, str(source[k])) for k in ("build", "version", "file", "url", "bytes", "sha256"))
         if action == "install":
-            if look(root)["installed"] == "1" and not force:
+            if look(root, source)["installed"] == "1" and not force:
                 row["did"] = "already installed"
             else:
                 row["source"], said = install(service, root, source, who["username"])
@@ -528,7 +536,10 @@ def answer(service, action, force=False, root=APP_ROOT):
         row.update(code="failed", error="The command for the detections failed: %s." % type(exc).__name__)
     if allowed:                                                 # nobody else is told what is on this server
         try:
-            row.update(look(root), offline_dir=os.path.join(root, "local"))
+            now = look(root, source)
+            if row.get("message") and now.get("message"):
+                now["message"] = row["message"] + " " + now["message"]
+            row.update(now, offline_dir=os.path.join(root, "local"))
             row["offline_file"] = "1" if row["file"] and os.path.isfile(os.path.join(root, "local", row["file"])) else "0"
         except Exception as exc:
             row.setdefault("message", "What is installed could not be read: %s." % type(exc).__name__)

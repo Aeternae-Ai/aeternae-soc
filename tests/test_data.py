@@ -221,6 +221,102 @@ class IdxDown(dict):
     def __getitem__(self, k): raise RuntimeError('503')
 assert D.Splunk(type('S', (), {'indexes': IdxDown()})()).events('x') is None and D.Splunk(type('S', (), {'indexes': {}})()).events('x') == 0
 assert 'if have is None:' in open(os.path.join(APP, 'bin', 'aeth_data.py')).read()
+# ---- what cannot be read is never taken for empty, and a file Splunk has taken is not handed over twice (build 184)
+class Store:
+    """aeth_settings whose update gives the next answer of the list: a status to fail with, or None for done."""
+    def __init__(self, *answers): self.answers, self.did = list(answers), []; self.data = self
+    def __getitem__(self, name): return self
+    def _do(self, what):
+        self.did.append(what); a = self.answers.pop(0) if self.answers else None
+        if a: raise type('E', (Exception,), {'status': a if a > 0 else None})()
+    def update(self, key, doc): self._do('update')
+    def insert(self, doc): self._do('insert')
+slept, D.time.sleep, really_sleep = [], lambda s: slept.append(s), D.time.sleep
+def saving(*answers):
+    s = Store(*answers)
+    try: D.Splunk(type('S', (), {'kvstore': s})()).save('attackdata', {'next': 1}); return s.did, ''
+    except D.DataError as e: return s.did, str(e)
+assert saving() == (['update'], '') and saving(404) == (['update', 'insert'], '') and slept == []
+assert saving(503, 503) == (['update'] * 3, '') and slept == [2, 4], 'the store took nothing: the same write once more'
+did, said = saving(503, 503, 503, 503); assert did == ['update'] * 4 and 'still starting' in said, (did, said)
+for status in (500, 403, 409, -1): did, said = saving(status); assert did == ['update'] and 'could not be saved' in said, 'no insert and no second write on a guess: %s' % status
+del slept[:]; tries = []
+def third():
+    tries.append(1)
+    if len(tries) < 3: raise OSError('timed out')
+    return 'read'
+assert D.read_again(third) == 'read' and slept == [2, 4]
+for exc in (KeyError('x'), Gone404(), type('E', (Exception,), {'status': 403})()):
+    tries = []
+    try: D.read_again(lambda: (tries.append(1), (_ for _ in ()).throw(exc))); raise SystemExit('read')
+    except (KeyError, Exception) as e: assert e is exc and tries == [1]
+D.time.sleep = really_sleep
+# the store goes away right after Splunk took file 1: the next batch knows it all the same
+run, folder, gone, fetched, clock = world()
+sp = Sp(state={'on': '1'}); good_save = sp.save
+def lost(key, doc):
+    if len(sp.handed) >= 2: raise D.DataError('the install state could not be saved')
+    good_save(key, doc)
+sp.save = lost
+try: run(sp); raise SystemExit('a lost state went unnoticed')
+except D.DataError: pass
+assert sp.st['attackdata']['next'] == 1 and sorted(os.listdir(folder)) == ['00000_f0.log', '00001_f1.log', '00001_f1.log' + D.HANDED], (sp.st, os.listdir(folder))
+sp.save = good_save; clock.t += D.LEASE + 1; st = run(sp); names = [h[0] for h in sp.handed]
+assert sorted(names) == sorted(set(names)) and len(names) == 6 and fetched == [0, 1, 2, 3, 4, 5] and st['done'] == '1' and st['files'] == 6 and os.listdir(folder) == [], (names, fetched, st, os.listdir(folder))
+# splunkd goes away during a batch: no answer to the oneshot call, none to "is it being read", none to the save. That is no "taken": the file is handed over in the next batch
+run, folder, gone, fetched, clock = world()
+sp = Sp(state={'on': '1'}); good_save, good_one, good_reading, down = sp.save, sp.oneshot, sp.reading, []
+def one(path, index, st_, so):
+    if len(sp.handed) == 2 and not down: down.append(1); raise OSError('connection refused')
+    good_one(path, index, st_, so)
+def save_or_not(key, doc):
+    if down: raise D.DataError('the install state could not be saved')
+    good_save(key, doc)
+sp.oneshot, sp.save, sp.reading = one, save_or_not, lambda p: True if down else good_reading(p)
+try: run(sp); raise SystemExit('a lost state went unnoticed')
+except D.DataError: pass
+assert sp.st['attackdata']['next'] == 2 and not [n for n in os.listdir(folder) if n.endswith(D.HANDED)], os.listdir(folder)
+sp.oneshot, sp.save, sp.reading = good_one, good_save, good_reading; clock.t += D.LEASE + 1; st = run(sp); names = [h[0] for h in sp.handed]
+assert sorted(names) == [os.path.basename(D.spool_name(folder, r)) for r in R] and st['files'] == 6 and not st.get('failed') and st['done'] == '1' and os.listdir(folder) == [], (names, st)
+# an install from the beginning into an empty index: notes of an earlier install go, and nothing else does; once a batch has run, or while the index holds events, they stay
+import shutil, types
+built = {}; sc = types.ModuleType('splunklib.searchcommands')
+sc.Configuration = lambda **k: (lambda cls: cls); sc.GeneratingCommand = object; sc.Option = lambda require=False, default='', validate=None: default
+sc.validators = types.SimpleNamespace(Set=lambda *a: None, Integer=lambda *a: None); sc.dispatch = lambda cls, *a: built.__setitem__(cls.__name__, cls)
+real = {k: sys.modules.get(k) for k in ('splunklib', 'splunklib.searchcommands')}
+sys.modules['splunklib'], sys.modules['splunklib.searchcommands'] = types.ModuleType('splunklib'), sc
+D.main()
+for k, v in real.items():
+    if v is None: sys.modules.pop(k, None)
+    else: sys.modules[k] = v
+home, had, keep = tempfile.mkdtemp(), os.environ.get('SPLUNK_HOME'), (D.Splunk, D.aeth_access.caller)
+os.environ['SPLUNK_HOME'] = home; D.aeth_access.caller = lambda service: {'username': 'root', 'capabilities': {'admin_all_objects'}}
+def press_start(state, events, index='aeth_attackdata_test'):
+    sp = Sp(); sp.st = {'attackdata:' + index: dict(state)}; sp.events = lambda name: events; D.Splunk = lambda service: sp
+    cmd = built['AethData'](); cmd.service, cmd.action, cmd.index = None, 'start', index
+    row = list(cmd.generate())[0]; return row['ok'], row['error'], sp.st['attackdata:' + index]
+try:
+    assert press_start({}, 0)[0] == '1', 'no spool folder yet: nothing to remove, and no fault'
+    mine, other = D.spool_dir('aeth_attackdata_test'), D.spool_dir('aeth_attackdata'); note = '00001_f1.log' + D.HANDED
+    beside = ['00001_f1.log', 'handed.txt', 'x.handed.log']; away = os.path.join(home, 'away.handed')
+    def lay():
+        for d in (mine, other, os.path.join(mine, 'sub.handed')): os.makedirs(d, exist_ok=True)
+        for p in [os.path.join(mine, n) for n in beside + [note]] + [os.path.join(other, note), os.path.join(mine, 'sub.handed', note), away]: open(p, 'w').close()
+        if not os.path.lexists(os.path.join(mine, 'link.handed')): os.symlink(away, os.path.join(mine, 'link.handed'))
+    rest = sorted(beside + ['sub.handed', 'link.handed'])
+    for state, events, ok, stays in (({'on': '1', 'lease': 0}, 0, '1', True), ({'next': 1, 'lease': 0}, 0, '1', True), ({}, 5, '0', True), ({}, None, '0', True), ({'on': '0', 'note': 'paused at file 0 of 6'}, 0, '1', False), ({}, 0, '1', False)):
+        lay(); fine, said, doc = press_start(state, events); assert fine == ok and (doc.get('on') == '1') == (ok == '1'), (state, events, said, doc)
+        assert sorted(os.listdir(mine)) == sorted(rest + ([note] if stays else [])), (state, events, os.listdir(mine))
+        assert os.listdir(other) == [note] and os.listdir(os.path.join(mine, 'sub.handed')) == [note] and os.path.exists(away), 'something else was removed'
+    lay(); really = os.remove
+    def stuck(path): raise PermissionError(13, 'Permission denied')
+    os.remove = stuck
+    try: fine, said, doc = press_start({}, 0)
+    finally: os.remove = really
+    assert fine == '0' and note in said and 'nothing was started' in said and doc == {}, (fine, said, doc)
+finally:
+    D.Splunk, D.aeth_access.caller = keep; os.environ.pop('SPLUNK_HOME'); shutil.rmtree(home)
+    if had is not None: os.environ['SPLUNK_HOME'] = had
 # one spool folder per index
 assert D.spool_dir('aeth_attackdata') != D.spool_dir('aeth_attackdata_test') and D.spool_dir('aeth_x').endswith('aeth_x')
 # a broken download leaves no .part
