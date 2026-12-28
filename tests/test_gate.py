@@ -72,6 +72,7 @@ class Splunk(object):
         assert path.startswith(G.DATA), path
         parts = path[len(G.DATA):].split("/", 1); coll, key = parts[0], parts[1] if len(parts) > 1 else ""
         if (token, coll) in self.acl_denies: return 403, "{}"
+        if coll not in self.kv: return 404, "{}"      # no such collection
         store = self.kv[coll]
         if method == "GET":
             if key:
@@ -207,6 +208,32 @@ for what in ("authorization/roles", "aeth_settings/access", "aeth_clients", "cur
     req = {"method": "GET", "session": {"authtoken": "t-acme"}, "system_authtoken": "SYS", "query": [["c", "aeth_alerts"]]}
     out = G.answer(json.dumps(req), http=broken(what), cache={})
     assert out["status"] in (401, 503) and "AETH-" not in out["payload"], (what, out)
+# ---- the store does not answer (it is starting): that is its own answer, for the admin too; never "you may see nothing", never "everything" (build 184)
+import aeth_access as A
+def failing(what, how):
+    """Splunk with one thing that does not work: an HTTP status, text that is no JSON, or no answer at all."""
+    def http(method, url, token, body=None):
+        if what not in url: return S.http(method, url, token, body)
+        if isinstance(how, Exception): raise how
+        return how
+    return http
+def through(token, http, method="GET", body=None, **q):
+    out = G.answer(json.dumps({"method": method, "session": {"authtoken": token}, "system_authtoken": "SYS", "query": [list(x) for x in q.items()],
+                               "payload": json.dumps(body) if body is not None else None}), http=http, cache={})
+    return out["status"], json.loads(out["payload"])
+say = lambda got: got["messages"][0]["text"]
+for who in ("t-admin", "t-soc", "t-acme", "t-none"):
+    for how in ((503, "{}"), OSError("timed out")):
+        st, got = through(who, failing("aeth_settings/access", how), op="whoami")
+        assert st == 503 and A.UNREAD in say(got) and "all" not in got, (who, how, st, got)
+for how in ((200, "<html>"), (200, '{"no": "list"}'), (503, "{}")):
+    st, got = through("t-acme", failing("aeth_clients", how), op="whoami"); assert st == 503 and "all" not in got, (how, got)
+assert through("t-acme", failing("current-context", (503, "{}")), op="whoami")[0] == 503 and through("t-acme", failing("current-context", (401, "{}")), op="whoami")[0] == 401
+assert A.UNREAD not in say(through("t-acme", failing("authorization/roles", (500, "x")), op="whoami")[1])             # that is not the store
+# a record that came back as something else is not "no such record": nothing is written over it
+for how in ((200, "[]"), (200, "junk"), (503, "{}")):
+    st, got = through("t-acme", failing("aeth_alerts/a2", how), "POST", {"client_id": "acme", "alert_id": "AETH-2"}, c="aeth_alerts", k="a2")
+    assert st == 503 and S.kv["aeth_alerts"]["a2"]["client_id"] == "beta", (how, st, got)
 out = G.answer(json.dumps({"method": "GET", "session": {"authtoken": "t-acme"}, "query": [["c", "aeth_alerts"]]}), http=S.http, cache={})
 assert out["status"] == 503                                                                                   # no system session: nothing, not everything
 assert G.answer("not json", http=S.http, cache={})["status"] == 500
@@ -243,6 +270,12 @@ assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(opened, status="clos
 assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(opened, owner="tia"))[0] == 403
 assert ask("t-tick", "POST", "aeth_alerts", "a1", body=opened)[0] == 200
 assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(S.kv["aeth_alerts"]["a1"], status="new"))[0] == 403
+# groups that cannot be read: the site's default would be more than this group allows, so the request is refused (build 184)
+for how in ((503, "{}"), (403, "{}"), (200, "{}"), OSError("timed out")):
+    st, got = through("t-read", failing("aeth_groups", how), op="whoami"); assert st == 503 and "may" not in got, (how, got)
+    assert through("t-read", failing("aeth_groups", how), "POST", doc, c="aeth_alerts", k="a1")[0] == 503, how
+    assert through("t-read", failing("aeth_groups", how), c="aeth_alerts", k="a1")[0] == 200                       # reading needs no tick
+    assert through("t-soc", failing("aeth_groups", how), op="whoami")[1]["all"] is True                            # the SOC is in no client group
 assert ask("t-read", "GET", "aeth_groups")[0] == 404                                                     # the groups themselves are not served
 del S.kv["aeth_groups"]
 st, w = ask("t-read", op="whoami"); assert w["may"] == ["ai", "notes", "tasks", "tickets", "work"], w   # no collection (before the upgrade's restart): the default

@@ -103,6 +103,41 @@ class Data(object):
 got = Q.read(Data(Q.PAGE + 7), Q.visible("aeth_alerts", me)); assert len(got) == (Q.PAGE + 7) // 2
 out = Q.shaped(got[:2], ["_key", "client_id", "owner", "tags"]); assert out[0] == {"_key": "00001", "client_id": "acme", "owner": "", "tags": '["a"]'}
 assert set(Q.shaped([{"_key": "1", "a": 1}, {"_key": "2", "b": 2}], [])[0]) == {"_key", "a", "b"}        # every row carries every field
+# ---- build 184: the store is starting. aethq and aethmine ask again, and at the end say so: never no rows without a word
+class Down(Exception):
+    status = 503
+class Starting(Svc):
+    """The gate and the store answer 503 for the first `down` questions, then as they should."""
+    def __init__(self, whoami, down, kv=None): Svc.__init__(self, whoami, kv); self.down = down
+    def get(self, path, **q):
+        if self.down > 0 and path == A.GATE: self.down -= 1; raise Down("HTTP 503")
+        if path != A.GATE: return self._r({"entry": [{"content": {"username": "root", "roles": ["admin"]}}]})
+        return Svc.get(self, path, **q)
+class Col(object):
+    def __init__(self, svc, rows): self.svc, self.rows, self.data = svc, rows, self
+    def query(self, **q): return self.rows if not q.get("skip") else []
+    def query_by_id(self, key): raise Down("HTTP 503")
+slept = []
+s = Starting({"gate": 1, "known": True, "all": True, "ids": []}, 5); s.kvstore = {"aeth_settings": Col(s, []), "aeth_alerts": Col(s, [{"_key": "1", "alert_id": "A1"}])}
+sc, got = Q.load(s, "aeth_alerts", slept.append)
+assert sc["all"] and [d["_key"] for d in got] == ["1"] and slept == [Q.PAUSE] * 2, (sc, got, slept)
+s.down, slept[:] = 10 ** 6, []
+try: Q.load(s, "aeth_alerts", slept.append); raise AssertionError("no rows, and not a word")
+except A.AccessError as exc: assert str(exc) == A.UNREAD and 50 <= sum(slept) <= 70
+class Refused(Exception):
+    status = 403
+def no(*a, **k): raise Refused("HTTP 403")
+s = Svc({"gate": 1, "known": True, "all": True, "ids": []}); s.kvstore = {"aeth_alerts": type("C", (), {"data": type("D", (), {"query": staticmethod(no)})})}
+try: Q.load(s, "aeth_alerts", lambda t: 1 / 0); raise AssertionError("refused is not empty")
+except Refused: pass                                                                                    # asked once: waiting does not help
+assert Q.load(Svc({"gate": 1, "known": True, "all": False, "ids": []}), "aeth_alerts") [1] == []           # somebody who works no client: nothing, as before
+class Junk(object):
+    def query(self, **q): return {}
+try: Q.read(Junk(), lambda d: True); raise AssertionError("an answer that is no list was read as an empty queue")
+except ValueError: pass
+# a client user whose group could not be read (the gate says 503) does not get the site's default instead
+s = Starting(ext, 1); s.kvstore = {"aeth_settings": type("C", (), {"data": type("D", (), {"query_by_id": staticmethod(lambda key: {"external_may": "ai, tickets"})})})}
+assert A.external_may(s, "ai", me) is False and A.external_may(s, "notes", me) is True
 # 0.10.15: a client user's audit event goes to the outbox through the gate, and every settings record a command reads is one the gate serves
 class NoIndex(Svc):
     indexes = {}

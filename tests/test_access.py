@@ -104,6 +104,24 @@ assert X.secrets(session([], ADMIN, [{'realm': 'aeth_ai', 'username': 'openai', 
 assert X.secrets(session([], (), [{'realm': 'aeth_ai', 'username': 'openai', 'clear_password': 'K'}], CLIENTS, username='splunk-system-user'), 'aeth_ai', os.path.join(tempfile.mkdtemp(), 'local', X.SEALED_NAME), b'0123456789abcdef0123') == {'openai': 'K'}
 nobody = X.caller_scope(session(['admin'], ADMIN, clients=CLIENTS, no_context=True))        # Splunk does not say who: nothing, never everything
 assert nobody == X.NOBODY and nobody is not X.NOBODY
+# the store does not answer (it is starting): still nobody, for the admin too, and the answer says why; "refused" stays plain nobody (build 184)
+class Http(Exception):
+    def __init__(self, status): Exception.__init__(self, 'HTTP %d' % status); self.status = status
+def failing(svc, name, exc=None, answer=None):
+    def bad(*a, **k):
+        if exc is not None: raise exc
+        return answer
+    svc.kvstore[name] = types.SimpleNamespace(data=types.SimpleNamespace(query=bad, query_by_id=bad)); return svc
+for roles in (['admin'], ['power'], ['aeth_client_acme']):
+    for exc in (Http(503), OSError('timed out'), ValueError('not JSON')):
+        sc = X.caller_scope(failing(session(roles, clients=CLIENTS), 'aeth_settings', exc))
+        assert sc == dict(X.NOBODY, unread=X.UNREAD) and not X.works_something(sc) and not X.may_work(sc, {'client_id': 'acme'}), (roles, exc, sc)
+    assert X.caller_scope(failing(session(roles, clients=CLIENTS), 'aeth_settings', Http(403))) == X.NOBODY
+assert X.caller_scope(failing(session(['user']), 'aeth_clients', Http(503))).get('unread') and X.caller_scope(failing(session(['user']), 'aeth_clients', Http(403))) == X.NOBODY
+assert X.caller_scope(failing(session(['user']), 'aeth_clients', answer={}))['all'] is False                   # not a list: not "no clients", which is everybody's
+assert 'unread' not in X.caller_scope(session(['user'], clients=CLIENTS)) and X.NOBODY == {'known': False, 'all': False, 'ids': set()}
+try: X.secrets(failing(session(['admin'], clients=CLIENTS), 'aeth_settings', Http(503)), 'aeth_ai', '/nonexistent/x', b'0123456789abcdef0123'); raise SystemExit('a key while nobody knows who asks')
+except X.AccessError as exc: assert str(exc) == X.UNREAD                                                        # not "you are not assigned to a client"
 
 # ---- the sealed copy: only this server opens it; a changed file opens as nothing ----
 S1, S2 = b'server-one-secret-0123456789abcdef', b'server-two-secret-0123456789abcdef'

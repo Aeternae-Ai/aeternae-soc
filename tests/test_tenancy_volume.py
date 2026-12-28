@@ -155,6 +155,7 @@ def run(rows, expect=0, **cfg):
         rc = Q.main()
         out = sys.stderr.getvalue()
     finally:
+        run.log = sys.stderr.getvalue()
         sys.stderr = err
     assert rc == expect, (rc, out)
     return out
@@ -250,8 +251,6 @@ for settings in (DEPLOY, gov(0), gov('0'), gov(''), gov(None), gov('abc'), gov(-
     assert len(real()) == 40 and not store['aeth_client_rules'] and not engine('engine:silenced') and not governor_asked(), settings   # all forty; nothing silenced; nothing even counted
     assert reqs['find aeth_settings'] == 2 and 'governor (off)' in out                                         # the settings are read once: deployment, queue
 reset(aeth_settings=gov(15), aeth_clients=[client('a', 'Client A', 'idx_a')]); knob['down'] = {'aeth_settings'}
-run(forty)
-assert len(real()) == 40 and not store['aeth_client_rules']                                                    # settings that cannot be read: off
 assert Q.governor_limit(Http()) == 0 and Q.GOVERNOR_ALERTS == 15
 knob.clear()
 assert Q.governor_limit(Http()) == 15
@@ -335,11 +334,68 @@ knob['max_url'] = 300                                                           
 try: run(wide, entity_fields='host,user', rule='Wide'); raise SystemExit('a lookup that cannot be made must stop the run')
 except HTTPError: pass
 assert len(real()) == 1050 and all(a['hits'] == 3 for a in real())
+keep, Q.STORE_WAIT = Q.STORE_WAIT, 0
 knob.clear(); knob['down'] = {'aeth_alerts'}
 try: run(wide[:500], entity_fields='host,user', rule='Wide'); raise SystemExit('a store that is down must stop the run')
 except IOError: pass
 assert len(lookups()) == 0 and reqs['find aeth_alerts'] == 0                                                   # no answer at all: one try, no splitting
 print('lookup tests passed: 300-character keys in %d requests of at most %d characters; a shorter server limit is met by splitting' % (len(asked), max(x[3] for x in asked)))
+
+Q.STORE_WAIT = keep
+
+# ---- the KV store is starting: the run waits for it, and what it finds then decides (build 184) ----------------------------------------
+import types
+class Clock(object):
+    """Stands in for the time module of the action: sleeping costs nothing and moves the clock; on_sleep is called after each sleep."""
+    def __init__(s): s.t, s.naps, s.on_sleep = time.time(), [], lambda: None
+    def time(s): return s.t
+    def sleep(s, n): s.naps.append(n); s.t += n; s.on_sleep()
+    def __getattr__(s, name): return getattr(time, name)
+REG_A = [client('a', 'Client A', 'idx_a')]
+POLICY = dict(aeth_settings=DEPLOY, aeth_clients=REG_A, aeth_suppress=[{'_key': 'm', 'rule_id': 'sigma:m', 'entity': '*'}],
+              aeth_client_rules=[{'_key': 'a|sigma:o', 'client_id': 'a', 'rule_id': 'sigma:o', 'state': 'off'}],
+              aeth_tuning=[{'_key': 't', 'rule_id': 'sigma:t', 'state': 'active', 'kind': 'exclude', 'conditions': json.dumps([{'field': 'Computer', 'value': '*'}])}])
+MIX = [row('M', 'a', 'sigma:m'), row('O', 'a', 'sigma:o'), row('T', 'a', 'sigma:t'), row('YES', 'a', 'sigma:y')]
+real_call = Http.call
+def answers(collections, how):
+    """The store answers these collections with `how` (an HTTP status, an exception or a value) while clock.down is true."""
+    def call(s, method, path, body=None, ctype='application/json', query=None):
+        if clock.down and path.startswith(KV) and path[len(KV):].partition('/')[0] in collections:
+            clock.asked += 1
+            if isinstance(how, int): refuse(how, 'no')
+            if isinstance(how, Exception): raise how
+            return how
+        return real_call(s, method, path, body, ctype, query)
+    Http.call = call
+ALL_C = ('aeth_settings', 'aeth_clients', 'aeth_client_rules', 'aeth_suppress', 'aeth_tuning', 'aeth_alerts')
+def begin(collections, how):
+    global clock
+    clock = Q.time = Clock(); clock.down, clock.asked = True, 0
+    reset(**json.loads(json.dumps(POLICY))); answers(collections, how)
+def failed():
+    try: run(MIX)
+    except Exception: return run.log
+    raise SystemExit('the run went on without what it could not read: ' + run.log)
+for which in [ALL_C] + [(c,) for c in ALL_C]:
+    for how in (503, 500, IOError('timed out'), b'', {'messages': []}):
+        begin(which, how)
+        clock.on_sleep = lambda: setattr(clock, 'down', len(clock.naps) < 12)                                  # up after a minute
+        run(MIX)
+        assert [(a['client_id'], a['entity']) for a in alerts()] == [('a', 'YES')] and clock.naps == [Q.STORE_PAUSE] * 12, (which, how, alerts(), clock.naps)
+        begin(which, how)                                                                                # never up
+        out = failed()
+        assert alerts() == [] and not indexed and 0 < sum(clock.naps) <= Q.STORE_WAIT < 1800, (which, how, clock.naps)
+        assert out.count('ERROR aeth_queue: NOTHING FILED: ') == 1 and '4 row(s)' in out and 'not tried again' in out, out
+    begin(which, 403)                                                                                    # refused: said at once, waiting does not help
+    out = failed()
+    assert alerts() == [] and clock.naps == [] and 'NOTHING FILED' in out, out
+begin(('aeth_alerts',), 503); clock.on_sleep = lambda: setattr(clock, 'down', False); run(MIX + [row('H%d' % i, 'a', 'sigma:y') for i in range(150)])
+assert clock.asked == 1 and len(alerts()) == 151                                                               # a store that is not up is not asked again in halves
+for c in ALL_C[1:5]:                                                                                           # 404: no such collection (before the restart that makes it), and nothing to wait for
+    begin((c,), 404); run(MIX)
+    assert clock.naps == [] and 'YES' in [a['entity'] for a in alerts()], c
+Q.time, Http.call = time, real_call
+print('starting store tests passed: waited for, never taken for empty; what still cannot be read files nothing and says so')
 
 # ---- rows with a title of their own and no detection id: the title is their id (0.10.14) ------------------------
 # Under the search's own rule id two titles on one entity shared one alert and the second overwrote the first. Now each title is

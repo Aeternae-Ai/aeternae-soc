@@ -14,11 +14,12 @@
 #    or to present the code as somebody else's work. End of notice.
 import sys, json, io, gzip, csv, importlib.util, time
 spec=importlib.util.spec_from_file_location('q',''+__import__('os').path.join(__import__('os').path.dirname(__file__),'..','aeternae_threat_hunting','bin','aeth_queue.py')+''); q=importlib.util.module_from_spec(spec); spec.loader.exec_module(q)
-store={'aeth_alerts':[], 'aeth_notes':[]}; events=[]
+store={c:[] for c in ('aeth_alerts','aeth_notes','aeth_settings','aeth_clients','aeth_client_rules','aeth_suppress','aeth_tuning')}; events=[]
 class Fake(q.Splunkd):
     def __init__(s,*a): pass
-    def find(s,c,query,limit=1):
+    def find(s,c,query,limit=1,skip=0,sort=''):
         out=[]
+        if c!='aeth_alerts': return []                 # no clients, switches, mutes or tunings here
         for d in store[c]:
             a=query['$and']; dks=[x['dedupe_key'] for x in a[0]['$or']]; sts=[x['status'] for x in a[1]['$or']]; ls=a[2]['last_seen']['$gte']   # open alerts are asked for in bulk: many keys in one query
             if d['dedupe_key'] in dks and d['status'] in sts and d['last_seen']>=ls: out.append(dict(d))

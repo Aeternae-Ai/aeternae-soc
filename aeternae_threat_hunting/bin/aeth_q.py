@@ -25,6 +25,7 @@ import json
 import os
 import re
 import sys
+import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +34,7 @@ import aeth_access  # noqa: E402
 PAGE = 5000
 BY_CLIENT = ("aeth_alerts", "aeth_jobs", "aeth_client_rules")
 BY_POLICY = ("aeth_suppress", "aeth_tuning")
+TRIES, PAUSE = 13, 5              # while Splunk's store does not answer (about a minute after a start) it is asked again, a minute in all
 
 
 def lookup_fields(collection, path=None):
@@ -62,12 +64,37 @@ def read(data, keep):
     rows, seen, skip = [], set(), 0
     while True:
         got = data.query(sort="_key:1", limit=PAGE, skip=skip)
+        if not isinstance(got, list):            # not a list of records: not an empty queue
+            raise ValueError("unexpected answer from the KV store")
         fresh = [d for d in got if isinstance(d, dict) and d.get("_key") not in seen]
         seen.update(d.get("_key") for d in fresh)
         rows += [d for d in fresh if keep(d)]
         skip += len(got)
         if len(got) < PAGE or not fresh:
             return rows
+
+
+def load(service, collection, sleep=time.sleep):
+    """(the caller's scope, the rows of the collection they may see). A store that does not answer yet is asked again for a
+    minute; then AccessError says so, because no rows would read as "there is nothing"."""
+    for n in range(TRIES):
+        if n:
+            sleep(PAUSE)
+        try:
+            who = aeth_access.gate_whoami(service)
+            if who is not None and who.get("known") is True:
+                sc = {"known": True, "all": bool(who.get("all")), "ids": set(str(i) for i in who["ids"])}
+            else:
+                sc = aeth_access.caller_scope(service)
+            if sc.get("unread"):
+                continue
+            if not aeth_access.works_something(sc):
+                return sc, []
+            return sc, read(aeth_access.kv(service, who)[collection].data, visible(collection, sc))
+        except Exception as exc:
+            if not aeth_access.not_readable(exc):
+                raise
+    raise aeth_access.AccessError(aeth_access.UNREAD)
 
 
 def shaped(rows, fields):
@@ -84,15 +111,11 @@ def main():
         collection = Option(require=True, validate=validators.Set(*(BY_CLIENT + BY_POLICY)))
 
         def generate(self):
-            who = aeth_access.gate_whoami(self.service)
-            if who is not None and who.get("known") is True:
-                sc = {"known": True, "all": bool(who.get("all")), "ids": set(str(i) for i in who["ids"])}
-            else:
-                sc = aeth_access.caller_scope(self.service)
-            if not aeth_access.works_something(sc):
-                return
-            data = aeth_access.kv(self.service, who or {})[self.collection].data
-            for row in shaped(read(data, visible(self.collection, sc)), lookup_fields(self.collection)):
+            try:
+                rows = load(self.service, self.collection)[1]
+            except aeth_access.AccessError as exc:           # the search ends with this sentence, not with an empty table
+                self.error_exit(exc, str(exc))
+            for row in shaped(rows, lookup_fields(self.collection)):
                 yield row
 
     dispatch(AethQ, sys.argv, sys.stdin, sys.stdout, __name__)
