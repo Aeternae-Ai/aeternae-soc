@@ -205,14 +205,18 @@ again, a write is not sent a second time on a guess.
 * Tests: `tests/test_queue_hold.py` runs the alert action against a store that is away, comes back, loses an answer or dies half way.
   `tests/test_setup_failures.js`, `tests/test_packs_failures.js` and `tests/test_pages_failures.js` run the real page scripts against a
   Splunk that answers 503, 401, 403, 404, nothing, or something else than asked. Each repair was taken out once to see its test fail.
-* What was run, and where. On the Splunk Enterprise 10.9.0.3 test copy (Linux): a first install from the two release files, the first run, every
-  page, Setup with its forms, the packs, alerts by `| sendalert` and by scheduled searches with rows and without, a hold with the store switched
-  off and the filing afterwards, the client rules, Finish, and a saved Data record with an object in one field. On Windows 10 (Python 3.12.5, no
-  Splunk): a second model ran the test suite three times; in the third run, on the source before the last two repairs, 40 of its 43 entries
-  passed and 3 could not run because pySigma is not installed there, the hold test passed 20 times in a row, and 500 two-process tries at one
-  held file on the real Windows lock gave no double claim. Not run: an install on Windows; any Splunk 9.0.0 with builds 181 to 183; the tests'
-  symbolic-link cases on Windows (that account may not make links); what Splunk 9.0.0 gives an alert action.
-
+* What was run, and where. On the Splunk Enterprise 10.9.0.3 test copy (Linux): a first install from the two release files with the first run
+  and every page (with the files as they were before the last four repairs, which touch the alert action and Setup's Data form; the final
+  files were then installed over them); with the final files: alerts by `| sendalert` and by scheduled searches, with rows and without,
+  Setup with its forms, Finish, a saved Data record with a list in one field, and a read of the Data settings that never got an answer (a
+  browser whose request was held back; before the repair the buttons stayed shut, after it they came back). Earlier in this build, on the
+  same copy: the packs, a hold with the store switched off and the filing afterwards, and the client rules. On Windows 10 (Python 3.12.5,
+  Node 24, no Splunk): a second model ran the test suite six times as the build went on. The last run, on the final source: 40 of its 43
+  entries passed, none failed, and 3 could not run because pySigma is not installed there; the hold test passed six times. One run before,
+  the hold test had stopped at a line of its own that copied a file onto its own name in other letters, which is the same file on Windows;
+  the test was corrected, not the app. An earlier run made 500 two-process tries at one held file on the real Windows lock: no double
+  claim. Not run: an install on Windows; any Splunk 9.0.0 with builds 181 to 183; the tests' symbolic-link cases on Windows (that account
+  may not make links); what Splunk 9.0.0 gives an alert action.
 Known and not changed in this build:
 
 * **Held rows.** An alert can in rare cases be there twice, or have its hits twice: a run that had to wait and a run that starts just as the store
