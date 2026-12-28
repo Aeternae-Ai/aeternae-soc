@@ -2579,11 +2579,32 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       .then(function (j) { fresh = !!(Array.isArray(j.entry) && j.entry[0] && j.entry[0].content && j.entry[0].content.configured === false); }).catch(function () { fresh = false; }) : Promise.resolve();
     return known.then(function () { if (fresh && !autoDone) { autoDone = true; if (pending().length) return enableAll(true); } });
   }
+  /* Splunk has the app marked as configured at once, but Splunk Web 10 goes on for some seconds showing its own page "has not been fully configured" in place of every page of the app, and that one
+     does not refresh by itself. So the Command center is looked at until Splunk Web serves it, and only then opened. After 45 seconds it is opened all the same. */
+  function openWhenServed(target, view) {
+    return new Promise(function (done) {
+      var over = false;
+      function go() { if (over) return; over = true; window.clearTimeout(last); window.location.href = target; done(); }
+      function path(u) { return String(u).replace(/^https?:\/\/[^\/]+/i, '').replace(/[?#].*$/, '').replace(/\/+$/, ''); }
+      function look() {
+        if (over) return;
+        fetch(target, { credentials: 'include', cache: 'no-store' }).then(function (r) {
+          if (r.status >= 500) return false;
+          return r.text().then(function (t) { return t.indexOf(view) >= 0 || !(r.redirected && path(r.url) !== path(target) || /has not been fully configured/i.test(t) || /<title[^>]*>\s*Manager/i.test(t)); });
+        }).then(null, function () { return false; }).then(function (ready) { if (ready) go(); else window.setTimeout(look, 1500); });        // not readable is "not yet"
+      }
+      var last = window.setTimeout(go, 45000);        // a clock of its own: a look that is never answered does not hold it up
+      look();
+    });
+  }
+  var finishing = false;                 // Finish was pressed and is at work: another press starts nothing
   document.getElementById('aeth-finish').addEventListener('click', function (e) {
     e.preventDefault();
+    if (finishing) return;
+    finishing = true;
     saveSettings().then(function () { return call('POST', '/' + locale + '/splunkd/__raw/services/apps/local/' + APP, form({ configured: 'true' }), 'application/x-www-form-urlencoded'); })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); window.location.href = '/' + locale + '/app/' + APP + '/aeth_soc'; })
-      .catch(function (er) { say(er.clients || er.asIs ? er.message : 'Could not finish setup (' + er.message + '). You need the admin role.', 'err'); });
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); say('Setup is finished. Opening the Command center…', ''); return openWhenServed('/' + locale + '/app/' + APP + '/aeth_soc', 'aeth_soc'); })
+      .catch(function (er) { say(er.clients || er.asIs ? er.message : 'Could not finish setup (' + er.message + '). You need the admin role.', 'err'); }).then(function () { finishing = false; });
   });
   /* Queue: the noise governor, kept in aeth_settings key "queue" (field governor = alerts per rule per client in 24 hours; TENANCY.md).
      Off by default: what hits becomes an alert. Other fields of the record are kept as they are. */
