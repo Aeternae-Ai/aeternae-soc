@@ -40,7 +40,7 @@ class Node {
   put(c, i) { if (c.parentNode) c.parentNode.kids.splice(c.parentNode.kids.indexOf(c), 1); c.parentNode = this; this.kids.splice(i === undefined ? this.kids.length : i, 0, c); return c; }
   appendChild(c) { return this.put(c); } insertBefore(c, b) { return this.put(c, b ? this.kids.indexOf(b) : undefined); } removeChild(c) { this.kids.splice(this.kids.indexOf(c), 1); c.parentNode = null; return c; }
   replaceChild(n, o) { const i = this.kids.indexOf(o); this.removeChild(o); return this.put(n, i); }
-  remove(i) { this.removeChild(this.options[i]); } get children() { return this.kids.filter(k => k.tag); } get lastChild() { return this.kids[this.kids.length - 1]; } get options() { return this.all().filter(n => n.tag === 'option'); }
+  remove(i) { this.removeChild(this.options[i]); } get children() { return this.kids.filter(k => k.tag); } get nextSibling() { const k = this.parentNode.kids; return k[k.indexOf(this) + 1] || null; } get tagName() { return this.tag.toUpperCase(); } get lastChild() { return this.kids[this.kids.length - 1]; } get options() { return this.all().filter(n => n.tag === 'option'); }
   get value() {
     if (this.tag === 'option') return 'value' in this.at ? this.at.value : this.textContent;
     if (this.tag === 'select') { const o = this.options.map(x => x.value); return this.val !== null && (o.includes(this.val) || this.val === '') ? this.val : o[0] || ''; }
@@ -124,7 +124,8 @@ const FULL = () => ({ kv: { aeth_settings: {
 
 function page(change) {
   const w = FULL(); if (change) change(w);
-  const body = markup(xml), sent = [], real = splunk(w); let clock = 1.79e12, timers = [], seq = 0;
+  const body = markup(xml), born = body.all(), sent = [], real = splunk(w); (w.kept || []).forEach(i => { born[i].disabled = true; });        // kept: elements a browser left shut over a reload
+  let clock = 1.79e12, timers = [], seq = 0;
   const by = id => body.all().filter(n => n.at.id === id)[0] || null, on = {};
   const document = { cookie: 'splunkweb_csrf_token_8000=k', body, getElementById: by, createElement: t => new Node(t), createTextNode: t => ({ textContent: String(t), parentNode: null }), querySelectorAll: q => body.querySelectorAll(q), querySelector: q => body.querySelector(q),
     addEventListener: (e, fn) => (on[e] = on[e] || []).push(fn), dispatchEvent: e => (on[e.type] || []).forEach(fn => fn(e)) };
@@ -135,7 +136,8 @@ function page(change) {
     const method = (o && o.method) || 'GET', at = decodeURIComponent(u), b = o && o.body ? String(o.body) : ''; assert.ok((u.match(/output_mode=json/g) || []).length <= 1, u);
     const a = w.fail(method, at, b) || real(method, at, b); sent.push({ method, at, body: b, status: a.status || 200 });
     if (a.none) return Promise.reject(new TypeError('Failed to fetch'));
-    const s = a.status || 200; return Promise.resolve({ ok: s < 300, status: s, json: () => a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) });
+    const s = a.status || 200, reply = { ok: s < 300, status: s, json: () => a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) };
+    return a.after ? new Promise(go => setT(() => go(reply), a.after)) : Promise.resolve(reply);        // after: the answer takes that many milliseconds
   };
   class FakeDate extends Date { static now() { return clock; } }
   new Function('require', 'document', 'window', 'fetch', 'navigator', 'setTimeout', 'clearTimeout', 'Date', 'CustomEvent', 'Event', js)((x, fn) => fn(), document, window, fetch, {}, setT, clearT, FakeDate, class { constructor(t) { this.type = t; } }, class { constructor(t) { this.type = t; } });
@@ -145,7 +147,7 @@ function page(change) {
   const field = (box, k) => by(box).querySelector('[data-k="' + k + '"]');
   // the writes since the mark, "POST collection/key" for the store and the end of the address for the rest; searches are not writes
   const writes = re => sent.filter(s => s.method !== 'GET' && !/search\/jobs/.test(s.at) && (!re || re.test(s.at)));
-  return { w, by, run, text, button, field, sent, writes, window, body, forget: () => { sent.length = 0; }, set: (box, k, v) => { const f = field(box, k); f.value = v; f.fire('change'); } };
+  return { w, born, by, run, text, button, field, sent, writes, window, body, forget: () => { sent.length = 0; }, set: (box, k, v) => { const f = field(box, k); f.value = v; f.fire('change'); } };
 }
 const rec = (p, k) => p.w.kv.aeth_settings[k], is503 = re => (m, u) => m === 'GET' && re.test(u) ? DOWN : null, SETTINGS = /aeth_settings\//, PASSWORDS = /storage\/passwords\?/;
 const UNREADABLE = { '503': DOWN, 'no answer': { none: true }, 'a page of HTML with 200': { html: true }, 'the wrong shape': { json: [] }, 'an empty object with 200': { json: {} }, 'refused': { status: 403, json: {} } };
@@ -178,8 +180,48 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   assert.ok(/^Found data/.test(p.text('aeth-scan-status')) && /^Ticket system: Jira/.test(p.text('aeth-ticket-status')) && /^Provider:/.test(p.text('aeth-ai-status')) && /1 client, 1 shown/.test(p.text('aeth-clients')) && /Tier 1/.test(p.text('aeth-users')));
   assert.deepStrictEqual(p.writes().map(x => x.at), []);
   // it stops looking after a few minutes, and a refusal is final at once
-  p = page(w => { w.fail = is503(/aeth_settings\/ai/); }); await p.run(3600000); const asked = p.sent.filter(x => /aeth_settings\/ai/.test(x.at)).length; assert.ok(asked > 5 && asked < 15, String(asked)); assert.ok(/Saving is off until they are read: reload the page\.$/.test(p.text('aeth-ai-status')));
+  p = page(w => { w.fail = is503(/aeth_settings\/ai/); }); await p.run(3600000); const asked = p.sent.filter(x => /aeth_settings\/ai/.test(x.at)).length; assert.ok(asked > 5 && asked < 15, String(asked)); assert.ok(/Saving is off until they are read: press Read again\.$/.test(p.text('aeth-ai-status')));
   p = page(w => { w.fail = (m, u) => /aeth_settings\/ai/.test(u) ? { status: 403, json: {} } : null; }); await p.run(3600000); assert.strictEqual(p.sent.filter(x => /aeth_settings\/ai/.test(x.at)).length, 1); assert.ok(p.by('aeth-ai-save').disabled);
+
+  // ---- the looks are used up, or Splunk refused: every shut form has the button "Read again", which reads (and writes nothing) and opens the form without a reload
+  const FIELDS = q => ['aeth-deploy', 'aeth-ticket', 'aeth-ai', 'aeth-soul', 'aeth-hudson'].reduce((l, b) => l.concat(q.by(b).querySelectorAll('[data-k]')), [q.by('aeth-ticket-systems'), q.by('aeth-queue').querySelector('input'), q.by('aeth-access').querySelector('.aeth-acc-roles'), q.by('aeth-access').querySelectorAll('select').filter(s => /Hold: /.test(s.textContent))[0]]);
+  const again = q => q.body.all().filter(n => n.tag === 'button' && n.textContent === 'Read again');
+  for (const how of Object.keys(UNREADABLE).filter(k => k !== 'the wrong shape')) {        // [] is an empty list of clients: that one is read
+    let bad = true; p = page(w => { w.fail = (m, u) => bad && m === 'GET' && (/collections\/data/.test(u) || PASSWORDS.test(u)) ? UNREADABLE[how] : null; }); await p.run(3600000);
+    allOff(p, ' is on, ' + how); FIELDS(p).forEach(f => assert.ok(f.disabled, how + ': open but not read: ' + JSON.stringify(f.at))); assert.ok(!/reload the page/i.test(p.body.textContent), how); assert.ok(!/…$/.test(p.text('aeth-scan-status')));
+    const lines = again(p).map(b => { const row = /aeth-acc-row/.test(b.parentNode.className) && b.parentNode.kids.length === 1 ? b.parentNode : b, k = row.parentNode.kids; return k[k.indexOf(row) - 1]; }); assert.strictEqual(lines.length, 12, how + ': ' + lines.map(n => n.textContent).join(' | ')); lines.forEach(n => assert.ok(/ead again/.test(n.textContent), how + ': ' + n.textContent));
+    p.forget(); again(p)[0].click(); await p.run(3600000); assert.strictEqual(again(p).length, 12, how + ': a second failure keeps the button, once');
+    // a client typed meanwhile stays, and the ones that are read come once
+    p.by('aeth-client-add').click(); const nm = p.by('aeth-clients').querySelector('.aeth-cl-name'); nm.value = 'Typed'; nm.fire('input'); p.by('aeth-clients').querySelectorAll('.aeth-cl-idx').concat(p.by('aeth-clients').querySelector('.aeth-cl-new').querySelectorAll('input')).forEach(i => { if (!i.value && i.type === 'text') { i.value = 'typed'; i.fire('input'); } });
+    p.button('Cancel', 'aeth-clients').click();
+    p.forget(); bad = false; for (let b; (b = again(p)[0]);) { b.click(); await p.run(1000); }
+    allOn(p, ' stayed off after Read again, ' + how); FIELDS(p).forEach(f => assert.ok(!f.disabled, how)); assert.deepStrictEqual(p.writes().map(x => x.at), [], how + ': reading wrote something');
+    assert.strictEqual(p.field('aeth-deploy', 'lookback').value, '-30d'); assert.strictEqual(p.field('aeth-soul', 'custom_text').value, 'be kind'); assert.strictEqual(p.field('aeth-hudson', 'domains').value, 'acme.example'); assert.strictEqual(p.field('aeth-ticket', 'jira_url').value, 'https://a.example'); assert.strictEqual(p.by('aeth-queue').querySelector('input').value, '5');
+    assert.ok(/^Found data/.test(p.text('aeth-scan-status')) && /^Ticket system: Jira/.test(p.text('aeth-ticket-status')) && /^Provider:/.test(p.text('aeth-ai-status')) && /^Keys saved for/.test(p.text('aeth-osint-status')) && /1 client, 1 shown/.test(p.text('aeth-clients')) && /Tier 1/.test(p.text('aeth-users')) && p.text('aeth-soul-status') === '' && /The gate is running\. No client role/.test(p.text('aeth-access')) && /They run now/.test(p.text('aeth-access')), how + ': ' + p.text('aeth-access'));
+  }
+  // the old list of clients, shown in place of a registry that could not be read, is not added a second time when it is read
+  let gone = true; p = page(w => { w.kv.aeth_settings.clients = { list: '[{"name":"ACME","indexes":"acme"}]', migrated: '1' }; w.fail = (m, u) => gone && /data\/aeth_clients/.test(u) ? DOWN : null; }); await p.run(3600000); assert.ok(/1 client, 1 shown/.test(p.text('aeth-clients'))); p.button('Read again', 'aeth-clients').click(); await p.run(3600000); assert.ok(/1 client, 1 shown/.test(p.text('aeth-clients')), 'listed once after a second failure: ' + p.text('aeth-clients')); p.forget(); gone = false; p.button('Read again', 'aeth-clients').click(); await p.run(1000);
+  assert.ok(/1 client, 1 shown/.test(p.text('aeth-clients')), p.text('aeth-clients')); assert.deepStrictEqual(p.writes().map(x => x.at), []); assert.ok(!p.button('Save clients', 'aeth-clients').disabled);
+
+  // ---- while the first read is under way the fields are shut: what the late answer brings goes over nothing that was typed
+  p = page(w => { const real = splunk(w); w.fail = (m, u, b) => m === 'GET' && /aeth_settings\//.test(u) ? Object.assign({ after: 20000 }, real(m, u, b)) : null; }); FIELDS(p).forEach(f => assert.ok(f.disabled, 'open before the answer: ' + JSON.stringify(f.at)));
+  await p.run(19000); FIELDS(p).forEach(f => assert.ok(f.disabled, 'open before the answer: ' + JSON.stringify(f.at))); await p.run(60000); FIELDS(p).forEach(f => assert.ok(!f.disabled, 'shut after the answer: ' + JSON.stringify(f.at))); allOn(p, ' stayed off after a slow answer'); assert.strictEqual(p.field('aeth-soul', 'custom_text').value, 'be kind');
+  // tickets are read twice, the second time with the fields of the ticket systems: the form opens with the second answer
+  let nth = 0; p = page(w => { const real = splunk(w); w.fail = (m, u, b) => m === 'GET' && /aeth_settings\/ticketing/.test(u) && ++nth ? Object.assign({ after: nth === 1 ? 2000 : 9000 }, real(m, u, b)) : null; }); await p.run(5000); assert.strictEqual(nth, 2); assert.ok(p.field('aeth-ticket', 'jira_url').disabled && p.by('aeth-ticket-save').disabled, 'the first of two answers opened the form'); await p.run(9000); assert.ok(!p.field('aeth-ticket', 'jira_url').disabled && !p.by('aeth-ticket-save').disabled);
+  // the lists of ticket systems come a minute after the settings: what was typed meanwhile stays, and a form nobody typed in is filled as ever
+  for (const typed of [true, false]) {
+    let late = true; p = page(w => { w.fail = (m, u) => late && /aeth_settings\/ticket_systems/.test(u) ? DOWN : null; }); await p.run(40000); if (typed) p.set('aeth-ticket', 'jira_project', 'TYPED'); late = false; await p.run(60000);
+    assert.strictEqual(p.field('aeth-ticket', 'jira_project').value, typed ? 'TYPED' : 'SOC'); assert.strictEqual(p.field('aeth-ticket', 'sys_desk_url').value, ALIEN); assert.strictEqual(/Nothing is saved yet/.test(p.text('aeth-ticket-status')), typed); assert.ok(!/ again/.test(p.text('aeth-ticket-status')), 'nobody pressed Save ticketing: ' + p.text('aeth-ticket-status')); }
+  // an old webhook URL is moved to the password store: the form is shut until that is done and read again
+  p = page(w => { w.kv.aeth_settings.ticketing = { provider: 'webhook', webhook_url: 'https://old.example', email_to: 'a@example.com' }; w.pw.aeth_ticket = {}; w.fail = (m, u) => m === 'POST' && /storage\/passwords/.test(u) ? { after: 5000, json: {} } : null; }); await p.run(3000); assert.ok(p.field('aeth-ticket', 'email_to').disabled && p.by('aeth-ticket-save').disabled); await p.run(9000); assert.ok(!p.field('aeth-ticket', 'email_to').disabled && !p.by('aeth-ticket-save').disabled); assert.strictEqual(p.field('aeth-ticket', 'email_to').value, 'a@example.com');
+
+  // ---- the lists of saved keys: an empty list beside Splunk's error message is not "none saved"; other messages, and messages beside entries, are no error
+  for (const type of ['ERROR', 'FATAL']) {
+    p = page(w => { w.fail = (m, u) => m === 'GET' && PASSWORDS.test(u) ? { json: { messages: [{ type, text: 'could not be read' }], entry: [] } } : null; }); await p.run(400000);
+    assert.ok(p.by('aeth-ticket-save').disabled && p.by('aeth-ai-save').disabled, type); ['aeth-osint-status', 'aeth-ticket-status', 'aeth-ai-status'].forEach(id => assert.ok(/^Could not read/.test(p.text(id)) && !/No (keys?|token) saved/.test(p.text(id)), p.text(id)));
+  }
+  for (const type of ['INFO', 'WARN']) { p = page(w => { w.pw = {}; w.fail = (m, u) => m === 'GET' && PASSWORDS.test(u) ? { json: { messages: [{ type, text: 'by the way' }], entry: [] } } : null; }); await p.run(1000); assert.strictEqual(p.text('aeth-osint-status'), 'No keys saved yet.'); assert.ok(!p.by('aeth-ai-save').disabled); }
+  for (const type of ['INFO', 'WARN', 'ERROR']) { p = page(w => { const real = splunk(w); w.fail = (m, u, b) => { if (m !== 'GET' || !PASSWORDS.test(u)) return null; const a = real(m, u, b); a.json.messages = [{ type, text: 'by the way' }]; return a; }; }); await p.run(1000); assert.ok(/^Keys saved for/.test(p.text('aeth-osint-status')) && /A token is saved/.test(p.text('aeth-ticket-status')) && !p.by('aeth-ai-save').disabled, type); }
 
   // ---- the Data settings: whatever way the read failed, "Scan again" and "Finish" never write the form's defaults over them (A2 1, Astra 2)
   for (const how of Object.keys(UNREADABLE)) {
@@ -336,6 +378,43 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   n = 0; p = page(w => { w.fail = (m, u) => m === 'GET' && /data\/aeth_clients/.test(u) && n++ < 3 ? DOWN : null; }); await p.run(5000); p.by('aeth-client-add').click(); const wait1 = p.by('aeth-clients').querySelector('.aeth-cl-name'); wait1.value = 'Typed'; wait1.fire('input'); p.button('Add', 'aeth-clients').click(); await p.run(60000);
   assert.deepStrictEqual(p.by('aeth-clients').querySelector('.aeth-cl-list').querySelectorAll('.aeth-cl-name').map(x => x.value).sort(), ['ACME', 'Typed'], 'a row typed while the registry was unread');
 
+  // ---- "Read again" is followed by what follows a read when the page is opened, and that can write: its title does not promise otherwise
+  let shutUp = true; p = page(w => { OLD(w); w.search = MAP; w.fail = (m, u) => shutUp && m === 'GET' && /data\/aeth_clients/.test(u) ? DOWN : null; }); await p.run(3600000); const more = p.button('Read again', 'aeth-clients'); assert.ok(/^Reads what is saved once more/.test(more.title) && !/nothing is written/i.test(more.title), more.title);
+  p.forget(); shutUp = false; more.click(); await p.run(1000); assert.ok(p.writes(/data\/aeth_clients/).length > 0 && p.w.kv.aeth_clients.old, 'the old list is moved, as when the page is opened');
+  // ---- a browser may keep a field shut over a reload: what this page shuts by itself is open again after the read, and the address of an AI provider that has a fixed one is not
+  p = page(); const kept = p.born.map((n, i) => n.disabled ? i : -1).filter(i => i >= 0); assert.ok(kept.length > 30, String(kept.length)); await p.run(1000); const open = p.born.map(n => n.disabled); assert.strictEqual(aiShut(p), '00100');
+  p = page(w => { w.kept = kept; }); await p.run(1000); allOn(p, ' stayed off after a reload'); FIELDS(p).forEach(f => assert.ok(!f.disabled, 'kept shut: ' + JSON.stringify(f.at))); assert.deepStrictEqual(p.born.map(n => n.disabled), open); assert.strictEqual(aiShut(p), '00100');
+  // ---- one of several "Read again" under Access. aNote: the line of the access settings, mNote: the one of the held detections
+  const aNote = q => q.by('aeth-access').querySelector('.aeth-status').textContent, mNote = q => q.by('aeth-access').querySelectorAll('.ae-note').map(x => x.textContent).filter(t => /held detections|list of detections|per client\. |^ (Held|Running|Not finished|Working)/.test(t))[0] || '', HOLD = q => q.by('aeth-access').querySelectorAll('select').filter(s => /Hold: /.test(s.textContent))[0];
+  // the first client is saved while the held detections are still looked for, and Read again is pressed for the access settings: the hold that was not done is still said
+  for (const slow of [false, true]) {        // slow: the answer about the held detections takes longer than it takes to press the button
+    let no = true, noHeld = !slow; p = page(w => { w.search = MAP; delete w.kv.aeth_settings.access.unsplit; const real = splunk(w); w.fail = (m, u, b) => m !== 'GET' ? null : no && /aeth_settings\/access/.test(u) ? { status: 403, json: {} } : /aeth_rule_state\?/.test(u) ? noHeld ? DOWN : slow ? Object.assign({ after: 5000 }, real(m, u, b)) : null : null; });
+    await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(100); assert.ok(/Press Read again, then Save access\.$/.test(aNote(p)), aNote(p));
+    no = false; p.button('Read again', 'aeth-access').click(); await p.run(100); noHeld = false; await p.run(60000);
+    assert.ok(/Could not finish holding the detections: .*Choose Hold below and press Apply\.$/.test(aNote(p)), aNote(p)); assert.ok(/They run now/.test(mNote(p)), mNote(p)); assert.strictEqual(again(p).length, 0, 'the settings are read: nothing is left to press'); }
+  // while the page still looks by itself there is no such button, so nobody is told to press it
+  p = page(w => { w.search = MAP; w.fail = is503(/aeth_settings\/access/); }); await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(100); assert.strictEqual(again(p).length, 0); assert.ok(/Wait until the access settings are read, then press Save access\.$/.test(aNote(p)), aNote(p));
+  // access refused: the held detections are not looked for again and again, their button comes at once
+  p = page(w => { w.fail = (m, u) => /aeth_settings\/access/.test(u) ? { status: 403, json: {} } : null; }); await p.run(1000); assert.ok(/^ Could not read the held detections .*press Read again\.$/.test(mNote(p)), mNote(p)); assert.strictEqual(again(p).length, 2);
+  // the access settings are read by the button: the users are drawn again with the SOC roles that are saved
+  let locked = true; p = page(w => { w.kv.aeth_settings.access.soc_roles = 'admin, desk_a'; w.roles.desk_a = {}; w.fail = (m, u) => locked && /aeth_settings\/access/.test(u) ? { status: 403, json: {} } : /authentication\/users/.test(u) ? { json: { entry: [{ name: 'bob', content: { roles: ['desk_a'] } }] } } : null; }); await p.run(1000);
+  const bob = () => p.by('aeth-users').querySelector('.aeth-u-list').textContent; assert.ok(/bob/.test(bob()) && /no client/.test(bob()), bob()); locked = false; p.button('Read again', 'aeth-access').click(); await p.run(1000); assert.ok(/every client/.test(bob()), bob());
+  // the clients are read by the button: the check of the roles and the list "Role for a client" follow
+  locked = true; p = page(w => { w.fail = (m, u) => locked && /data\/aeth_clients/.test(u) ? { status: 403, json: {} } : null; }); await p.run(1000); assert.ok(/the clients could not be read/.test(p.text('aeth-access'))); locked = false; p.button('Read again', 'aeth-clients').click(); await p.run(1000); assert.ok(/No client role holds/.test(p.text('aeth-access')) && !/the clients could not be read/.test(p.text('aeth-access')), p.text('aeth-access'));
+  // the check of the roles: an empty list beside Splunk's error message is not "no roles" or "no users"
+  for (const re of [/authorization\/roles\?/, /authentication\/users/]) { p = page(w => { w.fail = (m, u) => m === 'GET' && re.test(u) ? { json: { entry: [], messages: [{ type: 'ERROR', text: 'not now' }] } } : null; }); await p.run(1000); assert.ok(/Could not check the roles: /.test(p.text('aeth-access')) && !/No client role holds/.test(p.text('aeth-access')), re + p.text('aeth-access')); }
+  // a list of unsplittable detections that cannot be used: the button is there, and reads it
+  p = page(w => { w.search = { aeth_unsplittable: [] }; }); await p.run(1000); assert.ok(/Could not read the list of detections\. Press Read again\./.test(mNote(p))); assert.ok(HOLD(p).disabled && p.button('Apply', 'aeth-access').disabled); p.w.search = {}; p.button('Read again', 'aeth-access').click(); await p.run(1000); assert.ok(/They run now/.test(mNote(p)), mNote(p)); allOn(p, ' stayed off after the list was read');
+
+  // ---- Hold and Run: the switch of a detection that comes back as something else is not "switched off by an analyst", and not "not ours" either
+  for (const [want, was, wrong] of [['hold', {}, { messages: [{ type: 'ERROR', text: 'not now' }] }], ['run', { r1: { rule_id: 'r1', state: 'off', by: 'setup:unsplit' } }, { messages: [{ type: 'ERROR', text: 'not now' }] }], ['hold', {}, {}], ['run', { r1: { rule_id: 'r1', state: 'off', by: 'setup:unsplit' } }, {}]]) {
+    let odd = true; p = page(w => { w.kv.aeth_rule_state = was; w.kv.aeth_settings.access.unsplit = want === 'hold' ? 'run' : 'hold'; w.fail = (m, u) => odd && m === 'GET' && /aeth_rule_state\/r1/.test(u) ? { json: wrong } : null; }); await p.run(1000); p.forget();
+    HOLD(p).value = want; p.button('Apply', 'aeth-access').click(); await p.run(1000); assert.strictEqual(mNote(p), ' Not finished: Could not check r1. Press Apply again.', want); assert.deepStrictEqual(p.writes().map(x => x.at), [], want); assert.notStrictEqual(rec(p, 'access').unsplit, want);
+    odd = false; p.button('Apply', 'aeth-access').click(); await p.run(1000); assert.strictEqual(rec(p, 'access').unsplit, want); assert.strictEqual('r1' in p.w.kv.aeth_rule_state, want === 'hold'); }
+  // a list of clients whose rows have no _key is not the registry, and not an empty one
+  p = page(w => { OLD(w); w.search = MAP; w.fail = (m, u) => m === 'GET' && /data\/aeth_clients\?.*skip=0/.test(u) ? { json: [{ name: 'ACME' }] } : null; }); await p.run(400000); assert.ok(p.button('Save clients', 'aeth-clients').disabled && /Could not read the client registry \(the answer could not be read\)/.test(p.text('aeth-clients')), p.text('aeth-clients')); assert.deepStrictEqual(p.writes().map(x => x.at), [], 'the old list is not moved over it');
+  // ---- tickets: a list of tokens that trips the form up is said, with the button, and the button mends it
+  let torn = true; p = page(w => { w.fail = (m, u) => torn && m === 'GET' && PASSWORDS.test(u) && /aeth_ticket/.test(u) ? { json: { entry: [null] } } : null; }); await p.run(1000); assert.strictEqual(p.text('aeth-ticket-status'), 'Could not read the ticketing settings. Press Read again.'); torn = false; p.button('Read again', 'aeth-ticket').click(); await p.run(1000); assert.ok(/^Ticket system: Jira/.test(p.text('aeth-ticket-status')), p.text('aeth-ticket-status'));
   through = true; console.log('Setup when Splunk does not answer: all checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
 

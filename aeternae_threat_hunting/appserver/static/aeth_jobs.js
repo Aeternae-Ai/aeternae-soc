@@ -619,7 +619,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   root.appendChild(el('div', { 'class': 'aj-form' }, [fTitle, fDetail, el('div', { 'class': 'aj-row' }, [fOwner, owners, fPrio, fDueBox, fAlert, fClient, add, status])]));
   var readNote = el('div', { 'class': 'aj-row aj-status' });
   root.appendChild(el('div', { 'class': 'aj-row aj-view' }, [filterBox, onlyMine]));
-  var swarmNote = el('div', { 'class': 'aj-row aj-status' }), ai = null;
+  var swarmNote = el('div', { 'class': 'aj-row aj-status' }), ai = null, aiUnread = false;
   root.appendChild(swarmNote);
   root.appendChild(readNote);
   root.appendChild(board);
@@ -749,10 +749,12 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   function drawSwarm() {
     var says = swarmSays(ai, jobs, now()); swarmNote.textContent = says ? says + ' ' : '';
+    if (!says && aiUnread) swarmNote.textContent = 'Which model the swarm works with could not be read. Load this page again in a minute to see it. ';
     if (says) swarmNote.appendChild(el('a', { href: appUrl + 'aeternae_setup#ai', text: 'Change it in Setup' }));
   }
   function load() {
-    call('GET', DATA + 'aeth_settings/ai').then(function (c) { ai = c || {}; }, function (e) { ai = / 404|HTTP 404/.test(' ' + e.message) ? {} : null; }).then(drawSwarm);
+    call('GET', DATA + 'aeth_settings/ai').then(function (c) { if (!c || c._key !== 'ai') throw new Error('no record'); return c; })
+      .then(function (c) { ai = c; aiUnread = false; }, function (e) { ai = / 404|HTTP 404/.test(' ' + e.message) ? {} : null; aiUnread = !ai && !/HTTP 40[13]/.test(e.message); }).then(drawSwarm);        // refused: not for this user, nothing is said
     asked = picks.slice();
     return list.reload(Infinity).then(function (mine) { if (mine) show(); });        // not mine: a newer read (after a change, or another client) is on its way
   }

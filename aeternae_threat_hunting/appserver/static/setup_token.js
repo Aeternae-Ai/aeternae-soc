@@ -32,8 +32,11 @@ window.aethRecord = function (r) {
   if (r.status === 404) return Promise.resolve({});
   return window.aethBody(r, '', function (j) { return !!j && typeof j === 'object' && !Array.isArray(j) && typeof j._key === 'string' && !!j._key; });
 };
-// A list as splunkd gives it ({entry: [...]}).
-window.aethEntries = function (r, what) { return window.aethBody(r, what, function (j) { return !!j && Array.isArray(j.entry); }); };
+// A list as splunkd gives it ({entry: [...]}). An empty one beside an error message is a failed read, not "there is none"; messages of another kind (INFO, WARN) and
+// messages beside entries take nothing away from the list.
+window.aethEntries = function (r, what) {
+  return window.aethBody(r, what, function (j) { return !!j && Array.isArray(j.entry) && (j.entry.length > 0 || !(Array.isArray(j.messages) && j.messages.some(function (m) { return m && /ERROR|FATAL/i.test(m.type); }))); });
+};
 /* The answer to a search. Splunk's own words when it failed: an answer with an error and no row is a failed search, not "nothing found". */
 window.aethResults = function (r) {
   return r.json().then(null, function () { return null; }).then(function (j) {
@@ -47,22 +50,45 @@ window.aethResults = function (r) {
 };
 // What to do after a refusal (401, 403): loading the page again would not help. keys: it was the password store that was asked.
 window.aethRefused = function (keys) { return 'Splunk refused it: sign in again, or ask for the admin role' + (keys ? ' (to read saved keys the role needs the capability list_storage_passwords)' : '') + '.'; };
+// The button "Read again" under a status line: it does the read of that block once more, without a reload of the page. What follows a good read is what follows it when
+// the page is opened, and some forms write then (an old list of clients or an old webhook URL is moved, a first run switches sources on). go left out: takes the button away.
+window.aethReadButton = function (line, go) {
+  if (!line) return;
+  if (line.aethButton && line.aethButton.parentNode) line.aethButton.parentNode.removeChild(line.aethButton);
+  line.aethButton = null;
+  if (!go || !line.parentNode) return;
+  var b = document.createElement('button'), row = b;
+  b.type = 'button'; b.className = 'btn'; b.textContent = 'Read again'; b.title = 'Reads what is saved once more, then goes on as when the page is opened.';
+  b.addEventListener('click', function () { window.aethReadButton(line); line.aethPressed = true; go(); });
+  if (!/^span$/i.test(line.tagName)) { row = document.createElement('div'); row.className = 'aeth-acc-row'; row.appendChild(b); }        // a line of its own; a note inside a row has the button beside it
+  line.parentNode.insertBefore(row, line.nextSibling); line.aethButton = row;
+};
+// Shuts the fields of a form, so nothing is typed that a late answer would write over. aethReadAgain opens them. One that is shut already is marked too: a browser may keep that over a reload,
+// and nothing would open it again. So controls holds only fields that nothing else shuts for good, or that the form sets right after the read (the model list and the API address of the AI form).
+window.aethShut = function (controls) { (controls || []).forEach(function (c) { c.disabled = true; c.setAttribute('data-shut', '1'); }); };
 /* Runs read() and, while it is not readable right now, looks again by itself for about three minutes. A read may be repeated; nothing is written here.
-   tell(text, class) says how it stands (the line ends in … while it goes on: the first run in aeth_packs.js waits for that); controls are shut meanwhile, so nothing is typed that the late answer would write over. A refusal is final. */
-window.aethReadAgain = function (read, what, tell, controls, waits) {
-  var at = 0;
+   tell(text, class) says how it stands (the line ends in … while it goes on: the first run in aeth_packs.js waits for that); controls are shut from the first request until a read succeeded. A refusal is final.
+   again {line, go}: when the looks are used up, or Splunk refused, the button "Read again" comes under that line and calls go(). A later run for the same line takes over from an earlier one, which then never ends. */
+window.aethReadAgain = function (read, what, tell, controls, waits, again) {
+  var at = 0, line = again && again.line, turn = line ? line.aethTurn = (line.aethTurn || 0) + 1 : 0;
   waits = waits || [3, 5, 10, 15, 20, 30, 30, 30, 30];
+  function over() { return !!line && line.aethTurn !== turn; }
+  function never() { return new Promise(function () { }); }
+  var pressed = !!(line && line.aethPressed); if (line) line.aethPressed = false;
+  window.aethReadButton(line); window.aethShut(controls); if (pressed) tell('Reading…', '');
   function go() {
+    if (over()) return never();
     return read().then(function (got) {
+      if (over()) return never();
       (controls || []).forEach(function (c) { if (c.getAttribute('data-shut')) { c.disabled = false; c.removeAttribute('data-shut'); } });
-      if (at) tell('', '');
+      if (at || pressed) tell('', '');
       return got;
     }, function (e) {
-      var again = !e.refused && at < waits.length;
-      (controls || []).forEach(function (c) { if (!c.disabled) { c.disabled = true; c.setAttribute('data-shut', '1'); } });
-      tell('Could not read ' + what + ' (' + e.message + '). ' + (e.status === 401 || e.status === 403 ? window.aethRefused(/password store/.test(e.message)) + ' Saving is off until they are read.' : !again ? 'Saving is off until they are read: reload the page.'
+      if (over()) return never();
+      var more = !e.refused && at < waits.length;
+      tell('Could not read ' + what + ' (' + e.message + '). ' + (e.status === 401 || e.status === 403 ? window.aethRefused(/password store/.test(e.message)) + ' Saving is off until they are read.' + (line ? ' Press Read again when that is done.' : '') : !more ? 'Saving is off until they are read: press Read again.'
         : (e.status === 503 ? 'Splunk\'s store is still starting: wait a minute, this page' : 'Splunk does not answer as it should right now: this page') + ' looks again by itself…'), 'err');
-      if (!again) { e.told = true; throw e; }
+      if (!more) { window.aethReadButton(line, again && again.go); e.told = true; throw e; }
       return new Promise(function (done) { window.setTimeout(done, waits[at++] * 1000); }).then(go);
     });
   }
@@ -88,7 +114,7 @@ window.aethReadSettings = function (saveIds, statusId, what) {
     }, function (e) {
       each(function (b) { b.title = 'The saved settings could not be read. Saving is off until they are, so nothing is overwritten.'; });
       var st = statusId && document.getElementById(statusId);
-      if (st) { st.className = 'aeth-status err'; st.textContent = 'Could not read the ' + what + ' settings (' + e.message + '). Saving is off until they are read: reload the page.'; }
+      if (st) { st.className = 'aeth-status err'; st.textContent = 'Could not read the ' + what + ' settings (' + e.message + '). Saving is off until they are read.'; }
       throw e;
     });
   };
@@ -121,10 +147,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function say(t, cls) { status.className = 'aeth-status' + (cls ? ' ' + cls : ''); status.textContent = t; }
   function nameOf(user) { var i = box.querySelector('input[data-provider="' + String(user).replace(/[^a-z0-9_]/gi, '') + '"]'); return (i && i.getAttribute('data-name')) || String(user); }
   function refresh() {
-    window.aethReadAgain(function () { return call('GET', base + '?count=0&search=' + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethEntries(r); }); }, 'the credential store', say).then(function (j) {
+    window.aethReadAgain(function () { return call('GET', base + '?count=0&search=' + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethEntries(r); }); }, 'the credential store', say, [], undefined, { line: status, go: refresh }).then(function (j) {
       var have = j.entry.map(function (e) { return nameOf(e.content.username); });
       say(have.length ? 'Keys saved for ' + have.join(', ') + '.' : 'No keys saved yet.', have.length ? 'ok' : '');
-    }).catch(function (e) { say('Could not read the credential store (' + e.message + '), so this page cannot say which keys are saved.' + (e.status === 401 || e.status === 403 ? ' ' + window.aethRefused(true) : ''), 'err'); });
+    }).catch(function (e) { say('Could not read the credential store (' + e.message + '), so this page cannot say which keys are saved.' + (e.status === 401 || e.status === 403 ? ' ' + window.aethRefused(true) : '') + ' Press Read again to look once more.', 'err'); });
   }
   document.getElementById('aeth-osint-save').addEventListener('click', function () {
     var inputs = Array.prototype.slice.call(box.querySelectorAll('input[data-provider]')).filter(function (i) { return i.value.trim(); });
@@ -169,7 +195,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       headers: { 'X-Splunk-Form-Key': key(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': type || 'application/json' }, body: body });
   }
   function form(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
-  var lastTicketing = {}, lastHave = [], movingHook = false, hookNote = '';
+  var lastTicketing = {}, lastHave = [], movingHook = false, hookMoves = false, hookNote = '';
   /* What a saved token belongs to, spelled as bin/aeth_ticket.py dest_of() spells it. */
   function ticketDest(c) {
     c = c || {};
@@ -254,6 +280,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     if (p === now) sayState(); else tell('Not in use yet: tickets still go to ' + labelOf(now) + '. Fill in the fields and press Save ticketing to change that.', '');
   });
   var systemsAsked = false;              // the lists are being read right now
+  var filled = {};                       // the values refresh() put into the form: a field that differs was typed in
   var systemsRead = false;               // the lists of ticket systems were read: before that the form lacks their fields, and a save would drop what is saved in them
   function sayMine(t, cls) { if (mineStatus) { mineStatus.className = 'aeth-status' + (cls ? ' ' + cls : ''); mineStatus.textContent = t; } }
   // again: Save ticketing was pressed while the lists were unread. The form is open and may have been typed in, so only what it lacked is filled in.
@@ -271,7 +298,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         }).then(function (j) { shipped = j.systems; return shipped; }),
         call('GET', KV + '/ticket_systems')
       ]).then(function (res) { return own(res[1]).then(function (d) { return [res[0], String(d.list || '')]; }); });
-    }, 'the ticket systems', sayMine, mineBox ? [mineBox] : []).then(function (res) {
+    }, 'the ticket systems', sayMine, mineBox ? [mineBox] : [], undefined, { line: mineStatus, go: function () { loadSystems(); } }).then(function (res) {
       systemsRead = true;
       if (missing) sayMine('The list of ticket systems that comes with the app is missing from this install, so only the built-in ones and your own are offered. Install the package of the app again.', 'err');
       return res;
@@ -281,9 +308,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var got = systemList(res[0], Array.isArray(list) ? list : []);
       systemsAsked = false;
       if (again && !systemsRead) return got;
-      var typed = {}; if (again) fields.forEach(function (f) { typed[f.getAttribute('data-k')] = f.value; });
+      /* What was typed since the form was filled stays, too: these lists can come minutes after the settings. */
+      var typed = {}, keep = again || fields.some(function (f) { var k = f.getAttribute('data-k'); return k in filled && f.value !== filled[k]; });
+      if (keep) fields.forEach(function (f) { typed[f.getAttribute('data-k')] = f.value; });
       systems = got.systems; drawSystems();
-      if (again) fillSystems(typed); else refresh();
+      if (keep) fillSystems(typed); else refresh();
       return got;
     });
   }
@@ -293,7 +322,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var k = f.getAttribute('data-k'), v = k in typed && (k !== 'provider' || typed[k]) ? typed[k] : lastTicketing[k];
       if (v !== undefined && v !== null && !(v === '' && !(k in typed) && f.getAttribute('data-default'))) f.value = v;
     });
-    tokenName(); tell('The list of ticket systems is read now. Nothing is saved yet: look over the form and press Save ticketing again.', '');
+    tokenName(); if (systemsRead) tell('The list of ticket systems is read now. Nothing is saved yet: look over the form and press Save ticketing.', '');
   }
   if (document.getElementById('aeth-ticket-systems-save')) document.getElementById('aeth-ticket-systems-save').addEventListener('click', function () {
     var text = mineBox.value.trim(), list;
@@ -317,41 +346,41 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     }).then(function (r) { if (!r.ok) throw new Error('webhook URL HTTP ' + r.status); });
   }
   function moveHook(cfg) {
-    movingHook = true;
+    movingHook = hookMoves = true;
     var next = {}; Object.keys(cfg).forEach(function (k) { if (k.charAt(0) !== '_') next[k] = cfg[k]; });
     var url = String(next.webhook_url); next.webhook_url = ''; next.webhook_url_set = '1';
     /* A URL already in the password store is the newer one: it stays, and the old copy in the settings record just goes. */
     (lastHave.indexOf('webhook_url') >= 0 ? Promise.resolve() : putHook(url, true)).then(function () { return call('POST', KV + '/ticketing', JSON.stringify(next)); }).then(function (r) { if (!r.ok) throw new Error('settings HTTP ' + r.status); })
-      .then(function () { document.dispatchEvent(new CustomEvent('aeth-keys-changed')); refresh(); }, function (e) { hookNote = 'The webhook URL is still in the settings record, which every role can read: it could not be moved to the password store (' + e.message + '). Press Save ticketing to try again.'; refresh(); });
+      .then(function () { hookMoves = false; document.dispatchEvent(new CustomEvent('aeth-keys-changed')); refresh(); }, function (e) { hookMoves = false; hookNote = 'The webhook URL is still in the settings record, which every role can read: it could not be moved to the password store (' + e.message + '). Press Save ticketing to try again.'; refresh(); });
   }
   var turn = 0;                          // a later refresh() takes over from one that is still looking again
   function refresh() {
-    var mine = ++turn;
+    var mine = ++turn, whole = fields.concat([document.getElementById('aeth-ticket-save')]);
     /* Both reads have to succeed before Save comes on: with the saved tokens unknown, nothing would stop an old token from being used with a new address. */
     window.aethReadAgain(function () {
-      if (mine !== turn) return Promise.resolve(null);
+      if (mine !== turn) return new Promise(function () { });
       var settings = window.aethReadSettings(['aeth-ticket-save'], 'aeth-ticket-status', 'ticketing');
       return Promise.all([call('GET', KV + '/ticketing'), call('GET', PW + '?count=0&search=' + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethEntries(r, 'the password store'); })])
-        .then(function (res) { return settings(res[0]).then(function (cfg) { return [cfg, res[1]]; }); });
-    }, 'the ticketing settings', function (t, cls) { if (mine === turn) tell(t, cls); }, fields)
+        .then(function (res) { return mine !== turn ? null : settings(res[0]).then(function (cfg) { return [cfg, res[1]]; }); });        // null: the later one opens the form, not this one
+    }, 'the ticketing settings', tell, whole, undefined, { line: status, go: refresh })
       .then(function (res) {
-        if (!res) return;
         var cfg = res[0] || {}, have = (res[1].entry || []).map(function (e) { return e.content && e.content.username; });
         lastTicketing = cfg; lastHave = have;
         if (cfg.token_dest === '' && (cfg.provider === 'jira' || cfg.provider === 'webhook') && !hookNote) hookNote = 'Tickets are paused: the last save of this form stopped halfway. Type the token again and save.';
-        if (cfg.webhook_url && !movingHook) { moveHook(cfg); return; }       /* a URL from before 0.10.7: moved to the password store now */
+        if (hookMoves || cfg.webhook_url && !movingHook) { window.aethShut(whole); if (!hookMoves) moveHook(cfg); return; }       /* a URL from before 0.10.7: moved to the password store now; the form stays shut until it is read again after that */
         fields.forEach(function (f) { var v = cfg[f.getAttribute('data-k')]; if (v !== undefined && v !== null && !(v === '' && f.getAttribute('data-default'))) f.value = v; });
         tokenName();
         var hookField = box.querySelector('[data-k="webhook_url"]');
         if (hookField && cfg.webhook_url_set === '1' && have.indexOf('webhook_url') >= 0) hookField.placeholder = 'saved, not shown; type a new URL to change it';
         var web = box.querySelector('[data-k="splunk_web_url"]'); if (!web.value) web.value = window.location.origin + '/' + locale;
+        filled = {}; fields.forEach(function (f) { filled[f.getAttribute('data-k')] = f.value; });
         sayState();
         if (hookNote) { status.className = 'aeth-status err'; status.textContent = hookNote; hookNote = ''; }
-      }).catch(function (e) { if (e.told) return; status.className = 'aeth-status err'; status.textContent = 'Could not read the ticketing settings. Saving is off until they are read: reload the page.'; });
+      }).catch(function (e) { if (e.told) return; status.className = 'aeth-status err'; status.textContent = 'Could not read the ticketing settings. Press Read again.'; window.aethReadButton(status, refresh); });
   }
   document.getElementById('aeth-ticket-save').addEventListener('click', function () {
     var cfg = {};
-    if (!systemsRead) { tell('Not saved: the list of ticket systems is not read yet, and a save now would drop what is saved for them. Wait a minute and press Save ticketing again; if it stays, reload the page.', 'err'); if (!systemsAsked) loadSystems(true); return; }
+    if (!systemsRead) { tell('Not saved: the list of ticket systems is not read yet, and a save now would drop what is saved for them. Wait a minute and press Save ticketing again.', 'err'); if (!systemsAsked) loadSystems(true); return; }
     fields.forEach(function (f) { cfg[f.getAttribute('data-k')] = f.value.trim(); });
     if (cfg.provider === 'jira' && (!/^https:\/\//i.test(cfg.jira_url) || !cfg.jira_project)) { status.className = 'aeth-status err'; status.textContent = 'Jira needs an https:// URL and a project key.'; return; }
     if (cfg.provider === 'email' && !/@/.test(cfg.email_to)) { status.className = 'aeth-status err'; status.textContent = 'Email needs at least one address.'; return; }
@@ -554,7 +583,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var settings = window.aethReadSettings(['aeth-ai-save'], 'aeth-ai-status', 'AI');
       return Promise.all([call('GET', KV + '/ai'), call('GET', PW + '?count=0&search=' + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethEntries(r, 'the password store'); })])
         .then(function (res) { return settings(res[0]).then(function (c) { return [c, res[1]]; }); });
-    }, 'the AI settings', say, fields.concat([model, pick, baseIn, wModel, wPick]))
+    }, 'the AI settings', say, fields.concat([model, pick, baseIn, wModel, wPick]), undefined, { line: status, go: refresh })
       .then(function (res) {
         cfg = res[0] || {}; have = (res[1].entry || []).map(function (e) { return e.content && e.content.username; });
         fields.forEach(function (f) { var v = cfg[f.getAttribute('data-k')]; if (v !== undefined && v !== null && v !== '') f.value = v; });
@@ -967,7 +996,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function readRegistry() {
     var all = [], seen = Object.create(null);
     function page(skip) {
-      return call('GET', CL + '?limit=1000&skip=' + skip + '&sort=_key').then(function (r) { return window.aethBody(r, '', Array.isArray); }).then(function (rows) {
+      return call('GET', CL + '?limit=1000&skip=' + skip + '&sort=_key').then(function (r) { return window.aethBody(r, '', function (j) { return Array.isArray(j) && j.every(function (x) { return !!x && !!x._key; }); }); }).then(function (rows) {
         rows.forEach(function (x) { if (x && x._key && !seen[x._key]) { seen[x._key] = 1; all.push(x); } });
         return rows.length ? page(skip + rows.length) : all;        // until an empty page: a server may cap a page below the limit asked for
       });
@@ -992,8 +1021,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     registryDown = true;
     return window.aethReadAgain(function () {
       return readRegistry().then(function (recs) { return recs.length ? { recs: recs } : readLegacy().then(function (old) { return { recs: recs, old: old }; }); });
-    }, 'the client registry', function (t, cls) { if (!cu) drawClients(); sayClients(t, cls); clientsLate = /…$/.test(t); sayWaiting(); }).then(function (got) {
-      var recs = got.recs, typed = clients.slice();       // rows added while it was still being read stay in the list
+    }, 'the client registry', function (t, cls) { if (!cu) drawClients(); sayClients(t, cls); clientsLate = /…$/.test(t); sayWaiting(); }, [], undefined, { line: (clientUi() || {}).note, go: function () {
+      clientsReady = loadClients(); clientsReady.then(function () { if (!registryDown) document.dispatchEvent(new CustomEvent('aeth-clients-read')); });
+    } }).then(function (got) {
+      var recs = got.recs, typed = clients.filter(function (c) { return oldRows.indexOf(c) < 0; });       // rows added while it was still being read stay in the list; the old ones shown in place of the registry go
+      oldRows = [];
       registryDown = false; if (cu) cu.save.disabled = false;
       if (recs.length) {
         var all = recs.map(clientFromRecord);
@@ -1023,7 +1055,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       });
     }).catch(function (e) {
       registryDown = true;
-      return readLegacy().catch(function () { return { doc: {}, list: [] }; }).then(function (old) { oldRows = old.list; clients = clients.filter(function (c) { return !c.orig; }).concat(oldRows); drawClients(); if (cu) { cu.tools.style.display = ''; cu.save.disabled = true; } sayClients('Could not read the client registry (' + e.message + '), so clients cannot be saved from this page right now.', 'err'); });
+      return readLegacy().catch(function () { return { doc: {}, list: [] }; }).then(function (old) { clients = clients.filter(function (c) { return !c.orig && oldRows.indexOf(c) < 0; }).concat(old.list); oldRows = old.list; drawClients(); if (cu) { cu.tools.style.display = ''; cu.save.disabled = true; } sayClients('Could not read the client registry (' + e.message + '), so clients cannot be saved from this page right now. Press Read again to look once more.', 'err'); });
     });
   }
   // The indexes a client asked Setup to make ("Create this index now"), one after the other: GET says whether it is there, and
@@ -1193,7 +1225,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     if (!clientUi()) return Promise.resolve();
     if (registryDown) {                 // rows typed here are not dropped without a word: the scan and Finish stop on them
       if (!opt.force && !liveClients().some(function (c) { return oldRows.indexOf(c) < 0; })) return Promise.resolve();
-      sayClients('Could not read the saved clients yet, so nothing was saved. Wait a minute and try again; if it stays, reload the page.', 'err');
+      sayClients('Could not read the saved clients yet, so nothing was saved. Wait a minute and try again; if it stays, press Read again below.', 'err');
       return Promise.reject(stop('The clients you added were not saved: the saved ones could not be read yet. Wait a minute and try again.'));
     }
     var live = liveClients(), dirty = live.filter(clientDirty).concat(tomb.filter(clientDirty));        // tombstones to write, and restored clients, count as changes
@@ -1250,7 +1282,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     if (depRead) return Promise.resolve();
     return call('GET', KV + '/deployment').then(window.aethRecord).then(function (c) {
       if (depRead) return;
-      depRead = true;
+      depRead = true; window.aethReadButton(status);
       fields.forEach(function (f) { var v = c[f.getAttribute('data-k')]; if (v) f.value = v; });
       if (/ err/.test(status.className)) say('The Data settings are read. Scanning…', '');        // not the reading trouble of a minute ago
     });
@@ -2496,9 +2528,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     box.appendChild(el('span', { text: 'Silence a detection for a client after ' })); box.appendChild(n);
     box.appendChild(el('span', { text: ' alerts in 24 hours. 0 = off. ' })); box.appendChild(save); box.appendChild(note);
     save.disabled = true;                  // until the saved setting is read
-    window.aethReadAgain(function () { return call('GET', KV + '/queue').then(window.aethReadSettings(['aeth-queue-save'], 'aeth-queue-status', 'queue')); }, 'the queue setting', function (t) { note.textContent = ' ' + t; }, [n]).then(function (d) {
+    (function load() { window.aethReadAgain(function () { return call('GET', KV + '/queue').then(window.aethReadSettings(['aeth-queue-save'], 'aeth-queue-status', 'queue')); }, 'the queue setting', function (t) { note.textContent = ' ' + t; }, [n], undefined, { line: note, go: load }).then(function (d) {
       save.disabled = false; doc = d || {}; var v = parseInt(doc.governor, 10); v = v > 0 ? v : 0; n.value = String(v); note.textContent = ' ' + told(v);
-    }).catch(function (e) { save.disabled = true; if (!e.told) note.textContent = ' Could not read the queue setting. Saving is off until it is read: reload the page.'; });
+    }).catch(function (e) { save.disabled = true; if (!e.told) { note.textContent = ' Could not read the queue setting. Saving is off until it is read: press Read again.'; window.aethReadButton(note, load); } }); })();
     save.addEventListener('click', function () {
       var t = n.value.trim(), next = {};
       if (!/^\d{1,6}$/.test(t)) { note.textContent = ' Type a whole number: 0 for off, or the number of alerts.'; return; }
@@ -2556,14 +2588,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         if (!r.ok) return gateUnknown('HTTP ' + r.status, 'Press Check again; if it stays, look for aeth_gate in splunkd.log.');
         return r.json().then(function (w) { return w && w.gate === 1 ? 'The gate is running. ' : gateUnknown('it gave another answer than it should', 'Press Check again.'); });
       }).then(null, function (e) { return gateUnknown(e.message, 'Press Check again.'); });
-      var found = call('GET', svc + '/authorization/roles?count=0').then(function (r) { return ok(r, 'roles').json(); }).then(function (j) {
+      var found = call('GET', svc + '/authorization/roles?count=0').then(function (r) { ok(r, 'roles'); return window.aethEntries(r, 'roles'); }).then(function (j) {
         var table = {};
         (j.entry || []).forEach(function (e) { var c = e.content || {}; table[String(e.name).toLowerCase()] = { imports: (c.imported_roles || []).map(function (x) { return String(x).toLowerCase(); }), caps: (c.capabilities || []).concat(c.imported_capabilities || []) }; });
         if (registryDown) throw new Error('the clients could not be read');
         var ext = externalRoles(liveClients()), socNow = doc.soc_roles || roles.value;
         tooWide = liveClients().map(function (c) { var n = clientRoleName(c._key), why = table[n] ? clientShares(c, liveClients()) : ''; return why ? n + ' (' + why + ')' : ''; }).filter(Boolean);
         (j.entry || []).forEach(function (e) { var c = e.content || {}; table[String(e.name).toLowerCase()].indexes = (c.srchIndexesAllowed || []).concat(c.imported_srchIndexesAllowed || []).map(String); });
-        return call('GET', svc + '/authentication/users?count=0').then(function (r) { return ok(r, 'users').json(); }).then(function (u) {
+        return call('GET', svc + '/authentication/users?count=0').then(function (r) { ok(r, 'users'); return window.aethEntries(r, 'users'); }).then(function (u) {
           var users = (u.entry || []).map(function (e) { return { name: e.name, roles: (e.content || {}).roles || [] }; });
           return { roles: roleProblems(table, ext, socNow), users: wideUsers(users, table, ext, socNow) };
         });
@@ -2675,11 +2707,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     }
     pick.addEventListener('focus', function () { var was = pick.value; fillClients(); pick.value = was; if (pick.value !== was) pick.value = ''; });
     document.addEventListener('aeth-clients-saved', fillClients);
-    var accessReady = window.aethReadAgain(function () { return Promise.all([call('GET', KV + '/access').then(window.aethRecord), readers()]); }, 'the access settings', say3, [roles].concat(mayBoxes)).then(function (res) {
-      doc = res[0]; if (doc.soc_roles) roles.value = String(doc.soc_roles);
+    /* Both go by the clients as saved: wait for the registry, or the check says "no client role" of clients it has not read yet. */
+    function byClients() { checkRoles(); fillClients(); }
+    document.addEventListener('aeth-clients-read', byClients);
+    var accessReady, modeReady, accessState = '';        // '': being read; 'read'; 'unread': the looks are used up, or Splunk refused
+    /* Its button starts the held detections again only when they were given up too: a run that is still looking waits for these settings by itself, and a client save may be waiting for that run. */
+    function readAccess() { accessState = ''; accessReady = window.aethReadAgain(function () { return Promise.all([call('GET', KV + '/access').then(window.aethRecord), readers()]); }, 'the access settings', say3, [roles].concat(mayBoxes), undefined, { line: note, go: function () { readAccess(); if (modeNote.aethButton) readMode(); document.dispatchEvent(new CustomEvent('aeth-access-asked')); } }).then(function (res) {
+      accessState = 'read'; doc = res[0]; if (doc.soc_roles) roles.value = String(doc.soc_roles);
       if (typeof doc.external_may === 'string') { var allowed = roleList(doc.external_may).roles; mayBoxes.forEach(function (c) { c.checked = allowed.indexOf(c.getAttribute('data-may')) >= 0; }); }
-      /* Both go by the clients as saved: wait for the registry, or the check says "no client role" of clients it has not read yet. */
-      function byClients() { checkRoles(); fillClients(); }
       Promise.resolve(clientsReady).then(byClients, byClients);
       var lists = res[1], open = LOCKED.filter(function (coll, i) { return lists[i].indexOf('*') >= 0; });
       /* The stolen-credential collection is the SOC roles' alone by design: it is not expected to match the others. */
@@ -2692,13 +2727,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       else say3(open.length ? 'The alert queue is readable by every role that can open the app.' : 'The alert queue is locked to: ' + (shared[0] || lists[0]).join(', ') + '.', open.length ? '' : 'ok');
       save.disabled = lock.disabled = false; accessLoaded = true;
       return true;
-    }).catch(function (e) { if (!e.told) say3('Could not read the access settings: ' + e.message + '.', 'err'); return false; });
+    }).catch(function (e) { accessState = 'unread'; if (!e.told) say3('Could not read the access settings: ' + e.message + '.', 'err'); return false; }); }
+    readAccess();
     save.addEventListener('click', function () {
       if (save.disabled) return;
       var a = accessRoles(roles.value), next = {};
       if (a.bad.length) { say3('Not a role name: ' + a.bad.join(', ') + '. Use the names shown in Splunk > Settings > Roles.', 'err'); return; }
       /* The clients' roles go into the lists of who may read and write: without the clients they would be left out of them. */
-      if (registryDown) { say3('Not saved: the clients could not be read yet, and their roles would lose their access. Wait a minute and press Save access again; if it stays, reload the page.', 'err'); return; }
+      if (registryDown) { say3('Not saved: the clients could not be read yet, and their roles would lose their access. Wait a minute and press Save access again; if it stays, press Read again under the clients.', 'err'); return; }
       save.disabled = true; say3('Checking the roles…', '');
       call('GET', svc + '/authorization/roles?count=0').then(function (r) { ok(r, 'roles'); return window.aethEntries(r, 'roles'); }).then(function (j) {
         return missingRoles(a.roles, j.entry.map(function (e) { return e.name; }));
@@ -2724,14 +2760,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     afterClientsSaved = function () {
       var soc = doc.soc_roles || roles.value, want = locked ? lockReaders(soc, liveClients()) : ['*'];        // locked or not, the roles the clients name must be able to write
       /* Never from a state that was not read: "not locked" would be a guess, and acting on it would open the queue to every role. */
-      (accessLoaded ? Promise.all([readers(), call('GET', CONF + 'aeth_alerts').then(function (r) { return ok(r, 'aeth_alerts').json(); })]) : Promise.reject(new Error('the access settings were not read when this page loaded; reload the page'))).then(function (res) {
+      (accessLoaded ? Promise.all([readers(), call('GET', CONF + 'aeth_alerts').then(function (r) { return ok(r, 'aeth_alerts').json(); })]) : Promise.reject(new Error('the access settings are not read'))).then(function (res) {
         var w = ((((res[1].entry || [])[0] || {}).acl || {}).perms || {}).write || [];
         var same = res[0].every(function (list, i) { return sameReaders(list, collRead(LOCKED[i], want, soc, list)); }) && sameReaders(w, collWrite('aeth_alerts', soc, liveClients(), w));
         if (same) return applyMap(soc, locked);                 // the collections are as they should be; the clients' macros follow the roles just saved
         return applyReads(want, soc).then(function () { if (locked) say3('The alert queue is locked to: ' + want.join(', ') + '.', 'ok'); });
       })
         .catch(function (e) {
-          var message = 'The lock could not be brought up to date with the clients (' + e.message + '). Press Save access.';
+          var message = 'The lock could not be brought up to date with the clients (' + e.message + ').' + (accessState === 'read' ? ' Press Save access.' : accessState ? ' Press Read again, then Save access.' : ' Wait until the access settings are read, then press Save access.');
           say3(message, 'err'); return message;
         }).then(function (lockError) {
           if (!liveClients().length) {
@@ -2859,7 +2895,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
           call('GET', GR).then(function (r) { if (r.status === 404) return null; ok(r, 'groups'); return window.aethBody(r, 'groups', Array.isArray); }),
           call('GET', svc + '/authentication/users?count=0').then(function (r) { ok(r, 'users'); return window.aethEntries(r, 'users'); }),
           call('GET', svc + '/authorization/roles?count=0').then(function (r) { ok(r, 'roles'); return window.aethEntries(r, 'roles'); })
-        ]); }, 'the users, roles or groups', function (t, cls) { if (mine === turn) sayU(t, cls); }).then(function (res) {
+        ]); }, 'the users, roles or groups', function (t, cls) { if (mine === turn) sayU(t, cls); }, [], undefined, { line: uNote, go: load }).then(function (res) {
           if (!res) return;
           ready = res[0] !== null; groups = Array.isArray(res[0]) ? res[0].slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); }) : [];
           users = (res[1].entry || []).map(function (e) { var c = e.content || {}; return { name: String(e.name), real: String(c.realname || ''), email: String(c.email || ''), roles: (c.roles || []).map(String), type: String(c.type || '') }; })
@@ -3009,20 +3045,24 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       addG.addEventListener('click', function () { openForm(null); });
       filter.addEventListener('input', drawUsers);
       /* After the clients too: a group drawn before them called every one of its clients removed. */
-      Promise.resolve(accessReady).then(function () { return clientsReady; }).then(load, load);
-      document.addEventListener('aeth-clients-saved', load);
+      function afterBoth() { Promise.resolve(accessReady).then(function () { return clientsReady; }).then(load, load); }
+      afterBoth();
+      document.addEventListener('aeth-clients-saved', load); document.addEventListener('aeth-clients-read', load); document.addEventListener('aeth-access-asked', afterBoth);
     })();
     // the detections the build could not split per client; "held" ones are switched off for everyone by this page (by = setup:unsplit)
     function held() { return call('GET', DATA + 'aeth_rule_state?query=' + encodeURIComponent(JSON.stringify({ by: 'setup:unsplit' }))).then(function (r) { return ok(r, 'Could not read the held detections').json(); }).then(function (rows) { if (!Array.isArray(rows)) throw new Error('Could not read the held detections'); return rows; }); }
     applyMode.disabled = true;
-    var modeReady = window.aethReadAgain(function () { return Promise.all([search('| inputlookup aeth_unsplittable.csv | table rule_id', '-1m'), held(), accessReady]); }, 'the held detections', function (t) { modeNote.textContent = ' ' + t; }, [mode]).then(function (res) {
-      if (!res[2]) throw new Error('Could not read the access settings');
+    function readMode() { modeReady = window.aethReadAgain(function () { return Promise.all([search('| inputlookup aeth_unsplittable.csv | table rule_id', '-1m'), held()]).then(function (res) { return Promise.resolve(accessReady).then(function (read) { return res.concat(read); }); }).then(function (res) {        // accessReady as it is by then: Read again under it may have been pressed meanwhile
+      if (!res[2]) { var e = window.aethFail('the access settings above are not read'); e.refused = true; throw e; }        // asking the rest again would not help: its button reads both
+      return res;
+    }); }, 'the held detections', function (t) { modeNote.textContent = ' ' + t; }, [mode], undefined, { line: modeNote, go: function () { if (accessState === 'unread') readAccess(); readMode(); } }).then(function (res) {
       ids = res[0].map(function (x) { return x.rule_id; }).filter(Boolean); mode.value = res[1].length ? 'hold' : 'run';
       if (!ids.length || ids.length !== res[0].length) throw new Error('Could not read the list of detections');
       applyMode.disabled = false;
       modeNote.textContent = ' ' + ids.length + ' detections use join, transaction or append and cannot be grouped per client. ' + (res[1].length ? res[1].length + ' are held now.' : 'They run now.');
       return true;
-    }).catch(function () { modeNote.textContent = ' Could not read the list or access settings.'; return false; });
+    }).catch(function (e) { if (!e.told) { modeNote.textContent = ' Could not read the list of detections. Press Read again.'; window.aethShut([mode]); window.aethReadButton(modeNote, readMode); } return false; }); }
+    readMode();
     applyMode.addEventListener('click', function () {
       if (applyMode.disabled) return;
       if (save.disabled) { modeNote.textContent = ' Wait for the access settings to finish saving, then press Apply.'; return; }
@@ -3041,8 +3081,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
             d._key = id;
             return call('POST', DATA + 'aeth_rule_state', JSON.stringify(d)).then(function (created) { ok(created, id); n++; });
           }
-          return ok(r, id).json().then(function (row) {
-            if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error('Could not check ' + id);
+          ok(r, id);
+          return window.aethRecord(r).then(null, function () { throw new Error('Could not check ' + id); }).then(function (row) {
             if (row.by !== 'setup:unsplit') { skipped++; return; }
             n++;
           });
@@ -3055,8 +3095,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
             var k = rows[j++]._key;
             if (!k) throw new Error('Could not identify a held detection');
             var url = DATA + 'aeth_rule_state/' + encodeURIComponent(k);
-            return call('GET', url).then(function (r) { return ok(r, k).json(); }).then(function (row) {
-              if (!row || row.by !== 'setup:unsplit') return;
+            return call('GET', url).then(function (r) { ok(r, k); return window.aethRecord(r).then(null, function () { throw new Error('Could not check ' + k); }); }).then(function (row) {
+              if (row.by !== 'setup:unsplit') return;
               return call('DELETE', url).then(function (r) { ok(r, k); n++; });
             }).then(del);
           }
@@ -3093,7 +3133,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   })();
   var clientsReady = loadClients();
   // Without the settings there is no scan: it would look in the wrong place, for the wrong time. The line under the buttons says why; "Scan again" reads them once more.
-  window.aethReadAgain(readDeployment, 'the Data settings', tellData, fields).then(function () { scanWaits = true; sayWaiting(); return clientsReady; }).then(function () { return scan(); }, function () { /* told */ });
+  (function loadData() {
+    window.aethReadAgain(readDeployment, 'the Data settings', tellData, fields, undefined, { line: status, go: loadData }).then(function () { scanWaits = true; sayWaiting(); return clientsReady; }).then(function () { return scan(); }, function () { /* told */ });
+  })();
 });
 
 /* 8. Souls: default profile and an optional pasted one, kept in KV aeth_settings key "soul". */
@@ -3113,9 +3155,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     return fetch(url + '?output_mode=json', { method: method, credentials: 'include', headers: { 'X-Splunk-Form-Key': key(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' }, body: body });
   }
   function say(t, cls) { status.className = 'aeth-status' + (cls ? ' ' + cls : ''); status.textContent = t; }
-  window.aethReadAgain(function () { return call('GET', KV + '/soul').then(window.aethReadSettings(['aeth-soul-save'], 'aeth-soul-status', 'AI profile')); }, 'the AI profile settings', say, fields).then(function (c) {
+  (function load() { window.aethReadAgain(function () { return call('GET', KV + '/soul').then(window.aethReadSettings(['aeth-soul-save'], 'aeth-soul-status', 'AI profile')); }, 'the AI profile settings', say, fields, undefined, { line: status, go: load }).then(function (c) {
     fields.forEach(function (f) { var k = f.getAttribute('data-k'), v = (c || {})[k]; if (f.type === 'checkbox') f.checked = v === '1'; else if (v !== undefined && v !== null) f.value = v; });
-  }).catch(function () { /* the line under the form says why, and saving stays off */ });
+  }).catch(function () { /* the line under the form says why, and saving stays off */ }); })();
   document.getElementById('aeth-soul-save').addEventListener('click', function () {
     var doc = {}; fields.forEach(function (f) { doc[f.getAttribute('data-k')] = f.type === 'checkbox' ? (f.checked ? '1' : '0') : f.value.trim(); });
     if (doc.custom_on === '1' && !doc.custom_text) { say('Paste the text of your profile first, or untick "Add a profile of my own".', 'err'); return; }
@@ -3152,11 +3194,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   /*domains:end*/
   function when(t) { return t ? new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'never'; }
-  window.aethReadAgain(function () { return call('GET', KV + '/hudson').then(window.aethReadSettings(['aeth-hudson-save', 'aeth-hudson-test'], 'aeth-hudson-status', 'Hudson Rock')); }, 'the Hudson Rock settings', say, fields).then(function (c) {
+  (function load() { window.aethReadAgain(function () { return call('GET', KV + '/hudson').then(window.aethReadSettings(['aeth-hudson-save', 'aeth-hudson-test'], 'aeth-hudson-status', 'Hudson Rock')); }, 'the Hudson Rock settings', say, fields, undefined, { line: status, go: load }).then(function (c) {
     saved = c || {};
     fields.forEach(function (f) { var v = saved[f.getAttribute('data-k')]; if (f.type === 'checkbox') f.checked = v === '1'; else if (v) f.value = v; });
     if (saved.last_run) say('Last asked ' + when(saved.last_run) + ': ' + (saved.last_error ? String(saved.last_error).replace(/[.\s]*$/, '') + '.' : (parseInt(saved.last_new, 10) || 0) + ' new.'), saved.last_error ? 'err' : 'ok');
-  }).catch(function () { /* the line under the form says why, and saving stays off */ });
+  }).catch(function () { /* the line under the form says why, and saving stays off */ }); })();
   function save() {
     var doc = {}; Object.keys(saved).forEach(function (k) { if (k.charAt(0) !== '_') doc[k] = saved[k]; });
     fields.forEach(function (f) { doc[f.getAttribute('data-k')] = f.type === 'checkbox' ? (f.checked ? '1' : '0') : f.value.trim().toLowerCase(); });

@@ -360,10 +360,20 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function lookAgain(read, times, ms) {
     return Promise.resolve().then(read).catch(function (e) { if (times < 2 || !passing(e)) throw e; return wait(ms).then(function () { return lookAgain(read, times - 1, ms); }); });
   }
+  // The number a search counted: a field of its row that has to be there.
+  function counted(row, k) { var v = row ? String(row[k]) : ''; if (!/^\d+$/.test(v)) throw odd(); return parseInt(v, 10); }
+  // A list as splunkd gives it ({entry: [...]}). An empty one beside an error message is a failed read, not "there is none".
+  function listed(j) {
+    if (!j || !Array.isArray(j.entry)) throw odd();
+    var bad = (!j.entry.length && Array.isArray(j.messages) ? j.messages : []).filter(function (m) { return m && /ERROR|FATAL/i.test(m.type); })[0];
+    if (bad) throw new Error(bad.text || 'Splunk\'s answer was an error');
+    return j.entry;
+  }
   function odd() { return new Error('Splunk\'s answer was not what it should be'); }
   // Asks Splunk about one search. Resolves to { bad: why } when Splunk says that it does not take the search, else to { j: its answer }. When Splunk
   // was busy, starting or not there, that is no verdict: asked again, and in the end the promise fails.
-  function tried(ask, lead, parser) {
+  // count: the search ends in "stats count". Without that number (no row, a row of something else) the answer is not one, and not "nothing found".
+  function tried(ask, lead, parser, count) {
     return lookAgain(function () {
       var t0 = Date.now();
       return ask().then(function (r) {
@@ -374,6 +384,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
           if (err && NO_ROOM.test(err.text)) throw new Error(err.text);
           if (err) return { bad: lead + err.text };
           if (!r.ok || !j || !Array.isArray(j.results)) throw odd();
+          if (count) counted(j.results[0], 'count');
           return { j: j };
         });
       }).catch(function (e) {
@@ -403,14 +414,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var full = /^\s*\|/.test(q) ? q : 'search ' + q;
     return tried(function () { return askParser(full); }, 'Splunk does not accept the search: ', true).then(function (x) {
       if (x.bad) return x.bad;
-      return tried(function () { return call('POST', raw + '/search/jobs', form({ exec_mode: 'oneshot', count: 5, max_time: 30, earliest_time: '1', latest_time: '2', search: full + ' | head 5 | stats count' })); }, 'It fails when run: ').then(function (y) {
-        return y.bad || (parseInt((y.j.results[0] || {}).count, 10) > 0 ? 'It finds something even where there is no data, so it would alert every hour.' : '');
+      return tried(function () { return call('POST', raw + '/search/jobs', form({ exec_mode: 'oneshot', count: 5, max_time: 30, earliest_time: '1', latest_time: '2', search: full + ' | head 5 | stats count' })); }, 'It fails when run: ', false, true).then(function (y) {
+        return y.bad || (counted(y.j.results[0], 'count') > 0 ? 'It finds something even where there is no data, so it would alert every hour.' : '');
       });
     }).then(function (bad) {
       if (bad) return bad;
       // the last day of real data: a detection that already fires this often would bury the queue
-      return tried(function () { return call('POST', raw + '/search/jobs', form({ exec_mode: 'oneshot', count: 5, max_time: 45, earliest_time: '-24h', latest_time: 'now', search: full + ' | head ' + (NOISE + 1) + ' | stats count' })); }, 'It fails on real data: ').then(function (y) {
-        return y.bad || (parseInt((y.j.results[0] || {}).count, 10) > NOISE ? 'Too noisy here: more than ' + NOISE + ' results in the last 24 hours. Tune its search in the pack file, then update the pack.' : '');
+      return tried(function () { return call('POST', raw + '/search/jobs', form({ exec_mode: 'oneshot', count: 5, max_time: 45, earliest_time: '-24h', latest_time: 'now', search: full + ' | head ' + (NOISE + 1) + ' | stats count' })); }, 'It fails on real data: ', false, true).then(function (y) {
+        return y.bad || (counted(y.j.results[0], 'count') > NOISE ? 'Too noisy here: more than ' + NOISE + ' results in the last 24 hours. Tune its search in the pack file, then update the pack.' : '');
       });
     });
   }
@@ -444,6 +455,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   function say(t, cls) { note.className = 'aeth-status' + (cls ? ' ' + cls : ''); note.textContent = t; }
 
+  // The button "Read again" under a line that says that something could not be read. look left out: takes it away.
+  function readButton(line, look) {
+    if (line.aethButton && line.aethButton.parentNode) line.aethButton.parentNode.removeChild(line.aethButton);
+    line.aethButton = null; if (!look || !line.parentNode) return;
+    var b = el('button', { 'class': 'btn', type: 'button', title: 'Reads it once more. Nothing is written.', text: 'Read again' });
+    b.addEventListener('click', function () { readButton(line); look(); });
+    line.aethButton = el('div', { 'class': 'aeth-acc-row' }, [b]); line.parentNode.insertBefore(line.aethButton, line.nextSibling);
+  }
   // haveRead: the list of installed packs was read, so an empty one means that there is none.
   function readHave() {
     return call('GET', KV + 'aeth_packs').then(ok).then(function (r) { return r.json(); }).then(function (rows) { if (!Array.isArray(rows)) throw odd(); have = rows; haveRead = true; return rows; });
@@ -451,19 +470,20 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // For work that rests on the list: waits a little for a store that is starting, and fails with a sentence when the list cannot be had.
   function needHave() { return lookAgain(readHave, 6, 5000).catch(function (e) { throw new Error('the installed packs could not be read: ' + why(e, true)); }); }
   function load(n) {
-    clearTimeout(again); again = null;
+    clearTimeout(again); again = null; readButton(note);
     return readHave().then(function () { if (hadSaid) { if (note.textContent === hadSaid.now) say(hadSaid.was, hadSaid.cls); hadSaid = null; } draw(); if (shelf) drawShelf(); })
       .catch(function (e) {
         n = n || 0; haveRead = false; list.textContent = '';
         var was = hadSaid && note.textContent === hadSaid.now ? hadSaid : { was: note.textContent, cls: note.className.replace(/^aeth-status ?/, '') }, more = passing(e) && n < 36;          // looks again by itself for about three minutes
-        say('Could not read the installed packs: ' + why(e, true) + '.' + (more ? ' This page looks again by itself.' : passing(e) ? ' Reload this page to look again.' : ''), 'err');
+        say('Could not read the installed packs: ' + why(e, true) + '.' + (more ? ' This page looks again by itself.' : ' Press Read again to look once more.'), 'err');
+        if (!more) readButton(note, function () { load(); });
         hadSaid = { was: was.was, cls: was.cls, now: note.textContent };
         if (more) again = setTimeout(function () { load(n + 1); }, 5000);
       });
   }
   function searchesOf(id) {
     return call('GET', SS + '?count=0&f=name&f=disabled&search=' + encodeURIComponent('name="AETHP ' + id + ' *"')).then(ok).then(function (r) { return r.json(); })
-      .then(function (j) { if (!Array.isArray(j.entry)) throw odd(); return j.entry.map(function (e) { return String(e.name); }).filter(function (n) { return n.indexOf('AETHP ' + id + ' ') === 0; }); });
+      .then(function (j) { return listed(j).map(function (e) { return String(e.name); }).filter(function (n) { return n.indexOf('AETHP ' + id + ' ') === 0; }); });
   }
   function removePack(p, keepRecord, starts) {          // starts: called when the first thing is about to go
     var srcs = []; try { srcs = JSON.parse(p.sources || '[]'); } catch (e) { srcs = []; }
@@ -473,6 +493,13 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       .then(function () { return pool(srcs.filter(function (s) { return s.macro && s.macro.indexOf('aeth_pk_') === 0; }), 2, function (s) { return call('DELETE', raw + '/configs/conf-macros/' + encodeURIComponent(s.macro)).then(function (r) { return r.status === 404 ? r : ok(r); }); }); })          /* 404: gone already */
       .then(function (res) { var bad = res.filter(function (x) { return x && x.error; })[0]; if (bad) throw new Error('a source could not be taken out: ' + why(bad.error)); })
       .then(function () { return keepRecord ? null : call('DELETE', KV + 'aeth_packs/' + encodeURIComponent(p._key)).then(ok); });
+  }
+  // The record of an installed pack as it is now: the list on the page may be older than what another session did. Fails when the list cannot be read, or when the pack is not in it any more.
+  function asIsNow(p) {
+    return readHave().catch(function (e) { throw new Error('the installed packs could not be read: ' + why(e, true)); }).then(function (rows) {
+      var now = rows.filter(function (x) { return x._key === p._key; })[0]; if (!now) throw new Error('it is not among the installed packs any more');
+      return now;
+    });
   }
   function setOff(p, off) {
     return searchesOf(p._key).then(function (names) { return pool(names, 4, function (n) { return call('POST', SS + '/' + encodeURIComponent(n), form({ disabled: off ? '1' : '0' })).then(ok); }); })
@@ -495,12 +522,12 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var parked = parseInt(p.parked, 10) || 0, more = el('div', {}), moreRow = el('tr', { 'class': 'aeth-more-row', style: 'display:none' }, [el('td', { colspan: '6' }, [more])]);
       var why = parked ? el('a', { href: '#', title: 'Which ones, and why', 'aria-expanded': 'false', text: parked + ' parked' }) : el('span', { text: '0 parked' });
       if (parked) why.addEventListener('click', function (ev) { ev.preventDefault(); var shut = !!more.firstChild; moreRow.style.display = shut ? 'none' : ''; why.setAttribute('aria-expanded', shut ? 'false' : 'true'); if (shut) more.textContent = ''; else parkedOf(p, more); });
-      sw.addEventListener('click', function () { if (busy) return; busy = true; sw.disabled = true; setOff(p, !p.off).then(function () { say((p.off ? 'Switched on: ' : 'Switched off: ') + p.name + '.', 'ok'); }).catch(function (e) { say('Not changed: ' + e.message + '.', 'err'); }).then(function () { busy = false; return load(); }); });
+      sw.addEventListener('click', function () { if (busy) return; busy = true; sw.disabled = true; asIsNow(p).then(function (now) { return setOff(now, !p.off); }).then(function () { say((p.off ? 'Switched on: ' : 'Switched off: ') + p.name + '.', 'ok'); }).catch(function (e) { say('Not changed: ' + e.message.replace(/\.$/, '') + '.', 'err'); }).then(function () { busy = false; return load(); }); });
       del.addEventListener('click', function () {
         if (busy) return;
         if (!armed) { del.textContent = 'Click again to remove'; armed = setTimeout(function () { armed = null; del.textContent = 'Remove'; }, 6000); return; }
-        clearTimeout(armed); busy = true; del.disabled = true; say('Removing ' + p.name + '…');
-        removePack(p).then(function () { say('Removed: ' + p.name + '. Its detections, searches and sources are gone; alerts it opened stay in the queue.', 'ok'); }).catch(function (e) { say('Not removed completely: ' + e.message.replace(/\.$/, '') + '. ' + p.name + ' stays in the list, so that you can press Remove again.', 'err'); }).then(function () { busy = false; return load(); });
+        clearTimeout(armed); busy = true; del.disabled = true; say('Removing ' + p.name + '…'); var begun = false;
+        asIsNow(p).then(function (now) { return removePack(now, false, function () { begun = true; }); }).then(function () { say('Removed: ' + p.name + '. Its detections, searches and sources are gone; alerts it opened stay in the queue.', 'ok'); }).catch(function (e) { var text = e.message.replace(/\.$/, ''); say(!begun ? 'Not removed: ' + text + '. Nothing was changed.' : 'Not removed completely: ' + text + '. ' + p.name + ' stays in the list, so that you can press Remove again.', 'err'); }).then(function () { busy = false; return load(); });
       });
       body.appendChild(el('tr', { 'class': 'found' }, [el('td', { 'class': 'aeth-pack-cell' }, [el('b', { text: p.name }), describe(packText(p), p.author), el('div', { 'class': 'aeth-desc' }, [el('p', { 'class': 'aeth-by', text: 'Reads: ' + (srcs.map(function (s) { return s.label || s.key; }).join(', ') || 'what its own searches name') + '.' })])]), el('td', { 'class': 'aeth-nb', text: p.version }),
         el('td', { text: p.license }), el('td', { 'class': 'aeth-nb' }, [el('span', { 'class': 'state-on', text: (parseInt(p.live, 10) || 0) + ' live' }), el('br'), why]),
@@ -778,20 +805,20 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   });
 
 
-  // One saved setting: null when there is none, which only a 404 says. Every other answer that is not the setting fails, Splunk's messages in place of a record too.
+  // One saved setting: null when there is none, which only a 404 says. The setting comes with its _key; every other answer fails: Splunk's messages in place of a record, an empty object, the answer to another question.
   function saved(name) {
-    return call('GET', KV + 'aeth_settings/' + name).then(function (r) { return r.status === 404 ? null : Promise.resolve(ok(r)).then(function (r) { return r.json(); }).then(function (j) { if (!j || typeof j !== 'object' || Array.isArray(j) || Array.isArray(j.messages) && !j._key) throw odd(); return j; }); })
+    return call('GET', KV + 'aeth_settings/' + name).then(function (r) { return r.status === 404 ? null : Promise.resolve(ok(r)).then(function (r) { return r.json(); }).then(function (j) { if (!j || typeof j !== 'object' || Array.isArray(j) || j._key !== name) throw odd(); return j; }); })
       .catch(function (e) { e.store = true; throw e; });
   }
   // Writes one setting: over the saved one, or as a new one when Splunk says that there is none (404). A write that failed otherwise is not sent again.
   function keep(rec) {
     return call('POST', KV + 'aeth_settings/' + rec._key, JSON.stringify(rec), 'application/json').then(function (r) { return r.status === 404 ? call('POST', KV + 'aeth_settings', JSON.stringify(rec), 'application/json').then(ok) : ok(r); });
   }
-  // A block that could not be read looks again by itself for about three minutes, as the list of packs does. Gives the end of its sentence.
+  // A block that could not be read looks again by itself for about three minutes, as the list of packs does; after that, or when Splunk refused, it gets the button
+  // "Read again" under its line. Gives the end of its sentence.
   var looks = {};
-  function relook(what, e, n, look) {
-    clearTimeout(looks[what]); if (!passing(e)) return '.';
-    if (n >= 36) return '. Reload this page to look again.';
+  function relook(what, e, n, look, line) {
+    clearTimeout(looks[what]); if (!passing(e) || n >= 36) { readButton(line, function () { look(1); }); return '. Press Read again to look once more.'; }
     looks[what] = setTimeout(function () { look(n + 1); }, 5000); return '. This page looks again by itself.';
   }
 
@@ -807,7 +834,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Rewrite the Windows sources for the mode asked for. Resolves to how many were changed.
   function setAlongside(on) {
     return call('GET', raw + '/configs/conf-macros?count=0&search=' + encodeURIComponent('name=aeth_*')).then(ok).then(function (r) { return r.json(); }).then(function (j) {
-      var mine = (j.entry || []).filter(function (e) { return e.acl && e.acl.app === APP; }).map(function (e) { return { name: String(e.name), definition: String((e.content || {}).definition || '') }; });
+      var mine = listed(j).filter(function (e) { return e.acl && e.acl.app === APP; }).map(function (e) { return { name: String(e.name), definition: String((e.content || {}).definition || '') }; });
       var todo = addonWrites(mine, on);
       return pool(todo, 4, function (m) { return call('POST', raw + '/configs/conf-macros/' + encodeURIComponent(m.name), form({ definition: m.definition })).then(ok); }).then(function (res) {
         var bad = res.filter(function (x) { return x && x.error; })[0]; if (bad) throw new Error('a source could not be rewritten: ' + bad.error.message);
@@ -819,7 +846,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   var ab = document.getElementById('aeth-addons');
   function drawAddons(n) {
     if (!ab) return Promise.resolve();
-    clearTimeout(looks.addons);
+    clearTimeout(looks.addons); readButton(ab);
     return addonState().then(function (st) {
       ab.textContent = '';
       ab.appendChild(el('table', { 'class': 'aeth-src' }, [heads(['Add-on', 'On this Splunk', 'What it means for the app']),
@@ -829,7 +856,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         setAlongside(!st.alongside).then(function (n) { busy = false; return drawAddons().then(function () { var m2 = ab.querySelector('.aeth-status'); if (m2) { m2.className = 'aeth-status ok'; m2.textContent = (st.alongside ? 'Off: ' : 'On: ') + n + ' sources rewritten. ' + m2.textContent; } }); })
           .catch(function (e) { busy = false; b.disabled = false; msg.className = 'aeth-status err'; msg.textContent = 'Not changed: ' + e.message + '.'; }); });
       ab.appendChild(el('div', { 'class': 'aeth-acc-row' }, [b, msg]));
-    }).catch(function (e) { ab.textContent = 'Could not read the add-ons: ' + why(e, e.store) + relook('addons', e, n || 0, drawAddons); });
+    }).catch(function (e) { ab.textContent = 'Could not read the add-ons: ' + why(e, e.store) + relook('addons', e, n || 0, drawAddons, ab); });
   }
   drawAddons();
 
@@ -840,17 +867,18 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var on = el('input', { type: 'checkbox' }), save = el('button', { 'class': 'btn btn-primary', type: 'button', text: 'Save' }), st = el('p', { 'class': 'aeth-status' }), last = el('p', { 'class': 'aeth-hint' });
     ob.appendChild(el('div', { 'class': 'aeth-line' }, [field('Okta address', url), field('API token', tok, 'Leave empty to keep the saved one.'), el('label', { 'class': 'aeth-check' }, [on, el('span', { text: 'Collect' })]), save])); ob.appendChild(st); ob.appendChild(last);
     function status(n) {
-      clearTimeout(looks.status);
+      clearTimeout(looks.status); readButton(last);
       return saved('okta_status').then(function (s) {
         last.textContent = s ? 'Last run ' + new Date(s.at * 1000).toLocaleString() + ': ' + (s.status === 'ok' ? s.events + ' new events.' : s.message || s.status) : 'It has not run yet. After Save, the first run follows within two minutes and looks back 24 hours.';
         return s;
-      }).catch(function (e) { last.textContent = 'Could not read when it last ran: ' + why(e, true) + relook('status', e, n || 0, status); return null; });
+      }).catch(function (e) { last.textContent = 'Could not read when it last ran: ' + why(e, true) + relook('status', e, n || 0, status, last); return null; });
     }
     // Save writes the whole setting: it stays off, and the fields with it, until what is saved was read or Splunk said that nothing is.
     function shut(yes) { save.disabled = url.disabled = on.disabled = yes; }
     function fill(n) {
+      readButton(st);
       return saved('okta').then(function (c) { c = c || {}; url.value = c.url || ''; on.checked = String(c.on === undefined ? '1' : c.on) === '1'; shut(false); if (n) { st.className = 'aeth-status'; st.textContent = ''; } })
-        .catch(function (e) { st.className = 'aeth-status err'; st.textContent = 'Could not read what is saved, so nothing can be saved over it: ' + why(e, true) + relook('okta', e, n, fill); });
+        .catch(function (e) { st.className = 'aeth-status err'; st.textContent = 'Could not read what is saved, so nothing can be saved over it: ' + why(e, true) + relook('okta', e, n, fill, st); });
     }
     shut(true); fill(0);
     status();
@@ -901,9 +929,19 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       if (rest.length) out.appendChild(table(rest));
       out.appendChild(el('details', {}, [el('summary', { text: reportHead(good.length, rest.length, when) }), good.length ? table(good) : el('p', { text: 'No check came out as built.' }), el('div', { 'class': 'aeth-actions' }, [copy])]));
     }
-    call('GET', KV + 'aeth_settings/first_run').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d && d.rows) { try { show(JSON.parse(d.manifest), JSON.parse(d.rows), d.when); } catch (e) { /* an older report in another shape: run it again */ } } }).catch(function () {});
+    // The report of the last run. told: a new run has begun, whose report is the one to show.
+    var told = false, lastSay = el('p', { 'class': 'aeth-hint' });
+    function lastReport(n) {
+      readButton(lastSay);
+      return saved('first_run').then(function (d) {
+        if (told) return; out.textContent = '';
+        if (d && d.rows) { try { show(JSON.parse(d.manifest), JSON.parse(d.rows), d.when); } catch (e) { /* an older report in another shape: run it again */ } }
+      }).catch(function (e) { if (told) return; if (!lastSay.parentNode) out.appendChild(lastSay); lastSay.textContent = 'The report of the last run could not be read: ' + why(e, true) + relook('report', e, n, lastReport, lastSay); });
+    }
+    lastReport(0);
     go.addEventListener('click', function () {
       if (busy || chain) return;
+      told = true; clearTimeout(looks.report); if (lastSay.parentNode) out.textContent = '';
       started('first'); var seen = { unread: {} }, m = {}, scan = document.getElementById('aeth-scan-status'), all = document.getElementById('aeth-enable-all');
       function say1(t) { line.className = 'aeth-status'; line.textContent = t; }
       // what could not be read is said in its rows, and the other checks go on
@@ -972,13 +1010,12 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
           }).then(function () { return Promise.all([
             unread(['App'], content('apps/local/' + APP).then(function (c) { if (c.version === undefined) throw odd(); seen.version = String(c.version); seen.build = String(c.build); })),
             unread(['Splunk'], content('server/info').then(function (c) { if (c.version === undefined) throw odd(); seen.splunk = String(c.version); })),
-            unread(['Detection catalogue', 'Detections that are switched on'], lookAgain(function () { return one('| `aeth_detections_now` | stats count sum(eval(if(enabled="1",1,0))) as live'); }, 3, 5000).then(function (r) { seen.detections = parseInt((r[0] || {}).count, 10) || 0; seen.live = parseInt((r[0] || {}).live, 10) || 0; })),
-            unread(['Last 24 hours'], lookAgain(function () { return one('search index=_internal sourcetype=scheduler app=' + APP + ' (status=failed OR status=skipped) (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*" OR savedsearch_name="AETH Custom*") | stats count', '-24h'); }, 3, 5000).then(function (r) { seen.schedFailed = parseInt((r[0] || {}).count, 10) || 0; })),
+            unread(['Detection catalogue', 'Detections that are switched on'], lookAgain(function () { return one('| `aeth_detections_now` | stats count sum(eval(if(enabled="1",1,0))) as live'); }, 3, 5000).then(function (r) { seen.detections = counted(r[0], 'count'); seen.live = parseInt((r[0] || {}).live, 10) || 0; })),
+            unread(['Last 24 hours'], lookAgain(function () { return one('search index=_internal sourcetype=scheduler app=' + APP + ' (status=failed OR status=skipped) (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*" OR savedsearch_name="AETH Custom*") | stats count', '-24h'); }, 3, 5000).then(function (r) { seen.schedFailed = counted(r[0], 'count'); })),
             storage(m.collections || [], 12),
             saved('okta').then(function (c) { if (!c || !c.url || String(c.on) === '0') return null; return saved('okta_status').then(function (s) { seen.okta = s ? (s.status === 'ok' ? 'ok: last run fetched ' + s.events + ' new events.' : s.message || s.status) : 'Saved, has not run yet.'; }); }).catch(function (e) { seen.okta = 'not read'; seen.unread['Okta System Log'] = why(e, true); }),
             call('GET', SS + '?count=0&f=name&f=disabled&f=search&search=' + encodeURIComponent('name="AETHD Pack*"')).then(ok).then(function (r) { return r.json(); }).then(function (j) {
-              if (!Array.isArray(j.entry)) throw odd();
-              var list = j.entry.filter(function (e) { return String(e.name).indexOf('AETHD Pack') === 0; });
+              var list = listed(j).filter(function (e) { return String(e.name).indexOf('AETHD Pack') === 0; });
               // searches on a CIM data model: on where the add-on is, off where it is not (there they would fail every hour)
               var isCim = function (e) { return /^AETHD Pack \d+ - cim$/.test(String(e.name)); }, cimList = list.filter(isCim), rest = list.filter(function (e) { return !isCim(e); });
               seen.packSearches = list.length; seen.packDisabled = rest.filter(function (e) { return e.content && e.content.disabled; }).length;

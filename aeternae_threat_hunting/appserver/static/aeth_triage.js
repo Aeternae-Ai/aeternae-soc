@@ -711,13 +711,16 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   var SLA = { critical: 900, high: 3600, medium: 14400, low: 86400 };
   filters.who = ['free', 'late'].indexOf(params.get('who')) >= 0 ? params.get('who') : '';       /* aeth_triage?who=free: the Unassigned number of the Command center */
+  var slaUnread = false;             /* the targets of this site could not be read: the ages go by the shipped ones, and the cell says so */
   function readSla() { req('GET', KV + 'aeth_settings/sla').then(function (settings) {
+    if (!settings || settings._key !== 'sla') throw new Error('no record');
+    slaUnread = false;
     Object.keys(SLA).forEach(function (s) {
       var minutes = settings && settings[s];
       if (typeof minutes === 'number' && minutes > 0 && isFinite(minutes * 60)) SLA[s] = minutes * 60;
     });
     drawTable();
-  }).catch(function () { /* keep the default targets */ }); }
+  }).catch(function (e) { slaUnread = e.status !== 404; if (slaUnread) drawTable(); }); }        /* 404: none saved, the shipped targets hold */
   readSla();
   function compactAge(seconds) {
     if (seconds < 60) return Math.floor(seconds) + 's';
@@ -1029,7 +1032,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       }
       var rule = { 'class': 'aq-rule', text: a.title || a.rule }; if (a.title && a.rule) rule.title = 'Rule: ' + a.rule;       /* title = "<client> - <rule>" (TENANCY.md); older alerts have only the rule */
       var age = alertAge(a), ageCell = { text: age === null ? '—' : compactAge(age) };
-      if (overdue(a)) { ageCell['class'] = 'aq-overdue'; ageCell.title = 'Not picked up within ' + compactAge(SLA[a.severity]); }
+      if (overdue(a)) { ageCell['class'] = 'aq-overdue'; ageCell.title = 'Not picked up within ' + compactAge(SLA[a.severity]) + (slaUnread ? ' (the shipped target; what this site has set could not be read)' : ''); }
       kids.push(el('tr', { 'class': selected && selected.alert_id === a.alert_id ? 'sel' : '', on: { click: function () { selected = a; drawTable(); drawDetail(); } } }, [
         el('td', {}, /^closed/.test(a.status || '') ? [] : [pick(a)]),
         el('td', { 'class': 'mono aq-id', text: a.alert_id }), el('td', {}, [el('span', { 'class': 'chip sev-' + a.severity, text: a.severity })]),

@@ -212,6 +212,27 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
   chat = 503; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); await p.press('New chat'); await ask(p, 'fresh'); chat = { _key: 'ann', messages: old }; await p.tick();
   assert.deepStrictEqual(JSON.parse(JSON.parse(chatPosts(p).pop().replace(/^\S+ \S+ /, '')).messages).map(x => x.t), ['fresh', 'An answer.']);       // the user said to forget the old one
 
+  // a stored conversation that is there but cannot be made out is not an empty one: nothing goes over it until the user says "New chat"
+  for (const broken of ['[{"k":"me","t":"old que', '{"k":"me"}', '"text"', 'null', '[null]']) {
+    chat = { _key: 'ann', messages: broken }; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); assert.ok(/earlier conversation is stored, but it is damaged and cannot be shown\. It is left as it is/.test(logOf()), broken + ': ' + logOf());
+    await ask(p, 'one'); await ask(p, 'two'); await p.pass(3600); assert.deepStrictEqual(chatPosts(p), [], 'the stored conversation was written over: ' + broken); assert.strictEqual(logOf().split('it is damaged').length, 2, 'said once'); assert.ok(/one/.test(logOf()) && /An answer\./.test(logOf()));
+    assert.ok(/Earlier I asked: one/.test(p.sent.map(x => decodeURIComponent(x)).filter(x => /action=ask/.test(x)).pop()), 'the messages of this page still go along with the next question');
+    await p.press('New chat'); await ask(p, 'fresh'); assert.deepStrictEqual(JSON.parse(JSON.parse(chatPosts(p).pop().replace(/^\S+ \S+ /, '')).messages).map(x => x.t), ['fresh', 'An answer.']);
+  }
+  // it was asked for something while the store was down, and then the stored one turns out to be damaged
+  chat = 503; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); await ask(p, 'early'); chat = { _key: 'ann', messages: '{' }; await p.pass(60); assert.deepStrictEqual(chatPosts(p), []); assert.ok(/damaged/.test(logOf()) && !/looked for again/.test(logOf()));
+  for (const none of [{ _key: 'ann', messages: '[]' }, { _key: 'ann' }]) { chat = none; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); await ask(p, 'first'); assert.strictEqual(chatPosts(p).length, 1); assert.ok(!/damaged/.test(logOf())); }
+
+  // ---- what is only shown: a setting that could not be read is not shown as one that is not set ----
+  const siteAt = a => (m, u) => /aeth_settings\/deployment/.test(u) ? a : undefined;
+  for (const [a, says] of [[{ _key: 'deployment', client: 'ACME' }, 'ACME'], [{ _key: 'deployment' }, ''], [404, ''], [403, ''], [503, 'Site name could not be read'], ['lost', 'Site name could not be read'], [envelope, 'Site name could not be read'], [{}, 'Site name could not be read'], [[], 'Site name could not be read']]) {
+    p = open('dashboard.js', [], dashSplunk(siteAt(a))); await rest(); assert.strictEqual(p.has('ae-brand-site').textContent, says, JSON.stringify(a)); }
+  const settingAt = (key, a, rows) => (m, u) => new RegExp('aeth_settings/' + key).test(u) ? a : splunk({ up: true, rows })(m, u);
+  for (const [a, says] of [[404, /^Not picked up within 1h$/], [{ _key: 'sla', high: 30 }, /^Not picked up within 30m$/], [503, /^Not picked up within 1h \(the shipped target; what this site has set could not be read\)$/], [envelope, /could not be read/], [{}, /could not be read/], [{ high: 30 }, /within 1h .*could not be read/]]) {
+    p = open('aeth_triage.js', ['aeth-triage'], settingAt('sla', a, { aeth_alerts: [alert(1)] })); await rest(); const cell = p.body.querySelectorAll('.aq-overdue')[0]; assert.ok(cell && says.test(cell.at.title), JSON.stringify(a) + ': ' + (cell && cell.at.title)); }
+  for (const [a, says, no] of [[404, /The swarm has no model yet/, /could not be read/], [{ _key: 'ai', provider: 'openai', model_openai: 'm' }, /The swarm works with openai\/m/, /could not be read/], [403, /./, /could not be read|no model yet/], [503, /Which model the swarm works with could not be read/, /no model yet/], [envelope, /Which model the swarm works with could not be read/, /no model yet/], [{}, /Which model the swarm works with could not be read/, /no model yet/]]) {
+    p = open('aeth_jobs.js', ['aeth-jobs'], settingAt('ai', a, {})); await rest(); assert.ok(says.test(p.text()) && !no.test(p.text()), JSON.stringify(a) + ': ' + p.text()); }
+
   // ---- the AI box: its settings ----
   let cfg = 503, saved = {}; const cfgAt = (m, u) => /aeth_settings\/ai/.test(u) ? (m === 'POST' ? saved : cfg) : undefined, title = () => p.has('ae-ai-title').textContent;
   p = open('dashboard.js', [], dashSplunk(cfgAt)); await rest(); assert.ok(/settings could not be read yet/.test(title()) && !/not set up/.test(title()));
