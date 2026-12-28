@@ -344,6 +344,8 @@ def _scope_not_read():
         else: sys.modules[k] = v
     DOCS = {"aeth_settings": {"ai": {"provider": "openai", "model_openai": "m"}, "access": {"soc_roles": "power"}}, "aeth_clients": {"acme": {"_key": "acme", "roles": "analyst_a"}}}
     class Starting(Exception): status = 503
+    class NoGate(Exception): status = 404
+    def no_gate(path, **k): raise NoGate()
     def run(roles, failures):
         """One question by a user with these roles; the first reads of the store fail. Returns (row, reads, times the key was asked for)."""
         left, reads, asked = [failures], [], []
@@ -353,7 +355,7 @@ def _scope_not_read():
             return give()
         data = lambda c: types.SimpleNamespace(query_by_id=lambda k: answer(c + "/" + k, lambda: dict(DOCS[c][k])), query=lambda **q: answer(c, lambda: [dict(d) for d in DOCS[c].values()]))
         cmd = built["AethAi"](); cmd.action, cmd._metadata, cmd.logger = "models", None, types.SimpleNamespace(error=lambda *a: None, warning=lambda *a: None)
-        cmd.service = types.SimpleNamespace(kvstore={c: types.SimpleNamespace(data=data(c)) for c in DOCS})
+        cmd.service = types.SimpleNamespace(get=no_gate, kvstore={c: types.SimpleNamespace(data=data(c)) for c in DOCS})
         Y = X.aeth_access; keep = Y.caller, Y.gate_whoami, Y._store_keys, Y.load_sealed, aeth_data.STORE_WAITS, X.Client.models
         Y.caller, Y.gate_whoami = (lambda s: {"username": "ana", "roles": roles, "capabilities": set()}), (lambda s: None)
         Y._store_keys, Y.load_sealed = (lambda s: asked.append(1) or {}), (lambda *a: {"aeth_ai\nopenai": "K-AI"})

@@ -614,6 +614,32 @@ assert setup_says() == 'openai'
 failing(kv['aeth_settings'].data, 'query_by_id', 503); assert setup_says() == 'openai', 'the second look came right'
 failing(kv['aeth_settings'].data, 'query_by_id', 503, 503, 503); said = setup_says(); assert 'wait a minute' in said and 'not set up' not in said, said
 kv = store(); assert 'not set up yet' in setup_says()
+# refused is not "nothing saved": no run goes on with the defaults, also when the caller names a provider himself
+for code in (401, 403):
+    kv = store(aeth_settings=[{'_key': 'ai', 'provider': 'openai', 'model_openai': 'm'}]); looks = failing(kv['aeth_settings'].data, 'query_by_id', code, code, code)
+    said = setup_says(); assert said == 'your role may not read the AI settings (HTTP %d): ask an admin to check the permissions of the collection aeth_settings' % code and len(looks) == 1, said
+    failing(kv['aeth_settings'].data, 'query_by_id', code)
+    cmd = ai(kv, action='ask', provider='openai', part='', daybreak=''); del cmd._setup
+    try: cmd._setup(); raise SystemExit('a refusal went on with the defaults')
+    except A.AiError as e: assert 'your role may not read' in str(e), e
+failing(kv['aeth_settings'].data, 'query_by_id', 404); cmd = ai(kv, action='ask', provider='openai', part='', daybreak=''); del cmd._setup
+assert cmd._setup()[1] == A.DEFAULTS                                                                                      # not there: the defaults, as before
+# the clients' own limits: a registry that cannot be read is not "no client has a limit". The run ends before an alert is picked
+def shift_says(change, action='triage'):
+    kv = store(aeth_alerts=[al('acme', n, severity='high') for n in range(6)], aeth_clients=[{'_key': 'acme', 'name': 'Acme', 'ai_max_per_run': 1}]); looks, worked = change(kv['aeth_clients'].data), []
+    rows = list(ai(kv, cfg={'burnout': 'on', 'max_per_run': '5'}, action=action, limit=0, _triage_one=lambda kv_, cfg, client, alert, who, forced: worked.append(1) or {'ok': '1'}).generate())
+    return len(worked) + len(kv['aeth_jobs'].data.rows), rows[0].get('error') if rows else '', len(looks)
+def gives(answer):
+    def change(data): looks = []; data.query = lambda **k: looks.append(1) or answer; return looks
+    return change
+for action in ('triage', 'work'):
+    assert shift_says(lambda d: failing(d, 'query'), action)[::2] == (1, 1), action                                       # read: one alert of that client, one request
+    assert shift_says(lambda d: failing(d, 'query', 503), action)[::2] == (1, 2), action                                  # the second look came right
+    for change, looks in ((lambda d: failing(d, 'query', 503, 503, 503), 3), (gives({}), 3), (gives(None), 3), (gives([None]), 3), (gives({'messages': []}), 3)):
+        n, said, asked = shift_says(change, action)
+        assert n == 0 and asked == looks and 'the list of clients' in said and 'could not be read' in said and 'no alert was picked' in said and 'wait a minute' in said, (action, n, said, asked)
+    n, said, asked = shift_says(lambda d: failing(d, 'query', 403), action); assert n == 0 and asked == 1 and said.startswith('your role may not read the list of clients (HTTP 403)'), said
+    n, said, asked = shift_says(lambda d: failing(d, 'query', 404), action); assert n == (5 if action == 'triage' else 3) and 'clients' not in said, (n, said)      # no registry: the site's limit alone
 A.aeth_access.kv, A.aeth_access.secrets = real_kv, real_secrets
 def looked(doc):
     cmd = ai(kv, action='ask'); body = lambda d: types.SimpleNamespace(read=lambda: json.dumps(d).encode('utf-8'))

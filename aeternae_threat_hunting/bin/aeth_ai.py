@@ -51,7 +51,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aeth_access  # noqa: E402
-from aeth_data import missing, read_again, unreadable  # noqa: E402
+from aeth_data import missing, read_again  # noqa: E402
 
 try:
     from urllib.request import Request, urlopen
@@ -914,7 +914,9 @@ def kv_all(data, page=1000):
     out, seen = [], set()
     while True:
         got = data.query(sort="_key:1", limit=page, skip=len(out))
-        fresh = [d for d in got if isinstance(d, dict) and d.get("_key") not in seen]
+        if not isinstance(got, list) or not all(isinstance(d, dict) for d in got):       # not a list of records: not an empty collection
+            raise ValueError("unexpected answer from the KV store")
+        fresh = [d for d in got if d.get("_key") not in seen]
         seen.update(d.get("_key") for d in fresh)
         out += fresh
         if len(got) < page or not fresh:
@@ -947,7 +949,9 @@ def main():
             try:
                 cfg = dict(DEFAULTS, **{k: v for k, v in read_again(lambda: kv["aeth_settings"].data.query_by_id("ai")).items() if not k.startswith("_")})
             except Exception as exc:
-                if unreadable(exc):               # not "not set up yet": what is saved cannot be read right now
+                if getattr(exc, "status", None) in (401, 403):      # refused: what is saved is not known, and the defaults are not it
+                    raise AiError("your role may not read the AI settings (HTTP %s): ask an admin to check the permissions of the collection aeth_settings" % exc.status)
+                if not missing(exc):              # not "not set up yet": what is saved cannot be read right now
                     raise AiError("the AI settings could not be read: Splunk's store does not answer (%s). If Splunk has just started, wait a minute and try again" % type(exc).__name__)
                 cfg = dict(DEFAULTS)
             if self.action == "test" and self.daybreak in ("on", "off"):
@@ -1047,10 +1051,18 @@ def main():
             return " (for %s)" % scope_text(scope, client) if scope == "client" or self._has_clients(kv) else ""
 
         def _client_limits(self, kv):
+            """Each client's own limit. No registry (404): the site's limit alone applies. One that cannot be read ends the run: taken for
+            "no client has a limit", a run would work more alerts of a client than that client allows."""
             try:
-                return client_limits(kv_all(kv["aeth_clients"].data))
-            except Exception:
-                return {}                       # no registry, or it cannot be read: the site's limit alone applies
+                return client_limits(read_again(lambda: kv_all(kv["aeth_clients"].data)))
+            except Exception as exc:
+                if missing(exc):
+                    return {}
+                if getattr(exc, "status", None) in (401, 403):
+                    raise AiError("your role may not read the list of clients (HTTP %s), which holds each client's own limit, so no alert was picked: ask an admin to "
+                                  "check the permissions of the collection aeth_clients" % exc.status)
+                raise AiError("the list of clients, which holds each client's own limit, could not be read (%s), so no alert was picked. If Splunk has just started, "
+                              "wait a minute and try again" % type(exc).__name__)
 
         def _open_alerts(self, kv, base, sort, page, want, keep):
             """Alerts for fair_pick(alerts, want, ...), from as many clients as the run can serve and enough of each client's own.

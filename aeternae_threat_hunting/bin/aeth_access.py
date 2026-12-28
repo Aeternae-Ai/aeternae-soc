@@ -222,12 +222,14 @@ def caller_scope(service, who=None):
 # ---------------------------------------------------------------- the gate, from a command
 
 def _ask_gate(service):
-    """(what the gate says about the caller or None, whether it is there and could not find out right now)."""
+    """(what the gate says about the caller or None, whether that could not be found out). Only HTTP 404 means that there is no gate;
+    a refusal, a failure and an answer that is not the gate's ({}, [], null) say nothing about the caller."""
     try:
         w = json.loads(service.get(GATE, op="whoami", output_mode="json").body.read().decode("utf-8"))
-        return (w if isinstance(w, dict) and w.get("gate") == 1 and isinstance(w.get("ids"), list) else None), False
     except Exception as exc:
-        return None, not_readable(exc)
+        return None, getattr(exc, "status", None) != 404
+    good = isinstance(w, dict) and w.get("gate") == 1 and isinstance(w.get("ids"), list)
+    return (w if good else None), not good
 
 
 def gate_whoami(service):
@@ -307,7 +309,7 @@ def external_may(service, what, sc=None):
         w, unread = _ask_gate(service)
         if w is not None:
             return what in (w.get("may") or [])
-        if unread:                               # the gate is there and could not read the caller's groups: the site's default may be more than theirs
+        if unread:                               # what the caller's groups allow could not be found out: the site's default may be more than that
             return False
         access = _record(kv(service, {})["aeth_settings"].data.query_by_id("access"))
     except Exception as exc:
