@@ -146,7 +146,7 @@ def run(rows, expect=0, **cfg):
     p = os.path.join(TMP, 'r.csv.gz')
     names = []
     for r in rows[:2000]: names += [k for k in r if k not in names]
-    with gzip.open(p, 'wt', newline='') as f:
+    with gzip.open(p, 'wt', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=names); w.writeheader(); w.writerows(rows)
     payload = {'server_uri': 'https://127.0.0.1:8089', 'session_key': 'x', 'search_name': 'AETH Alert - Test', 'sid': 'sid1', 'server_host': 'sh1', 'results_file': p, 'configuration': cfg}
     cfg.setdefault('severity', 'low'); cfg.setdefault('entity_fields', 'auto')

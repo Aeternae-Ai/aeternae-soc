@@ -39,6 +39,7 @@
   "bin/aeth_data.py",
   "bin/aeth_detections.py",
   "bin/aeth_gate.py",
+  "bin/aeth_hold.py",
   "bin/aeth_hudson.py",
   "bin/aeth_mine.py",
   "bin/aeth_okta.py",
