@@ -63,6 +63,16 @@ def log(msg, level="INFO"):
     sys.stderr.write("%s aeth_queue: %s\n" % (level, msg))
 
 
+def oneline(text):
+    """The text with every control character (a line break, a tab and the rest below 0x20) as a space: a log line, and a search given in one, stay one line."""
+    return re.sub(r"[\x00-\x1f]", " ", str(text))
+
+
+def quoted(text):
+    """A value as it is written between double quotes in a search, on one line."""
+    return oneline(text).replace("\\", "\\\\").replace('"', '\\"')
+
+
 def new_id(prefix):
     # 8 hex digits: with no caps a day can hold tens of thousands of alerts, and 6 digits would start to collide.
     return "%s-%s-%s" % (prefix, time.strftime("%y%m%d", time.gmtime()), secrets.token_hex(4).upper())
@@ -154,12 +164,15 @@ FLOOD_RULE = "Engine: a detection is flooding"
 STORE_WAIT = 180          # most time one run waits for a KV store that does not answer (it needs about a minute after a start; Splunk lets
 STORE_PAUSE = 5           # the action run for 30 minutes, alert_actions.conf), and the seconds between two tries...
 STORE_SPREAD = 5          # ...with up to this many more, by chance: runs that wait together must not all wake, look and file at the same moment
+                          # STORE_WAIT says when no new try is begun, not when the run ends: a read that is slow by itself (each request may take 30
+                          # seconds, and a long list is several requests) can still run past it, and one that then succeeds is used
 OSINT_SECONDS = 120       # most time one run spends on source address lookups; alerts are never held up by enrichment
 
 
 def patient(read, until):
     """read(), asked again every STORE_PAUSE seconds and a bit until then while the store does not answer (HTTP 5xx, no answer, an answer
-    that is not what it should be). Only for reads. What is refused, or still does not answer at the end, is raised."""
+    that is not what it should be). Only for reads. What is refused, or still does not answer at the end, is raised. until is a time of
+    time.monotonic(), which nobody sets back; once it has passed no new try is begun."""
     while True:
         pause = STORE_PAUSE + random.uniform(0, STORE_SPREAD)
         try:
@@ -167,9 +180,12 @@ def patient(read, until):
         except Exception as exc:
             code = getattr(exc, "code", None)
             passing = code >= 500 if isinstance(code, int) else isinstance(exc, (OSError, HTTPException, ValueError))
-            if not passing or time.time() + pause > until:
+            if not passing or time.monotonic() + pause > until:
                 raise
+            failed = exc
         time.sleep(pause)
+        if time.monotonic() > until:                       # the sleep took longer than asked for (a busy or suspended machine)
+            raise failed
 
 
 def records(read):
@@ -214,11 +230,11 @@ def read_all(sd, collection, query):
 def load_tunings(sd, now):
     """Active tunings per rule (KV aeth_tuning): exclusions (drop result rows that match every condition) and severity changes.
     Each carries _scope (see scope_of): a tuning made for one client is never applied to another's rows.
-    Raises when they cannot be read."""
+    Raises when they cannot be read. One record that makes no sense is left out by itself; the others stay."""
     out, docs = {}, records(lambda: read_all(sd, "aeth_tuning", {"state": "active"}))
-    try:
-        for t in docs:
-            if not isinstance(t, dict):
+    for t in docs:
+        try:
+            if not isinstance(t, dict) or any(isinstance(t.get(k), (list, dict)) for k in ("rule_id", "kind", "severity")):
                 log("skipping malformed tuning record")
                 continue
             try:
@@ -237,8 +253,8 @@ def load_tunings(sd, now):
                 t["_conds"] = []
             t["_scope"] = scope_of(t)
             out.setdefault(t.get("rule_id", ""), []).append(t)
-    except Exception:
-        pass
+        except Exception:
+            log("skipping malformed tuning record")
     return out
 
 
@@ -510,14 +526,21 @@ def governor_limit(sd):
 
 
 def recent_alerts(sd, rule_id, client_id, since, limit):
-    """How many alerts this rule opened for this client since then (counting stops just past the governor's limit)."""
+    """How many alerts this rule opened for this client since then (counting stops just past the governor's limit). Raises when they
+    cannot be read, or when the answer is not a list of records: that is no count."""
+    def found(query, most):
+        docs = sd.find("aeth_alerts", {"$and": query}, limit=most)
+        if not isinstance(docs, list) or not all(isinstance(a, dict) for a in docs):
+            raise ValueError("unexpected answer from the KV store")
+        return docs
+
     cond = [{"rule_id": rule_id}, {"created": {"$gte": since}}]
-    n = len(sd.find("aeth_alerts", {"$and": cond + [{"client_id": client_id}]}, limit=limit + 1))
+    n = len(found(cond + [{"client_id": client_id}], limit + 1))
     if client_id or n >= limit:
         return n
     # Default client: alerts made before clients existed have no client_id at all, and a KV query cannot ask for a
     # missing field, so read the rule's alerts and count the ones no client owns.
-    return max(n, len([a for a in sd.find("aeth_alerts", {"$and": cond}, limit=GOVERNOR_SCAN) if not a.get("client_id")]))
+    return max(n, len([a for a in found(cond, GOVERNOR_SCAN) if not a.get("client_id")]))
 
 
 def title_of(name, rule):
@@ -533,12 +556,20 @@ def govern(sd, rule_id, rule, now, client_id="", client="", limit=0, counts=None
     for the client that reached the limit and stays on for every other client.
     aeth_rule_state (off for everyone) is never written here: "all clients" is always a person's choice (TENANCY.md).
     A run saves its alerts at the end, so the stored alerts are counted once per rule and client (kept in counts, which
-    main passes for the whole run) and made, the alerts this run has opened for them so far, is added."""
-    if limit <= 0:
+    main passes for the whole run) and made, the alerts this run has opened for them so far, is added. A count that cannot be
+    read is not known: then the governor does nothing for this rule in the rest of the run (counts remembers it under None)."""
+    if limit <= 0 or (counts is not None and (rule_id, None) in counts):
         return False
     try:
         if counts is None or (rule_id, client_id) not in counts:
-            n = recent_alerts(sd, rule_id, client_id, now - 86400, limit)
+            try:
+                n = recent_alerts(sd, rule_id, client_id, now - 86400, limit)
+            except Exception as exc:
+                if counts is not None:
+                    counts[(rule_id, None)] = 0
+                log(oneline("the governor's count could not be read (%s): it does nothing for \"%s\" (rule id %s) in this run. The detection stays on and "
+                            "its alerts are filed as without a governor" % (exc, rule, rule_id)), "WARN")
+                return False
             if counts is not None:
                 counts[(rule_id, client_id)] = n
         else:
@@ -870,10 +901,12 @@ def main():
     if not rows:
         return 0
     rule_id = rule.lower().replace(" ", "_")[:120]
-    until = time.time() + STORE_WAIT
+    until = time.monotonic() + STORE_WAIT
 
-    quoted = lambda text: str(text).replace("\\", "\\\\").replace('"', '\\"')
-    again = "| sendalert aeth_queue param.rule=\"%s\" param.severity=\"%s\" param.entity_fields=\"%s\"" % (quoted(rule), severity, quoted(",".join(entity_fields)))
+    options = [("rule", rule), ("severity", severity), ("entity_fields", ",".join(entity_fields))]
+    options += [(k, v) for k, v, usual in (("mitre", mitre, ""), ("summary", shortened(str(cfg.get("summary") or ""), 600), ""),       # usual: alert_actions.conf
+                                           ("dedupe_window", window, 86400), ("max_alerts", max_alerts, 0)) if v != usual]
+    again = "| sendalert aeth_queue " + " ".join("param.%s=\"%s\"" % (k, quoted(v)) for k, v in options)
 
     def need(what, read, name=rule):                  # name: rule is every group's own further down
         """What this run cannot do without: waited for, and never taken for empty. Without it nothing is filed, and the log says so."""
@@ -881,10 +914,10 @@ def main():
             return patient(read, until)
         except Exception as exc:
             refused = getattr(exc, "code", None) in (401, 403)
-            log("NOTHING FILED: %s could not be read (%s), so the %d row(s) of \"%s\" (search %s) are not in the queue. They are not tried again, and "
+            log(oneline("NOTHING FILED: %s could not be read (%s), so the %d row(s) of \"%s\" (search %s) are not in the queue. They are not tried again, and "
                 "running the search by itself does not send them. %s run it over the same time with this at its end: %s (or the app's macro aeth_to_queue)."
                 % (what, exc, len(rows), name, sid or "without an id", "Splunk refused it: check the permissions of the collection. When they are right,"
-                   if refused else "When the KV store answers,", again), "ERROR")
+                   if refused else "When the KV store answers,", again)), "ERROR")
             raise
 
     def entity_of(row):
@@ -896,7 +929,11 @@ def main():
 
     # Detection packs put the matching rule on every row (aeth_rule, aeth_severity, aeth_mitre, aeth_spl) and its client (aeth_client).
     # One alert per rule, entity and client: two clients with a host of the same name must not share an alert.
-    clients, off = need("the client registry", lambda: load_clients(sd)), need("the list of detections switched off per client", lambda: rules_off(sd))
+    clients = need("the client registry", lambda: load_clients(sd))
+    # The switches per client and the governor are about detections, which are known by their rule id. A run without one (the app's own
+    # "SOC engine problem", rows sent by hand) does not read them, so it does not fail with them either.
+    ruled = any(row.get("aeth_rule_id") for row in rows)
+    off = need("the list of detections switched off per client", lambda: rules_off(sd)) if ruled else set()
     now = int(time.time())                            # after the wait, if there was one
     # A detection is its rule id; a row without one is told apart by its title, which is then its id too. Two detections with one title
     # are therefore two alerts. shown: the title each group is displayed with (its first row's).
@@ -943,7 +980,7 @@ def main():
     base = {"rule": rule, "rule_id": rule_id, "severity": severity, "mitre": mitre}
     muted = need("the list of mutes", lambda: suppressed(sd, now))
     tunings, hits = need("the list of tunings", lambda: load_tunings(sd, now)), {}
-    gov = need("the governor's setting", lambda: governor_limit(sd))      # 0: the governor is off (the default)
+    gov = need("the governor's setting", lambda: governor_limit(sd)) if ruled else 0      # 0: the governor is off (the default), or has nothing to do here
 
     # First everything that needs no alert from the store: mutes, tunings, severity and the dedupe key of each group. Then the
     # open alerts for all those keys are read in a few requests, and create or update is decided in memory.

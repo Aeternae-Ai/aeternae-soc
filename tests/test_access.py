@@ -62,6 +62,9 @@ class Data:
         d = json.loads(doc); d['_key'] = key; self.rows = [d if r.get('_key') == key else r for r in self.rows]
 
 
+class NoGate(Exception): status = 404
+
+
 class Kv(dict):
     def __missing__(self, name): raise KeyError(name)
 
@@ -72,6 +75,7 @@ def session(roles, caps=(), creds=None, clients=(), soc=None, can_index=True, st
             aeth_audit_outbox=types.SimpleNamespace(data=Data()))
     written = []
     def get(path, **kw):
+        if path == X.GATE: raise NoGate()                                                      # Splunk before the restart that follows the install: 404
         if no_context: raise RuntimeError('no session')
         assert path == '/services/authentication/current-context'
         body = json.dumps({'entry': [{'content': {'username': username, 'roles': list(roles), 'capabilities': list(caps)}}]}).encode()
@@ -107,6 +111,15 @@ assert nobody == X.NOBODY and nobody is not X.NOBODY
 # the store does not answer (it is starting): still nobody, for the admin too, and the answer says why; "refused" stays plain nobody (build 184)
 class Http(Exception):
     def __init__(self, status): Exception.__init__(self, 'HTTP %d' % status); self.status = status
+def gated(svc, answer):
+    """The session with a gate that answers this (an exception is raised); svc.asked holds the paths that were asked for."""
+    plain, svc.asked = svc.get, []
+    def get(path, **kw):
+        svc.asked.append(path)
+        if path != X.GATE: return plain(path, **kw)
+        if isinstance(answer, Exception): raise answer
+        return types.SimpleNamespace(body=types.SimpleNamespace(read=lambda: answer if isinstance(answer, bytes) else json.dumps(answer).encode()))
+    svc.get = get; return svc
 def failing(svc, name, exc=None, answer=None):
     def bad(*a, **k):
         if exc is not None: raise exc
@@ -135,6 +148,22 @@ assert all(X.external_may(none, w) for w in X.EXTERNAL_MAY) and X.caller_scope(s
 for junk in ([1], [None], [{}], [{'_key': 'acme'}, []]):
     assert X.caller_scope(failing(session(['user']), 'aeth_clients', answer=junk)) == dict(X.NOBODY, unread=X.UNREAD), junk
 assert 'unread' not in X.caller_scope(session(['user'], clients=CLIENTS)) and X.NOBODY == {'known': False, 'all': False, 'ids': set()}
+# what the gate says is known only from the gate: a refusal or an answer that is not its own is not "there is no gate", which would give the site's default
+WHO = {'gate': 1, 'known': True, 'all': False, 'ids': ['acme'], 'may': ['notes'], 'collections': []}
+member = lambda answer: gated(session(['aeth_client_acme'], clients=CLIENTS), answer)
+assert X.external_may(member(WHO), 'notes', some) and not X.external_may(member(WHO), 'ai', some) and X.gate_whoami(member(WHO)) == WHO
+for bad in (Http(503), Http(401), Http(403), Http(400), OSError('timed out'), {}, [], None, 'x', {'gate': 1, 'ids': 'acme'}, {'gate': 2, 'ids': []}, b'<html>'):
+    assert X._ask_gate(member(bad)) == (None, True) and X.gate_whoami(member(bad)) is None, bad
+    assert not any(X.external_may(member(bad), w, some) for w in X.EXTERNAL_MAY), bad
+    assert X.caller_scope(member(bad)) == X.caller_scope(member(Http(503))) == {'known': True, 'all': False, 'ids': {'acme'}}, bad        # his roles still say whose he is, as after a 503
+    assert X.caller_scope(failing(member(bad), 'aeth_settings', Http(403))) == dict(X.NOBODY, unread=X.UNREAD), bad
+# no gate (404: before the first restart after the install): as it always was, with the same requests
+none = member(Http(404)); assert X._ask_gate(none) == (None, False) and none.asked == [X.GATE]
+none = member(Http(404)); assert X.gate_whoami(none) is None and none.asked == [X.GATE]
+none = member(Http(404)); assert all(X.external_may(none, w, some) for w in X.EXTERNAL_MAY) and none.asked == [X.GATE] * len(X.EXTERNAL_MAY)
+none = member(Http(404)); assert X.caller_scope(none) == {'known': True, 'all': False, 'ids': {'acme'}} and none.asked == [X.GATE, '/services/authentication/current-context']
+none = member(Http(404)); assert X.kv(none) is none.kvstore and none.asked == [X.GATE]
+assert X.caller_scope(failing(member(Http(404)), 'aeth_settings', Http(403))) == X.NOBODY                      # refused by the store, and no gate: plain nobody
 try: X.secrets(failing(session(['admin'], clients=CLIENTS), 'aeth_settings', Http(503)), 'aeth_ai', '/nonexistent/x', b'0123456789abcdef0123'); raise SystemExit('a key while nobody knows who asks')
 except X.AccessError as exc: assert str(exc) == X.UNREAD                                                        # not "you are not assigned to a client"
 

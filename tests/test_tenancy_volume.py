@@ -344,10 +344,12 @@ Q.STORE_WAIT = keep
 # ---- the KV store is starting: the run waits for it, and what it finds then decides (build 184) ----------------------------------------
 import types
 class Clock(object):
-    """Stands in for the time module of the action: sleeping costs nothing and moves the clock; on_sleep is called after each sleep."""
-    def __init__(s): s.t, s.naps, s.on_sleep = time.time(), [], lambda: None
+    """Stands in for the time module of the action: sleeping costs nothing and moves both clocks; on_sleep is called after each sleep.
+    t is the clock on the wall, which can be set back; m is the one that only runs forward."""
+    def __init__(s): s.t, s.m, s.naps, s.on_sleep = time.time(), 1000.0, [], lambda: None
     def time(s): return s.t
-    def sleep(s, n): s.naps.append(n); s.t += n; s.on_sleep()
+    def monotonic(s): return s.m
+    def sleep(s, n): s.naps.append(n); s.t += n; s.m += n; s.on_sleep()
     def __getattr__(s, name): return getattr(time, name)
 REG_A = [client('a', 'Client A', 'idx_a')]
 POLICY = dict(aeth_settings=DEPLOY, aeth_clients=REG_A, aeth_suppress=[{'_key': 'm', 'rule_id': 'sigma:m', 'entity': '*'}],
@@ -415,6 +417,84 @@ queue_setting(3); run(forty)
 assert len(real()) == 15 and len(clock.naps) == 3 and list(store['aeth_client_rules']) == ['a|sigma:n']         # a 503 that passes: the limit holds
 begin(('aeth_settings',), 404); run(MIX)
 assert clock.naps == [] and 'YES' in [a['entity'] for a in alerts()]                                           # nothing ever saved: off, as before
+# the wait has an end: a clock set back does not move it, and a try is not begun after it, also when a read or a sleep took longer than it should
+begin(('aeth_suppress',), 503); clock.on_sleep = lambda: setattr(clock, 't', clock.t - 3600) if len(clock.naps) < 500 else sys.exit('a clock that is set back made the wait endless')
+failed(); assert 0 < sum(clock.naps) <= Q.STORE_WAIT, sum(clock.naps)
+def tries(read_takes=0, sleep_adds=0):
+    """When each try of one patient() begins, in seconds from its start, for a read that takes so long and then fails."""
+    clock = Q.time = Clock(); start, begun = clock.m, []
+    clock.on_sleep = lambda: setattr(clock, 'm', clock.m + sleep_adds)
+    def read(): begun.append(clock.m - start); clock.m += read_takes; raise IOError('timed out')
+    try: Q.patient(read, clock.m + Q.STORE_WAIT); raise SystemExit('a read that fails came right')
+    except IOError as exc: assert str(exc) == 'timed out'
+    return begun
+got = tries(read_takes=30); assert 4 <= len(got) <= 6 and max(got) <= Q.STORE_WAIT, got                         # the last one may still run over: it is not cut off
+got = tries(sleep_adds=100); assert len(got) == 2 and max(got) <= Q.STORE_WAIT, got                             # the second sleep ends after the time: no third try
+# rows without a detection id need neither the switches per client nor the governor's setting; one row with an id needs both, as before
+HAND_ROWS = [{'_time': str(int(t0)), 'host': 'H1', 'kind': 'alerts not filed', 'problem': 'x'}]
+def policy_reads(rows, how=None):
+    """One run in which only these two reads fail (how: an HTTP status); returns how often each was asked for."""
+    global clock
+    clock, asked = begin(('nothing',), 503) or Q.time, collections.Counter()
+    def call(s, method, path, body=None, ctype='application/json', query=None):
+        what = 'switches' if path == KV + 'aeth_client_rules' else 'governor' if path == KV + 'aeth_settings' and '"queue"' in query['query'] else ''
+        if what and method == 'GET':
+            asked[what] += 1
+            if how: refuse(how, 'no')
+        return real_call(s, method, path, body, ctype, query)
+    Http.call = call
+    run(rows, entity_fields='host'); return dict(asked)
+for how in (None, 403, 503):
+    assert policy_reads(HAND_ROWS, how) == {} and [a['entity'] for a in alerts()] == ['H1'] and clock.naps == [], how
+assert '(off)' in summary(run.log)[0]
+assert policy_reads(HAND_ROWS + [row('YES', 'a', 'sigma:y')]) == {'switches': 1, 'governor': 1}
+try: policy_reads(HAND_ROWS + [row('YES', 'a', 'sigma:y')], 403); raise SystemExit('a detection was filed without its switches')
+except HTTPError: assert not alerts() and 'NOTHING FILED: the list of detections switched off per client' in run.log
+# the governor's count: an answer that is no list of records, or none, is not a number. Nothing is switched off, no notice, the alerts are filed, one line says so
+def count_run(how, limit=1, rows=None):
+    """The governor's limit is set and only the counting of a rule's alerts gets `how`."""
+    global clock
+    clock = Q.time = Clock(); reset(aeth_settings=gov(limit), aeth_clients=REG_A); counted = []
+    def call(s, method, path, body=None, ctype='application/json', query=None):
+        if method == 'GET' and path == KV + 'aeth_alerts' and '"created"' in query['query']:
+            counted.append(query['query'])
+            if isinstance(how, int): refuse(how, 'no')
+            if isinstance(how, Exception): raise how
+            if how is not None: return how
+        return real_call(s, method, path, body, ctype, query)
+    Http.call = call
+    return run(rows or [row('N1', 'a', 'sigma:n'), row('N2', 'a', 'sigma:n'), row('N3', '-', 'sigma:n')]), counted
+for how in ({'messages': []}, {'a': 1, 'b': 2}, b'', b'xx', [None], ['a', 'b'], 503, 403, 404, IOError('timed out')):
+    out, counted = count_run(how)
+    assert not store['aeth_client_rules'] and sorted((a['client_id'], a['entity']) for a in store['aeth_alerts'].values()) == [('', 'N3'), ('a', 'N1'), ('a', 'N2')], (how, out)
+    assert out.count("WARN aeth_queue: the governor's count could not be read (") == 1 and out.count('WARN') == 1 and len(counted) == 1 and 'rule id sigma:n' in out, (how, out)
+    assert 'governor skipped' not in out and 'NOTHING FILED' not in out and '0 group(s) silenced by the governor (limit 1)' in out, out
+out, counted = count_run(503, rows=[row('N1', 'a', 'sigma:n'), row('P1', 'a', 'sigma:p')])                      # another rule is counted, and said, by itself
+assert out.count('WARN') == 2 and len(counted) == 2 and len(alerts()) == 2
+out, counted = count_run(None)                                                                                  # a count that is read: the limit holds, as before
+assert 'WARN' not in out and set(store['aeth_client_rules']) == {'a|sigma:n'} and [a['entity'] for a in real() if a['client_id'] == 'a'] == ['N1'], (out, store['aeth_client_rules'])
+# one tuning that makes no sense is left out by itself; the ones after it are applied
+for junk in ({'rule_id': ['sigma:t']}, {'rule_id': {'a': 1}}, {'rule_id': 'sigma:y', 'kind': 'severity', 'severity': ['high']}, {'rule_id': 'sigma:y', 'kind': {}}):
+    begin(('nothing',), 503); keep = store['aeth_tuning'].pop('t')
+    put('aeth_tuning', dict({'_key': 'bad', 'state': 'active', 'kind': 'exclude', 'conditions': '[]'}, **junk)); put('aeth_tuning', keep)
+    out = run(MIX); assert [a['entity'] for a in alerts()] == ['YES'] and out.count('skipping malformed tuning record') == 1, (junk, alerts(), out)
+# the line to send the rows again with carries every option that is not the action's own default, and stays one line
+def again(**cfg):
+    begin(('aeth_suppress',), 403)
+    try: run(HAND_ROWS, **cfg); raise SystemExit('filed without the mutes')
+    except HTTPError: pass
+    lines = run.log.strip().split('\n'); assert len(lines) == 1 and not re.search(r'[\x00-\x1f]', lines[0]) and 'NOTHING FILED' in lines[0], lines
+    text = lines[0].split('with this at its end: ')[1]; assert text.endswith(" (or the app's macro aeth_to_queue)."), text
+    text = text[:-len(" (or the app's macro aeth_to_queue).")]; pair = r' param\.(\w+)="((?:[^"\\]|\\.)*)"'
+    assert re.fullmatch(r'\| sendalert aeth_queue(?:%s)+' % pair, text), text
+    return {k: re.sub(r'\\(.)', r'\1', v) for k, v in re.findall(pair, text)}, text
+usual = {'rule': 'AETH Alert - Test', 'severity': 'low', 'entity_fields': 'auto'}
+assert again() == (usual, HAND) and again(dedupe_window='86400', max_alerts='0', mitre='', summary='', rule='')[1] == HAND
+odd = {'rule': 'A "b" \\ c\nd\te\r\x01', 'severity': 'high', 'entity_fields': 'host,my "f"\n', 'mitre': 't1059,t1003', 'summary': 'one\ntwo "x" \\', 'dedupe_window': '0', 'max_alerts': '7'}
+assert again(**odd)[0] == {'rule': 'A "b" \\ c d e  ', 'severity': 'high', 'entity_fields': 'host,my "f"', 'mitre': 'T1059,T1003', 'summary': 'one two "x" \\', 'dedupe_window': '0', 'max_alerts': '7'}
+# every option of the action is in that line or has its default here: a new one in alert_actions.conf has to be thought of
+conf = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'default', 'alert_actions.conf'), encoding='utf-8').read()
+assert dict(re.findall(r'(?m)^param\.(\w+) *= *(.*?) *$', conf)) == {'rule': '', 'severity': 'medium', 'entity_fields': 'host', 'mitre': '', 'summary': '', 'dedupe_window': '86400', 'max_alerts': '0'}
 # "AETH Alert - SOC engine problem" looks for that line and opens an alert of its own kind
 ss = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'default', 'savedsearches.conf'), encoding='utf-8').read()
 spl = ss.split('[AETH Alert - SOC engine problem]')[1].split('\nsearch = ')[1].split('\nenableSched')[0].replace('\\\n', '\n')

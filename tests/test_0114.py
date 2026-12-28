@@ -56,6 +56,8 @@ assert A.scope(["aeth_client_acme_corp"], "", [{"_key": "acme-corp"}, {"_key": "
 class Resp(object):
     def __init__(self, obj): self.body = self
     def read(self): return json.dumps(self.obj).encode()
+class NoGate(Exception):
+    status = 404
 class Svc(object):
     """What a command holds: Splunk's own KV store, and get/post/delete that reach the gate."""
     def __init__(self, whoami, kv=None):
@@ -64,7 +66,7 @@ class Svc(object):
         r = Resp(obj); r.obj = obj; return r
     def get(self, path, **q):
         self.calls.append(("GET", path, q))
-        if self.whoami is None: raise RuntimeError("HTTP 404")
+        if self.whoami is None: raise NoGate("HTTP 404")
         if q.get("op") == "whoami": return self._r(self.whoami)
         return self._r([{"_key": "a1", "client_id": "acme"}] if not q.get("k") else {"_key": q["k"], "client_id": "acme"})
     def post(self, path, **q):
