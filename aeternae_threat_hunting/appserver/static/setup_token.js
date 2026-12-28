@@ -1340,14 +1340,22 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   /* The Data settings (aeth_settings key "deployment"). Until they were read the form shows its defaults, and those are never saved over them. */
   var depRead = false;
+  // The record, or a failed read when there is no whole answer in 30 seconds: "Scan again" and "Finish" are shut while it is looked for, so a request that is never answered would shut them for good.
+  // An answer that comes after its time goes nowhere: it fills nothing and changes nothing.
+  function askDeployment() {
+    return new Promise(function (done, fail) {
+      var clock = window.setTimeout(function () { fail(window.aethFail('no answer in 30 seconds', 0)); }, 30000);
+      call('GET', KV + '/deployment').then(window.aethRecord).then(function (c) { window.clearTimeout(clock); done(c); }, function (e) { window.clearTimeout(clock); fail(e); });
+    });
+  }
   function readDeployment() {
     if (depRead) return Promise.resolve();
-    return call('GET', KV + '/deployment').then(window.aethRecord).then(function (c) {
+    return askDeployment().then(function (c) {
       if (depRead) return;
       try { window.aethPlain(c, fields); fields.forEach(function (f) { var v = c[f.getAttribute('data-k')]; if (v) f.value = v; }); } catch (e) { throw window.aethFail('the answer could not be used', 0); }
       depRead = true; window.aethReadButton(status);
       if (/ err/.test(status.className)) say('The Data settings are read. Scanning…', '');        // not the reading trouble of a minute ago
-    });
+    }).then(null, function (e) { if (!depRead) throw e; });        // another read has filled the form meanwhile: this one's failure must not shut it again
   }
   function tellData(t, cls) { if (!depRead) say(t, cls); }
   function asIs(text) { var e = new Error(text); e.asIs = true; return e; }        // shown as it stands, without "you need the admin role"
