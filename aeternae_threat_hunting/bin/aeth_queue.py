@@ -889,10 +889,21 @@ def send_events(sd, sourcetype, rows, host, failed):
     return lost
 
 
-def read_results(path, broken=None):
+def read_results(path, broken=None, missing=None):
     """The rows of a results file. broken, when given, is a list that gets the error a file ends with that is damaged or cut short; the rows before
-    it are whole, and are what is returned."""
-    if not path or not os.path.exists(path):        # Splunk runs the action for some scheduled alerts that found nothing, and then there is no file: no rows, not an error
+    it are whole, and are what is returned. missing, when given, is a list that gets the path of a file that is not there (or none was named).
+    Splunk's own results.srs.zst, which it names when a search found nothing, counts as not there: it is no CSV, and read as one it would give nonsense for rows."""
+    try:
+        if path:
+            os.stat(path)
+        gone = not path or path.endswith(".zst")
+    except (FileNotFoundError, NotADirectoryError):  # Splunk runs the action for some searches that found nothing, and then there is no file: no rows, not an error
+        gone = True
+    except (OSError, ValueError):                    # it does not say: opening it does
+        gone = False
+    if gone:
+        if missing is not None:
+            missing.append(path)
         return []
     csv.field_size_limit(FIELD_LIMIT)
     opener, rows = gzip.open if path.endswith(".gz") else io.open, []
@@ -1405,6 +1416,7 @@ class Fate(object):
     """What became of the rows of a fresh run so far, for main(): every row is filed, held, or named in a line NOTHING FILED."""
     def __init__(self):
         self.payload, self.rows = None, None          # as far as they could be read
+        self.fair = False                             # the payload is one of an alert action (fair)
         self.said = False                             # the rows are held, or the log says that they are not filed
         self.saving = self.saved = False              # saving: from here on alerts may be in the store. saved: what could not be saved has been said, or is held
         self.owners = self.tried = lambda: None       # the client id of each row, and the marks of tried_before(), once they are known
@@ -1413,17 +1425,35 @@ class Fate(object):
 def again_of(payload):
     """(what a log line says about which search this was, the sendalert that sends its rows again), also from a payload that is not what it should be."""
     try:
-        rule, _, _, _, _, _, again = options_of(payload.get("configuration") or {}, payload.get("search_name"))
-        return "\"%s\" (search %s)" % (rule, payload.get("sid") or "without an id"), again
+        cfg = payload.get("configuration")
+        cfg = cfg if isinstance(cfg, dict) else {}
+        if payload.get("search_name") or payload.get("sid") or cfg:
+            rule, _, _, _, _, _, again = options_of(cfg, payload.get("search_name"))
+            return "\"%s\" (search %s)" % (rule, payload.get("sid") or "without an id"), again
     except Exception:
-        return "a search that is not known", "| sendalert aeth_queue"
+        pass
+    return "a search that is not known", "| sendalert aeth_queue"
+
+
+def replays(payload):
+    """Whether this run is there for the held rows only (param.replay = 1)."""
+    cfg = payload.get("configuration") if isinstance(payload, dict) else None
+    return isinstance(cfg, dict) and str(cfg.get("replay") or "").strip() == "1"
 
 
 def fair(payload):
-    """The payload when it is an object with options that are text, as Splunk gives it. ValueError: it is something else."""
-    if not isinstance(payload, dict) or not isinstance(payload.get("configuration") or {}, dict) or not isinstance(payload.get("results_file") or "", str):
-        raise ValueError("it is not the payload of an alert action")
-    payload["configuration"] = {k: v if v is None or isinstance(v, str) else str(v) for k, v in (payload.get("configuration") or {}).items()}
+    """The payload when it is what Splunk gives an alert action: an object with the server's address, a session key and options, which are made text.
+    ValueError: it is something else. That is looked at before anything is concluded from it, "the search found nothing" too."""
+    if not isinstance(payload, dict):
+        raise ValueError("it is no object")
+    for key in ("server_uri", "session_key"):
+        if not isinstance(payload.get(key), str) or not payload[key].strip():
+            raise ValueError("it has no %s" % key)
+    if not isinstance(payload.get("configuration"), dict):
+        raise ValueError("its configuration is no object")
+    if not isinstance(payload.get("results_file") or "", str):
+        raise ValueError("its results_file is no text")
+    payload["configuration"] = {k: v if v is None or isinstance(v, str) else str(v) for k, v in payload["configuration"].items()}
     payload.update({k: str(payload[k]) for k in ("search_name", "sid", "server_host") if payload.get(k) is not None})
     return payload
 
@@ -1435,14 +1465,39 @@ def unread(payload, why, rows=0):
         why, "the rows after the first %d" % rows if rows else "the rows", which, again, " (the first %d row(s) are not part of this and count twice then)." % rows if rows else "")), "ERROR")
 
 
+def none_found(payload, there):
+    """The exit code of a run without rows, after its line, when it needs one. there: whether the results file was there, and so was read to its end.
+    What Splunk Enterprise 10.9.0.3 gave an alert action (taken down there on 28 December 2026; nothing is known from a live 9.0.0):
+        | sendalert, 1 row                     "result" is the row          the file is there, column names and 1 row
+        | sendalert, no rows                   "result" is null             a file is named and is not there
+        scheduled, digest, 2 rows              "result" is the first row    the file is there, column names and 2 rows
+        scheduled, no rows, always triggered   "result" is null             a file is named (results.srs.zst) and is not there
+        scheduled, for each result, 2 rows     "result" is that row         two runs, each with a file of its own with 1 row
+    So: a first result and no rows is a loss. A file that was read and has no rows, or no file and "result" null, is a search that found nothing. No file and
+    anything else says neither, and that is what the log then says. The first result is never filed in place of the rows: it is one of them."""
+    result = payload.get("result")
+    if isinstance(result, dict) and any(v not in (None, "", []) for v in result.values()):
+        unread(payload, "the search found something, but the results file Splunk names is not there or has no rows this action can read")
+        return 2
+    if not there and not ("result" in payload and result is None):
+        which, again = again_of(payload)
+        log(oneline("RESULTS NOT KNOWN: the results file Splunk named for %s is not there or not of a kind this action can read, and what Splunk gave the alert action does not say whether there was a first result. The run is taken for "
+                    "one that found nothing. If you know that it found something, run the search over the same time with this at its end: %s" % (which, again)), "WARN")
+    return 0
+
+
 def give_up(sd, fate, exc):
     """A fresh run ends with an error nobody foresaw, and nothing was said yet about its rows. They are held when the caller is one whose rows are held
     (hold), and else the log says that they are not filed. When the save had begun, its alerts go the way of a lost answer: the held file knows
     what they were tried in, so the replay adds nothing twice."""
     if fate.said or fate.rows == []:
         return
+    if not fate.fair and replays(fate.payload):
+        log(oneline("NOTHING FILED: what Splunk gave the alert action could not be read (%s), so this run could not file held rows. If there are any, they still wait in the folder "
+                    "aeternae_held" % exc), "ERROR")
+        return
     if fate.rows is None:
-        unread(fate.payload, "%s could not be read (%s)" % ("the results of the search" if fate.payload else "what Splunk gave the alert action", str(exc) or type(exc).__name__))
+        unread(fate.payload, "%s could not be read (%s)" % ("the results of the search" if fate.fair else "what Splunk gave the alert action", str(exc) or type(exc).__name__))
         return
     which, again = again_of(fate.payload)
     why = "%s: %s" % (type(exc).__name__, exc)
@@ -1475,24 +1530,21 @@ def main():
     started, begun, fate, sd = time.time(), time.monotonic(), Fate(), None
     del aeth_hold.missed[:]
     try:
-        fate.payload = payload = fair(json.loads(sys.stdin.read()))
-        only = str(payload["configuration"].get("replay") or "").strip() == "1"
+        fate.payload = payload = json.loads(sys.stdin.read())
+        fair(payload)
+        fate.fair, only = True, replays(payload)
         if only:
             fate.rows = []                            # such a run has no rows of its own
         else:
-            broken = []
-            fate.rows = rows = read_results(payload.get("results_file"), broken)
+            broken, missing = [], []
+            fate.rows = rows = read_results(payload.get("results_file"), broken, missing)
             if broken and not rows:
                 fate.rows = None
                 raise broken[0]
             if broken:
                 unread(payload, "the results file of the search could be read only in part (%s)" % (str(broken[0]) or type(broken[0]).__name__), len(rows))
             elif not rows:
-                first_row = payload.get("result")     # Splunk puts the first result here: with one there were results, without one the search found nothing
-                if isinstance(first_row, dict) and any(v not in (None, "", []) for v in first_row.values()):
-                    unread(payload, "the search found something, but the results file Splunk names is not there or has no rows in it")
-                    return 2
-                return 0
+                return none_found(payload, not missing)
         sd = Splunkd(payload["server_uri"], payload["session_key"])
         end, sd.save_by = begun + READ_LIMIT, begun + SAVE_LIMIT
         if only:

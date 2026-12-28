@@ -712,15 +712,73 @@ reset(); odd_run(raw=gzip.compress(b'host,_time\r\nPC\x001,1\r\nPC2,2\r\n'), cod
 for how in (dict(raw=b'host\nPC1\n'), dict(raw=gzip.compress(b'host\nPC1\n')[:12])): reset(); named(odd_run(**how), 'the results of the search could not be read', '"Odd" (search o1)', ODD); assert not alerts()
 for how in (dict(gone=True), dict(raw=b''), dict(raw=gzip.compress(b'host,_time\n'))):
     reset(); named(odd_run(**how), 'the search found something', '"Odd" (search o1)', ODD)
-    reset(); assert odd_run(code=0, result={}, **how) == '' and not asked                                # an honest "no results"
+    reset(); assert odd_run(code=0, result=None, **how) == '' and not asked                              # an honest "no results"
+# what Splunk Enterprise 10.9.0.3 really gave an alert action: taken down there on 28 December 2026 with a throwaway action that wrote its stdin to a file (values changed). Nothing is known from a live 9.0.0
+HEAD = 'host,"_time","__mv_host","__mv__time"\n'
+SENT_BY = {'app': 'search', 'owner': 'admin', 'search_name': 'Odd', 'sid': 'o1', 'server_host': 'sh1', 'results_link': 'http://sh1:8000/app/search/@go?sid=o1'}
+def captured(name, lines, result, **more):
+    """The payload of one capture, and its results file, when it was there. Returns the log."""
+    folder = os.path.join(HOME, 'dispatch'); shutil.rmtree(folder, True); os.mkdir(folder); path = os.path.join(folder, name); local.lines = []
+    if lines is not None: open(path, 'wb').write(gzip.compress((HEAD + ''.join('%s,%d,,\n' % (h, t0 - 60) for h in lines)).encode('utf-8')))
+    doc = dict(SENT_BY, configuration={'severity': 'low', 'entity_fields': 'host'}, result=result, results_file=path, server_uri='https://%s:8089' % HOST, session_key=KEY, **more)
+    sys.stdin = io.StringIO(json.dumps(doc)); sys.argv = ['x', '--execute']; assert Q.main() == 0, local.lines; return '\n'.join(local.lines)
+first_is = lambda host: {'_time': str(t0 - 60), 'host': host}
+for name, lines, result, more in (('sendalert_temp_results.csv.gz', ['adhoc-1'], first_is('adhoc-1'), {}),                                          # A: | sendalert, 1 row
+                                  ('sendalert_temp_results.csv.gz', None, None, {}),                                                               # B: | sendalert, no rows
+                                  ('results.csv.gz', ['dig-1', 'dig-2'], first_is('dig-1'), {'search_uri': '/servicesNS/nobody/search/x'}),          # C: scheduled, digest, 2 rows
+                                  ('results.srs.zst', None, None, {'search_uri': '/servicesNS/nobody/search/x'}),                                   # D: scheduled, no rows, always triggered
+                                  ('tmp_0.csv.gz', ['per-1'], first_is('per-1'), {'search_uri': '/servicesNS/nobody/search/x', 'result_id': '0'}),   # E: scheduled, for each result: two runs
+                                  ('tmp_1.csv.gz', ['per-2'], first_is('per-2'), {'search_uri': '/servicesNS/nobody/search/x', 'result_id': '1'})):
+    reset(); out = captured(name, lines, result, **more); assert [x['entity'] for x in alerts()] == (lines or []) and here() == [], (name, out)
+    assert (out == '' and not asked) if lines is None else (out.count('\n') == 0 and out.startswith('INFO aeth_queue: %d alert(s) from %d row(s) for Odd: ' % (len(lines), len(lines)))), out
+# no rows. The file was there and was read: nothing was found, whatever "result" is, when it is no first result
+ABSENT = object()
+def without(how, result):
+    """A run without rows whose payload has this "result" (ABSENT: not even the key)."""
+    if result is not ABSENT: return lambda code: odd_run(code=code, result=result, **how)
+    real = json.dumps
+    def dumps(doc, *a, **k): return real({x: v for x, v in doc.items() if x != 'result'} if isinstance(doc, dict) and 'results_file' in doc else doc, *a, **k)
+    def go(code):
+        json.dumps = dumps
+        try: return odd_run(code=code, **how)
+        finally: json.dumps = real
+    return go
+for result in (ABSENT, None, {}, [], 'x', 0, False, {'host': ''}):
+    for how in (dict(raw=b''), dict(raw=gzip.compress(b'')), dict(raw=gzip.compress(HEAD.encode()))): reset(); assert without(how, result)(0) == '' and not asked, (result, how)
+# it is not there, or none was named: null says that nothing was found, a first result that something was, and everything else says neither
+for how in (dict(gone=True), dict(results_file=None), dict(results_file=''), dict(results_file=os.path.join(HOME, 'map.csv', 'x.csv.gz'))):
+    reset(); assert without(how, None)(0) == '' and not asked, how
+    reset(); named(without(how, {'host': 'PC1'})(2), 'the search found something', '"Odd" (search o1)', ODD); assert not alerts()        # and the first result is not filed as if it were the rows
+    for result in (ABSENT, {}, [], 'x', 0, False, [{'host': 'PC1'}], {'host': '', 'x': None}):
+        reset(); out = without(how, result)(0); assert out.count('\n') == 0 and out.startswith('WARN aeth_queue: RESULTS NOT KNOWN: ') and '"Odd" (search o1)' in out and out.endswith(ODD) and 'NOTHING FILED' not in out and 'HELD:' not in out and not asked and here() == [], (how, result, out)
+# Splunk's own kind of results file, there: never read as if it were a CSV
+zst = os.path.join(HOME, 'results.srs.zst'); open(zst, 'wb').write(b'\x28\xb5\x2f\xfd host,x\nPC1,1\nPC2,2\n')
+reset(); assert odd_run(code=0, result=None, results_file=zst) == '' and not asked; named(odd_run(results_file=zst), 'the search found something', ODD); assert not alerts()
+assert 'WARN aeth_queue: RESULTS NOT KNOWN: ' in odd_run(code=0, result={}, results_file=zst) and not alerts()
+# a file that may be there and cannot be looked at is not one that is not there
+real = os.stat
+def shut(p, *a, **k):
+    if str(p).endswith('odd.csv.gz'): raise PermissionError(13, 'Permission denied')
+    return real(p, *a, **k)
+os.stat = shut
+try: reset(); out = odd_run(code=0); assert len(alerts()) == 3, out
+finally: os.stat = real
 # cut short: what can be read is filed, and the rest is named
 import random as chance; chance.seed(7); lines = ['host,_time'] + ['PC%d-%s,%d' % (n, chance.getrandbits(200), n) for n in range(3000)]; whole = gzip.compress('\n'.join(lines).encode('utf-8'))
 reset(); out = odd_run(raw=whole[:len(whole) // 2]); got = {(x['entity'], x['last_seen']) for x in alerts() if x['rule'] == 'Odd'}; assert 100 < len(got) < 2900 and got <= {(l.split(',')[0], int(l.split(',')[1])) for l in lines[1:]}
 named(out, 'could be read only in part', 'the rows after the first %d of "Odd"' % len(got), ODD, 'the first %d row(s) are not part of this' % len(got))
 # the payload, the server, the TLS context
-for text in ('{"server_uri": ', '[]', '"x"', '', '{"configuration": ["x"]}', '{"results_file": 5}'): reset(); named(odd_run(text=text), 'what Splunk gave the alert action could not be read', '| sendalert aeth_queue')
+for text in ('{"server_uri": ', '[]', '"x"', 'null', '', '{}', '{"configuration": ["x"]}', '{"results_file": 5}'): reset(); named(odd_run(text=text), 'what Splunk gave the alert action could not be read', '| sendalert aeth_queue')
+# one that is not right is not a run that found nothing: said before anything is looked at, also when there are no rows, and with the search when it is known
+for wrong in ({'server_uri': None}, {'server_uri': ''}, {'server_uri': '  '}, {'server_uri': 5}, {'session_key': None}, {'session_key': ''}, {'session_key': {}}, {'configuration': None}, {'configuration': ['x']}, {'configuration': 'x'}, {'results_file': 5}):
+    for how in ({}, dict(gone=True, result=None)):
+        if 'results_file' in wrong and how: continue
+        reset(); out = odd_run(**dict(wrong, **how)); named(out, 'what Splunk gave the alert action could not be read (it', '"Odd" (search o1)', '| sendalert aeth_queue param.rule="Odd"'); assert not asked and not alerts(), (wrong, how, out)
+    if 'configuration' not in wrong and 'results_file' not in wrong:
+        reset(); a = held(); del asked[:]; out = odd_run(configuration={'replay': '1'}, **wrong)            # a run for the held rows needs the same; it has no rows of its own to send again
+        assert here() == [a] and not asked and out.split('\n')[0].startswith('ERROR aeth_queue: NOTHING FILED: what Splunk gave the alert action could not be read (it has no ') and 'this run could not file held rows' in out and 'sendalert' not in out, out
 Q.Splunkd = Real
-for uri in ('http://sh1:8089', 'nonsense', None, 5): reset(); named(odd_run(server_uri=uri), 'the run ended with an error', 'so the 4 row(s) of "Odd" (search o1) are not in the queue', ODD)
+for uri in ('http://sh1:8089', 'nonsense'): reset(); named(odd_run(server_uri=uri), 'the run ended with an error', 'so the 4 row(s) of "Odd" (search o1) are not in the queue', ODD)
 real = Q.ssl.create_default_context
 def no_tls(*a, **k): raise OSError('no certificates')
 Q.ssl.create_default_context = no_tls; reset(); named(odd_run(), 'no certificates', 'so the 4 row(s)', ODD); Q.ssl.create_default_context, Q.Splunkd = real, Http
