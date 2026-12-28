@@ -18,7 +18,7 @@
 | `.windsurfrules` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Windsurf reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `AGENTS.md` | 256 | 22,572 | `16504b9a9bc29c51` | 2026-12-20 04:22:26 | Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built. |
 | `BRANDING.md` | 57 | 4,605 | `c0fdac5d2d12443d` | 2026-12-20 18:34:07 | States the AETERNAE service mark and logo terms that every copy of the app must keep; the source file headers point to it. |
-| `CHANGELOG.md` | 353 | 41,067 | `d860ae4e3b66fc22` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
+| `CHANGELOG.md` | 357 | 41,523 | `6dba305546233357` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
 | `CLAUDE.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `CODE_OF_CONDUCT.md` | 24 | 1,285 | `9c1443a6a5df1cde` | 2026-12-24 06:25:33 | Short rules for how contributors and users of the project treat each other. |
 | `CONTRIBUTING.md` | 73 | 5,703 | `fbd3ab0d98dc409a` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
@@ -500,7 +500,7 @@
 | `test_pipeline.py` | 189 | 18,122 | `683090f905b0abb1` | 2026-12-20 07:10:12 | Offline tests of the pipeline's conversion and gating code. |
 | `test_python_versions.py` | 135 | 12,310 | `d386724e7e768f2e` | 2026-12-24 06:10:20 | Checks that the app's commands run on the Python versions supported Splunk releases bring. |
 | `test_queue.py` | 107 | 10,890 | `7fc0859279898afd` | 2026-12-20 04:01:34 | Tests the queue alert action against a fake splunkd. |
-| `test_queue_hold.py` | 971 | 97,259 | `74a1033b2363c307` | 2026-12-28 14:37:40 | Tests the alert action's holding of rows: a store that is away, comes back, loses an answer or dies half way, clients that were changed, damaged results, two runs at once, the locks and the limits. |
+| `test_queue_hold.py` | 971 | 97,346 | `210179f7c4f2ff3b` | 2026-12-28 14:37:40 | Tests the alert action's holding of rows: a store that is away, comes back, loses an answer or dies half way, clients that were changed, damaged results, two runs at once, the locks and the limits. |
 | `test_replay.py` | 115 | 12,099 | `4782ea33895a102b` | 2026-12-22 05:24:08 | Tests the replay plan and the aethreplay command. |
 | `test_setup_failures.js` | 621 | 107,829 | `8607600af7f5723e` | 2026-12-28 00:19:24 | Tests with Node the forms of Setup while Splunk cannot answer: fields stay shut, nothing is written, Read again works. |
 | `test_tenancy.py` | 406 | 35,073 | `8e07e0bd67b7e4d9` | 2026-12-20 23:41:48 | Tests the client-preserving rewrite of detection searches and the pack builder. |
