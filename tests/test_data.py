@@ -448,7 +448,33 @@ for _ in (1, 2):
 os.remove(folder + '.lock'); os.mkdir(folder + '.lock'); sp = Sp(state={'on': '1'})
 try: run(sp); raise SystemExit('a batch without a lock')
 except D.DataError as e: assert 'could not be locked' in str(e) and 'no batch was started' in str(e)
-assert not sp.handed and not sp.saves
+assert not sp.handed and sp.saves == 1
+# ... and the state goes on saying why: only the note and the time change, no lease is set, and the next batch starts as soon as the lock can be made
+def no_lock(sp):
+    try: run(sp); raise SystemExit('a batch without a lock')
+    except D.DataError as e: assert 'could not be locked' in str(e), e; return str(e)
+was = {'on': '1', 'note': 'starting', 'next': 2, 'files': 2, 'pending': [{'n': 1}], 'limit': 0, 'lease': 0, 'at': 5}
+sp = Sp(state=was); said = no_lock(sp); assert sp.st['attackdata'] == dict(was, note='stopped: ' + said, at=int(clock.t)) and sp.saves == 1, sp.st
+sp = Sp(state={'on': '1', 'note': 'starting'}); no_lock(sp); assert 'lease' not in sp.st['attackdata'], sp.st
+# what changed between the first look and the lock: a Pause stays as it was pressed, and the state of a batch on another search head is that batch's
+for since in ({'on': '0', 'note': 'paused at file 2 of 6'}, {'lease': clock.t, 'next': 3, 'note': 'installing: 3 of 6 files'}):
+    sp = Sp(state=was); now_is = dict(was, **since); real_lock = D.lock_batch
+    def changed(where): sp.st['attackdata'] = dict(now_is); return real_lock(where)
+    D.lock_batch = changed
+    try: no_lock(sp)
+    finally: D.lock_batch = real_lock
+    assert sp.st['attackdata'] == now_is and not sp.saves, (since, sp.st)
+# a state that cannot be read (any more) is not written, one that is gone is not made, and one that cannot be saved is sent once; the reason given is the lock's each time
+for how in ('unread', 'gone', 'unsaved'):
+    sp = Sp(state=was); real_state, looks, sent = sp.state, [], []
+    def second(key):
+        looks.append(1)
+        if len(looks) > 1 and how == 'unread': raise D.DataError('the install state could not be read (E)')
+        return {} if len(looks) > 1 and how == 'gone' else real_state(key)
+    def unsaved(key, doc): sent.append(doc); raise D.DataError('the install state could not be saved (E)')
+    sp.state = second
+    if how == 'unsaved': sp.save = unsaved
+    no_lock(sp); assert sp.st['attackdata'] == was and not sp.saves and len(looks) == 2 and len(sent) == (how == 'unsaved'), (how, sp.st, looks)
 sp = Sp(); sp.st = {}; os.rmdir(folder + '.lock'); assert run(sp)['note'] == 'not switched on' and not os.path.exists(folder + '.lock'), 'a site that never installs the test data gets no file'
 # a test run counts the unknown ones when it works out how many are left to take
 run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1', 'next': 3, 'files': 2, 'unsure': [2]}); st = run(sp, limit=4); assert fetched == [3] and 'limit of 4 files' in st['note'], (fetched, st)
