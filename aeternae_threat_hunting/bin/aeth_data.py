@@ -411,6 +411,17 @@ def not_now(st, started):
     return "another batch is running" if st.get("lease") and started - float(st.get("lease") or 0) < LEASE else ""
 
 
+def note_stopped(sp, key, exc, now=time.time):
+    """Puts why no batch could start into the state, so the page goes on saying it. The record is read again first and only note and at change. It is
+    not written when it cannot be read, when somebody pressed Pause since, or when a batch of another search head works on it. The error itself is the caller's to raise."""
+    try:
+        st = sp.state(key)
+        if not not_now(st, now()):
+            sp.save(key, dict(st, note="stopped: %s" % exc, at=int(now())))
+    except DataError:
+        pass
+
+
 def run_batch(sp, rows, index=INDEX, key="attackdata", folder=None, now=time.time, **opts):
     """One batch, when none is running. Returns the state it saved. Batches of this machine are kept apart by the lock: it is taken before
     the batch reads the state it works on, and let go after the batch has saved it for the last time. The lease in the state is for a batch on
@@ -420,7 +431,11 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", folder=None, now=time.tim
     why = not_now(st, now())
     if why:
         return dict(st, note=why)
-    lock = lock_batch(folder)
+    try:
+        lock = lock_batch(folder)
+    except DataError as exc:
+        note_stopped(sp, key, exc, now)
+        raise
     if lock is None:
         return dict(st, note="another batch is running")
     try:
