@@ -164,9 +164,10 @@ class Splunk(object):
                 say("could not read the setting %s from Splunk (HTTP %s %s)" % (key, code, body[:40] if code == 0 else ""))
             return None
         try:
-            return json.loads(body)
+            doc = json.loads(body)
         except ValueError:
             return None
+        return doc if isinstance(doc, dict) and doc.get("_key") == key else None         # a record comes with its key; Splunk's own error message or {} is not "nothing saved"
 
     def save(self, key, doc):
         doc = dict(doc, _key=key)
@@ -182,11 +183,19 @@ class Splunk(object):
         if code not in (200, 404):
             say("could not read the Okta token from Splunk's password store (HTTP %s)" % code)
             return None
+        if code == 404:
+            return ""
         try:
-            return ((json.loads(body).get("entry") or [{}])[0].get("content") or {}).get("clear_password") or "" if code == 200 else ""
+            token = json.loads(body)["entry"][0]["content"]["clear_password"]
         except ValueError:                               # an answer, but not Splunk's: that does not say that no token is saved
             say("could not read the Okta token from Splunk's password store (the answer is not JSON)")
             return None
+        except (LookupError, TypeError):
+            token = None
+        if not isinstance(token, str) or not token:      # only 404 says that none is saved
+            say("could not read the Okta token from Splunk's password store (there is no token in the answer)")
+            return None
+        return token
 
 
 def say(text):

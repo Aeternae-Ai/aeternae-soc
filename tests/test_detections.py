@@ -279,6 +279,34 @@ try:
         open(lock, "w").write("%d 1 x" % (now - age)); net(Answer(data)); a = install(r); assert a.get("code") == code and (code is None) == (a["ok"] == "1") and os.path.exists(lock) == (code == "busy"), (age, a)
     open(lock, "w").close(); net(); assert install(r, True)["code"] == "busy"; os.utime(lock, (now - 700, now - 700)); net(Answer(data)); assert install(r, True)["ok"] == "1" and local(r) == [D.RECORD]
 
+    # ---- an install that was killed while it wrote leaves its temporary files; the next one takes them away, and nothing that is not certainly one of them
+    class Killed(BaseException): pass
+    r = fresh(); count, dropped = [], D.drop
+    def killed(a, b):
+        count.append(b)
+        if len(count) == 3: raise Killed()
+        return REAL_REPLACE(a, b)
+    os.replace, D.drop, back, D.put_back = killed, (lambda path: None), D.put_back, (lambda root, olds: []); net(Answer(data))          # killed: nothing is cleaned up and nothing is put back
+    try: install(r); raise AssertionError("not killed")
+    except Killed: pass
+    finally: os.replace, D.drop, D.put_back = REAL_REPLACE, dropped, back
+    tmp = lambda: sorted(n for n in tree(r) if n.endswith(".tmp")); lock = os.path.join(r, "local", D.LOCK)
+    assert len(tmp()) >= 3 and D.LOCK in local(r), (tmp(), local(r))
+    left, was = tmp(), tree(r); assert install(r)["code"] == "busy" and tree(r) == was, "without the lock nothing is taken away"
+    x = "0123456789ab"; strange = ["default/savedsearches.conf.tmp", "default/savedsearches.conf.0123.tmp", "default/savedsearches.conf.%s.tmp.bak" % x, "default/app.conf.%s.tmp" % x, "default/savedsearches.conf.%s.tmp" % x.upper(), "lookups/aeth_sources.csv.%s.tmp" % x,
+                                   "lookups/mine.csv.%s.tmp" % x, "appserver/static/dashboard.js.%s.tmp" % x, "bin/aeth_detections.csv.%s.tmp" % x, "lookups/sub/escu_a.csv.%s.tmp" % x]
+    for n in strange: f = os.path.join(r, *n.split("/")); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "w").write("mine")
+    mine = ["savedsearches.conf.%s.tmp" % x, "aeth_sealed.json.%s.tmp" % x]
+    for n in mine + ["%s.%s.tmp" % (D.RECORD, x)]: open(os.path.join(r, "local", n), "w").write("mine")
+    folder, link = os.path.join(r, "lookups", "escu_dir.csv.%s.tmp" % x), os.path.join(r, "lookups", "escu_link.csv.%s.tmp" % x); os.makedirs(folder); os.symlink(os.path.join(r, "default", "app.conf"), link)
+    open(lock, "w").write("%d 1 x" % (int(D.time.time()) - 610)); net(Answer(data)); a = install(r); got = tree(r)
+    assert a["ok"] == "1" and not [n for n in left if n in got] and all(got.pop(n) == b"mine" for n in strange) and os.path.isdir(folder) and os.path.islink(link) and got.pop("lookups/" + os.path.basename(link)) and got == WANT, (a, sorted(set(got) ^ set(WANT)))
+    assert local(r) == sorted(mine + [D.RECORD]), local(r)
+    # killed at its very last file, the note about the install: everything is in place, so the next press installs nothing, and takes that one away all the same; while another run holds the lock it stays
+    last = os.path.join(r, "local", "%s.%s.tmp" % (D.RECORD, x)); open(last, "w").write("mine"); was = tree(r); net()
+    open(lock, "w").write("%d 1 x" % int(D.time.time())); a = install(r); assert (a["ok"], a["did"]) == ("1", "already installed") and os.path.exists(last) and D.LOCK in local(r), a
+    os.remove(lock); a = install(r); assert (a["ok"], a["did"]) == ("1", "already installed") and "message" not in a and local(r) == sorted(mine + [D.RECORD]) and tree(r) == was, (a, local(r))
+
     # ---- who may; what the page gets when the JSON or Splunk fails
     r = fresh(); asked = net(); who[0] = USER
     for a in (install(r), status(r), install(r, True)): assert (a["ok"], a["code"]) == ("0", "not_admin") and set(a) >= FIELDS and W not in json.dumps(a), a

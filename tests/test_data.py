@@ -169,7 +169,7 @@ assert saved['next'] == 2 and [p_['n'] for p_ in saved['pending']] == [0, 1], sa
 sp.oneshot = real_one; clock.t += D.LEASE + 1
 st = run(sp)
 names = [h[0] for h in sp.handed]
-assert names.count('00000_f0.log') == 1 and names.count('00001_f1.log') == 1 and st['done'] == '1', names      # the two on record are not handed over again
+assert len(names) == len(set(names)) == 6 and st['done'] == '1' and st['files'] == 5 and st['unsure'] == [2] and os.listdir(folder) == [], (names, st)      # nor is the third: whether Splunk has it is not known, so it is named
 # Pause pressed while a batch runs is honoured before the next file and is not overwritten by the batch
 run, folder, gone, fetched, clock = world()
 sp = Sp(state={'on': '1'})
@@ -197,12 +197,12 @@ sp = Sp(used=8 * GB - 70, state={'on': '1'})
 sp.oneshot = lambda path, index, st_, so: sp.handed.append((os.path.basename(path), index, st_, so))          # usage never moves
 st = run(sp, max_files=1)
 assert fetched == [0, 1, 2] and st['note'].startswith("waiting for tomorrow's licence"), (fetched, st['note'])    # 10+20+30 fit in 70; the next would not, though Splunk still says 70 are free
-# Splunk did not answer the oneshot call: the file is kept if Splunk is reading it, dropped and retried if not
+# no connection to Splunk at all, so it cannot have the file: it is tried again
 run, folder, gone, fetched, clock = world()
 sp = Sp(state={'on': '1'}); calls = {'n': 0}
 def shaky(path, index, st_, so):
     calls['n'] += 1
-    if calls['n'] == 1: raise OSError('timed out')
+    if calls['n'] == 1: raise ConnectionRefusedError('connection refused')
     sp.handed.append((os.path.basename(path), index, st_, so))
 sp.oneshot = shaky
 st = run(sp)
@@ -237,9 +237,25 @@ def saving(*answers):
     try: D.Splunk(type('S', (), {'kvstore': s})()).save('attackdata', {'next': 1}); return s.did, ''
     except D.DataError as e: return s.did, str(e)
 assert saving() == (['update'], '') and saving(404) == (['update', 'insert'], '') and slept == []
-assert saving(503, 503) == (['update'] * 3, '') and slept == [2, 4], 'the store took nothing: the same write once more'
-did, said = saving(503, 503, 503, 503); assert did == ['update'] * 4 and 'still starting' in said, (did, said)
+did, said = saving(503); assert did == ['update'] and 'wait a minute' in said and slept == [], 'whether the store took it is not known: no second write'
 for status in (500, 403, 409, -1): did, said = saving(status); assert did == ['update'] and 'could not be saved' in said, 'no insert and no second write on a guess: %s' % status
+# the state: an answer that is not this record is not the state, and not "none yet"; it is asked for again, and then that is an error
+def reads(*answers):
+    left = list(answers); asked = []
+    def one(key): asked.append(key); a = left.pop(0) if len(left) > 1 else left[0]; return a() if callable(a) else a
+    sp = D.Splunk(type('S', (), {'kvstore': {'aeth_settings': type('C', (), {'data': type('Dt', (), {'query_by_id': staticmethod(one)})})}})())
+    try: return sp.state('attackdata'), len(asked)
+    except D.DataError as e: assert 'could not be read' in str(e); return 'unread', len(asked)
+good = {'_key': 'attackdata', '_user': 'nobody', 'on': '1', 'next': 7}
+def refused(): raise type('E', (Exception,), {'status': 403})()
+assert reads(good) == ({'on': '1', 'next': 7}, 1) and reads(refused) == ('unread', 1)
+for junk in ({}, [], None, 'text', {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}, {'_key': 'ai', 'on': '1'}):
+    assert reads(junk) == ('unread', 4) and reads(junk, good) == ({'on': '1', 'next': 7}, 2), junk
+# the list of files being read: only a list says that a file is not in it
+def listing(doc): return D.Splunk(type('S', (), {'get': lambda self, path, **kw: type('R', (), {'body': type('B', (), {'read': staticmethod(lambda: json.dumps(doc).encode())})})})()).reading('/x/a.log')
+for full in (100, '100', 100.0): assert listing({'entry': [{'name': '/x/a.log', 'content': {'Percent Complete': full}}]}) == D.READ, 'read to the end is not the same as not there'
+assert listing({'entry': []}) is False and listing({'entry': [{'name': '/x/a.log', 'content': {'Percent Complete': 40}}]}) is True
+for junk in ({}, [], None, {'entry': None}, {'entry': {}}, {'messages': [{'type': 'ERROR', 'text': 'x'}]}): assert listing(junk) == D.UNKNOWN, junk
 del slept[:]; tries = []
 def third():
     tries.append(1)
@@ -263,11 +279,11 @@ except D.DataError: pass
 assert sp.st['attackdata']['next'] == 1 and sorted(os.listdir(folder)) == ['00000_f0.log', '00001_f1.log', '00001_f1.log' + D.HANDED], (sp.st, os.listdir(folder))
 sp.save = good_save; clock.t += D.LEASE + 1; st = run(sp); names = [h[0] for h in sp.handed]
 assert sorted(names) == sorted(set(names)) and len(names) == 6 and fetched == [0, 1, 2, 3, 4, 5] and st['done'] == '1' and st['files'] == 6 and os.listdir(folder) == [], (names, fetched, st, os.listdir(folder))
-# splunkd goes away during a batch: no answer to the oneshot call, none to "is it being read", none to the save. That is no "taken": the file is handed over in the next batch
+# splunkd goes away during a batch: no connection for the oneshot call, no answer to "is it being read", none to the save. That is no "taken": the file is handed over in the next batch
 run, folder, gone, fetched, clock = world()
 sp = Sp(state={'on': '1'}); good_save, good_one, good_reading, down = sp.save, sp.oneshot, sp.reading, []
 def one(path, index, st_, so):
-    if len(sp.handed) == 2 and not down: down.append(1); raise OSError('connection refused')
+    if len(sp.handed) == 2 and not down: down.append(1); raise ConnectionRefusedError('connection refused')
     good_one(path, index, st_, so)
 def save_or_not(key, doc):
     if down: raise D.DataError('the install state could not be saved')
@@ -278,6 +294,89 @@ except D.DataError: pass
 assert sp.st['attackdata']['next'] == 2 and not [n for n in os.listdir(folder) if n.endswith(D.HANDED)], os.listdir(folder)
 sp.oneshot, sp.save, sp.reading = good_one, good_save, good_reading; clock.t += D.LEASE + 1; st = run(sp); names = [h[0] for h in sp.handed]
 assert sorted(names) == [os.path.basename(D.spool_name(folder, r)) for r in R] and st['files'] == 6 and not st.get('failed') and st['done'] == '1' and os.listdir(folder) == [], (names, st)
+# Pause pressed while a file is on its way, before a write: the write keeps it (it was overwritten); also with the last file of a batch
+for at in (1, 5):
+    run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); real_one = sp.oneshot
+    def pressing(path, index, st_, so):
+        real_one(path, index, st_, so)
+        if len(sp.handed) == at + 1: cur = sp.state('attackdata'); cur.update(on='0', note='paused by the admin'); sp.st['attackdata'] = cur
+    sp.oneshot = pressing; st = run(sp)
+    assert len(sp.handed) == at + 1 and st['on'] == sp.st['attackdata']['on'] == '0' and sp.st['attackdata']['note'] == 'paused by the admin' and st['files'] == at + 1 and not st.get('done'), (at, st)
+# Pause is pressed and the state cannot be read any more: it is not written over, also not at the end; the next batch knows the file Splunk has
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); real_one, real_state, blind = sp.oneshot, sp.state, []
+def pause_then_blind(path, index, st_, so):
+    real_one(path, index, st_, so)
+    if len(sp.handed) == 2: cur = real_state('attackdata'); cur.update(on='0', note='paused by the admin'); sp.st['attackdata'] = cur; blind.append(sp.saves)
+def state_or_not(key):
+    if blind: raise D.DataError('the install state could not be read (E)')
+    return real_state(key)
+sp.oneshot, sp.state = pause_then_blind, state_or_not
+try: run(sp); raise SystemExit('a state that could not be read went unnoticed')
+except D.DataError: pass
+assert sp.saves == blind[0] and sp.st['attackdata']['on'] == '0' and os.path.exists(D.spool_name(folder, R[1]) + D.HANDED), sp.st
+sp.oneshot, sp.state = real_one, real_state; sp.st['attackdata'].update(on='1'); clock.t += D.LEASE + 1; st = run(sp); names = [h[0] for h in sp.handed]
+assert len(names) == len(set(names)) == 6 and st['done'] == '1' and st['files'] == 6, (names, st)
+# a file that Splunk refused was not taken, whatever the look at its list gives; one of which nothing is known is neither counted nor handed over again, but named
+def handing(status, looks, **state):
+    run, folder, gone, fetched, clock = world(); sp = Sp(state=dict({'on': '1'}, **state)); real_one, asked = sp.oneshot, []
+    def one(path, index, st_, so):
+        asked.append(os.path.basename(path))
+        if '00002_' in path: raise type('E', (Exception,), {'status': status})()
+        real_one(path, index, st_, so)
+    look = list(looks); sp.oneshot = one; sp.reading = lambda p: (look.pop(0) if look else False) if '00002_' in p else False
+    st = run(sp); return st, asked.count('00002_f2.log'), os.listdir(folder)
+for status in (400, 403, 404):
+    st, times, rest = handing(status, [D.UNKNOWN] * 9); assert st['files'] == 5 and st['failed'] == [2] and '1 could not be fetched' in st['note'] and times == 3 and rest == [], (status, st)
+for status in (503, None):
+    st, times, rest = handing(status, [D.UNKNOWN] * 2); assert st['files'] == 5 and st['bytes'] == 1120 and not st.get('failed') and st['unsure'] == [2] and 'did not say whether it took' in st['note'] and times == 1 and rest == [], (status, st)
+    st, times, rest = handing(status, [D.UNKNOWN] * 2, limit=3); assert st['next'] == 3 and st['on'] == '0' and 'limit of 3 files' in st['note'], ('it counts for the limit of a test run', st)
+    st, times, rest = handing(status, [False]); assert st['files'] == 5 and not st.get('failed') and st['unsure'] == [2] and '1 may be missing' in st['note'] and 'not handed over again' in st['last_error'] and times == 1 and rest == [], ('no longer in the list: it may have been read already', status, st)
+    for looks in ([D.READ], [D.UNKNOWN, D.READ]): st, times, rest = handing(status, looks); assert st['files'] == 6 and not st.get('failed') and not st.get('unsure') and times == 1 and rest == [], ('read to the end: it was taken', status, looks, st)
+    st, times, rest = handing(status, [D.UNKNOWN, True]); assert st['files'] == 6 and not st.get('unsure') and times == 1, 'seen being read: it was taken'
+# the answer to the hand-over is lost and then the state cannot be read, or not saved: the next batch reads in the note that nothing is known, or that Splunk was seen with the file
+for blind_at in ('state', 'save'):
+    for look, unsure in ((False, [1]), (D.UNKNOWN, [1]), (D.READ, None), (True, None)):
+        run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); real_one, real_, gone_away = sp.oneshot, getattr(sp, blind_at), []
+        def cut(path, index, st_, so):
+            real_one(path, index, st_, so)
+            if '00001_' in path: gone_away.append(1); raise OSError('timed out')
+        def no_answer(*a):
+            if gone_away: raise D.DataError('the install state could not be read')
+            return real_(*a)
+        sp.oneshot, sp.reading = cut, lambda p: look if gone_away and '00001_' in p else False; setattr(sp, blind_at, no_answer)
+        try: run(sp); raise SystemExit('a lost state went unnoticed')
+        except D.DataError: pass
+        assert sp.st['attackdata']['next'] == 1 and D.note_says_unsure(D.spool_name(folder, R[1])) is bool(unsure), (blind_at, look)
+        sp.oneshot = real_one; setattr(sp, blind_at, real_); sp.reading = lambda p: False; clock.t += D.LEASE + 1; st = run(sp); names = [h[0] for h in sp.handed]
+        assert len(names) == len(set(names)) == 6 and st.get('unsure') == unsure and st['files'] == (5 if unsure else 6) and st['done'] == '1' and os.listdir(folder) == [], (blind_at, look, names, st)
+# a file that Splunk goes on listing as read to the end is done with: it counts, and its raw file goes
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); sp.reading = lambda p: D.READ; st = run(sp); assert st['files'] == 6 and st['done'] == '1' and len(sp.handed) == 6 and os.listdir(folder) == [], st
+# a state that is saved at the second try knows the file: its note goes
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}, slow=10 ** 6); real_save, tripped = sp.save, []
+def once(key, doc):
+    if sp.handed and not tripped: tripped.append(1); raise D.DataError('the install state could not be saved')
+    real_save(key, doc)
+sp.save = once; st = run(sp); assert os.listdir(folder) == ['00000_f0.log'] and [p['n'] for p in sp.st['attackdata']['pending']] == [0] and sp.st['attackdata']['next'] == 1, (os.listdir(folder), st)
+# no note can be written beside a file: it is not handed over
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); real_note = D.write_note
+def no_note(path, text=''):
+    if '00002_' in path: raise PermissionError(13, 'Permission denied')
+    real_note(path, text)
+D.write_note = no_note
+try: st = run(sp)
+finally: D.write_note = real_note
+assert len(sp.handed) == 5 and st['failed'] == [2] and not st.get('unsure') and os.listdir(folder) == [], (sp.handed, st)
+# the disk is full for a moment and a half-written note stays: the file was not handed over, so it is at the second try
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); halves = []
+def half_note(path, text=''):
+    real_note(path, text)
+    if '00002_' in path and not halves: halves.append(1); raise OSError(28, 'No space left on device')
+D.write_note = half_note
+try: st = run(sp)
+finally: D.write_note = real_note
+assert halves and len(sp.handed) == len(set(sp.handed)) == 6 and st['files'] == 6 and not st.get('unsure') and os.listdir(folder) == [], (sp.handed, st)
+# a test run counts the unknown ones when it works out how many are left to take
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1', 'next': 3, 'files': 2, 'unsure': [2]}); st = run(sp, limit=4); assert fetched == [3] and 'limit of 4 files' in st['note'], (fetched, st)
 # an install from the beginning into an empty index: notes of an earlier install go, and nothing else does; once a batch has run, or while the index holds events, they stay
 import shutil, types
 built = {}; sc = types.ModuleType('splunklib.searchcommands')
@@ -314,6 +413,11 @@ try:
     try: fine, said, doc = press_start({}, 0)
     finally: os.remove = really
     assert fine == '0' and note in said and 'nothing was started' in said and doc == {}, (fine, said, doc)
+    # what the page gets: files that could not be fetched and files of which nothing is known are two numbers; "it is already installed" clears both
+    sp = Sp(state={'next': 6, 'files': 3, 'failed': [1], 'unsure': [2, 4]}); sp.events = lambda name: 7; D.Splunk = lambda service: sp
+    for action, two in (('status', (1, 2)), ('mark_installed', (0, 0))):
+        cmd = built['AethData'](); cmd.service, cmd.action, cmd.index = None, action, 'aeth_attackdata'; row = list(cmd.generate())[0]; assert row['ok'] == '1' and (row['failed'], row['unsure']) == two, row
+    assert sp.st['attackdata']['unsure'] == [] and sp.st['attackdata']['done'] == '1'
 finally:
     D.Splunk, D.aeth_access.caller = keep; os.environ.pop('SPLUNK_HOME'); shutil.rmtree(home)
     if had is not None: os.environ['SPLUNK_HOME'] = had

@@ -38,7 +38,7 @@ class Store:
 cfg = {'provider': 'jira', 'jira_url': 'https://example.atlassian.net/', 'jira_project': 'SOC', 'jira_issue_type': 'Incident', 'jira_user': 'a@example.test', 'jira_labels': 'aeth'}
 alert = {'alert_id': 'AETH-261220-AAAAAA', 'rule': 'Sigma: Thing', 'severity': 'high', 'entity': 'HOST1', 'client': 'Acme Corp', 'client_id': 'acme'}
 reg = {'acme': {'_key': 'acme', 'name': 'Acme Corp', 'jira_project': ' acme_1 '}, 'beta': {'_key': 'beta', 'name': 'Beta', 'jira_project': ''}, 'bad': {'_key': 'bad', 'jira_project': 'no good!'}}
-def clients(cid): asked.append(cid); return reg[cid]
+def clients(cid): asked.append(cid); return dict(reg[cid], _key=cid)
 make = lambda a, c=clients, conf=cfg: T.run_action('create', dict(a), [], conf, 'tok', Store(), 'ana', http=jira, clients=c)
 
 T.run_action('create', dict(alert), [], cfg, 'tok', Store(), 'ana', http=jira)                 # no registry handed in: exactly as before
@@ -70,8 +70,9 @@ for key, ok in (('AB', True), ('A1_B2', True), ('abcdefghij', True), ('A', False
     assert (got == (key.upper(), '')) if ok else isinstance(got, T.TicketError), key
 reg['k'] = {'jira_project': ''}; assert T.client_project({'client_id': 'k'}, clients) == ('', '')
 assert T.client_project({'client_id': '-'}, clients) == ('', '')
-try: T.client_project({'client_id': 'k'}, lambda cid: 'not a record'); raise SystemExit('a record that is not a record was accepted')
-except T.TicketError: pass
+for junk in ('not a record', {}, [], {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}, {'_key': 'other'}):
+    try: T.client_project({'client_id': 'k'}, lambda cid: junk); raise SystemExit('a record that is not a record was accepted: %r' % (junk,))
+    except T.TicketError: pass
 
 def down(cid): raise IOError('kv store is down')
 n = len(calls)                                                                                 # the registry cannot be read: nothing is sent anywhere
@@ -336,6 +337,29 @@ def second(doc): Data.insert(creds_, json.dumps(dict(json.loads(doc), first_stor
 answers['home.example'] = [rec(10, 16, 'acme.com')]; creds_.insert = second; assert hudson('pull') == [] and len(hr) == 10; del creds_.insert
 # the settings that cannot be written are not written a second way
 inserted = failing(settings_, 'insert'); failing(settings_, 'update', 503); del log[:]; hudson('pull'); assert inserted == [] and 'could not be saved' in repr(log), log
+# HTTP 200 with something that is not what was asked for: no list of clients, no settings, no credential. It is neither "no client" nor "already known"
+answers['home.example'] = [rec(11, 17, 'acme.com')]; WRONG = ({}, None, 'text', [None], {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}, {'_key': 'other'})
+for junk in WRONG:
+    try: clients.query = lambda **k: junk; H.kv_all(clients); raise SystemExit('taken for a list of clients: %r' % (junk,))
+    except ValueError: del clients.query
+    for data, name, why in ((clients, 'query', 'the list of clients'), (settings_, 'query_by_id', 'settings could not be read'), (creds_, 'query_by_id', 'a stored credential')):
+        before = marks_(); del sent[:], log[:]; setattr(data, name, lambda *a, **k: junk)
+        try: rows = hudson('pull')
+        finally: delattr(data, name)
+        assert rows == [] and len(hr) == 10 and marks_() == before and why in repr(log) and (sent == [] or data is creds_), (junk, name, rows, log)
+    settings_.query_by_id = lambda key: junk if key == 'deployment' else Data.query_by_id(settings_, key); del sent[:], log[:]; rows = hudson('pull'); del settings_.query_by_id
+    assert rows == [] and sent == [] and "the site's own name" in repr(log), (junk, log)
+assert len(hudson('pull')) == 1 and len(hr) == 11, 'once the store answers, the credential raises its alert'
+# tickets for new alerts: a list that is no list, and an answer without a result, are said
+def tickets(alerts, answer):
+    cmd = built['AethHudson'](); cmd.action, cmd.logger, cmd.write_warning, cmd.metadata = 'tickets', logger, lambda text: log.append(('shown', text)), types.SimpleNamespace(searchinfo=types.SimpleNamespace(username='splunk-system-user'))
+    cols = dict(kv, aeth_alerts=types.SimpleNamespace(data=types.SimpleNamespace(query=lambda **k: alerts)))
+    cmd.service = types.SimpleNamespace(kvstore=cols, jobs=types.SimpleNamespace(oneshot=lambda *a, **k: types.SimpleNamespace(read=lambda: json.dumps(answer).encode())))
+    del log[:]; return list(cmd.generate())
+due = [{'_key': 'x', 'alert_id': 'AETH-261220-AAAAAA', 'rule_id': 'aeth:hudson:user'}]
+assert [r['ticket_id'] for r in tickets(due, {'results': [{'ticket_id': 'T-1'}]})] == ['T-1'] and log == []
+for junk in ({}, {'messages': []}, {'results': []}, {'results': None}): assert tickets(due, junk)[0]['error'] == 'no answer from the ticket command'
+for junk in ({}, None, {'messages': []}): assert tickets(junk, {}) == [] and 'the new alerts' in repr(log), junk
 aeth_data.STORE_WAITS = waits
 kv['aeth_settings'].data.rows[0]['enabled'] = '0'
 del sent[:]
@@ -599,6 +623,45 @@ now, notes = kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0]
 assert out['did'] == 'escalate' and out['ticket'].startswith('no ticket: ') and not now.get('ticket_id') and now['status'] != 'escalated', (out, now)
 assert len(notes) == 2 and notes[0].startswith('AI triage: escalated') and notes[1].startswith('No ticket was created: ') and notes[1].endswith('needs a person.'), notes
 T.urlopen = urlopen
+# the ticket systems, or the alert's notes, cannot be read: no ticket either, and the alert says so
+for name, why, spoil in (('aeth_settings', 'the ticket systems could not be read', lambda d, junk: setattr(d, 'query_by_id', lambda key: junk if key == 'ticket_systems' else Data.query_by_id(d, key))), ('aeth_notes', 'unexpected answer', lambda d, junk: setattr(d, 'query', lambda *a, **k: junk if d.rows else []))):
+    for junk in ({}, {'messages': [{'type': 'ERROR', 'text': 'x'}]}):
+        kv = store(aeth_alerts=ALERTS, aeth_clients=CLIENTS, aeth_settings=[{'_key': 'ticketing', 'provider': 'jira', 'jira_url': 'https://example.atlassian.net', 'jira_project': 'SOC', 'jira_user': 'a@example.test'}]); spoil(kv[name].data, junk); n = len(posted)
+        cmd = ai(kv, verdict); cmd.service = types.SimpleNamespace(jobs=None, storage_passwords=types.SimpleNamespace(list=lambda count=-1: [types.SimpleNamespace(content={'realm': T.REALM, 'username': 'jira', 'clear_password': 'tok'})]))
+        out = cmd._triage_one(kv, dict(A.DEFAULTS, burnout_mode='act'), verdict, kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0], 'ai:test/m', '')
+        assert out['did'] == 'escalate' and out['ticket'].startswith('no ticket: ' + why) and len(posted) == n and [t for t in kv['aeth_notes'].data.rows if t['text'].startswith('No ticket was created')], (name, junk, out)
+# the ticket settings answer with Splunk's own error message: no ticket (a local one would be made for an alert meant for Jira), and the alert says so
+for junk in ({}, {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}):
+    kv = store(aeth_alerts=ALERTS, aeth_clients=CLIENTS); kv['aeth_settings'].data.query_by_id = lambda key: junk
+    cmd = ai(kv, verdict); cmd.service = types.SimpleNamespace(jobs=None, storage_passwords=types.SimpleNamespace(list=lambda count=-1: []))
+    out = cmd._triage_one(kv, dict(A.DEFAULTS, burnout_mode='act'), verdict, kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0], 'ai:test/m', '')
+    assert out['ticket'].startswith('no ticket: ') and rows_of(kv, 'aeth_tickets') == [] and [n for n in rows_of(kv, 'aeth_notes') if n['text'].startswith('No ticket was created')], (junk, out)
+    # the alert read again before it is written: what is not that alert is not written from; the switch for everyone: not known is said
+    kv['aeth_alerts'].data.query_by_id = lambda key: junk; assert ai(kv)._fresh(kv, {'_key': 'k', 'alert_id': A1}) is None
+    kv['aeth_rule_state'].data.query_by_id = lambda key: junk; cmd = ai(kv, action='apply', do='rule_on', rule_id='r1', scope='client', prompt='x', alert_id=A1); cmd._metadata = types.SimpleNamespace(searchinfo=types.SimpleNamespace(username='ana'))
+    kv['aeth_client_rules'].data.delete_by_id = lambda key: None; assert 'could not be verified' in cmd._apply(kv), junk
+    # the board: an answer that is no list is not "no task for this alert yet"
+    kv = store(aeth_alerts=[al('acme', 1, severity='high')]); kv['aeth_jobs'].data.query = lambda **k: junk
+    row = list(ai(kv, cfg={'burnout': 'on'}, action='work', limit=0).generate())[0]; assert row['ok'] == '0' and row['error'] and rows_of(kv, 'aeth_jobs') == [], row
+# the other lists the AI reads: {} is a failed read there as well, never "none"
+def odd(data, nth=1):
+    """The nth query of this collection gives {}, the others what they always gave."""
+    asked = []; data.query = lambda *a, **k: asked.append(1) or ({} if len(asked) == nth else Data.query(data, *a, **k))
+kv = store(aeth_alerts=[al('acme', 1)]); odd(kv['aeth_alerts'].data); row = list(ai(kv, cfg={'burnout': 'on'}, action='triage', limit=0).generate())[0]; assert row['ok'] == '0' and row['error'], ('"nothing to triage"', row)
+kv = store(aeth_alerts=[al('a', n) for n in range(3)] + [al('b', 9)]); odd(kv['aeth_alerts'].data, 2); del log[:]
+got = ai(kv)._open_alerts(kv, {'status': 'new'}, 'created:1', 3, 2, lambda a: True); assert len(got) == 3 and 'could not look for alerts of more clients' in repr(log), (got, log)
+for nth in (1, 2, 3, 4):
+    kv = store(aeth_jobs=[]); odd(kv['aeth_jobs'].data, nth); rows = list(ai(kv, action='work', limit=0).generate()); assert rows and rows[0]['ok'] == '0' and rows[0]['error'], (nth, rows)
+kv = store(aeth_alerts=[al('acme', 1)]); aid = al('acme', 1)['alert_id']; odd(kv['aeth_notes'].data)
+try: ai(kv, service=types.SimpleNamespace(jobs=None))._alert_bundle(kv, al('acme', 1)); raise SystemExit('notes that could not be read were taken for none')
+except ValueError: pass
+def applied(name, **opts):
+    odd(kv[name].data); cmd = ai(kv, action='apply', prompt='x', alert_id=aid, rule_id='r1', **opts); cmd._metadata = types.SimpleNamespace(searchinfo=types.SimpleNamespace(username='ana'))
+    try: return cmd._apply(kv)
+    except ValueError: return 'failed'
+from urllib.parse import quote as quoted_
+assert applied('aeth_tuning', do='tune', scope='client', conditions=quoted_(json.dumps([{'field': 'user', 'value': 'svc-backup-01'}]))) == 'failed' and rows_of(kv, 'aeth_tuning') == []
+kv['aeth_rule_state'].data.rows = [{'_key': 'r1', 'state': 'off'}]; assert 'could not be verified' in applied('aeth_client_rules', do='rule_on', scope='all')
 print('tenancy services tests passed')
 
 
@@ -614,6 +677,36 @@ assert setup_says() == 'openai'
 failing(kv['aeth_settings'].data, 'query_by_id', 503); assert setup_says() == 'openai', 'the second look came right'
 failing(kv['aeth_settings'].data, 'query_by_id', 503, 503, 503); said = setup_says(); assert 'wait a minute' in said and 'not set up' not in said, said
 kv = store(); assert 'not set up yet' in setup_says()
+# HTTP 200 with something that is not the record: not the settings, and not "nothing saved" either
+WRONG = ({}, [], None, 'x', {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}, {'_key': 'other', 'provider': 'openai'})
+for junk in WRONG:
+    kv = store(aeth_settings=[{'_key': 'ai', 'provider': 'openai', 'model_openai': 'm'}]); kv['aeth_settings'].data.query_by_id = lambda key: junk
+    said = setup_says(); assert 'could not be read' in said and 'not set up' not in said, (junk, said)
+    fails(lambda: ai(kv, action='ask')._souls(kv), A.AiError, 'the AI profile of this site could not be read')
+    kv['aeth_clients'].data.query = lambda **k: junk; assert ai(kv)._has_clients(kv) is (junk != []), 'not known is not "no clients": a change would be made for everyone'
+    if junk == []: continue
+    kv['aeth_alerts'].data.query = lambda **k: junk
+    try: ai(kv, action='ask')._alerts(kv, 'AETH-1'); raise SystemExit('taken for "no such alert": %r' % (junk,))
+    except ValueError: pass
+# the site's own AI profile: only "not there" is the shipped analyst. After any other answer nobody else answers in its place, and the person reads why
+mine_ = [{'_key': 'soul', 'custom_on': '1', 'custom_name': 'Ours', 'custom_text': 'Never name a customer.', 'custom_tools': ''}]
+def asks(change=lambda d: None, soul=''):
+    kv = store(aeth_settings=mine_); change(kv['aeth_settings'].data); m = Model(); row = list(ai(kv, m, action='ask', prompt='hello', soul=soul, alert_id='').generate())[0]
+    return row['ok'], row.get('soul_name') or row['error'], getattr(m, 'system', '')
+assert asks()[:2] == ('1', 'Ours') and 'Never name a customer.' in asks()[2] and asks(lambda d: failing(d, 'query_by_id', 503))[:2] == ('1', 'Ours'), 'the second look came right'
+def bad_soul(junk): return lambda d: setattr(d, 'query_by_id', lambda key: junk)
+for soul in ('', 'custom'):
+    for change in [bad_soul(j) for j in WRONG] + [lambda d: failing(d, 'query_by_id', 503, 503, 503)]:
+        fine, said, system = asks(change, soul); assert fine == '0' and said.startswith('the AI profile of this site could not be read') and 'wait a minute' in said and system == '', (soul, said)
+    fine, said, system = asks(lambda d: failing(d, 'query_by_id', 403), soul); assert fine == '0' and said == 'your role may not read the AI profile (HTTP 403): ask an admin to check the permissions of the collection aeth_settings' and system == ''
+    assert asks(lambda d: failing(d, 'query_by_id', 404), soul)[0] == '1' and 'Never name' not in asks(lambda d: failing(d, 'query_by_id', 404), soul)[2]
+assert asks(bad_soul({}), 'threat_hunter')[0] == '1', 'a shipped profile asked for by its name does not hang on it'
+kv = store(aeth_settings=mine_); bad_soul({})(kv['aeth_settings'].data); rows = list(ai(kv, action='souls').generate()); assert len(rows) == 1 and rows[0]['ok'] == '0' and 'could not be read' in rows[0]['error'], rows
+# the job board names shipped profiles: it goes on. A task that cannot be read again is passed over, and the next one is worked
+for junk in WRONG:
+    kv = store(aeth_settings=mine_, aeth_jobs=[{'_key': k, 'job_id': k, 'owner': 'ai', 'status': 'todo', 'title': k, 'agents': 'threat_hunter', 'created': n} for n, k in enumerate(('j1', 'j2'))]); bad_soul({})(kv['aeth_settings'].data)
+    d = kv['aeth_jobs'].data; d.query_by_id = lambda key: junk if key == 'j1' else Data.query_by_id(d, key)
+    m = Model(); m.chat = lambda *a, **k: 'done'; rows = list(ai(kv, m, action='work', limit=5).generate()); assert [(r.get('job_id'), r.get('status')) for r in rows] == [('j2', 'done')], (junk, rows)
 # refused is not "nothing saved": no run goes on with the defaults, also when the caller names a provider himself
 for code in (401, 403):
     kv = store(aeth_settings=[{'_key': 'ai', 'provider': 'openai', 'model_openai': 'm'}]); looks = failing(kv['aeth_settings'].data, 'query_by_id', code, code, code)
@@ -649,8 +742,10 @@ def looked(doc):
     except A.AiError as e: return 'refused: %s' % e
     finally: A.expanded_search = keep
 trouble = [{'type': 'ERROR', 'text': 'Search peer is down'}]
-assert '(no rows)' in looked({'results': []}) and '(no rows)' in looked({'messages': []}) and looked({'results': [{'a': '1'}]}) == '<data>\n[{"a": "1"}]\n</data>'
+assert '(no rows)' in looked({'results': []}) and looked({'results': [{'a': '1'}]}) == '<data>\n[{"a": "1"}]\n</data>'
 assert looked({'messages': trouble, 'results': []}) == 'refused: the search failed: Search peer is down' and looked({'messages': [{'type': 'FATAL', 'text': 'x'}], 'results': [{'a': '1'}]}) == 'refused: the search failed: x'
+for junk in ({'messages': []}, {}, [], None, {'results': None}, {'results': {}}, {'results': [None]}, {'entry': []}): assert looked(junk) == "refused: Splunk's answer to the search could not be read", junk
+assert looked({'messages': trouble}) == 'refused: the search failed: Search peer is down'
 said = looked({'messages': trouble, 'results': [{'a': '1'}]}); assert '"a": "1"' in said and 'rows may be missing: Search peer is down' in said, said
 def switch_off(status, scope):
     kv.update(store(aeth_alerts=[al('acme', 1)], aeth_clients=[{'_key': 'acme', 'name': 'Acme'}])); name = 'aeth_rule_state' if scope == 'all' else 'aeth_client_rules'
@@ -689,7 +784,14 @@ def enrich(cache, values=('8.8.8.8',), keys=None):
 cache = Cache(); assert enrich(cache)[0]['osint_vt_malicious'] == 3 and len(bought) == 1 and enrich(cache)[0]['osint_vt_malicious'] == 3 and len(bought) == 1, 'cached'
 calls = failing(cache, 'query', 503, 503, 503); rows = enrich(cache, ('8.8.8.8', '9.9.9.9')); assert len(bought) == 1 and len(calls) == 3 and all('osint_vt_malicious' not in r and 'cannot be read right now' in r['osint_errors'] for r in rows), (bought, rows)
 failing(cache, 'query', 503); assert enrich(cache)[0]['osint_vt_malicious'] == 3 and len(bought) == 1
-failing(cache, 'query', 403); assert enrich(cache)[0]['osint_vt_malicious'] == 3 and len(bought) == 2 and enrich(None)[0]['osint_vt_malicious'] == 3 and len(bought) == 3, 'refused, or no cache at all: as before'
+assert enrich(None)[0]['osint_vt_malicious'] == 3 and len(bought) == 2 and failing(cache, 'query', 404) == [] and enrich(cache, ('1.1.1.1',))[0]['osint_vt_malicious'] == 3 and len(bought) == 3, 'no cache at all: as before'
+# a cache that refuses, or answers with something that is no list of its records, is not an empty cache: nothing is bought and nothing is written
+for code in (401, 403):
+    n, held = len(bought), len(cache.rows); calls = failing(cache, 'query', code); row = enrich(cache, ('4.4.4.4',))[0]
+    assert len(bought) == n and len(cache.rows) == held and len(calls) == 1 and 'osint_vt_malicious' not in row and 'refused' in row['osint_errors'] and 'HTTP %d' % code in row['osint_errors'] and 'aeth_enrich_cache' in row['osint_errors'], (code, row)
+for junk in ({}, None, [None], [{'ts': 1}], {'messages': [{'type': 'ERROR', 'text': 'x'}]}, [{'_key': 'virustotal|other', 'ts': 9e9, 'result': '{}'}]):
+    cache.query = lambda **k: junk; row = enrich(cache, ('4.4.4.4',))[0]; assert len(bought) == n and len(cache.rows) == held and 'cannot be read right now' in row['osint_errors'], (junk, row)
+del cache.query
 turn = []
 def late(service, realm):
     turn.append(1)
@@ -698,6 +800,21 @@ def late(service, realm):
 cache = Cache(); failing(cache, 'query', 503); assert enrich(cache, keys=late)[0]['osint_vt_malicious'] == 3 and len(turn) == 2
 def never(service, realm): raise ENR.aeth_access.AccessError('you are not assigned to a client')
 n = len(bought); assert enrich(Cache(), keys=never) == [{'ip': '8.8.8.8', 'osint_kind': 'ip'}] and len(bought) == n, 'an analyst without a client still gets no key'
+# no keys could be read and the look at the cache that follows is refused: nothing is looked up, not even with a source that needs no key; the keys are asked for again only after a real answer
+ENR.PROVIDERS['greynoise'] = ENR.PROVIDERS['virustotal']
+def keyless(cache, keys):
+    cmd = ENR.AethEnrich(); cmd.field, cmd.type, cmd.providers, cmd.limit, cmd.logger, cmd.service = 'ip', 'auto', 'greynoise,virustotal', 25, logger, types.SimpleNamespace(kvstore={'aeth_enrich_cache': types.SimpleNamespace(data=cache)})
+    keep, ENR.aeth_access.secrets = ENR.aeth_access.secrets, keys
+    try: return list(cmd.stream([{'ip': '8.8.8.8'}]))[0]
+    finally: ENR.aeth_access.secrets = keep
+n = len(bought); assert keyless(Cache(), never)['osint_vt_malicious'] == 3 and len(bought) == n + 1
+cache = Cache(); failing(cache, 'query', 403); row = keyless(cache, never); assert len(bought) == n + 1 and 'osint_vt_malicious' not in row and 'greynoise: not looked up, Splunk refused' in row['osint_errors'] and not cache.rows, row
+cache, answers_ = Cache(), []
+def junk_first(**k): answers_.append(1); return {} if len(answers_) == 1 else Data.query(cache, **k)
+def once_up(service, realm):
+    if len(answers_) < 2: raise ENR.aeth_access.AccessError('you are not assigned to a client')
+    return {'virustotal': 'K'}
+cache.query = junk_first; keyless(cache, once_up); assert ('K', '8.8.8.8') in bought[n + 1:], 'keys were asked for before the store answered'
 aeth_data.STORE_WAITS = waits
 print('unreadable store tests passed')
 

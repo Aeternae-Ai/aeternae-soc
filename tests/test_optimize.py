@@ -524,14 +524,58 @@ def says(doc):
 fatal, error = [{'type': 'FATAL', 'text': 'Unknown index'}], [{'type': 'ERROR', 'text': 'Search peer is down'}]
 assert says({'messages': fatal}) == says({'messages': fatal, 'results': [{'a': '1'}]}) == 'Splunk could not run the search: Unknown index'
 assert 'peer is down' in says({'messages': error, 'results': []}) and 'peer is down' in says({'messages': error, 'results': [{'count': '0'}]}), 'a count of nothing beside an error is no count'
-assert says({'messages': error, 'results': [{'count': '7'}]}) == [{'count': '7'}] and says({'messages': [{'type': 'INFO', 'text': 'x'}], 'results': []}) == [] and says({'messages': []}) == [] and says({'results': [{'count': '0'}]}) == [{'count': '0'}]
-assert 'could not be read' in says([]) and 'could not be read' in says({'results': 'x'})
+assert says({'messages': error, 'results': [{'count': '7'}]}) == [{'count': '7'}] and says({'messages': [{'type': 'INFO', 'text': 'x'}], 'results': []}) == [] and says({'messages': [], 'results': []}) == [] and says({'results': [{'count': '0'}]}) == [{'count': '0'}]
+for junk in ([], {}, None, {'results': 'x'}, {'results': None}, {'results': {}}, {'results': [None]}, {'messages': []}, {'messages': [{'type': 'INFO', 'text': 'x'}]}, {'entry': []}): assert says(junk) == "Splunk's answer to a search could not be read.", junk
+sv.post = lambda path, **kw: type('R', (), {'body': type('B', (), {'read': staticmethod(lambda: b' ')})}); refused(lambda: sp.search('index=x', 1, 2), 'could not be read')          # an empty body is no result either
 w2 = World(); w2.search = lambda *a, **k: O.search_rows({'messages': error, 'results': []}); w2.kv['usual'] = ('usual', json.dumps({'hour': 5, 'sources': {}})); w2.kv['settings'] = ('settings', json.dumps({'mode': 'tell'})); was = dict(w2.kv)
 try: O.watch(w2, 100 * 3600); raise SystemExit('an hour that could not be read was looked at')
 except O.OptError: assert w2.kv == was, 'the hour stays to be looked at'
 del sv.post
 assert sp.load('state') is None and sp.take('lease', {'at': 5}) and not sp.take('lease', {'at': 6}); sp.save('change:x', 'change', {'id': 'x'}); sp.save('change:x', 'change', {'id': 'x', 'n': 2}); assert sp.changes() == [{'id': 'x', 'n': 2}]
 sp.drop('lease'); sp.drop('lease'); assert sp.load('lease') is None
+# HTTP 200 with something else: a list of entries, a record and a list of records are what they are, or the read failed
+real_get, store_, JUNK = sv.get, sv.kvstore['aeth_optimizer'].data, ({}, None, 'x', {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'_key': 'other', 'doc': '{}'})
+for junk in JUNK:
+    sv.get = lambda path, **kw: Body(junk) if 'gate' not in path else real_get(path)
+    for ask in (sp.inputs, sp.indexes, sp.renames, sp.warnings, sp.server, lambda: sp.read_input('search', SEC)): refused(ask, 'could not be read')
+    assert sp.app_records('app', 'coll') is None
+    sv.get = real_get; store_.query_by_id = store_.query = lambda *a, **k: junk
+    refused(lambda: sp.load('state'), 'could not be read'); refused(sp.changes, 'could not be read'); del store_.query_by_id, store_.query
+def closed(status):
+    def get(path, **kw): raise Err(status)
+    return get
+for status, holds in ((404, False), (403, None), (503, None)): sv.get = closed(status); assert sp.app_records('app', 'coll') is holds, status
+sv.get = lambda path, **kw: Body([]); assert sp.app_records('app', 'coll') is False
+sv.get = lambda path, **kw: Body([{'_key': 'x'}]); assert sp.app_records('app', 'coll') is True
+sv.get = real_get
+# whether somebody uses an app: what could not be read is not "nobody", and nothing is offered for it
+def gateway(held=False, views=0, rows=None, broken=False):
+    w = World(clean=True); w.conf[('splunk_secure_gateway', 'ssg_a://default')] = {'interval': '15'}; w.views, w.app_records, ask = views, (lambda app, coll: held), w.search
+    def search(spl, *a, **k):
+        if 'splunk_web_access' in spl and broken: raise O.OptError("Splunk's answer to a search could not be read.")
+        return rows if 'splunk_web_access' in spl and rows is not None else ask(spl, *a, **k)
+    w.search = search; O.check(w, 'admin', now=NOW); return by(O.report(w)['findings'])['busy.splunk_secure_gateway']
+f = gateway(); assert f['fix'] and f['fix']['text'] == 'Switch it off' and 'nobody who opened its page' in f['why']
+for how in (dict(held=None), dict(broken=True), dict(rows=[]), dict(rows=[{}])):
+    f = gateway(**how); assert f['fix'] is None and 'could not be read' in f['why'] and 'nobody' not in f['why'] and f['fix_why'].startswith('It may be in use') and not f['lose'], (how, f)
+f = gateway(held=True); assert f['fix'] is None and 'registered device' in f['why'] and f['fix_why'].startswith('It is in use')
+f = gateway(held=None, views=2); assert f['fix'] is None and 'opened 2 times' in f['why'] and f['fix_why'].startswith('It is in use')
+# which detections are off and which packs are live: not known is not "none"; no collection at all is
+class Shut(object):
+    def __init__(self, how): self.how = how
+    def query(self, **k):
+        if isinstance(self.how, Exception): raise self.how
+        return self.how
+only = lambda how: {'aeth_rule_state': type('C', (), {'data': Shut([])})(), 'aeth_pack_rules': type('C', (), {'data': Shut(how)})()}
+had, given, real_load, O.load_readers = sv.kvstore, [], O.load_readers, lambda off, packs: given.append((off, packs)) or 'R'
+for how in ([], Err(404)): sv.kvstore = only(how); assert sp.readers() == 'R' and given.pop() == ([], [])
+sv.kvstore = {}; assert sp.readers() == 'R' and given.pop() == ([], [])
+for how in (Err(503), Err(403)) + JUNK:
+    sv.kvstore = only(how)
+    try: sp.readers(); raise SystemExit('packs that could not be read were taken for none: %r' % (how,))
+    except (Err, O.OptError): assert given == []
+sv.kvstore, O.load_readers = had, real_load
+w3 = World(); w3.readers = lambda: (_ for _ in ()).throw(Err(503)); was = dict(w3.kv); refused(lambda: O.check(w3, 'admin', now=NOW), 'nothing was stored'); assert w3.kv == was, 'no finding is made without knowing what the app reads'
 sv.kvstore = {}; assert sp.load('state') is None and sp.changes() == []; refused(lambda: sp.save('a', 'b', {}), 'Restart Splunk once')
 
 # ---- an input that names its host itself is still this server's ----

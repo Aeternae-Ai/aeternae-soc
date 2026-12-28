@@ -39,6 +39,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aeth_access  # noqa: E402
+from aeth_data import listed  # noqa: E402
 
 KEEP = 14
 PAGE = 2000
@@ -66,12 +67,15 @@ def private(path, mode):
 
 
 def read_all(data, page=PAGE):
-    """Every record of one collection, read by key so a long read neither skips nor repeats."""
+    """Every record of one collection, read by key so a long read neither skips nor repeats. An answer that is no list of records is not an empty
+    collection: a backup without it would push out an older one that has it."""
     out, after = [], None
     while True:
         query = json.dumps({"_key": {"$gt": after}}) if after is not None else None
         got = data.query(sort="_key:1", limit=page, **({"query": query} if query else {}))
-        got = [d for d in got if isinstance(d, dict) and (after is None or str(d.get("_key")) > str(after))]
+        if not isinstance(got, list) or not all(aeth_access.is_record(d) for d in got):
+            raise BackupError("Splunk's store answered with something that is not a list of records, so nothing was backed up or deleted. Wait a minute, then try again")
+        got = [d for d in got if after is None or d["_key"] > after]
         if not got:
             return out
         out += got
@@ -91,7 +95,10 @@ def write_backup(service, folder=None, now=None, keep=KEEP):
     os.makedirs(folder, exist_ok=True)
     private(folder, 0o700)
     doc, counts = {"made": int(now), "app": "aeternae_threat_hunting", "collections": {}}, {}
-    for name in collections(service):
+    names = collections(service)
+    if not names:                                           # the app always has some: Splunk did not say which
+        raise BackupError("Splunk named no collection of this app, so nothing was backed up. Wait a minute, then try again")
+    for name in names:
         rows = [{k: v for k, v in r.items() if k != "_user"} for r in read_all(service.kvstore[name].data)]
         doc["collections"][name] = rows
         counts[name] = len(rows)
@@ -149,14 +156,15 @@ def restore(service, name, collection, folder=None):
 
 
 def purge_closed(service, days, now=None):
-    """Deletes alerts closed more than `days` ago, and their notes. Returns (alerts, notes)."""
+    """Deletes alerts closed more than `days` ago, and their notes. An alert that cannot be purged is kept and the others go on.
+    Returns (alerts, notes, kept): kept is [(alert id, why)] of the ones that stayed."""
     days = int(days)
     if days < 90:
         raise BackupError("closed alerts are kept for 90 days at least")
     cut = (time.time() if now is None else now) - days * 86400
     alerts = service.kvstore["aeth_alerts"].data
     notes = service.kvstore["aeth_notes"].data
-    gone_a = gone_n = 0
+    gone_a, gone_n, kept = 0, 0, []
     for a in read_all(alerts):
         if not str(a.get("status") or "").startswith("closed"):
             continue
@@ -166,20 +174,36 @@ def purge_closed(service, days, now=None):
             continue
         if not 0 < closed < cut:
             continue
-        seen = set()
-        while True:                                     # page by page until none is left: the alert goes last, so no note is left behind without it
-            page = notes.query(query=json.dumps({"alert_id": a.get("alert_id")}), limit=NOTES)
-            if [n for n in page if n["_key"] in seen]:
-                raise BackupError("the notes of alert %s could not be deleted, so the alert was kept" % a.get("alert_id"))
-            for n in page:
-                notes.delete_by_id(n["_key"])
-                seen.add(n["_key"])
-                gone_n += 1
-            if len(page) < NOTES:
-                break
-        alerts.delete_by_id(a["_key"])
-        gone_a += 1
-    return gone_a, gone_n
+        seen, step = set(), "its notes could not be read"
+        try:
+            while True:                                 # page by page until none is left: the alert goes last, so no note is left behind without it
+                step = "its notes could not be read"
+                page = listed(notes.query(query=json.dumps({"alert_id": a.get("alert_id")}), limit=NOTES))
+                step = "its notes could not be deleted"
+                if [n for n in page if n["_key"] in seen]:
+                    raise BackupError("they are still there")
+                for n in page:
+                    notes.delete_by_id(n["_key"])
+                    seen.add(n["_key"])
+                    gone_n += 1
+                if len(page) < NOTES:
+                    break
+            step = "the alert could not be deleted"
+            alerts.delete_by_id(a["_key"])
+            gone_a += 1
+        except Exception as exc:
+            status = getattr(exc, "status", None)
+            kept.append((str(a.get("alert_id") or a["_key"]), "%s (%s)" % (step, exc if isinstance(exc, BackupError) else "HTTP %s" % status if status else type(exc).__name__)))
+    return gone_a, gone_n, kept
+
+
+def kept_text(kept):
+    """How many alerts a purge could not delete, and why, in one sentence; "" when there are none."""
+    why = {}
+    for aid, reason in kept:
+        why.setdefault(reason, []).append(aid)
+    said = "; ".join("%s: %s%s" % (reason, ", ".join(ids[:5]), " and %d more" % (len(ids) - 5) if len(ids) > 5 else "") for reason, ids in sorted(why.items()))
+    return "%d alert%s could not be purged and stayed. %s" % (len(kept), "" if len(kept) == 1 else "s", said[:1500]) if kept else ""
 
 
 def main():
@@ -219,9 +243,12 @@ def main():
                     if int(self.days) < 90:
                         raise BackupError("closed alerts are kept for 90 days at least")
                     fname, _ = write_backup(self.service)
-                    a, n = purge_closed(self.service, self.days)
-                    aeth_access.audit(self.service, {"time": int(time.time()), "actor": who["username"], "action": "purge", "days": int(self.days), "alerts": a, "notes": n, "backup": fname}, source="aeth")
-                    yield dict(base, ok="1", name=fname, records=a, did="deleted %d alerts closed more than %d days ago and %d notes (backup first: %s)" % (a, int(self.days), n, fname))
+                    a, n, kept = purge_closed(self.service, self.days)
+                    left = kept_text(kept)
+                    if left:
+                        self.logger.error("aethbackup: %s", left)
+                    aeth_access.audit(self.service, {"time": int(time.time()), "actor": who["username"], "action": "purge", "days": int(self.days), "alerts": a, "notes": n, "kept": len(kept), "backup": fname}, source="aeth")
+                    yield dict(base, ok="0" if kept else "1", error=left, name=fname, records=a, kept=len(kept), did="deleted %d alerts closed more than %d days ago and %d notes (backup first: %s)" % (a, int(self.days), n, fname))
             except BackupError as exc:
                 yield dict(base, error=str(exc))
             except Exception as exc:
