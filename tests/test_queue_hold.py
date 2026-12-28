@@ -760,7 +760,7 @@ for how in (dict(gone=True), dict(results_file=None), dict(results_file=''), dic
 zst = os.path.join(HOME, 'results.srs.zst'); open(zst, 'wb').write(b'\x28\xb5\x2f\xfd host,x\nPC1,1\nPC2,2\n')
 reset(); assert odd_run(code=0, result=None, results_file=zst) == '' and not asked; named(odd_run(results_file=zst), 'the search found something', ODD); assert not alerts()
 assert 'WARN aeth_queue: RESULTS NOT KNOWN: ' in odd_run(code=0, result={}, results_file=zst) and not alerts()
-up = os.path.join(HOME, 'RESULTS.SRS.ZST'); shutil.copy(zst, up); reset(); assert odd_run(code=0, result=None, results_file=up) == '' and not alerts()        # whatever the case of its letters
+up = os.path.join(HOME, 'OTHER-RESULTS.SRS.ZST'); shutil.copy(zst, up); reset(); assert odd_run(code=0, result=None, results_file=up) == '' and not alerts()        # whatever the case of its letters (a name of its own: where case does not count, RESULTS.SRS.ZST is the same file)
 real, looks = os.stat, []                                                                             # and by its name alone: also when the system does not let us look at it, but would open it
 def no_look(p, *a, **k):
     if str(p).lower().endswith('.zst'): looks.append(p); raise PermissionError(13, 'Permission denied')

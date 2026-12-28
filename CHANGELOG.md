@@ -35,7 +35,7 @@ Splunk's store answers again.** See "Alerts" below: who is held, where, for how 
 * **Finish setup on Splunk 10.** "Finish setup and open the Command center" landed on Splunk's own page 'The app has not been fully configured':
   splunkd has the app marked as configured at once, but Splunk Web 10 goes on for about ten seconds showing that page in place of every page of
   the app, and it does not refresh by itself. Setup now says "Setup is finished. Opening the Command center…" and looks at the Command center's
-  address until the answer is a good one (HTTP 200) that was not sent on to another page, does not say "has not been fully configured" and has
+  address until the answer is a successful one (HTTP 2xx) that was not sent on to another address, does not say "has not been fully configured" and has
   no title that begins with "Manager"; then it opens it, and after 45 seconds it opens it in any case. These looks do not prove that the page
   is the Command center: a sign-in or error page that comes as a good answer without these marks is taken for it. Measured and tried on the
   test copy.
@@ -98,8 +98,9 @@ again, a write is not sent a second time on a guess.
     of the search is damaged (the rows before a damaged spot are filed) or is missing or empty although Splunk named a first result, when
     what Splunk gave the action is not what it should be, when a run of somebody who is not held ends with an error,
     and when a held file failed five times for a reason of its own (it is then in the folder `bad` in there, kept for a person to look at).
-    When the rows of a run could not be kept for later, the end of the line says why: no room, more than one held file may have, a search of
-    a user whose rows are not held (or Splunk did not say whose it is), or a file that could not be written.
+    When a run tried to keep its rows for later and could not, its line also says why: no room, more than one held file may have, a search
+    of a user whose rows are not held (or Splunk did not say whose it is), or a file that could not be written. (Nothing is tried, and no
+    such sentence comes, where keeping would not help: after a refusal, and for rows that could not be read at all.)
     `bad` has no age limit: its oldest files are deleted only when that makes the room rows need that have to wait, and a WARN line names each.
   * **One at a time in the folder.** Every step in which a run looks at a held file, a claim or the lock and then acts on it is made under a
     lock of the operating system (on the empty file `guard`, which stays there): two runs cannot take one held file, and none can remove
@@ -154,7 +155,9 @@ again, a write is not sent a second time on a guess.
   the button **Read again** comes under the form's line: it reads once more and then goes on as when the page is opened. After a read that
   failed, no form needs a reload any more; a read that never gets any answer is under "Known and not changed". A list of saved keys, tokens, roles or users that comes back empty beside an error message of Splunk's is a failed read, not "none
   saved", and so is a list with an entry that has no name, no content or, for a key, no user name: the forms that rest on it stay shut. While
-  Splunk is starting the page looks again by itself for about three minutes; after a refusal it says what to do. "Saved", "No key saved" and
+  Splunk is starting the page looks again by itself: the pauses between its looks add up to about three minutes, and the time each look
+  waits for its answer comes on top (for the Data settings at most 30 seconds a look, so about eight minutes in all). After a refusal it
+  says what to do. "Saved", "No key saved" and
   "Restart Splunk" are no longer said after a read that failed. "Scan again" and "Finish setup" read the Data settings first and write nothing when
   that read fails or is refused. A role, a field stanza, a macro or a group is created only after Splunk said that it is not there (404). Save ticketing needs
   the settings and a readable list of saved tokens; with either missing the form stays shut. A saved list of your own ticket systems that is
@@ -234,10 +237,11 @@ Known and not changed in this build:
   and every one that Setup or the pack page makes, triggers on "more than 0 results": Splunk does not run the action for them when they found
   nothing.
 * **A read in Setup that never gets an answer.** Only the Data settings have a time limit for their read. When Splunk never answers the read of
-  another form in Setup (no error, no answer at all), that form stays shut without Read again until the page is loaded again: ticketing, ticket
-  systems, AI, clients, queue, access, Hold or Run, users and groups, AI profile and Hudson Rock. Without the ticket systems, Save ticketing
-  saves nothing; without the clients, Save access saves nothing and the scan at opening does not start, while Scan again and Finish work. The
-  OSINT keys form stays usable. Nothing that is saved is changed by this. A Splunk that always needs more than 30 seconds for the Data record is
+  another form in Setup (no error, no answer at all), what that form saves stays shut without Read again until the page is loaded again:
+  ticketing, ticket systems, AI, clients, queue, access, Hold or Run, users and groups, AI profile and Hudson Rock. New clients can still be
+  typed or pasted in, but not saved. Without the ticket systems, Save ticketing saves nothing; without the clients, Save access saves nothing
+  and the scan at opening does not start, while Scan again and Finish work as long as no newly added client waits to be saved. The OSINT
+  keys form stays usable. Nothing that is saved is changed by this. A Splunk that always needs more than 30 seconds for the Data record is
   taken for one that does not answer.
 * **Client records that Setup did not write.** A record written by something else can be spelled in a way that the search, Setup and the alert
   action read differently: a list such as `*,pc1`, a mode in capitals or with spaces around it, a name with a no-break space, a list that is
