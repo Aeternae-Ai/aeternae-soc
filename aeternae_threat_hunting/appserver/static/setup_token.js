@@ -3256,7 +3256,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var on = r.on === '1', done = r.done === '1', files = parseInt(r.files, 10) || 0, total = parseInt(r.total_files, 10) || 0;
     var head = done ? 'Installed' : on ? 'Installing' : files || parseInt(r.next, 10) ? 'Paused' : 'Not installed';
     var note = String(r.note || '');
-    var facts = [['Files', files + ' of ' + total + ' (' + r.gb + ' of ' + r.total_gb + ' GB)' + (parseInt(r.failed, 10) ? ', ' + r.failed + ' could not be fetched' : '') + (parseInt(r.pending, 10) ? ', ' + r.pending + ' being read by Splunk' : '')],
+    var facts = [['Files', files + ' of ' + total + ' (' + r.gb + ' of ' + r.total_gb + ' GB)' + (parseInt(r.failed, 10) ? ', ' + r.failed + ' could not be fetched' : '') + (parseInt(r.unsure, 10) ? ', ' + r.unsure + ' may be missing (Splunk did not say whether it took them; they were not handed over again)' : '') + (parseInt(r.pending, 10) ? ', ' + r.pending + ' being read by Splunk' : '')],
       ['Index', r.index + ', ' + big(r.events) + ' events'], ['Licence today', r.licence_used_gb + ' of ' + r.licence_gb + ' GB used, ' + r.licence_room_gb + ' GB open to the install'], ['Disk', r.disk_free_gb + ' GB free']];
     if (r.last_error) facts.push(['Last problem', String(r.last_error)]);
     if (note && !done && note.toLowerCase().indexOf(head.toLowerCase()) === 0) { head = head + note.slice(head.length); note = ''; }        /* "Paused at file 3 of 9", not "Paused: paused at file 3 of 9" */

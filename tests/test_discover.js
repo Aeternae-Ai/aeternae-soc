@@ -1117,6 +1117,8 @@ console.log('several-clients tests passed');
   s = d.dataSays(Object.assign({}, base, { note: 'paused at file 300 of 2049', files: '300', next: '300' })); assert.strictEqual(s.head, 'Paused at file 300 of 2049.');
   s = d.dataSays(Object.assign({}, base, { done: '1', note: 'complete: 2049 files, 9.06 GB', files: '2049', gb: '9.06', failed: '3', last_error: 'datasets/x.log: URLError' }));
   assert.strictEqual(s.head, 'Installed (2049 files, 9.06 GB).'); assert.strictEqual(s.cls, 'ok'); assert.ok(/3 could not be fetched/.test(s.facts[0][1])); assert.deepStrictEqual(s.facts[4], ['Last problem', 'datasets/x.log: URLError']);
+  s = d.dataSays(Object.assign({}, base, { done: '1', files: '2047', gb: '9.06', failed: '0', unsure: '2' })); assert.ok(/2047 of .*, 2 may be missing \(Splunk did not say whether it took them; they were not handed over again\)$/.test(s.facts[0][1]) && !/could not be fetched/.test(s.facts[0][1]), s.facts[0][1]);
+  s = d.dataSays(Object.assign({}, base, { done: '1', files: '2049', gb: '9.06', unsure: '0' })); assert.ok(!/may be missing/.test(s.facts[0][1]));
   assert.ok(src7.indexOf("'| aethdata action=' + action") > 0 && !/aethdata action=[^'"]*index=/.test(src7), 'Setup lets the page choose the index');
   console.log('test data page tests passed');
 })();
