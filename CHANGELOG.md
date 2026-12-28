@@ -2,10 +2,12 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
-## 0.11.0 build 183: what a Splunk 10 showed (27 December 2026)
+## 0.11.0 build 183: what a Splunk 10 showed, and "cannot be read" is no longer "empty" (28 December 2026)
 
 Install it over the version you have. **Do once, on Splunk 10 only, if you installed a pack there with build 182:** Setup > Detection packs, remove
 the pack and install it again. Its detections were all parked.
+
+**Know before you install: a run that cannot read its rules now files no alert.** See "Alerts" below.
 
 * The app ran on a Splunk 10 for the first time: Splunk Enterprise 10.9.0.3 on Linux, Python 3.13, a test copy without data. Installed from the
   package for Splunkbase, the detections and the test events unpacked over it; all 11 search commands; Setup's first run; all 15 pages in a browser;
@@ -41,9 +43,63 @@ the pack and install it again. Its detections were all parked.
   `python3 -m aeth_pipeline release` makes the five files of a release under their names, with `SHA256SUMS.txt`. `tools/check_app.py` refuses an app
   whose file of that name is missing, damaged or of another build.
 
-Known and not changed in this build: in the first minute after a start, while the KV store answers 503, pages and commands take "cannot be read"
-for "empty". An admin then sees an empty queue or job board until the page is loaded again, and two places can write over what is stored (Setup >
-Your data, and the history of the AI chat). Give Splunk that minute before you save in Setup.
+### What cannot be read is no longer taken for empty
+
+For about a minute after every start Splunk's KV store answers 503. Until now pages and commands took that answer, and a refusal, a timeout or an
+answer that was not what it should be, for "there is nothing": an admin saw an empty queue, saved settings looked empty and were written over with
+a form's defaults, a muted detection opened alerts. Two independent reviews of every request the app sends found this in every part of it, on every
+Splunk version. Now four answers are told apart everywhere: there, not there (404: the only one that means "empty"), refused (401, 403), and not
+readable right now. From the last two nothing is concluded and nothing is written. Pages say so, look again by themselves and come right without a
+reload.
+
+* **Alerts.** The alert action reads the clients, the detections switched off per client, the mutes, the tunings, the governor's limit and the open
+  alerts before it files anything. When one of them cannot be read it waits, up to three minutes; after a start that is enough, and the alerts are
+  filed with every rule applied. When it still cannot be read, or Splunk refuses the read, **the run files nothing**. Before, it filed them without
+  the rules it could not read: muted detections opened alerts, and a client's alert could be filed as the site's own. A run that files nothing
+  writes an ERROR line with the words NOTHING FILED to splunkd.log (the search, the number of rows, and the `| sendalert aeth_queue ...` that sends
+  them again), ends with exit code 2, shows on Engine health, and the search "AETH Alert - SOC engine problem" opens an alert of the kind "alerts
+  not filed" once the queue can be written. The rows of such a run are not kept: send them again as that line says.
+* **Who may see what.** The gate answers 503 with a sentence when it cannot read the access settings, the groups or the clients; it never falls
+  back to the site's default, which may be more than the caller has. An answer that is not a record is not "no settings". `| aethq` and
+  `| aethmine` ask again for 50 seconds and then end with an error that says so, not with an empty table. Tickets, the AI and the Optimizer say
+  "Splunk's KV store cannot be read right now" where they said "client users may not ..." or "not for you".
+* **Triage, job board, Tuning.** A first look at who you are that failed is not kept as "you work no client": the page says that the queue could
+  not be read yet, looks again by itself and loads its lists without a reload. Counters show "–", not 0, while nothing was read. The AI box saves
+  the conversation only after the stored one was read, and the burnout switch never saves from settings it could not read. Tuning's "Restore" is
+  offered to the SOC roles only (the gate refused it for everybody else already). A hunt sent to the queue says how its search ended.
+* **Setup.** Every form reads what is saved first; Save is off, and the fields are shut, until that read succeeded. While Splunk is starting the
+  page looks again by itself for about three minutes; after a refusal it says what to do. "Saved", "No key saved" and "Restart Splunk" are said only
+  when they are true. "Scan again" and "Finish setup" read the Data settings first and write nothing when that fails. A role, a field stanza, a
+  macro or a group is created only after Splunk said that it is not there (404). Save ticketing needs the settings and the list of saved tokens.
+* **Detection packs.** Only Splunk's refusal of a search parks a detection. A Splunk that is busy, starting or does not answer gives no verdict:
+  the question is asked three times, then the pack stops with "Nothing was changed". A try that runs longer than Splunk Web waits parks that one
+  detection as "Too slow here". **The order changed:** every detection is tried first, then the installed version is taken out, then the new one is
+  written; before, the old version went first. "Install all packs" no longer puts an older version from the shelf over a newer installed one. The
+  list of installed packs is read again before every install, and nothing is installed or removed when it cannot be read. The Okta form reads what
+  is saved before it lets you save.
+* **Scripts.** The test-data loader never counts a file that Splunk did not take. The AI says "could not be read" where it said "not set up yet",
+  and a search that failed is not "no rows" (in the Optimizer and on Detections too). The Hudson Rock pull ends when the list of clients cannot be
+  read; before, it went on with the site's own domains. Enrichment makes no paid lookup while its cache cannot be read. The backup's purge deletes
+  the notes of an alert page by page and the alert last. The Okta input writes UTF-8 on every platform, talks to splunkd without a proxy, and an
+  unreadable token is not "no token saved".
+* **The installer of the detections.** A second independent review ran it, as first built, on Windows against 55 files: the real one, and 54
+  damaged or hostile ones, which were all refused. What that review and the others found is repaired: detections of another build count as not
+  installed, by the build in their own manifest; a file that is
+  not on GitHub yet says so, and no longer "this Splunk cannot reach GitHub" (code `not_there`); the two minutes for the download hold for
+  redirects too; only the capability `admin_all_objects` makes an admin; an audit event that could not be written is said; the event's field is
+  `taken_from`.
+* Tests: `tests/test_setup_failures.js`, `tests/test_packs_failures.js` and `tests/test_pages_failures.js` run the real page scripts against a
+  Splunk that answers 503, 401, 403, 404, nothing, or something else than asked. Every repair was taken out once to see its test fail.
+
+Known and not changed in this build:
+
+* A store that stays unreadable for more than about three minutes: the Setup forms stay shut until the page is loaded again.
+* The rows of an alert run that filed nothing are not kept for a later run. Two runs of one search that waited for the store together can file
+  the same alert twice.
+* The backup's purge stops at the first alert whose notes cannot be deleted.
+* An install of the detections that is killed in the middle of writing (the process, not an error) leaves temporary files behind; the next install
+  puts the detections right, the temporary files stay.
+* Not run on Splunk 9.0.0 since build 180, and never on Windows by us: the installer's own tests ran on Windows with Python 3.12.
 
 ## 0.11.0 build 182: the app can come without its detections (27 December 2026)
 
