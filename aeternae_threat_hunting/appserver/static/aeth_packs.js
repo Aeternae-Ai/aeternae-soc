@@ -511,7 +511,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     box.setAttribute('data-says', have.length + ' installed');
   }
 
-  function install(pack, rules, msg, btn) {
+  // byItself: started by "Install all packs" or the first run, not by a person who chose this pack and this version.
+  function install(pack, rules, msg, btn, byItself) {
     var good = rules.filter(function (r) { return !r.problem; }), old = null, macros = [], came = null, begun = false, halt = null;
     busy = true; btn.disabled = true; msg.className = 'aeth-status'; msg.textContent = 'Reading what is installed…';
     // Until everything is tried nothing is changed: a source of the pack's own stands in the tried search as what it will be, not as a macro.
@@ -525,11 +526,15 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         return checkOne(asTried(ruleSearch(pack, r.d))).then(function (bad) { return bad || testOne(r.d); }).then(function (bad) { r.problem = bad; }, function (e) { if (!halt) halt = new Error('Splunk could not check "' + String(r.title || r.id) + '": ' + why(e)); });
       }, function (n) { if (!halt && (n % 5 === 0 || n === good.length)) msg.textContent = 'Checking ' + n + ' of ' + good.length + ' detections on this Splunk…'; });
     }).then(function () {
+      // One slow search is about that search. Many of them are about this Splunk: a pack that works is not replaced by one that is mostly parked.
+      var slow = good.filter(function (r) { return /^Too slow here: /.test(r.problem); }).length;
+      if (!halt && slow > Math.max(2, Math.ceil(good.length / 20))) halt = new Error('Splunk answered too slowly for ' + slow + ' of ' + good.length + ' detections: it is busy or failing right now');
       if (halt) { good.forEach(function (r) { r.problem = ''; }); throw halt; }          // the next press tries all of them again
       return needHave();          // the checks took a while: is the store still there, and which version is installed now
     }).then(function () {
       // 2. what is there goes. Not listed, but an install that was cut off may have left searches of this pack behind: they would block the names
       old = have.filter(function (p) { return p._key === pack.id; })[0];
+      if (byItself && old && newer(old.version, pack.version)) throw new Error('a newer version was installed meanwhile (' + old.version + ' is installed, ' + pack.version + ' is here)');
       if (old) msg.textContent = 'Taking out version ' + old.version + '…';
       return removePack(old || { _key: pack.id }, true, function () { begun = true; });
     }).then(function () {
@@ -574,11 +579,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     })
       .then(function () { busy = chain === 'all'; return load(); }).then(function () { return came; });
   }
-  // A pack that comes with the app, from its file to installed. Resolves to what install() says.
+  // A pack that comes with the app, from its file to installed, for "Install all packs" and the first run. Resolves to what install() says.
   function fromShelf(p, msg) {
     return fetch('/' + locale + '/static/app/' + APP + '/packs/' + p.file + '?t=' + Date.now(), { credentials: 'include', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('its file could not be read, HTTP ' + r.status); return r.json(); }).then(function (pack) {
       var chk = packCheck(pack); if (chk.problems.length) return { name: p.name, error: chk.problems.join(' ') };
-      return install(pack, chk.rules, msg || el('span', {}), el('button', {}));
+      return install(pack, chk.rules, msg || el('span', {}), el('button', {}), true);
     });
   }
 
@@ -773,9 +778,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   });
 
 
-  // One saved setting: null when there is none, which only a 404 says. Every other answer that is not the setting fails.
+  // One saved setting: null when there is none, which only a 404 says. Every other answer that is not the setting fails, Splunk's messages in place of a record too.
   function saved(name) {
-    return call('GET', KV + 'aeth_settings/' + name).then(function (r) { return r.status === 404 ? null : Promise.resolve(ok(r)).then(function (r) { return r.json(); }).then(function (j) { if (!j || typeof j !== 'object' || Array.isArray(j)) throw odd(); return j; }); })
+    return call('GET', KV + 'aeth_settings/' + name).then(function (r) { return r.status === 404 ? null : Promise.resolve(ok(r)).then(function (r) { return r.json(); }).then(function (j) { if (!j || typeof j !== 'object' || Array.isArray(j) || Array.isArray(j.messages) && !j._key) throw odd(); return j; }); })
       .catch(function (e) { e.store = true; throw e; });
   }
   // Writes one setting: over the saved one, or as a new one when Splunk says that there is none (404). A write that failed otherwise is not sent again.
