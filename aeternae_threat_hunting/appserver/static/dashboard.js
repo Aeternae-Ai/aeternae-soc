@@ -96,8 +96,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   } catch (e) { /* browser notifications are optional */ }
   var bar = el('div', { 'class': 'ae-brand' }, [mark, name, site, pulse, chipBox]);
   // The client or site name from Setup sits beside the Aeternae mark; it never replaces it.
-  fetch(KV.replace('aeth_alerts', 'aeth_settings') + '/deployment?output_mode=json', { credentials: 'include' }).then(function (r) { return r.ok ? r.json() : {}; })
-    .then(function (c) { if (c && c.client) site.textContent = String(c.client).slice(0, 40); }).catch(function () { /* optional label */ });
+  fetch(KV.replace('aeth_alerts', 'aeth_settings') + '/deployment?output_mode=json', { credentials: 'include' }).then(function (r) {
+    if (r.status === 404 || r.status === 401 || r.status === 403) return null;          /* none saved, or not for this user: no label */
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json().then(function (c) { if (!c || c._key !== 'deployment') throw new Error('no record'); return c; });
+  }).then(function (c) { if (c && c.client) site.textContent = String(c.client).slice(0, 40); }).catch(function () { site.textContent = 'Site name could not be read'; });
   body.insertBefore(el('div', { 'class': 'ae-drip' }), body.firstChild);
   body.insertBefore(bar, body.firstChild);
   /* Whose app this is and what may be done with it, at the foot of every page: the legal notice that section 5 d of the GPL asks for. */
@@ -368,7 +371,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   // Session storage: the last 40 messages per analyst live in KV aeth_chat, so the chat follows you from page to page and device to device.
   var me = (window.$C && window.$C.USERNAME) || '', chatUrl = raw + '/storage/collections/data/aeth_chat', saved = [];
-  /* chatRead: 'no' (not read, or the read failed), 'asking', 'yes' (read, or there is none). The stored conversation is written only once it was read:
+  /* chatRead: 'no' (not read, or the read failed), 'asking', 'yes' (read, or there is none), 'broken' (there, but it cannot be made out: it is left as it is, and
+     what is said stays on this page only, until "New chat" replaces it). The stored conversation is written only once it was read:
      until then new messages wait here, and restore() puts them behind the stored ones and saves both. */
   var chatRead = 'no', chatLooks = 0, chatTimer = null, chatNote = null, AGAIN = [5, 10, 15, 20, 30, 60];
   function answered(r) {              /* 200 with the record (it comes with its _key); 404: there is none; anything else says nothing about it */
@@ -386,7 +390,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   function saveHistory() {
     if (!me) return;
-    if (chatRead !== 'yes') { restore(); return; }
+    if (chatRead !== 'yes') { restore(); return; }        /* restore() does nothing for one that is 'broken' */
     var doc = { user: me, updated: Math.floor(Date.now() / 1000), messages: JSON.stringify(saved) };
     saveHistory.latest = doc;
     saveHistory.pending = (saveHistory.pending || Promise.resolve()).then(function () {
@@ -402,10 +406,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var turn = conversation;
     call('GET', chatUrl + '/' + encodeURIComponent(me)).then(answered).then(function (d) {
       if (turn !== conversation) return;
-      chatRead = 'yes'; if (chatTimer) { window.clearTimeout(chatTimer); chatTimer = null; }
+      if (chatTimer) { window.clearTimeout(chatTimer); chatTimer = null; }
       if (chatNote && chatNote.parentNode) chatNote.parentNode.removeChild(chatNote);
-      var list = []; try { list = JSON.parse(d.messages || '[]'); } catch (e) { list = []; }
-      if (!Array.isArray(list)) list = [];
+      var list = null; try { list = JSON.parse(d.messages || '[]'); } catch (e) { list = null; }
+      if (!Array.isArray(list) || !list.every(function (m) { return m && typeof m === 'object'; })) {
+        chatRead = 'broken'; say('sys', 'Your earlier conversation is stored, but it is damaged and cannot be shown. It is left as it is: new messages stay on this page only and are not kept. "New chat" deletes the damaged one, and messages are kept again.');
+        return;
+      }
+      chatRead = 'yes';
       var since = saved;                  /* said before the stored conversation could be read: it goes behind it */
       if (!list.length) { if (since.length) saveHistory(); return; }
       var newer = history.splice(0), after = since.length ? Array.prototype.slice.call(log.childNodes, 1) : [];
