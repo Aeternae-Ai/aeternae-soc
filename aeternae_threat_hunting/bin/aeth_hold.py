@@ -22,7 +22,7 @@ files and nothing else: no Splunk, no alerts. It is a folder of this machine: ea
     aeth-YYYYMMDD-HHMMSSmmm-XXXXXXXX.json.gz      one held run (UTC, so the names sort by time)
     aeth-....json.gz.claim-<time>-<pid>-<random>   the same file while a replay works on it
     lock                                           one run reads the open alerts and saves (Lock)
-    room                                           one run looks whether there is room and takes it (put), for a moment
+    guard                                          empty, and stays: who changes something here locks it for that moment (Guard)
     new-<time>-<bytes>-<random>                    the room a run has taken for the file it is writing
     bad/                                           files that could not be used, and rows whose client is not known any more: kept for a person to look at
 
@@ -30,6 +30,8 @@ A file under its final name is always whole: it is written under another name (t
 clients: the folder and its files are for Splunk's own account only. No session key and no server address is ever written here.
 """
 import calendar
+import errno
+import functools
 import gzip
 import io
 import json
@@ -49,9 +51,7 @@ HOLD_OPEN = 500 * 1000000   # most bytes one held run may have when it is unpack
 HOLD_DAYS = 7               # older rows are not filed any more: an alert about last week helps nobody. (What is in bad/ stays until a person deletes it or its
                             # room is needed: a log line told somebody to look at it there.)
 CLAIM_STALE = 900           # seconds after which a claim is taken to be left over from a run that died: a run that works renews its claim (aeth_queue.py, Held.alive)
-CLAIM_SETTLE = 0.05         # seconds after which a claim is looked at on Windows, where two renames of one file at the same moment can both be told "done"
-ROOM_WAIT = 5               # most seconds a run waits for its turn to take room; it is a matter of milliseconds. Then it holds its rows without a turn
-ROOM_STALE = 30             # seconds after which such a turn is taken to be left over from a run that died
+GUARD_WAIT = 5              # most seconds a run waits for its turn to change something here; it is a matter of milliseconds
 FIRST_TIME = 1577836800     # 1 January 2020: no row was held before that...
 AHEAD = 86400               # ...nor more than a day from now (a clock that was set back): a time outside of this is not one of ours
 LOCK_WAIT = 20              # most seconds a run waits for the lock; then it goes on without it
@@ -127,6 +127,87 @@ def when(name):
         return calendar.timegm(time.strptime(HELD.match(name).group(1), "%Y%m%d-%H%M%S"))
     except (AttributeError, ValueError):               # no date the calendar has: not one of ours, and nothing is thrown away on its account
         return time.time()
+
+
+class Guard(object):
+    """One run at a time changes something in the folder: what it looks at and what it then does are one step for every run of this machine. The
+    operating system holds the lock, on the file "guard", and lets go of it when the process ends, however it ends: so nobody has to guess whether
+    it is left over. The file stays, empty: were it deleted, two runs could each lock a file of that name. Taken for moments only, never
+    while a run talks to Splunk, and never by a run that has it already: a guarded function does not use another one."""
+
+    def __init__(self):
+        self.fd = None
+
+    def take(self, wait):
+        """"" when it is ours; else why not: "busy", or the error of a system that gives no such lock."""
+        try:
+            self.fd = os.open(os.path.join(folder(), "guard"), os.O_RDWR | os.O_CREAT, 0o600)
+            until = time.monotonic() + wait
+            while not self.locked():
+                if time.monotonic() >= until:
+                    self.close()
+                    return "busy"
+                time.sleep(random.uniform(0.005, 0.03))
+            return ""
+        except (OSError, ImportError) as exc:
+            self.close()
+            return str(exc) or type(exc).__name__
+
+    def locked(self):
+        try:
+            if os.name == "nt":
+                import msvcrt
+                os.lseek(self.fd, 0, 0)
+                msvcrt.locking(self.fd, msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK, errno.EDEADLK):
+                raise
+            return False
+
+    def close(self):
+        fd, self.fd = self.fd, None
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    def give_back(self):
+        if self.fd is None:                            # we did not get it
+            return
+        try:
+            if os.name == "nt":
+                import msvcrt
+                os.lseek(self.fd, 0, 0)
+                msvcrt.locking(self.fd, msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self.fd, fcntl.LOCK_UN)
+        except OSError:                                # closing it lets go of it as well
+            pass
+        finally:
+            self.close()
+
+
+def guarded(instead, wait=60):
+    """For a function that changes something in the folder: it runs under the guard. When that is not to be had nothing is changed, and the
+    answer is instead: what the function says when somebody else was quicker. wait: the most seconds, when that is to be less than GUARD_WAIT."""
+    def around(function):
+        @functools.wraps(function)
+        def under(*args, **more):
+            guard = Guard()
+            if guard.take(min(wait, GUARD_WAIT)):
+                return instead
+            try:
+                return function(*args, **more)
+            finally:
+                guard.give_back()
+        return under
+    return around
 
 
 def create(path, data):
@@ -215,10 +296,10 @@ def promised(name):
 
 def take_room(n):
     """Takes the room for one more file of n bytes: an empty file whose name says how many. Returns its path; raises Full. To look and to take
-    is one step for the runs of this machine (the lock "room"): else all runs that hold at the same moment would see the same free place. A run
+    is one step for the runs of this machine (Guard): else all runs that hold at the same moment would see the same free place. A run
     that does not get its turn looks and takes all the same: the limits are there for the disk, they must never cost an alert."""
-    turn = Lock("room")
-    turn.take()
+    turn = Guard()
+    turn.take(GUARD_WAIT)
     try:
         if sum(1 for x in names() if HELD.match(x) or CLAIM.match(x) or promised(x)) >= HOLD_FILES or not room_for(n):
             raise Full()
@@ -226,7 +307,7 @@ def take_room(n):
         create(path, b"")
         return path
     finally:
-        turn.release()
+        turn.give_back()
 
 
 def put(note):
@@ -313,44 +394,63 @@ def read(path):
         raise ValueError(str(exc)[:200])
 
 
-def moved(path, mine):
-    """Renames a held file or a claim to this claim. Returns the new path, or "" when somebody else was quicker. The rename decides; but on Windows
-    two runs that rename one file at the same moment can both be told that it worked, and only the later name is there: so ours counts
-    when it is there afterwards."""
-    try:
-        os.rename(path, mine)
-    except OSError:
-        return ""
-    if os.name == "nt":
-        time.sleep(CLAIM_SETTLE)
-    return mine if os.path.exists(mine) else ""
-
-
+@guarded("")
 def claim(name):
-    """Takes a held file for this run: its path under the name of the claim, or "" when somebody else was quicker."""
+    """Takes a held file for this run: its path under the name of the claim, or "" when somebody else was quicker, or it is not to be had just now."""
     path = os.path.join(folder(), name)
     return moved(path, "%s.claim-%d-%d-%s" % (path, time.time(), os.getpid(), secrets.token_hex(4)))
 
 
+@guarded("")
 def renew(path):
-    """The claim with the time of now, or "" when it is not ours any more (it was taken for stale)."""
+    """The claim with the time of now, or "" when it is not ours any more (it was taken for stale), or could not be renamed just now."""
+    return renewed(path)
+
+
+def renewed(path):
+    """renew() for who has the guard."""
     return moved(path, "%s.claim-%d-%d-%s" % (path[:path.rindex(".claim-")], time.time(), os.getpid(), secrets.token_hex(4)))
+
+
+def moved(path, mine):
+    """Renames to this name and returns it, or "". Only under the guard: Windows can tell two runs that rename one file at the same moment both that
+    it worked, while only the later name is there. That it is there is looked at all the same."""
+    try:
+        os.rename(path, mine)
+        return mine if os.path.exists(mine) else ""
+    except OSError:
+        return ""
 
 
 def rewrite(path, note):
     """Puts the note into a claimed file. Returns (its path now, whether it was written). The claim is renewed first: when it is not ours any
     more, nothing is written, because a file made under its name would be a second one with the same rows. A file that could not be
     written keeps what was in it."""
-    mine = renew(path)
+    temp = os.path.join(os.path.dirname(path), "tmp-%d-%s" % (time.time(), secrets.token_hex(4)))
+    try:
+        create(temp, packed(note))                     # before the guard is taken: a slow disk is no reason for the others to wait
+    except (OSError, ValueError, TooLarge):
+        return renew(path) or path, False
+    mine, done = swap(temp, path) or (path, False)
+    if not done:
+        remove(temp)
+    return mine, done
+
+
+@guarded(None)
+def swap(temp, path):
+    """The second half of rewrite(): nobody takes the claim for left over between "it is ours" and the new content."""
+    mine = renewed(path)
     if not mine:
         return path, False
     try:
-        write(packed(note), mine)
+        publish(temp, mine)
         return mine, True
-    except (OSError, ValueError):
+    except OSError:
         return mine, False
 
 
+@guarded(None)
 def release(path, behind=False):
     """Gives a claimed file its old name back: a later replay finds it. behind: it could not be filed, so the others come first (waiting)."""
     old = path[:path.rindex(".claim-")]
@@ -363,6 +463,13 @@ def release(path, behind=False):
         pass
 
 
+@guarded(False)
+def finish(path):
+    """Deletes a claimed file that has done its work. False when it is still there, or was not ours any more: then another run finds it."""
+    return os.path.exists(path) and remove(path)
+
+
+@guarded(False)
 def spoil(path):
     """Moves a claimed file to bad/. True when it is there."""
     try:
@@ -387,14 +494,14 @@ def tidy():
 class Lock(object):
     """One run at a time between "which alerts are open" and "saved", so that two runs do not both find none and both open one. It is there
     to keep doubles out, never alerts: who cannot have it goes on without it. A file made with O_EXCL; it holds for this machine only.
-    The same kind of file, with the name "room" and shorter times, is the turn of a run that takes room for its rows (take_room)."""
+    To look whose it is and to act on that is one step (Guard): else a lock could be taken over that its holder has just renewed, or a holder
+    that was given up could delete the lock of the next one."""
 
-    def __init__(self, name="lock"):
-        self.name, self.mark, self.lost = name, b"", False              # lost: another run took it over while this one worked
-        self.wait, self.stale, self.pause = (ROOM_WAIT, ROOM_STALE, 0.02) if name == "room" else (LOCK_WAIT, LOCK_STALE, 0.1)
+    def __init__(self):
+        self.mark, self.lost = b"", False              # lost: another run took it over while this one worked
 
     def path(self):
-        return os.path.join(folder(), self.name)
+        return os.path.join(folder(), "lock")
 
     def look(self, path):
         try:
@@ -405,7 +512,7 @@ class Lock(object):
 
     def take(self):
         """MINE; BUSY when another run had it all the time; NONE when a lock cannot be made here."""
-        until, mark = time.monotonic() + self.wait, ("%d %d %s" % (os.getpid(), time.time(), secrets.token_hex(8))).encode("ascii")
+        until, mark = time.monotonic() + LOCK_WAIT, ("%d %d %s" % (os.getpid(), time.time(), secrets.token_hex(8))).encode("ascii")
         try:
             made()
         except OSError:
@@ -426,14 +533,15 @@ class Lock(object):
                 continue
             if time.monotonic() >= until:
                 return BUSY
-            time.sleep(self.pause + random.uniform(0, 2 * self.pause))
+            time.sleep(0.1 + random.uniform(0, 0.2))
 
+    @guarded(False)
     def take_over(self):
         """Puts a lock aside whose holder died. True when it is gone. Two runs may see the same old lock: the second would put the first
         one's new lock aside, so what was moved is looked at, and put back when it is not the old one."""
         path = self.path()
         try:
-            if abs(time.time() - os.stat(path).st_mtime) <= self.stale:
+            if abs(time.time() - os.stat(path).st_mtime) <= LOCK_STALE:
                 return False
             theirs, aside = self.look(path), os.path.join(folder(), "lock.old-%d-%s" % (time.time(), secrets.token_hex(4)))
             os.rename(path, aside)
@@ -450,8 +558,11 @@ class Lock(object):
 
     def alive(self):
         """Says that the holder still works, so that nobody takes the lock for left over. Called before every request it makes (Splunkd.alive)."""
-        if not self.mark:
-            return
+        if self.mark:
+            self.touch()
+
+    @guarded(None, 1)                                  # when it is not to be had the next request tries again, long before the lock is stale
+    def touch(self):
         try:
             if self.look(self.path()) in (self.mark, b""):         # b"": it could not be read just now; when it is gone, utime says so
                 os.utime(self.path(), None)
@@ -463,6 +574,11 @@ class Lock(object):
         self.mark, self.lost = b"", True
 
     def release(self):
+        if self.mark:
+            self.drop()
+
+    @guarded(None)                                     # when it is not to be had the lock stays, and is taken over when it is stale
+    def drop(self):
         if self.mark:
             if self.look(self.path()) == self.mark:    # not one that was taken over from us
                 remove(self.path())

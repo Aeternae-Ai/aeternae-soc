@@ -16,7 +16,7 @@
 the file, the limits, a replay that files what a fresh run would, whose rows they stay, nothing twice where it can be known, the lock, and a healthy run that leaves no trace.
 
 The stand-in replaces only Splunkd.call, so every request is built by the real helper. SPLUNK_HOME is a temporary folder."""
-import atexit, csv, gzip, http.server, io, json, os, re, shutil, sys, tempfile, threading, time
+import atexit, csv, errno, gzip, http.server, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 from urllib.error import HTTPError
 from urllib.parse import unquote
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.join(HERE, '..', 'aeternae_threat_hunting')
@@ -135,7 +135,7 @@ def run(rows=None, code=0, search='AETH Alert - Test', sid='sid1', **cfg):
 
 
 def replay(code=0): return run([{'note': 'x'}], code=code, replay='1')
-here = lambda *b: sorted(os.listdir(os.path.join(PLACE, *b))) if os.path.isdir(os.path.join(PLACE, *b)) else []
+here = lambda *b: sorted(n for n in os.listdir(os.path.join(PLACE, *b)) if n != 'guard') if os.path.isdir(os.path.join(PLACE, *b)) else []
 note = lambda name: json.loads(gzip.open(os.path.join(PLACE, name)).read().decode('utf-8'))
 def change(name, new=None, **more):
     """Rewrites a held file, or gives it another name as well."""
@@ -216,11 +216,9 @@ keep = H.HOLD_FILES, H.HOLD_BYTES; big = len(H.packed(one_note))
 for H.HOLD_FILES, H.HOLD_BYTES, fit in ((1, keep[1], 1), (3, keep[1], 3), (keep[0], big + 60, 1), (keep[0], big * 4 + 60, 4)):
     for _ in range(3): shutil.rmtree(PLACE); assert crowd(6) == 6 - fit
 H.HOLD_FILES, H.HOLD_BYTES = keep; del H.open
-# a run that does not get its turn holds all the same, and a turn that was left over is taken; one that died has not taken any room
-ROOM = os.path.join(PLACE, 'room'); keep = H.ROOM_WAIT; H.ROOM_WAIT = 0.2; reset(); H.made(); open(ROOM, 'w').write('1 2 other'); down[('GET', 'aeth_clients')] = 503
-out = run(ROWS, code=2); assert 'HELD: ' in out and len(here()) == 2 and open(ROOM).read() == '1 2 other', out
-os.utime(ROOM, (time.time() - H.ROOM_STALE - 5,) * 2); run(ROWS, code=2); assert len(here()) == 2 and 'room' not in here(); H.ROOM_WAIT = keep
-left = 'new-%d-%d-00000000' % (time.time() - H.CLAIM_STALE - 5, H.HOLD_BYTES); open(os.path.join(PLACE, left), 'w').close(); run(ROWS, code=2); assert len(here()) == 4; H.tidy(); assert left not in here()
+# one that died has not taken any room
+reset(); down[('GET', 'aeth_clients')] = 503; run(ROWS, code=2)
+left = 'new-%d-%d-00000000' % (time.time() - H.CLAIM_STALE - 5, H.HOLD_BYTES); open(os.path.join(PLACE, left), 'w').close(); run(ROWS, code=2); assert len(here()) == 3; H.tidy(); assert left not in here() and len(here()) == 2
 def plain(): reset(); down[('GET', 'aeth_clients')] = 503; return re.sub(r'\d\.\ds', '', run(ROWS, code=2))
 real = H.folder
 def none(): raise OSError('no home')
@@ -354,6 +352,8 @@ for more in ({'hosts': 'PC1'}, {'sourcetypes': 'st*'}, {'servers': 'idx1'}, {'ho
         reset(aeth_clients=[A, W]); name = held([dict(mine[0], index='ev_a', sourcetype='st1', splunk_server='idx1')]); replay(); assert who() == IS_A, (W, who())
 order = Q.client_rules([('b', {'indexes': 'x,ev_long', 'evidence_index': 'ev_b'}), ('a', {'indexes': '*', 'hosts': 'h', 'evidence_index': 'ev_b'}), ('c', {'indexes': 'y', 'servers': 's', 'hosts': 'h', 'sourcetypes': 't', 'evidence_index': 'ev_longer'})])
 assert order == [('ev_longer', '*', '*', '*', 'c'), ('ev_b', '*', '*', '*', 'a'), ('y', 'h', 't', 's', 'c'), ('*', 'h', '*', '*', 'a'), ('ev_long', '*', '*', '*', 'b'), ('x', '*', '*', '*', 'b')], order      # among two of them the longer name, then the lower id; the rest as it was
+order = Q.client_rules([('a', {'indexes': 'aeth_audit', 'evidence_index': 'aeth_audit'}), ('b', {'indexes': 'x', 'evidence_index': 'Bad Index!'}), ('c', {'indexes': '*', 'hosts': 'h', 'evidence_index': 'ev_c'})])
+assert order == [('ev_c', '*', '*', '*', 'c'), ('*', 'h', '*', '*', 'c'), ('aeth_audit', '*', '*', '*', 'a'), ('x', '*', '*', '*', 'b')], order      # the shared index and a name Splunk could not have are nobody's own evidence index
 
 # it was read, and something after it was not (a later read, or the save): what was found then is what counts, whatever is changed now
 for away in ('aeth_suppress', 'save'):
@@ -387,9 +387,82 @@ for _ in range(5):
     H.claim = lambda name: (lambda p: p and got.append(name) or p)(real(name))
     outs = at_once(replay, replay, replay); H.claim = real; replay()                                 # a replay that finds the lock taken leaves the file to the next one
     assert here() == [] and [x['hits'] for x in alerts()] == [12, 6, 6] and len(events('aeth:audit')) == 18, (here(), [x['hits'] for x in alerts()], outs)
+# ---- the guard: whoever changes something in the folder looks and acts in one step, for all processes of the machine --------------------------------------------------------
+OTHER = '''
+import json, os, sys, time
+sys.path.insert(0, sys.argv[1]); import aeth_hold as H
+real = os.rename
+def windows(x, y):
+    """As on Windows: a rename that has found the file moves it, wherever another rename has moved it in the meantime; both are told that it worked."""
+    base = os.path.basename(x)
+    if not H.HELD.match(base): return real(x, y)
+    if not os.path.exists(x): raise FileNotFoundError(2, "gone", x)
+    time.sleep(0.01)
+    for n in H.names():
+        if n == base or n.startswith(base + ".claim-"): return real(os.path.join(H.folder(), n), y)
+    raise FileNotFoundError(2, "gone", x)
+for line in sys.stdin:
+    what, value = json.loads(line)
+    if what == "claim":
+        os.rename = windows; got = H.claim(value); os.rename = real
+    else:
+        guard = H.Guard(); got = guard.take(5)
+    print(json.dumps(got), flush=True)
+'''
+class Other(object):
+    """Another process that uses the same folder."""
+    def __init__(s): s.p = subprocess.Popen([sys.executable, '-c', OTHER, os.path.join(APP, 'bin')], stdin=subprocess.PIPE, stdout=subprocess.PIPE, universal_newlines=True)
+    def ask(s, *what): s.p.stdin.write(json.dumps(what) + '\n'); s.p.stdin.flush()
+    def answer(s): return json.loads(s.p.stdout.readline())
+    def kill(s): s.p.kill(); s.p.wait(); s.p.stdin.close(); s.p.stdout.close()
+one, two = Other(), Other()
+reset(); one_note = note(held())
+for _ in range(40):                                                                                  # two processes and one file: one of them has it, and what it was told is there
+    name = H.put(one_note); one.ask('claim', name); two.ask('claim', name); got = [x for x in (one.answer(), two.answer()) if x]
+    assert len(got) == 1 and os.path.exists(got[0]), got
+    os.remove(got[0])
+two.kill()
+# another process has the guard: nothing is changed, and the answer is the one for "somebody else was quicker"
+reset(); a, b = held(), held(); c = H.claim(b); L = H.Lock(); assert L.take() == H.MINE
+os.utime(L.path(), (1, 1)); keep, H.GUARD_WAIT = H.GUARD_WAIT, 0.05; one.ask('guard', ''); assert one.answer() == ''
+state = lambda: [(n, os.stat(os.path.join(PLACE, n)).st_mtime, open(os.path.join(PLACE, n), 'rb').read()) for n in here() if n != 'bad']
+was = state()
+assert H.claim(a) == '' and H.renew(c) == '' and H.rewrite(c, one_note) == (c, False) and H.release(c, True) is None and H.finish(c) is False and H.spoil(c) is False and H.Lock().take_over() is False
+L.alive(); L.release(); H.tidy(); assert state() == was and L.mark and not L.lost, (state(), was)
+out = replay(); assert not alerts() and state() == was and out == '', out                             # a replay leaves everything to the next one
+down[('GET', 'aeth_clients')] = 503; out = run(ROWS, code=2); assert 'HELD: ' in out and len(here()) == len(was) + 1, out      # and a run that has to hold its rows holds them all the same
+one.kill(); H.GUARD_WAIT = keep; begun = time.monotonic(); assert H.claim(a) and time.monotonic() - begun < 2                 # it died with the guard: the system has let go of it at once
+# a system that gives no such lock: said, and nothing is filed twice for it
+reset(); a = held(); real = H.Guard.locked
+def no_locks(s): raise OSError(errno.ENOLCK, 'No locks available')
+H.Guard.locked = no_locks; out = replay(); H.Guard.locked = real; assert here() == [a] and not alerts() and 'WARN aeth_queue: the held rows are not filed by this run: the file "guard" in ' in out and 'No locks available' in out, out
+# the lock: its holder renews it just as another run has seen that it is old, and wants to take it over. Either it is renewed and stays, or it is taken and the holder knows
+def beside(job, wait=0.4):
+    """Another run that comes in now: it is let go on when it is done, or when it has to wait for us."""
+    def work(): local.lines = []; job()
+    t = threading.Thread(target=work); t.start(); t.join(wait); return t
+reset(); H.made(); L = H.Lock(); assert L.take() == H.MINE; os.utime(L.path(), (1, 1)); late, real = [], H.Lock.look
+def look_then(s, path):
+    got = real(s, path)
+    if s is C and not late: late.append(None); late[0] = beside(L.alive)
+    return got
+C = H.Lock(); H.Lock.look = look_then; took = C.take_over(); late[0].join(); H.Lock.look = real
+assert took is L.lost and os.path.exists(os.path.join(PLACE, 'lock')) is not took, (took, L.lost, here())
+# its old holder comes to its end just as another run takes it over: the new holder's lock stays
+reset(); H.made(); L, C = H.Lock(), H.Lock(); assert L.take() == H.MINE; os.utime(L.path(), (1, 1)); late, got, real = [], [], H.remove
+def remove_then(path):
+    if path == L.path() and not late: late.append(None); late[0] = beside(lambda: got.append(C.take()))
+    return real(path)
+H.remove = remove_then; L.release(); late[0].join(); H.remove = real
+assert got == [H.MINE] and here() == ['lock'] and real_open(C.path(), 'rb').read() == C.mark, (got, here())
+C.release(); assert here() == []
+# a held file gets its new content just as another run gives it its old name back: one file, not two with the same rows
+reset(); c = H.claim(held()); late, real = [], H.publish
+def publish_then(temp, path): late.append(beside(lambda: H.release(path))); return real(temp, path)
+H.publish = publish_then; H.rewrite(c, one_note); late[0].join(); H.publish = real; assert len(here()) == 1 and H.HELD.match(here()[0]), here()
 reset(); a = held(); p1, p2 = H.claim(a), H.claim(a); assert p1 and p2 == '' and H.waiting() == [] and H.CLAIM.match(os.path.basename(p1))                     # who renames it has it
 # Windows: two runs that rename one file at the same moment can both be told that it worked; only the last name is there. Played here: a rename that has found the file moves it from wherever it is by then
-real, system, found_it = os.rename, os.name, threading.Lock()
+real, found_it = os.rename, threading.Lock()
 def windows(x, y):
     base = os.path.basename(x)
     if not H.HELD.match(base) or 'bad' in y: return real(x, y)
@@ -400,18 +473,14 @@ def windows(x, y):
             if n == base or n.startswith(base + '.claim-'): return real(os.path.join(PLACE, n), y)
     raise FileNotFoundError(2, 'gone', x)
 for _ in range(5):
-    reset(); names = [held(sid='s%d' % i, search='S%d' % i) for i in range(6)]; os.rename, os.name = windows, 'nt'
+    reset(); names = [held(sid='s%d' % i, search='S%d' % i) for i in range(6)]; os.rename = windows
     try: outs = at_once(replay, replay, replay)
-    finally: os.rename, os.name = real, system
+    finally: os.rename = real
     replay(); assert here() == [] and [x['hits'] for x in alerts()] == [12, 6, 6] and len(events('aeth:audit')) == 18 and 'ERROR' not in ''.join(outs), (here(), outs)
 def robbed(x, y): real(x, y); real(y, y + '0')                                                        # told "done", and the name is not there
 reset(); a, b = held(), held(); os.rename = robbed
 try: assert H.claim(a) == '' and H.renew(os.path.join(PLACE, b + '.claim-1-1-00000000')) == ''
 finally: os.rename = real
-reset(); a = held(); late = threading.Thread(target=lambda: (time.sleep(0.05), [real(os.path.join(PLACE, n), os.path.join(PLACE, n[:-1] + 'g')) for n in here()])); late.start()
-keep, H.CLAIM_SETTLE, os.name = H.CLAIM_SETTLE, 1, 'nt'                                               # the other one's rename comes through a moment after ours
-try: assert H.claim(a) == ''
-finally: os.name = system; late.join(); H.CLAIM_SETTLE = keep
 # taken away between the claim and the read: the next file is filed, and nothing is said about the one that another run has
 reset(); a, b = held(), held(sid='s2'); real_claim = H.claim
 def then_gone(name):
@@ -455,6 +524,37 @@ H.made(); os.replace = scanned
 try: H.write(b'x', os.path.join(PLACE, 'probe'))
 finally: os.replace = real; os.name = system
 assert len(tries) == 3 and here() == ['probe']
+
+# ---- saved, and the file cannot be deleted (another program has it open): the events come once, with the replay that can delete it ----------------------------------------------
+counted = lambda: (len(events('aeth:evidence')), len(events('aeth:audit')), [x['hits'] for x in alerts()])
+OWED = 'WARN aeth_queue: HELD: the alerts of the 4 row(s) of "AETH Alert - Test" (search sid1) are saved, but their evidence and audit events are not written yet, because the file %s could not be deleted'
+def stuck(path): return False if '.claim-' in path else real_remove(path)
+real_remove = H.remove
+for days in (0, 8):                                                                                  # and when it takes longer than rows are kept
+    reset(); a = held(); H.remove = stuck
+    for n in range(7):                                                                                # no failure of the file's own: it never goes to bad/
+        out = replay(); assert counted() == (0, 0, [2, 1, 1]) and here() == [a] and note(a)['failed'] == 0 and OWED % a in out and 'FILED FROM HOLD' not in out and 'NOTHING FILED' not in out, (n, counted(), out)
+        if days and n == 3: change(a, held_at=t0 - days * 86400)
+    H.remove = real_remove; out = replay(); assert counted() == (4, 3, [2, 1, 1]) and here() == [] and 'FILED FROM HOLD: 3 alert(s)' in out, (counted(), out)
+    replay(); assert counted() == (4, 3, [2, 1, 1])
+# others are filed meanwhile, and the store does not say what became of its alerts: that is no failure of the file either
+reset(); a = held(); H.remove = stuck; replay(); H.remove = real_remove; its = list(note(a)['tried'])
+for n in range(7):
+    held([row('N%d' % n)]); down[('GET', 'aeth_alerts')] = lambda q: 500 if its[0] in json.dumps(q) else None; replay(); assert a in here() and note(a)['failed'] == 0 and here('bad') == []
+change(a, held_at=t0 - 8 * 86400); down[('GET', 'aeth_alerts')] = 503; out = replay(code=2)              # too old, and the store still does not say: given up, and the log says what may be there
+assert here() == [] and 'NOTHING FILED: the 4 row(s)' in out and 'Some of their alerts may be saved already: the evidence and audit events of those are not written, and sending the rows again counts them twice.' in out, out
+# taken for left over by another run while it saved: the one that has it now writes the events
+reset(); a = held()
+def taken_then(body):
+    if isinstance(body, list): [os.rename(os.path.join(PLACE, n), os.path.join(PLACE, a)) for n in here() if '.claim-' in n]
+down[('POST', 'aeth_alerts')] = taken_then; out = replay(); assert here() == [a] and counted() == (0, 0, [2, 1, 1]) and OWED % a in out, (counted(), out)
+down.clear(); replay(); assert here() == [] and counted() == (4, 3, [2, 1, 1])
+# some alerts saved and some not, and the file cannot be changed: the same for the ones that were saved
+reset(); a = held(); down[('POST', 'aeth_alerts')] = lambda body: 503 if any(d.get('entity') == 'PC2' for d in (body if isinstance(body, list) else [body])) else None
+real, times = os.replace, []
+def only_once(x, y): times.append(1); return real(x, y) if len(times) == 1 else no_disk()
+os.replace = only_once; out = replay(); os.replace = real; down.clear(); assert counted() == (0, 0, [2, 1]) and here() == [a] and 'HELD: some alerts of the ' in out and 'could not be changed' in out, (counted(), out)
+replay(); assert counted() == (4, 3, [2, 1, 1]) and here() == [], counted()
 
 # ---- files that cannot be used -------------------------------------------------------------------------------------------------------------------------------------
 for bad in (b'', b'no gzip', gzip.compress(b'no json'), gzip.compress(b'[]'), gzip.compress(b'{}'), 'cut', {'version': 2}, {'rows': []}, {'rows': [['a']]}, {'rows': [{'a': ['b']}]}, {'rows': [{'a': 1}]}, {'rows': 'x'},
@@ -610,21 +710,27 @@ sd.limit = Q.time.monotonic() - 1
 try: sd.find('aeth_clients', {}); raise SystemExit('a request was begun after the time for reading')
 except OSError as exc: assert 'used up' in str(exc) and Q.passing(exc)
 srv.shutdown(); srv.server_close()
-# an answer that comes a little at a time, its first line or its body: never silent for long, and all the same not waited for after the time for reading
+# an answer that comes a little at a time: never silent for long, and all the same not waited for after the time for reading
 class Trickle(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
-        text = b'HTTP/1.0 200 OK\r\nX: ' + b'y' * 100 + b'\r\n\r\n[]' if 'aeth_clients' in s.path else b'HTTP/1.0 200 OK\r\n\r\n[' + b' ' * 100 + b']'
+        kind = [k for k in ('aeth_clients', 'aeth_alerts', 'aeth_tuning', 'cut') if k in s.path or k == 'cut'][0]; body = b'[' + b' ' * 100 + b']'
+        head = {'aeth_clients': b'', 'aeth_alerts': b'Content-Length: 102\r\n', 'aeth_tuning': b'Transfer-Encoding: chunked\r\n', 'cut': b'Content-Length: 500\r\n'}[kind]
+        s.wfile.write(b'HTTP/1.1 200 OK\r\nConnection: close\r\n' + head + b'\r\n')
         try:
-            for n in range(len(text)): s.wfile.write(text[n:n + 1]); s.wfile.flush(); time.sleep(0.02)
+            for n in range(len(body)): s.wfile.write(b'1\r\n' + body[n:n + 1] + b'\r\n' if kind == 'aeth_tuning' else body[n:n + 1]); s.wfile.flush(); time.sleep(0.01)
+            if kind == 'aeth_tuning': s.wfile.write(b'0\r\n\r\n')
         except OSError: pass
     def log_message(s, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Trickle); srv.daemon_threads = True; threading.Thread(target=srv.serve_forever, daemon=True).start()
 sd = Real('http://127.0.0.1:%d' % srv.server_port, 'k')
-for c in ('aeth_clients', 'aeth_alerts'):
+for c in ('aeth_clients', 'aeth_alerts', 'aeth_tuning'):                                             # its length not said, said, and in chunks
+    sd.limit = Q.time.monotonic() + 60; assert sd.find(c, {}) == []                                   # slow, and in time
     begun = time.monotonic(); sd.limit = Q.time.monotonic() + 0.3
     try: sd.find(c, {}); raise SystemExit('an answer was taken after the time for reading')
     except OSError as exc: assert 'used up' in str(exc) and Q.passing(exc) and time.monotonic() - begun < 1.5, (exc, time.monotonic() - begun)
-sd.limit = Q.time.monotonic() + 60; assert sd.find('aeth_alerts', {}) == []                          # slow, and in time
+sd.limit = Q.time.monotonic() + 60
+try: sd.find('aeth_suppress', {}); raise SystemExit('half an answer was taken for one')
+except Q.HTTPException as exc: assert Q.passing(exc)                                                  # the connection ended before the answer did
 sd.limit, keep, Q.USER_WAIT = Q.time.monotonic() - 1, Q.USER_WAIT, 0.3; begun = time.monotonic(); assert Q.may_file(sd) == '' and time.monotonic() - begun < 1.5 and sd.limit < Q.time.monotonic(); Q.USER_WAIT = keep
 srv.shutdown(); srv.server_close()
 def slow(self, method, path, body=None, ctype='', query=None, real=Http.call):

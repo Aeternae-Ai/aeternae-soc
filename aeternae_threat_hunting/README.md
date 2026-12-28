@@ -271,12 +271,15 @@ one opens, with the times of the rows. Its audit event says in `held_s` how many
 - **An alert can still be there twice, or have its hits twice.** The app keeps this rare, it cannot rule it out. A run that had to wait and a run that starts just as the store is
   back can both open the same alert. When the store took an alert but its answer got lost, a new alert is recognised later in any case; an alert that was
   already there is recognised only while nobody and no other run has changed it since: else its hits are added again, or a second alert opens when it was closed.
+- **When a filed file cannot be deleted** (on Windows while another program, such as a virus scanner, has it open), its alerts are in the queue, but their evidence and audit events are not written
+  yet: the next run that can delete the file writes them, once. Until then a line that begins `HELD:` says so and names the file, also after the 7 days, for as long as the store can say that the alerts are saved.
 - **Evidence that could not be stored** is not tried again: the alerts are in the queue, an ERROR line says how many events are missing and of which search, and
   the run ends as failed.
 - **Search head cluster:** every member holds its own rows, and only a run on that member files them. Splunk runs a scheduled search on one member each time, which the
   captain chooses, so **AETH Queue - File held rows** does not reach every member every 5 minutes, and never one that is set to run no scheduled searches: rows there wait
   for the next run on that member, and the 7-day limit too is only seen by such a run. After an outage look into the folder on every member. The
   lock (a file named `lock`) that keeps two runs from opening one alert twice works on one member, not between them. A run that cannot have it files all the same and says so in its last line.
+  The same holds for the empty file `guard`, which every run of that member locks for the moment in which it changes something in the folder. It stays there; leave it.
 
 ### AI assist and burnout mode
 
