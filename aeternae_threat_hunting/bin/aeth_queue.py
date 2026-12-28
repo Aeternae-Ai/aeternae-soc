@@ -34,6 +34,7 @@ import gzip
 import io
 import json
 import os
+import random
 import re
 import secrets
 import ssl
@@ -41,6 +42,7 @@ import sys
 import time
 
 try:
+    from http.client import HTTPException
     from urllib.error import HTTPError
     from urllib.parse import quote, quote_plus, urlencode, urlparse
     from urllib.request import Request, urlopen
@@ -57,8 +59,8 @@ ENTITY_HINTS = {"host": ("dest", "Computer", "ComputerName", "host", "dvc"),
 MAX_EVIDENCE = 200
 
 
-def log(msg):
-    sys.stderr.write("INFO aeth_queue: %s\n" % msg)
+def log(msg, level="INFO"):
+    sys.stderr.write("%s aeth_queue: %s\n" % (level, msg))
 
 
 def new_id(prefix):
@@ -149,7 +151,39 @@ LOOKUP_CHARS = 6000       # ...and the longest query, as it travels in the URL: 
 LOOKUP_ROWS = 5000        # most alerts one lookup request may answer with
 FLOOD_NOTICE = 500        # new alerts from one rule for one client in one run that open a notice alert; nothing is dropped
 FLOOD_RULE = "Engine: a detection is flooding"
+STORE_WAIT = 180          # most time one run waits for a KV store that does not answer (it needs about a minute after a start; Splunk lets
+STORE_PAUSE = 5           # the action run for 30 minutes, alert_actions.conf), and the seconds between two tries...
+STORE_SPREAD = 5          # ...with up to this many more, by chance: runs that wait together must not all wake, look and file at the same moment
 OSINT_SECONDS = 120       # most time one run spends on source address lookups; alerts are never held up by enrichment
+
+
+def patient(read, until):
+    """read(), asked again every STORE_PAUSE seconds and a bit until then while the store does not answer (HTTP 5xx, no answer, an answer
+    that is not what it should be). Only for reads. What is refused, or still does not answer at the end, is raised."""
+    while True:
+        pause = STORE_PAUSE + random.uniform(0, STORE_SPREAD)
+        try:
+            return read()
+        except Exception as exc:
+            code = getattr(exc, "code", None)
+            passing = code >= 500 if isinstance(code, int) else isinstance(exc, (OSError, HTTPException, ValueError))
+            if not passing or time.time() + pause > until:
+                raise
+        time.sleep(pause)
+
+
+def records(read):
+    """The list of records read() gives; [] only when Splunk says that the collection is not there (404: before the restart that
+    makes it). Any other failure is raised: a list that could not be read is not an empty one."""
+    try:
+        docs = read()
+    except HTTPError as exc:
+        if exc.code == 404:
+            return []
+        raise
+    if not isinstance(docs, list):
+        raise ValueError("unexpected answer from the KV store")
+    return docs
 
 
 def scope_of(rec):
@@ -179,10 +213,11 @@ def read_all(sd, collection, query):
 
 def load_tunings(sd, now):
     """Active tunings per rule (KV aeth_tuning): exclusions (drop result rows that match every condition) and severity changes.
-    Each carries _scope (see scope_of): a tuning made for one client is never applied to another's rows."""
-    out = {}
+    Each carries _scope (see scope_of): a tuning made for one client is never applied to another's rows.
+    Raises when they cannot be read."""
+    out, docs = {}, records(lambda: read_all(sd, "aeth_tuning", {"state": "active"}))
     try:
-        for t in read_all(sd, "aeth_tuning", {"state": "active"}):
+        for t in docs:
             if not isinstance(t, dict):
                 log("skipping malformed tuning record")
                 continue
@@ -228,11 +263,9 @@ def tuned_out(row, tunings, client_id=""):
 
 def suppressed(sd, now):
     """What an analyst chose not to be alerted on (KV aeth_suppress): (rule_id, entity) for every client and
-    (rule_id, entity, client_id) for one client ("" is the default client); entity '*' covers every entity. Read with is_muted."""
-    try:
-        docs = read_all(sd, "aeth_suppress", {})
-    except Exception:
-        return set()
+    (rule_id, entity, client_id) for one client ("" is the default client); entity '*' covers every entity. Read with is_muted.
+    Raises when they cannot be read."""
+    docs = records(lambda: read_all(sd, "aeth_suppress", {}))
     out = set()
     for d in docs:
         try:
@@ -271,19 +304,16 @@ def find_all(sd, collection, query=None):
 def rules_off(sd):
     """(client, rule id) pairs for detections switched off for one client (KV aeth_client_rules; TENANCY.md). The client is
     its id, or "-" for the default client, as in the record's key "<client>|<rule_id>"; a record without such a key is
-    read from its fields. A read error leaves no switches: a collection that cannot be read must never stop alerts."""
+    read from its fields. Raises when they cannot be read: main waits for them and opens nothing without them."""
     out = set()
-    try:
-        for d in find_all(sd, "aeth_client_rules", {"state": "off"}):
-            if d.get("state") != "off":
-                continue
-            who, _, rid = str(d.get("_key") or "").partition("|")
-            if not (who and rid):
-                who, rid = str(d.get("client_id") or "").strip() or "-", str(d.get("rule_id") or "")
-            if rid:
-                out.add((who, rid[:120]))
-    except Exception as exc:
-        log("per-client switches not read, none applied: %s" % exc)
+    for d in records(lambda: find_all(sd, "aeth_client_rules", {"state": "off"})):
+        if d.get("state") != "off":
+            continue
+        who, _, rid = str(d.get("_key") or "").partition("|")
+        if not (who and rid):
+            who, rid = str(d.get("client_id") or "").strip() or "-", str(d.get("rule_id") or "")
+        if rid:
+            out.add((who, rid[:120]))
     return out
 
 
@@ -364,20 +394,23 @@ def make_clients(rules=(), names=None, default="", disabled=(), evidence=None):
 
 def load_clients(sd):
     """The client registry (KV aeth_clients; contract in TENANCY.md) ready for client_of. With no registry records the
-    legacy list in aeth_settings is used, so an install that has not been migrated keeps its labels. Any error leaves
-    only the default client: a registry that cannot be read must never stop alerts.
+    legacy list in aeth_settings is used, so an install that has not been migrated keeps its labels. Raises when the registry
+    or these settings cannot be read: without them a client's data would be filed as the site's own. A record that was read
+    and makes no sense leaves only the default client.
     Lifecycle, as in "AETH Clients - Rebuild map": a removed client (a tombstone with a removed time) has no rules, so its
     data falls to whatever else matches; a client that is switched off (enabled "0") keeps its rules, so its data is never
     re-attributed to the site or to a broader rule, and is listed in "disabled"."""
     default = ""
+    setting = lambda key: (records(lambda: sd.find("aeth_settings", {"_key": key})) or [{}])[0]
+    dep = setting("deployment")
+    recs = records(lambda: find_all(sd, "aeth_clients"))
+    legacy = {} if recs else setting("clients")
     try:
-        dep = (sd.find("aeth_settings", {"_key": "deployment"}) or [{}])[0]
         # federated_indexes are this site's own remote indexes: no rule claims them, so they fall to the default client.
         default = str(dep.get("client") or "").strip()[:60]
     except Exception:
         pass
     try:
-        recs = find_all(sd, "aeth_clients")
         if recs:
             pairs = [(str(c["_key"]), c) for c in recs if c.get("_key")]
             names = {cid: str(c.get("name") or "").strip()[:60] or cid for cid, c in pairs}     # removed clients keep their name: old alerts and a stale map still carry their id
@@ -385,7 +418,6 @@ def load_clients(sd):
             own = {cid: index_name(c.get("evidence_index")) for cid, c in pairs}                # a removed client's evidence is still its own
             return make_clients(client_rules(live), names, default, {cid for cid, c in live if str(c.get("enabled")) == "0"},
                                 {cid: idx for cid, idx in own.items() if idx})
-        legacy = (sd.find("aeth_settings", {"_key": "clients"}) or [{}])[0]
         if legacy.get("migrated"):                         # Setup already moved the list into the registry; an empty registry now means no clients
             return make_clients(default=default)
         pairs, names = [], {}
@@ -397,7 +429,7 @@ def load_clients(sd):
                 names[cid] = name
         return make_clients(client_rules(pairs, both=True), names, default)
     except Exception as exc:
-        log("client registry not read, using the default client: %s" % exc)
+        log("client registry not understood, using the default client: %s" % exc)
         return make_clients(default=default)
 
 
@@ -467,9 +499,10 @@ def client_of(row, clients):
 def governor_limit(sd):
     """The noise governor's limit: alerts per rule per client in 24 hours that silence the rule for that client (KV
     aeth_settings, key "queue", field "governor"; TENANCY.md, "No caps"). 0 is off, and off is the default: a setting that
-    is missing, unreadable, not a number or below 1 never silences anything."""
+    is missing, not a number or below 1 never silences anything. Raises when it cannot be read: that does not say it is off."""
+    docs = records(lambda: sd.find("aeth_settings", {"_key": "queue"}))
     try:
-        value = (sd.find("aeth_settings", {"_key": "queue"}) or [{}])[0].get("governor")
+        value = (docs or [{}])[0].get("governor")
         n = 0 if isinstance(value, bool) else int(float(str(value).strip()))
         return n if n > 0 else 0
     except Exception:
@@ -574,7 +607,7 @@ def open_alerts(sd, keys, since):
     """{dedupe key: the open alert seen since then} for the keys that have one, read in bulk: a few requests for a whole run
     instead of one per alert. A request splunkd answers with an error (it may still be too long for a proxy or a site's
     limits) is split in two and asked again, down to a single key. There, and for any other failure (no answer, a
-    timeout), the error is raised as it always was: without knowing what is open the action must not guess and double
+    timeout, a store that is not up: 503), the error is raised as it always was: without knowing what is open the action must not guess and double
     every alert."""
     found = {}
 
@@ -583,8 +616,8 @@ def open_alerts(sd, keys, since):
             docs = sd.find("aeth_alerts", open_query(part, since), limit=LOOKUP_ROWS)
             if not isinstance(docs, list):
                 raise ValueError("unexpected answer reading aeth_alerts")
-        except HTTPError:
-            if len(part) < 2:
+        except HTTPError as exc:
+            if len(part) < 2 or exc.code == 503:
                 raise
             ask(part[:len(part) // 2])
             ask(part[len(part) // 2:])
@@ -836,8 +869,23 @@ def main():
     rows = read_results(payload.get("results_file"))
     if not rows:
         return 0
-    now = int(time.time())
     rule_id = rule.lower().replace(" ", "_")[:120]
+    until = time.time() + STORE_WAIT
+
+    quoted = lambda text: str(text).replace("\\", "\\\\").replace('"', '\\"')
+    again = "| sendalert aeth_queue param.rule=\"%s\" param.severity=\"%s\" param.entity_fields=\"%s\"" % (quoted(rule), severity, quoted(",".join(entity_fields)))
+
+    def need(what, read, name=rule):                  # name: rule is every group's own further down
+        """What this run cannot do without: waited for, and never taken for empty. Without it nothing is filed, and the log says so."""
+        try:
+            return patient(read, until)
+        except Exception as exc:
+            refused = getattr(exc, "code", None) in (401, 403)
+            log("NOTHING FILED: %s could not be read (%s), so the %d row(s) of \"%s\" (search %s) are not in the queue. They are not tried again, and "
+                "running the search by itself does not send them. %s run it over the same time with this at its end: %s (or the app's macro aeth_to_queue)."
+                % (what, exc, len(rows), name, sid or "without an id", "Splunk refused it: check the permissions of the collection. When they are right,"
+                   if refused else "When the KV store answers,", again), "ERROR")
+            raise
 
     def entity_of(row):
         if entity_fields == ["auto"]:
@@ -848,7 +896,8 @@ def main():
 
     # Detection packs put the matching rule on every row (aeth_rule, aeth_severity, aeth_mitre, aeth_spl) and its client (aeth_client).
     # One alert per rule, entity and client: two clients with a host of the same name must not share an alert.
-    clients, off = load_clients(sd), rules_off(sd)
+    clients, off = need("the client registry", lambda: load_clients(sd)), need("the list of detections switched off per client", lambda: rules_off(sd))
+    now = int(time.time())                            # after the wait, if there was one
     # A detection is its rule id; a row without one is told apart by its title, which is then its id too. Two detections with one title
     # are therefore two alerts. shown: the title each group is displayed with (its first row's).
     groups, shown, c_names = {}, {}, {"": clients["default"]}
@@ -892,9 +941,9 @@ def main():
             ordered.append((key, [r for _, rs in gs for r in rs]))
 
     base = {"rule": rule, "rule_id": rule_id, "severity": severity, "mitre": mitre}
-    muted = suppressed(sd, now)
-    tunings, hits = load_tunings(sd, now), {}
-    gov = governor_limit(sd)                          # 0: the governor is off (the default)
+    muted = need("the list of mutes", lambda: suppressed(sd, now))
+    tunings, hits = need("the list of tunings", lambda: load_tunings(sd, now)), {}
+    gov = need("the governor's setting", lambda: governor_limit(sd))      # 0: the governor is off (the default)
 
     # First everything that needs no alert from the store: mutes, tunings, severity and the dedupe key of each group. Then the
     # open alerts for all those keys are read in a few requests, and create or update is decided in memory.
@@ -937,7 +986,7 @@ def main():
         if item[2] and item[9] not in asked:
             asked.add(item[9])
             keys.append(item[9])
-    known = open_alerts(sd, keys, now - window) if keys else {}
+    known = need("the list of open alerts", lambda: open_alerts(sd, keys, now - window)) if keys else {}
 
     # docs: every alert to save, once, in the order made. fresh: the keys of the new ones. made: new alerts per (rule id, client)
     # in this run, for the governor; born: their keys, for the flood notice, which counts the ones that were really saved.

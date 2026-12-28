@@ -91,7 +91,17 @@ def run(rows, **cfg):
         assert Q.main() == 0
         return sys.stderr.getvalue()
     finally:
+        run.log = sys.stderr.getvalue()
         sys.stderr = err
+
+
+def refused_run(rows, **cfg):
+    """A run that cannot read what it needs (no waiting here: test_tenancy_volume.py has the wait); returns what it logged."""
+    keep, Q.STORE_WAIT = Q.STORE_WAIT, 0
+    try: run(rows, **cfg)
+    except IOError: return run.log
+    finally: Q.STORE_WAIT = keep
+    raise SystemExit('the run went on without what it could not read')
 
 
 def client(key, name, indexes, **more):
@@ -198,8 +208,8 @@ for mutes, gone in (([mute()], ALL3),                                           
     run(TWO)
     assert alerts() == [x for x in ALL6 if x not in gone], (mutes, alerts())
 reset(aeth_settings=DEPLOY, aeth_clients=REG, aeth_suppress=[mute('*')]); fail.add('aeth_suppress')
-run(TWO)
-assert alerts() == ALL6                                                                                        # mutes that cannot be read never stop alerts
+out = refused_run(TWO)
+assert alerts() == [] and 'NOTHING FILED: the list of mutes could not be read' in out, out                      # a muted detection opens nothing while its mute cannot be read (build 184)
 print('mute scope tests passed: one entity and "*", every client and one client, end time')
 
 # ---- a detection switched off for one client (KV aeth_client_rules) ------------------------------------------------------------
@@ -230,11 +240,14 @@ assert alerts() == [('a', 'U0'), ('a', 'U1'), ('a', 'U2')]
 reset(aeth_settings=DEPLOY, aeth_clients=REG, aeth_client_rules=[switch('c%04d' % n) for n in range(Q.CLIENT_PAGE + 200)] + [switch('a')])
 run(TWO)
 assert alerts() == [x for x in ALL6 if x[0] != 'a'] and [c for c in calls if c[0] == 'aeth_client_rules'] == [('aeth_client_rules', Q.CLIENT_PAGE, 0), ('aeth_client_rules', Q.CLIENT_PAGE, Q.CLIENT_PAGE)]
-# switches that cannot be read never stop alerts
+# switches that cannot be read are not "none": nothing is filed, and the log says so (build 184)
 reset(aeth_settings=DEPLOY, aeth_clients=REG, aeth_client_rules=[switch('a')]); fail.add('aeth_client_rules')
-out = run(TWO)
-assert alerts() == ALL6 and 'per-client switches not read' in out, out
-print('per-client switch tests passed: only that client, only that rule, read failure still alerts')
+out = refused_run(TWO)
+assert alerts() == [] and 'NOTHING FILED: the list of detections switched off per client could not be read' in out, out
+reset(aeth_settings=DEPLOY, aeth_clients=REG); fail.add('aeth_tuning')
+out = refused_run(TWO)
+assert alerts() == [] and 'NOTHING FILED: the list of tunings could not be read' in out, out
+print('per-client switch tests passed: only that client, only that rule, read failure files nothing and says so')
 
 # ---- governor: silences the detection for the client that tripped it, never for everyone ------------------------------------------
 old = lambda cid, i, rid='sigma:n': {'_key': '%s%s%d' % (cid or 'd', rid, i), 'rule_id': rid, 'created': t0 - 10 * i, 'client_id': cid, 'dedupe_key': '%s|%s|OLD%d' % (rid, cid, i),
@@ -283,11 +296,13 @@ store['aeth_alerts'] = [old('a', i) for i in range(Q.GOVERNOR_ALERTS)] + [old('b
 run([n('X1', 'a'), n('Y1', 'b'), n('W1', 'c'), n('X2', 'a')])
 assert sorted(x['_key'] for x in store['aeth_client_rules']) == ['a|sigma:n', 'b|sigma:n'] and sorted(x['dedupe_key'] for x in notices()) == ['engine:silenced|a|sigma:n', 'engine:silenced|b|sigma:n']
 assert [x for x in alerts() if not x[1].startswith('OLD')] == [('c', 'W1')] and not store['aeth_rule_state']
-# the switch cannot be written (KV down for that collection): the governor steps aside and the alert opens, as it always has on an error
+# the switch cannot be written (no write reaches the KV store; alerts are saved in batches): the governor steps aside and the alert opens, as it always has on an error
 reset(aeth_settings=DEPLOY, aeth_clients=REG)
 store['aeth_alerts'] = [old('a', i) for i in range(Q.GOVERNOR_ALERTS)]
-del store['aeth_client_rules']
+def no_write(*a, **k): raise IOError('kv store is down')
+keep, Fake.insert, Fake.update = (Fake.insert, Fake.update), no_write, no_write
 out = run([n('X1', 'a')])
+Fake.insert, Fake.update = keep
 assert 'governor skipped' in out and [x['entity'] for x in store['aeth_alerts'] if x.get('status') == 'new'] == ['X1']
 print('governor tests passed: off for the client that tripped it only, "-" for the default client, one notice per client')
 
@@ -380,10 +395,10 @@ assert not [c for c in calls if c[0] == 'aeth_alerts'] and '2 group(s), 2 row(s)
 store['aeth_clients'][1]['enabled'] = '1'; del store['aeth_alerts'][:]; del store['aeth_tuning'][:]
 out = run([plain('P1', 'idx_dis'), plain('P8', 'whatever', aeth_client='dis')], entity_fields='host', rule='Life')
 assert alerts() == [('dis', 'P1'), ('dis', 'P8')] and 'switched off' not in out
-# a registry that cannot be read knows no switched-off clients: the pack's label still opens an alert (alerts are never stopped by a read error)
+# a registry that cannot be read does not say who is switched off: nothing is opened under a guess (build 184)
 store['aeth_clients'][1]['enabled'] = '0'; del store['aeth_alerts'][:]; fail.add('aeth_clients')
-run([plain('P8', 'whatever', aeth_client='dis')], entity_fields='host', rule='Life')
-assert alerts() == [('dis', 'P8')]
+refused_run([plain('P8', 'whatever', aeth_client='dis')], entity_fields='host', rule='Life')
+assert alerts() == []
 # the legacy list has no states: nobody is switched off
 reset(aeth_settings=DEPLOY + [{'_key': 'clients', 'list': json.dumps([{'name': 'Old Co', 'mode': 'local', 'indexes': 'idx_old', 'enabled': '0'}])}])
 assert Q.load_clients(Fake())['disabled'] == set() and Q.make_clients()['disabled'] == set()

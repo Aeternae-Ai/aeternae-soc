@@ -73,12 +73,10 @@ def main():
         _alerts = None
 
         def _load(self):
-            who = aeth_access.gate_whoami(self.service)
-            if who is not None and who.get("known") is True:
-                sc = {"known": True, "all": bool(who.get("all")), "ids": set(str(i) for i in who["ids"])}
-            else:
-                sc = aeth_access.caller_scope(self.service)
-            rows = aeth_q.read(aeth_access.kv(self.service, who or {})["aeth_alerts"].data, aeth_q.visible("aeth_alerts", sc)) if aeth_access.works_something(sc) else []
+            try:
+                sc, rows = aeth_q.load(self.service, "aeth_alerts")
+            except aeth_access.AccessError as exc:           # the search ends with this sentence: no rows would read as "no alerts"
+                self.error_exit(exc, str(exc))
             self._sc, self._alerts = sc, {str(a.get("alert_id")): a for a in rows if a.get("alert_id")}
 
         def stream(self, records):

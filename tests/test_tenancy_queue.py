@@ -324,16 +324,22 @@ assert len(eng) == 1 and 'Acme Corp' in eng[0]['summary'] and 'Acme Corp' in sto
 assert [(x['entity'], x['client_id']) for x in store['aeth_alerts'] if x.get('entity') in ('NEW2', 'NEW3')] == [('NEW3', 'beta')] and len(store['aeth_alerts']) == 21
 print('governor tests passed: per client, default client counts old and new alerts')
 
-# ---- a registry that cannot be read never stops alerts ---------------------------------------------------------------------------
+# ---- a registry that cannot be read files nothing under a guess (build 184) ---------------------------------------------------------------------------
 reset(aeth_settings=DEPLOY, aeth_clients=[client('acme', 'Acme Corp', 'win_acme')])
-fail.add('aeth_clients')
+keep, Q.STORE_WAIT = Q.STORE_WAIT, 0                                                                          # no waiting here; test_tenancy_volume.py has the wait
+for down in ('aeth_clients', 'aeth_settings'):
+    fail.clear(); fail.add(down)
+    try: run([{'_time': now, 'host': 'PC1', 'index': 'win_acme'}, {'_time': now, 'host': 'PC3', 'aeth_client': 'acme'}], severity='high', entity_fields='host', rule='Reg down')
+    except IOError: pass
+    else: raise SystemExit('%s could not be read and the run went on' % down)
+    assert store['aeth_alerts'] == [] and events == [], (down, store['aeth_alerts'])                            # Client Acme's data is never the site's
+Q.STORE_WAIT = keep; fail.clear()
 run([{'_time': now, 'host': 'PC1', 'index': 'win_acme'}], severity='high', entity_fields='host', rule='Reg down')
-d = store['aeth_alerts'][0]
-assert len(store['aeth_alerts']) == 1 and (d['client'], d['client_id'], d['dedupe_key']) == ('Home SOC', '', 'reg_down|PC1'), d
-fail.add('aeth_settings')
-run([{'_time': now, 'host': 'PC2', 'index': 'win_acme'}, {'_time': now, 'host': 'PC3', 'aeth_client': 'acme'}], severity='high', entity_fields='host', rule='Reg down')
-by = {x['entity']: x for x in store['aeth_alerts']}
-assert len(by) == 3 and (by['PC2']['client'], by['PC2']['client_id']) == ('', '') and (by['PC3']['client'], by['PC3']['client_id']) == ('acme', 'acme')   # the pack's label survives
+assert [x['client_id'] for x in store['aeth_alerts']] == ['acme']
+# a record that was read and makes no sense must not stop every alert for good: the default client, as before
+reset(aeth_settings=DEPLOY + [{'_key': 'clients', 'list': 'not json'}])
+run([{'_time': now, 'host': 'PC1', 'index': 'win_acme'}], severity='high', entity_fields='host', rule='Reg down')
+assert [x['client_id'] for x in store['aeth_alerts']] == ['']
 assert Q.client_of({'index': 'x'}, None) == ('', '') and Q.client_of(None, C) == HOME                         # nothing in the resolver may raise
 print('registry failure tests passed')
 

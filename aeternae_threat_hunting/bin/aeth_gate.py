@@ -38,6 +38,7 @@ import os
 import ssl
 import sys
 import time
+from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, ProxyHandler, Request, build_opener
@@ -91,11 +92,11 @@ class Refuse(Exception):
         self.status, self.text = status, text
 
 
-def _json(text, what):
+def _json(text, what, status=400):
     try:
         return json.loads(text)
     except (TypeError, ValueError):
-        raise Refuse(400, "%s is not JSON" % what)
+        raise Refuse(status, "%s is not JSON" % what)
 
 
 def _and(a, b):
@@ -142,12 +143,20 @@ class Core(object):
     def sys_json(self, path, params=None, missing=None):
         if not self.system:
             raise Refuse(503, "the gate was not given the system's session (restmap.conf: passSystemAuth)")
-        status, text = self.call("GET", path, self.system, dict(params or {}, output_mode="json"))
+        try:
+            status, text = self.call("GET", path, self.system, dict(params or {}, output_mode="json"))
+        except (OSError, HTTPException):                   # no answer at all
+            status, text = "no answer", ""
         if status == 404 and missing is not None:
             return missing
         if status != 200:
-            raise Refuse(503, "the gate could not read %s (HTTP %s)" % (path.rsplit("/", 1)[-1], status))
-        return _json(text, "Splunk's answer")
+            raise Refuse(503, self.unread(path, status))
+        return _json(text, "Splunk's answer", 503)
+
+    def unread(self, path, status):
+        """What to say when a read failed. The store not answering is its own answer: it says nothing about the caller."""
+        what = "the gate could not read %s (%s)" % (path.rsplit("/", 1)[-1], "HTTP %s" % status if isinstance(status, int) else status)
+        return what + ". " + aeth_access.UNREAD if path.startswith(DATA) and (not isinstance(status, int) or status >= 500) else what
 
     def cached(self, key, make):
         hit = self.cache.get(key)
@@ -157,7 +166,7 @@ class Core(object):
         self.cache[key] = (self.now, value)
         return value
 
-    def kv_all(self, coll, query=None, fields=None, sort="_key:1"):
+    def kv_all(self, coll, query=None, fields=None, sort="_key:1", missing=None):
         out, seen = [], set()
         while len(out) < SCAN_MAX:
             params = {"limit": PAGE, "skip": len(out), "sort": sort or "_key:1"}
@@ -165,10 +174,10 @@ class Core(object):
                 params["query"] = json.dumps(query)
             if fields:
                 params["fields"] = fields
-            got = self.sys_json(DATA + coll, params)
-            if not isinstance(got, list):
+            got = self.sys_json(DATA + coll, params, missing=missing)
+            if not isinstance(got, list) or not all(isinstance(d, dict) and d.get("_key") for d in got):      # not records: that does not say there are none
                 raise Refuse(503, "the gate could not read %s" % coll)
-            fresh = [d for d in got if isinstance(d, dict) and d.get("_key") not in seen]
+            fresh = [d for d in got if d["_key"] not in seen]
             seen.update(d.get("_key") for d in fresh)
             out += fresh
             if len(got) < PAGE or not fresh:
@@ -205,7 +214,7 @@ class Core(object):
         def make():
             status, text = self.call("GET", "/services/authentication/current-context", self.token, {"output_mode": "json"})
             if status != 200:
-                raise Refuse(401, "Splunk did not say who is asking (HTTP %s)" % status)
+                raise Refuse(503 if status >= 500 else 401, "Splunk did not say who is asking (HTTP %s)" % status)
             content = ((_json(text, "Splunk's answer").get("entry") or [{}])[0].get("content")) or {}
             name = str(content.get("username") or "")
             if not name:
@@ -215,7 +224,7 @@ class Core(object):
         return name, self.expand(roles)
 
     def access(self):
-        return self.cached("access", lambda: self.sys_json(DATA + "aeth_settings/access", missing={}) or {})
+        return self.cached("access", lambda: self.sys_json(DATA + "aeth_settings/access", missing={}))
 
     def clients(self):
         return self.cached("clients", lambda: self.kv_all("aeth_clients", fields="_key,roles,removed"))
@@ -228,11 +237,10 @@ class Core(object):
         return first if first["all"] or not roles else aeth_access.scope(roles, access.get("soc_roles") or "", self.clients())
 
     def groups(self):
-        """The app's groups (Setup > Users): each is backed by a Splunk role, and says what its members may do."""
-        try:
-            return self.cached("groups", lambda: self.kv_all("aeth_groups", fields="_key,role,kind,may"))
-        except Exception:
-            return []                   # no collection yet (before the first restart after the upgrade): no groups
+        """The app's groups (Setup > Users): each is backed by a Splunk role, and says what its members may do. No collection
+        yet (404, before the first restart after the upgrade): no groups. Groups that cannot be read refuse the request: the
+        site's default may be more than the caller's group allows."""
+        return self.cached("groups", lambda: self.kv_all("aeth_groups", fields="_key,role,kind,may", missing=[]))
 
     def may(self):
         """What this caller may do as a client login. A member of one or more client groups gets what those groups allow,
@@ -310,9 +318,11 @@ class Core(object):
         if status == 404:
             return None
         if status != 200:
-            raise Refuse(503, "the gate could not read %s (HTTP %s)" % (coll, status))
-        doc = _json(text, "Splunk's answer")
-        return doc if isinstance(doc, dict) else None
+            raise Refuse(503, self.unread(DATA + coll, status))
+        doc = _json(text, "Splunk's answer", 503)
+        if not isinstance(doc, dict):                          # not a record: that does not say there is none
+            raise Refuse(503, "the gate could not read %s" % coll)
+        return doc
 
     def mine(self, rec):
         return aeth_access.may_work(self.sc, rec)
@@ -322,7 +332,9 @@ class Core(object):
         if not isinstance(value, str) or not value:
             return False
         got = self.sys_json(DATA + rule["parent"], {"query": json.dumps({rule["link"]: value}), "limit": 5})
-        return isinstance(got, list) and bool(got) and all(isinstance(d, dict) and self.mine(d) for d in got)
+        if not isinstance(got, list):                          # not a list of records: that does not say there is none
+            raise Refuse(503, "the gate could not read %s" % rule["parent"])
+        return bool(got) and all(isinstance(d, dict) and self.mine(d) for d in got)
 
     def needs(self, rule):
         need = rule.get("needs")
