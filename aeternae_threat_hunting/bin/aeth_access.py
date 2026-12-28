@@ -410,18 +410,32 @@ def load_sealed(path=None, secret=None):
 
 
 def save_sealed(keys, path=None, secret=None):
-    """Writes the sealed file (whole, then swapped in). False when it could not be written; never raises."""
-    path = path or sealed_path()
+    """Writes the sealed file (whole, then swapped in). False when it could not be written; never raises. On Windows a file cannot
+    be swapped in while another process has the old one open to read it: that is tried again for a second and a half. Whatever
+    happens, the temporary file does not stay."""
+    path, tmp = path or sealed_path(), ""
     try:
         text = seal({"keys": keys, "at": int(time.time())}, _server_secret() if secret is None else secret)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = "%s.%d.%s.tmp" % (path, os.getpid(), base64.b16encode(os.urandom(4)).decode("ascii"))
         with open(tmp, "w", encoding="ascii") as fh:
             fh.write(text)
-        os.replace(tmp, path)
-        return True
+        for left in (3, 2, 1, 0):
+            try:
+                os.replace(tmp, path)
+                return True
+            except PermissionError:
+                if os.name != "nt" or not left:
+                    raise
+                time.sleep(0.5)
     except Exception:
         return False
+    finally:
+        if tmp:
+            try:
+                os.remove(tmp)                    # gone already when it was swapped in
+            except OSError:
+                pass
 
 
 def _take(lock):

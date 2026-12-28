@@ -186,6 +186,21 @@ tmp = tempfile.mkdtemp(); path = os.path.join(tmp, 'local', X.SEALED_NAME)
 assert X.load_sealed(path, S1) == {} and X.save_sealed({'aeth_ai\nopenai': 'plain-key-value-1'}, path, S1) and X.load_sealed(path, S1) == {'aeth_ai\nopenai': 'plain-key-value-1'}
 assert X.load_sealed(path, S2) == {} and 'plain-key-value-1' not in open(path).read()
 assert X.save_sealed({'a\nb': 'x'}, os.path.join(tmp, 'nofile', 'x', X.SEALED_NAME), b'') is False        # cannot seal: says so, does not raise
+# Windows: the old file cannot be replaced while a reader has it open. Tried again for a moment; no temporary file stays, whatever happens.
+def _swap(fails, system):
+    real, name, nap, calls = X.os.replace, X.os.name, X.time.sleep, []
+    def replace(a, b):
+        calls.append(a)
+        if len(calls) <= fails: raise PermissionError(13, 'in use by another process')
+        return real(a, b)
+    X.os.replace, X.os.name, X.time.sleep = replace, system, lambda s: None
+    try: return X.save_sealed({'aeth_ai\nopenai': 'plain-key-value-%d' % fails}, path, S1), len(calls)
+    finally: X.os.replace, X.os.name, X.time.sleep = real, name, nap
+_left = lambda: [f for f in os.listdir(os.path.dirname(path)) if f.endswith('.tmp')]
+assert _swap(2, 'nt') == (True, 3) and X.load_sealed(path, S1) == {'aeth_ai\nopenai': 'plain-key-value-2'} and _left() == []
+assert _swap(9, 'nt') == (False, 4) and X.load_sealed(path, S1) == {'aeth_ai\nopenai': 'plain-key-value-2'} and _left() == [], 'a reader that stays: given up, the old file whole, nothing left behind'
+assert _swap(1, 'posix') == (False, 1) and _left() == [], 'elsewhere a refusal is a refusal: not tried again'
+assert X.save_sealed({'aeth_ai\nopenai': 'plain-key-value-1'}, path, S1) and _left() == []
 
 # ---- who gets a key ----
 CREDS = [{'realm': 'aeth_ai', 'username': 'openai', 'clear_password': 'K-AI'}, {'realm': 'aeth_ticket', 'username': 'jira', 'clear_password': 'K-JIRA'},
