@@ -2,12 +2,13 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
-## 0.11.0 build 183: what a Splunk 10 showed, and "cannot be read" is no longer "empty" (27 December 2026)
+## 0.11.0 build 183: what a Splunk 10 showed, "cannot be read" is no longer "empty", and alert runs that cannot file wait (28 December 2026)
 
 Install it over the version you have. **Do once, on Splunk 10 only, if you installed a pack there with build 182:** Setup > Detection packs, remove
 the pack and install it again. Its detections were all parked.
 
-**Know before you install: a run that cannot read its rules now files no alert.** See "Alerts" below.
+**Know before you install: an alert run that cannot read its rules no longer files by guesswork. It keeps its rows in a file and files them when
+Splunk's store answers again.** See "Alerts" below: who is held, where, for how long.
 
 * The app ran on a Splunk 10 for the first time: Splunk Enterprise 10.9.0.3 on Linux, Python 3.13, a test copy without data. Installed from the
   package for Splunkbase, the detections and the test events unpacked over it; all 11 search commands; Setup's first run; all 15 pages in a browser;
@@ -51,17 +52,29 @@ looked empty and could be written over with a form's defaults, a muted detection
 this in every part of the app. This build repairs the places listed here; what they named and is still
 open is under "Known and not changed". The rule of the repairs: four answers are told apart, there, not there (404: the only one that may mean
 "empty"), refused (401, 403), and not readable right now; from the last two nothing is concluded and nothing is written; a read may be asked
-again, a write is not sent a second time on a guess (the test-data loader alone sends its own state record again after a 503).
+again, a write is not sent a second time on a guess.
 
 * **Alerts.** The alert action reads the clients, the mutes, the tunings and the open alerts before it files anything, and for rows of a detection
   (rows with a rule id) also the detections switched off per client and the governor's limit. When one of them cannot be read it asks again for up
-  to three minutes (reads that are slow by themselves can add to that); on the test copy an alert sent in the first minute after a start was filed
-  about 45 seconds later. When it still cannot be read, or Splunk refuses the read, **the run files nothing**. Before, it filed
-  the rows without the rules it could not read: muted detections opened alerts, and a client's alert could be filed as the site's own. The price:
-  such a run also loses an alert that no rule would have touched. A run that files nothing writes an ERROR line with the words NOTHING FILED to
-  splunkd.log (what could not be read, the search, the number of rows, and a `| sendalert aeth_queue ...` with the options of that run), ends with
-  exit code 2 and counts on Engine health; the search "AETH Alert - SOC engine problem" opens an alert of the kind "alerts not filed" when it next
-  runs and can file (it looks back 70 minutes). The rows are not kept: run the search again over the same time with that `sendalert` at its end.
+  to three minutes; on the test copy an alert sent in the first minute after a start was filed about 45 seconds later. Before, it filed the rows
+  without the rules it could not read: muted detections opened alerts, and a client's alert could be filed as the site's own. Now it files nothing
+  by guesswork, **and the rows are kept**:
+  * **Held.** When the store still does not answer, or the reads of a run have taken 15 minutes together, the run puts its rows into a file in
+    `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that begins `HELD:` and ends with exit code 2. So do the rows of alerts that could not be
+    saved because the store went away between the reading and the writing. At most 500 files, 200 MB, 7 days. The files hold rows of your logs,
+    and of your clients' logs; they hold no key and no password.
+  * **Filed later.** The new search "AETH Queue - File held rows" (every 5 minutes) and every run of the system or an admin that has filed its own
+    rows file what waits (`FILED FROM HOLD:`): by the mutes, tunings, switches and governor as they are then, and for the client each row was found
+    for, when the clients could be read before the run had to stop. When they could not, the client is looked up at filing; one that was removed
+    while the rows waited still owns them. An open alert for the same thing gets the hits; the audit event says how long the rows waited (`held_s`).
+  * **Who is held.** Runs of Splunk's system user (every search that belongs to nobody: all that ship with the app) and of holders of the right
+    `admin_all_objects`. A search owned by somebody else, a `power` user too, is not held: the system would store evidence for him that he may not
+    store himself. Give such a detection to an admin or to nobody.
+  * **`NOTHING FILED:`** (ERROR, with the search, the number of rows and a `| sendalert aeth_queue ...` that sends them again) is still what a run
+    says when Splunk refuses a read (401, 403), when its owner is not held, when the holding place is full, when rows have waited more than 7
+    days, and when a held file failed five times for a reason of its own (it is then in the folder `bad` in there, kept for a person to look at).
+  * The search "AETH Alert - SOC engine problem" keeps its kind "alerts not filed" for those lines and has the new kind "alerts waiting" for rows
+    held more than 10 minutes; Engine health shows "Runs held / filed later". The app's own README says the rest: clusters, the lock, the limits.
   The governor: when its count of a rule's alerts cannot be read, it does nothing for that rule in that run, the alerts are filed, and a WARN line
   says so; an answer that is not a list of alerts no longer switches a detection off. One tuning record that makes no sense no longer hides the
   tunings after it.
@@ -78,9 +91,14 @@ again, a write is not sent a second time on a guess (the test-data loader alone 
   page says that the queue could not be read yet, looks again by itself and loads its lists without a reload. Counters show "–", not 0, while
   nothing was read. The AI box saves the conversation only after it asked for the stored one and got it, or was told that there is none; the
   burnout switch does not save from settings it could not read. Tuning's "Restore" is offered to the SOC roles only (the gate refused it for
-  everybody else already). A hunt sent to the queue says how its search ended.
-* **Setup.** Every form that shows what is saved reads it first, and its Save is off until Splunk answered with the record or said that there
-  is none; when the read fails, the fields are shut as well (the OSINT keys form shows no saved key and writes only the keys you type). While
+  everybody else already). A hunt sent to the queue says how its search ended. A stored conversation of the AI box that is damaged is left as it
+  is: the box says so and keeps new messages on that page only, until "New chat" replaces it. Where the site's name, the site's own age targets or
+  the swarm's model could not be read, the pages say so.
+* **Setup.** Every form that shows what is saved reads it first. Its fields and its Save are shut from the moment the page asks until Splunk
+  answered with the record or said that there is none, so a late answer no longer replaces what you typed (the OSINT keys form shows no saved key
+  and writes only the keys you type). When the page has stopped looking by itself, or Splunk refused, the button **Read again** comes under the
+  form's line: it reads once more and then goes on as when the page is opened. No form needs a reload any more. A list of saved keys, tokens,
+  roles or users that comes back empty beside an error message of Splunk's is a failed read, not "none saved". While
   Splunk is starting the page looks again by itself for about three minutes; after a refusal it says what to do. "Saved", "No key saved" and
   "Restart Splunk" are no longer said after a read that failed. "Scan again" and "Finish setup" read the Data settings first and write nothing when
   that read fails or is refused. A role, a field stanza, a macro or a group is created only after Splunk said that it is not there (404). Save ticketing needs
@@ -92,41 +110,55 @@ again, a write is not sent a second time on a guess (the test-data loader alone 
   first, then the installed version is taken out, then the new one is written; before, the old version went first. "Install all packs" and the
   first run no longer put an older version from the shelf over a newer installed one, also when the newer one arrived while they were checking.
   The list of installed packs is read again before every install, and nothing is installed when it cannot be read. The Okta form reads what is
-  saved before it lets you save.
-* **Scripts.** The test-data loader no longer notes a file as handed over when the call that hands it to Splunk got no answer. When the read of its settings
-  fails or is refused, the AI says that they could not be read, or that your role may not read them, where it said "not set up yet", and it picks no alert when it cannot read the
-  clients, whose own limits it would overrun. A search that answers with an error and no rows is a failed search, not "no rows" (the AI, the Optimizer,
-  Setup, Detections). The Hudson Rock pull ends when the read of the clients fails; before, it went on with the site's own domains.
-  Enrichment makes no paid lookup while its cache does not answer. The backup's purge deletes the notes of an alert page by page and the alert
-  last. The Okta input writes UTF-8 on every platform and talks to splunkd without a proxy; a token whose read fails, or does not come as JSON, is not "no token saved".
+  saved before it lets you save. Remove and the on/off switch of a pack read the list of installed packs first, and do nothing when it cannot be
+  read or the pack is not in it any more. A check that ends in a count has to bring a number: an answer without one is asked again, and the
+  pack stops unchanged. The Okta form, the add-ons and the last report take an answer for what is saved only when it is that record.
+* **Scripts.** A script takes an answer for a record only when it carries the key that was asked for, and for a search result only when it has
+  a list of results; anything else is a failed read, not "nothing saved" or "no rows": the AI's settings and profile, the ticket command's
+  settings, its described ticket systems and a client's own project, the test-data loader's state, the backup, Hudson Rock, the Okta input, the
+  Optimizer, `aethq`, `aethmine`, `aethreplay`. So no ticket goes to the site's project, or out through a shipped description of a ticket system,
+  because the site's own could not be read; the AI does not answer with the shipped profile in place of the site's; the Optimizer offers no
+  "Switch it off" for an app whose use it could not read. When the read of its settings fails or is refused, the AI says that they could not be
+  read, or that your role may not read them, where it said "not set up yet", and it picks no alert when it cannot read the clients, whose own
+  limits it would overrun. A search that answers with an error and no rows is a failed search, not "no rows" (the AI, the Optimizer, Setup,
+  Detections). The Hudson Rock pull ends when the read of the clients fails; before, it went on with the site's own domains.
+  The test-data loader writes its state once, keeps a Pause that was pressed meanwhile, and does not hand a file to Splunk a second time on a
+  guess: a file of which Splunk did not say whether it took it is counted as "may be missing" and named. Enrichment makes no paid lookup while
+  its cache does not answer or is refused. The backup writes nothing when a collection does not come as a list of records; its purge deletes
+  the notes of an alert page by page and the alert last, goes on past an alert it cannot purge, and says how many stayed and why. The Okta input
+  writes UTF-8 on every platform and talks to splunkd without a proxy; a token whose read fails, or does not come as JSON, is not "no token saved".
 * **The installer of the detections.** A second independent review ran it, as first built, on Windows against 55 files: the real one, and 54
   damaged or hostile ones, which were all refused; a third ran the released file again. Changed after them: detections of another build count as
   not installed, by the build in their own manifest; a file that is not on GitHub yet says so, and no longer "this Splunk cannot reach GitHub"
   (code `not_there`); no request for the download is begun after its two minutes, the ones that only send on included (a read that is under way
   can run over by up to 20 seconds); only the capability `admin_all_objects` makes an admin; an audit event that could not be written is said;
-  the event's field is `taken_from`.
-* Tests: `tests/test_setup_failures.js`, `tests/test_packs_failures.js` and `tests/test_pages_failures.js` run the real page scripts against a
+  the event's field is `taken_from`; the next install, and a press that finds everything in place, removes the temporary files that an install
+  which was killed left behind.
+* Tests: `tests/test_queue_hold.py` runs the alert action against a store that is away, comes back, loses an answer or dies half way.
+  `tests/test_setup_failures.js`, `tests/test_packs_failures.js` and `tests/test_pages_failures.js` run the real page scripts against a
   Splunk that answers 503, 401, 403, 404, nothing, or something else than asked. Each repair was taken out once to see its test fail.
 
 Known and not changed in this build:
 
-* The rule above is not kept everywhere yet. Known places where an answer that is no answer still passes: the test-data loader (a file that
-  Splunk refused can still count as taken when the look that follows fails too; a Pause pressed during a batch can be overwritten), enrichment
-  when its cache is refused and not just silent (it then looks up without a cache), the AI box when the stored conversation is there and cannot
-  be parsed (the next message replaces it), the Optimizer, the Hudson Rock pull, the Okta input, a few reads in the commands and a few reads of Setup (the lists of
-  saved keys and tokens, for one) when Splunk answers 200 with something that has the shape of another answer; the AI's and the ticket
-  command's own settings, the test-data loader's state and the backup when Splunk answers 200 with its own error message in place of a record
-  (they take it for the settings, or for nothing saved; we have not seen a Splunk answer so); and a pack's Remove, which does not read the list
-  again first.
-* A store that stays unreadable for more than about three minutes: most Setup forms stay shut until the page is loaded again (Data and Tickets
-  read again when you press their buttons).
-* The rows of an alert run that filed nothing are not kept for a later run. Two runs of one search that waited for the store together can file
-  the same alert twice. The three minutes are the time in which the action asks again, not a limit on the whole run.
-* The backup's purge stops at the first alert whose notes cannot be deleted.
-* An install of the detections that is killed in the middle of writing (the process, not an error) leaves temporary files behind; the next install
-  puts the detections right, the temporary files stay. Two installs started within the same moment are kept apart by a lock file, not by the
-  operating system.
-* Not run on Splunk 9.0.0 since build 180, and never on Windows by us: the installer's own tests ran on Windows with Python 3.12.
+* **Held rows.** An alert can in rare cases be there twice, or have its hits twice: a run that had to wait and a run that starts just as the store
+  is back can both open the same alert, and after a lost answer an alert that was already there is recognised only while nobody and no other run
+  has changed it since. Rows without a client of their own (`aeth_client`, which every detection pack sets) keep their client only when the
+  clients could be read before the run stopped: do not change a client's patterns while rows wait. In a search head cluster every member holds
+  its own rows, only a run on that member files them, and the lock works on one member. When a run is killed after its held file is done and
+  before its events are stored, that evidence is lost, as for any run. What is in the folder `bad` stays until a person deletes it or its room is
+  needed. A custom role with `admin_all_objects` but without the right to write to an index is held all the same. A site that set the action's
+  `maxtime` lower than the app's 30 minutes can have a run killed before it holds.
+* **The rule above is not kept everywhere yet.** Known places: the password store when it is read through Splunk's own library (the Hudson Rock
+  key, the keys for analysts): a wrong answer arrives there as an empty list. Evidence and rule text for the AI and for tickets are best effort.
+  The search parser's answer is accepted whatever its body (an install runs every detection after it; the first-run row "Searches Splunk
+  accepts" does not). A pack's own test that returns no row means "matched nothing". The site's name and the swarm's model are read once per
+  page. Setup's and the AI box's reads by key ask for a key, not for the very key that was asked for. The Optimizer's hourly look takes an empty
+  body for a failed search; on 9.0.0 and 10.9.0.3 a search without rows answers with an empty list, as it should.
+* **The test-data loader.** A file of which Splunk did not say whether it took it may be missing from the index: it is counted and named, its
+  raw file is deleted, and no button fetches it again. If one file takes more than 15 minutes to download, the lease runs out and a second batch
+  can hand it over as well. A Pause pressed in the instant between the loader's read of its state and its write is lost.
+* An install of the detections: two installs started within the same moment are kept apart by a lock file, not by the operating system; the
+  lock file of a run that died stays.
 
 ## 0.11.0 build 182: the app can come without its detections (27 December 2026)
 
