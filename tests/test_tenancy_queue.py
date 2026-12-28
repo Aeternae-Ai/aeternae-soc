@@ -326,7 +326,6 @@ print('governor tests passed: per client, default client counts old and new aler
 
 # ---- a registry that cannot be read files nothing under a guess (build 184) ---------------------------------------------------------------------------
 reset(aeth_settings=DEPLOY, aeth_clients=[client('acme', 'Acme Corp', 'win_acme')])
-fail.add('aeth_clients')
 keep, Q.STORE_WAIT = Q.STORE_WAIT, 0                                                                          # no waiting here; test_tenancy_volume.py has the wait
 for down in ('aeth_clients', 'aeth_settings'):
     fail.clear(); fail.add(down)
