@@ -34,9 +34,11 @@ Splunk's store answers again.** See "Alerts" below: who is held, where, for how 
 * The first-run report knows 10.9.0.3 as a version the app was run on.
 * **Finish setup on Splunk 10.** "Finish setup and open the Command center" landed on Splunk's own page 'The app has not been fully configured':
   splunkd has the app marked as configured at once, but Splunk Web 10 goes on for about ten seconds showing that page in place of every page of
-  the app, and it does not refresh by itself. Setup now says "Setup is finished. Opening the Command center…", waits until Splunk Web serves
-  the Command center, and then opens it; an error page, the sign-in page and Splunk's page "has not been fully configured" do not count,
-  and after 45 seconds it opens in any case. Measured and tried on the test copy.
+  the app, and it does not refresh by itself. Setup now says "Setup is finished. Opening the Command center…" and looks at the Command center's
+  address until the answer is a good one (HTTP 200) that was not sent on to another page, does not say "has not been fully configured" and has
+  no title that begins with "Manager"; then it opens it, and after 45 seconds it opens it in any case. These looks do not prove that the page
+  is the Command center: a sign-in or error page that comes as a good answer without these marks is taken for it. Measured and tried on the
+  test copy.
 * **Setup fetches the detections.** The package for Splunkbase comes without them (build 182), and until now you had to unpack a second file over the
   app by hand and restart Splunk. Now Setup > Detection packs has a button for it, and "Set everything up and check it" does it by itself. No command
   line, no restart. A Splunk that cannot reach GitHub takes the file from the app's folder `local/`: fetch it on another computer, put it there under
@@ -68,9 +70,10 @@ again, a write is not sent a second time on a guess.
   is killed, or a machine that goes down, can say nothing. One case nobody can decide: when the results file Splunk named is not there and
   what Splunk gave the action does not say whether there was a first result, the run is taken for one that found nothing, and a WARN line
   that begins `RESULTS NOT KNOWN:` says so. (A search that found nothing looks different: on the Splunk 10 test copy Splunk then names a
-  file that is not there and says outright that there is no first result, for `| sendalert` and for a scheduled alert alike.)
+  file that is not there and says outright that there is no first result, for `| sendalert` and for a scheduled alert alike. For a
+  scheduled one that file is Splunk's own `results.srs.zst`: a file of that kind is known by its name and never read as if it were a CSV.)
   * **Held.** When the store still does not answer, or the reads of a run have taken 15 minutes together (an answer whose body comes drop by
-    drop is given up then too, at most 30 seconds later; not one whose header lines come drop by drop), the run puts its rows into a file in `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that
+    drop is given up then too, at most 30 seconds later; not one whose header lines or chunk-size lines come drop by drop), the run puts its rows into a file in `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that
     begins `HELD:` and ends with exit code 2. So do the rows of alerts that could not be saved because the store went away between the reading and
     the writing, the rows a run has not saved 26 minutes after its start (Splunk stops the action after 30, and a store that hangs while it saves
     would use them up), and the rows of a run that ends with an error nobody foresaw. At most 500 files, 200 MB and 7 days; a few files more
@@ -95,6 +98,8 @@ again, a write is not sent a second time on a guess.
     of the search is damaged (the rows before a damaged spot are filed) or is missing or empty although Splunk named a first result, when
     what Splunk gave the action is not what it should be, when a run of somebody who is not held ends with an error,
     and when a held file failed five times for a reason of its own (it is then in the folder `bad` in there, kept for a person to look at).
+    When the rows of a run could not be kept for later, the end of the line says why: no room, more than one held file may have, a search of
+    a user whose rows are not held (or Splunk did not say whose it is), or a file that could not be written.
     `bad` has no age limit: its oldest files are deleted only when that makes the room rows need that have to wait, and a WARN line names each.
   * **One at a time in the folder.** Every step in which a run looks at a held file, a claim or the lock and then acts on it is made under a
     lock of the operating system (on the empty file `guard`, which stays there): two runs cannot take one held file, and none can remove
@@ -142,16 +147,19 @@ again, a write is not sent a second time on a guess.
 * **Setup.** Every form that shows what is saved reads it first. Its fields and its Save are shut from the moment the page asks until Splunk
   answered with the record or said that there is none, so a late answer no longer replaces what you typed (the OSINT keys form shows no saved key
   and writes only the keys you type). On the Data form that goes for Scan again and Finish too; once the page has stopped looking by itself
-  they can be pressed again, and they read the settings first and write only when that worked. When the page has stopped looking by itself, Splunk refused, or the answer could not be put into the form,
-  the button **Read again** comes under the form's line: it reads once more and then goes on as when the page is opened. No form needs a reload
-  any more. A list of saved keys, tokens, roles or users that comes back empty beside an error message of Splunk's is a failed read, not "none
+  they can be pressed again, and they read the settings first and write only when that worked. When Splunk does not answer the read of the Data
+  settings within 30 seconds, that counts as a failed read: the page looks again, and when it stops looking, Read again, Scan again and Finish
+  are there (after up to about eight minutes when no look is answered at all); an answer that comes after its time changes nothing in the form.
+  When the page has stopped looking by itself, Splunk refused, or the answer could not be put into the form,
+  the button **Read again** comes under the form's line: it reads once more and then goes on as when the page is opened. After a read that
+  failed, no form needs a reload any more; a read that never gets any answer is under "Known and not changed". A list of saved keys, tokens, roles or users that comes back empty beside an error message of Splunk's is a failed read, not "none
   saved", and so is a list with an entry that has no name, no content or, for a key, no user name: the forms that rest on it stay shut. While
   Splunk is starting the page looks again by itself for about three minutes; after a refusal it says what to do. "Saved", "No key saved" and
   "Restart Splunk" are no longer said after a read that failed. "Scan again" and "Finish setup" read the Data settings first and write nothing when
   that read fails or is refused. A role, a field stanza, a macro or a group is created only after Splunk said that it is not there (404). Save ticketing needs
   the settings and a readable list of saved tokens; with either missing the form stays shut. A saved list of your own ticket systems that is
   damaged is no longer taken for "none": Setup says what is wrong, shows the text in the box so that you can correct it, and does not save the
-  ticketing form until then, so the settings of those systems stay. A settings field that holds something other than text or a number is no
+  ticketing form until then, so the settings of those systems stay. A settings field that holds an object or a list is no
   longer shown as "[object Object]" and saved as that in the Data, ticketing, AI, AI profile, Hudson Rock, queue and access forms: the form
   stays shut, nothing is written, and Read again comes. **After the update Setup tells a site with clients that its client map was written by an earlier version: press
   Save clients once** (Scan again and Finish do it too). If Save clients names a problem first, such as a pattern that covers another client's
@@ -225,6 +233,12 @@ Known and not changed in this build:
   was taken down on 10.9.0.3 only, in five kinds of runs, and none was of this kind; 9.0.0 was not tried. Every search that ships with the app,
   and every one that Setup or the pack page makes, triggers on "more than 0 results": Splunk does not run the action for them when they found
   nothing.
+* **A read in Setup that never gets an answer.** Only the Data settings have a time limit for their read. When Splunk never answers the read of
+  another form in Setup (no error, no answer at all), that form stays shut without Read again until the page is loaded again: ticketing, ticket
+  systems, AI, clients, queue, access, Hold or Run, users and groups, AI profile and Hudson Rock. Without the ticket systems, Save ticketing
+  saves nothing; without the clients, Save access saves nothing and the scan at opening does not start, while Scan again and Finish work. The
+  OSINT keys form stays usable. Nothing that is saved is changed by this. A Splunk that always needs more than 30 seconds for the Data record is
+  taken for one that does not answer.
 * **Client records that Setup did not write.** A record written by something else can be spelled in a way that the search, Setup and the alert
   action read differently: a list such as `*,pc1`, a mode in capitals or with spaces around it, a name with a no-break space, a list that is
   only a line break. Setup's Save does not write a record again for its spelling alone. Records that Setup wrote are not affected.
