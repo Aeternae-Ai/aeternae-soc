@@ -65,8 +65,8 @@ again, a write is not sent a second time on a guess.
   without the rules it could not read: muted detections opened alerts, and a client's alert could be filed as the site's own. Now it files nothing
   by guesswork, and **every row a search found is filed, held, or named in a line `NOTHING FILED` with the way to send it again.** Only a run that
   is killed, or a machine that goes down, can say nothing.
-  * **Held.** When the store still does not answer, or the reads of a run have taken 15 minutes together (an answer that comes drop by drop is
-    given up then too, at most 30 seconds later), the run puts its rows into a file in `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that
+  * **Held.** When the store still does not answer, or the reads of a run have taken 15 minutes together (an answer whose body comes drop by
+    drop is given up then too, at most 30 seconds later; not one whose header lines come drop by drop), the run puts its rows into a file in `$SPLUNK_HOME/var/aeternae_held`, writes a WARN line that
     begins `HELD:` and ends with exit code 2. So do the rows of alerts that could not be saved because the store went away between the reading and
     the writing, the rows a run has not saved 26 minutes after its start (Splunk stops the action after 30, and a store that hangs while it saves
     would use them up), and the rows of a run that ends with an error nobody foresaw. At most 500 files, 200 MB and 7 days; a few files more
@@ -74,7 +74,8 @@ again, a write is not sent a second time on a guess.
     clients' logs, as the search found them: no key or password of the app is written there, but a row can hold a password that was in a log.
   * **Filed later.** The new search "AETH Queue - File held rows" (every 5 minutes) and every run of the system or an admin that has filed its own
     rows file what waits (`FILED FROM HOLD:`): by the mutes, tunings, switches and governor as they are then, and for the client each row was found
-    for, when the clients could be read before the run had to stop. A row that carries its client (every detection pack puts it there) keeps it.
+    for, when the clients could be read before the run had to stop. A row that carries a client's id (every detection pack puts it on a
+    client's rows) keeps it; a row a pack marked as the site's own ("-") counts as one without a known client.
     For the other rows of a run that could not read the clients, the client is looked up at filing, but only while the clients are still the ones
     of then: **when the clients were changed while such rows waited, they are not filed.** Whose they are is not known any more, and the rules of
     now could give one client's rows to another. They go to the folder `bad` in there, in a file of their own, with a `NOTHING FILED` line; the
@@ -90,12 +91,16 @@ again, a write is not sent a second time on a guess.
     of the search is damaged or missing (the rows before a damaged spot are filed), when a run of somebody who is not held ends with an error,
     and when a held file failed five times for a reason of its own (it is then in the folder `bad` in there, kept for a person to look at).
     `bad` has no age limit: its oldest files are deleted only when that makes the room rows need that have to wait, and a WARN line names each.
-  * **One at a time in the folder.** Every change in the held folder is made under a lock of the operating system (on the empty file `guard`,
-    which stays there): two runs cannot take one held file, and none can remove another's lock. A second model's run of the tests on Windows
+  * **One at a time in the folder.** Every step in which a run looks at a held file, a claim or the lock and then acts on it is made under a
+    lock of the operating system (on the empty file `guard`, which stays there): two runs cannot take one held file, and none can remove
+    another's lock. Taking room for a new file goes on without its turn after 5 seconds; setting rows aside and clearing away stale
+    temporary files are outside it. A second model's run of the tests on Windows
     had shown both: there, two renames of one file at the same moment can both be told that it worked. When another process keeps that lock, the
     log says so in a `HELD:` line with the number of runs that wait.
   * **Events once.** When a filed file cannot be deleted (on Windows while another program, such as a virus scanner, has it open), its alerts
     are in the queue, and their evidence and audit events are written once, by the run that can delete it; until then a `HELD:` line says so.
+    That holds for as long as the store can say that the alerts are saved: a file older than 7 days whose alerts the store cannot confirm
+    is given up, with a `NOTHING FILED` line that says events may be missing.
   * One very long field in a result (over 131,072 characters) or a NUL byte no longer stops a whole run without a word, and one damaged number in
     a stored alert no longer stops every client's alerts of that run.
   * The search "AETH Alert - SOC engine problem" keeps its kind "alerts not filed" for the `NOTHING FILED` lines and has the new kind "alerts
@@ -164,13 +169,14 @@ again, a write is not sent a second time on a guess.
   read, or that your role may not read them, where it said "not set up yet", and it picks no alert when it cannot read the clients, whose own
   limits it would overrun. A search that answers with an error and no rows is a failed search, not "no rows" (the AI, the Optimizer, Setup,
   Detections). The Hudson Rock pull ends when the read of the clients fails; before, it went on with the site's own domains.
-  The test-data loader writes its state once and keeps a Pause that was pressed meanwhile. On one machine only one batch runs at a time: the
-  operating system holds the lock and lets go of it when the batch ends or dies. A file is handed to Splunk a second time only when Splunk
-  refused it or could not be reached. A file of which it is not known whether Splunk took it, also after a run that was killed, is counted as
+  The test-data loader does not send a write of its state a second time on a guess, and keeps a Pause that it finds when it reads the state
+  again before its last write. On one machine only one batch runs at a time: the operating system holds the lock and lets go of it when the
+  batch ends or dies. There, and with the state as it was saved, a file is handed to Splunk a second time only when Splunk refused it or
+  could not be reached. A file of which it is not known whether Splunk took it, also after a run that was killed, is counted as
   "may be missing" and named, not as installed. When the install cannot make its lock file, the page goes on saying why. Enrichment makes no paid lookup while
   its cache does not answer or is refused. The backup writes nothing when a collection does not come as a list of records; its purge deletes
-  the notes of an alert page by page and the alert last, looks for new notes once more before it deletes the alert and keeps it when it finds one,
-  goes on past an alert it cannot purge, and says how many stayed and why. The Okta input
+  the notes of an alert page by page and the alert last, looks for new notes once more after it has deleted notes and keeps the alert when it
+  finds one, goes on past an alert it cannot purge, and says how many stayed and why. The Okta input
   writes UTF-8 on every platform and talks to splunkd without a proxy; a token whose read fails, or does not come as JSON, is not "no token saved".
 * **The installer of the detections.** A second independent review ran it, as first built, on Windows against 55 files: the real one, and 54
   damaged or hostile ones, which were all refused; a third ran the released file again. Changed after them: detections of another build count as
@@ -199,6 +205,9 @@ Known and not changed in this build:
   any client: it is for Splunk's own account. A custom role with `admin_all_objects` but without the right to write to an index is held all
   the same. A site that set the action's `maxtime` lower than the app's 30 minutes can have a run killed before it holds. Answers whose headers
   or chunk-size lines come drop by drop are not stopped by the time limits.
+* **Client records that Setup did not write.** A record written by something else can be spelled in a way that the search, Setup and the alert
+  action read differently: a list such as `*,pc1`, a mode in capitals or with spaces around it, a name with a no-break space, a list that is
+  only a line break. Setup's Save does not write a record again for its spelling alone. Records that Setup wrote are not affected.
 * **Windows and file systems without locks.** When the file `guard` cannot be locked at all on Windows, held rows wait without an age limit and
   every run says so in a `HELD:` line; a leftover `lock` file then makes every fresh run wait 20 seconds. On Linux and macOS without file locks
   the rows are filed without the guard, with a WARN line, and rare doubles are possible.
