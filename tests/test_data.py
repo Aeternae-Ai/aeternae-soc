@@ -375,6 +375,81 @@ D.write_note = half_note
 try: st = run(sp)
 finally: D.write_note = real_note
 assert halves and len(sp.handed) == len(set(sp.handed)) == 6 and st['files'] == 6 and not st.get('unsure') and os.listdir(folder) == [], (sp.handed, st)
+# ---- the note beside a raw file is a yes only when it says so in so many words, and is written whole or not at all (F4)
+class Killed(BaseException): pass
+def killed_writing(word):
+    class Dies:
+        def __init__(self, path, *a, **kw): self.f = open(path, *a, **kw)
+        def __enter__(self): return self
+        def __exit__(self, *a): self.f.close()
+        def write(self, text):
+            if '00001_' in self.f.name and text == word: raise Killed()
+            return self.f.write(text)
+        def read(self): return self.f.read()
+    run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); D.open = Dies
+    try: run(sp); raise SystemExit('did not die')
+    except Killed: pass
+    finally: del D.open
+    note = D.spool_name(folder, R[1]) + D.HANDED; left = open(note).read() if os.path.exists(note) else None
+    before = len(sp.handed); clock.t += D.LEASE + 1; st = run(sp); names = [h[0] for h in sp.handed]
+    assert len(names) == len(set(names)) and st['done'] == '1' and os.listdir(folder) == [], (names, st, os.listdir(folder))
+    return left, before, len(names), st['files'], st.get('unsure')
+assert killed_writing(D.UNSURE) == (None, 1, 6, 6, None), 'killed before the note was there: the file was not handed over, so it is now, and is not counted without'
+assert killed_writing(D.TAKEN) == (D.UNSURE, 2, 6, 5, [1]), 'killed before the note said "taken": not known'
+for note, sure in ((b'taken', True), (b'', False), (b'\n', False), (b'uns', False), (b'tak', False), (b'taken?', False), (b'\xff\xfe\x00', False)):       # the empty one: also what the state before this one left for "taken"
+    run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); os.makedirs(folder); raw = D.spool_name(folder, R[1])
+    for path, data in ((raw, b'x' * 20), (raw + D.HANDED, note)):
+        with open(path, 'wb') as fh: fh.write(data)
+    st = run(sp); assert len(sp.handed) == 5 and '00001_f1.log' not in [h[0] for h in sp.handed] and fetched == [0, 2, 3, 4, 5] and os.listdir(folder) == [], (note, sp.handed)
+    assert (st['files'], st.get('unsure')) == ((6, None) if sure else (5, [1])) and (sure or ('1 may be missing' in st['note'] and 'f1.log' in st['last_error'])), (note, st)
+# ---- one batch at a time on one machine, whatever the lease says (F6)
+import subprocess, threading
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); both, mine, real_state, ends = threading.Barrier(2), threading.local(), sp.state, []
+def together(key):                                   # both have read "no batch is running" before either goes on
+    got = real_state(key)
+    if not getattr(mine, 'seen', False): mine.seen = True; both.wait(20)
+    return got
+gave_up = threading.Event()
+def meanwhile(path): gave_up.wait(20); gave_up.set(); return False                 # the first one works until the other has given up
+def one_of_two():
+    try: ends.append(run(sp))
+    finally: gave_up.set()
+sp.state, sp.reading = together, meanwhile
+pair = [threading.Thread(target=one_of_two) for _ in (1, 2)]
+for t in pair: t.start()
+for t in pair: t.join(60)
+names = [h[0] for h in sp.handed]; assert len(ends) == 2 and len(names) == len(set(names)) == 6 and ends[0]['note'] == 'another batch is running' and ends[1]['files'] == 6 and ends[1]['done'] == '1', (names, ends)
+# one file takes longer to download than the lease lasts: a second batch of this machine does not start all the same
+run, folder, gone, fetched, clock = world(fetch_takes=D.LEASE + 60); sp = Sp(state={'on': '1'}); real_one, others = sp.oneshot, []
+def and_another(path, index, st_, so): others.append(run(sp)['note']); real_one(path, index, st_, so)
+sp.oneshot = and_another; run(sp, max_seconds=60); assert others == ['another batch is running'] and len(sp.handed) == 1 and fetched == [0], (others, fetched)
+# a batch starts and ends between another one's first look and its lock: that one goes by the state as it is now
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); real_lock, first = D.lock_batch, []
+def late_lock(where):
+    if not first: first.append(1); first.append(run(sp, limit=2))
+    return real_lock(where)
+D.lock_batch = late_lock
+try: st = run(sp)
+finally: D.lock_batch = real_lock
+assert first[1]['files'] == 2 and len(sp.handed) == 2 and st['next'] == 2 and st['files'] == 2, (sp.handed, st)
+# another process has the lock: no batch. It is killed: the lock is free at once, without a stale time, and its file whose note says "not known" is not handed over again
+run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1'}); raw = D.spool_name(folder, R[0])
+code = 'import os, sys, time; sys.path.insert(0, sys.argv[1]); import aeth_data as D; D.lock_batch(sys.argv[2]); os.makedirs(sys.argv[2]); D.write_note(sys.argv[3], D.UNSURE); print("mine", flush=True); time.sleep(120)'
+child = subprocess.Popen([sys.executable, '-c', code, os.path.join(APP, 'bin'), folder, raw], stdout=subprocess.PIPE)
+try: assert child.stdout.readline().strip() == b'mine'; assert run(sp)['note'] == 'another batch is running' and not fetched and not sp.saves
+finally: child.kill(); child.wait(); child.stdout.close()
+st = run(sp); assert len(sp.handed) == 5 and st['unsure'] == [0] and st['files'] == 5 and st['done'] == '1', st
+# the lock is let go when a batch ends, also by an error; the lock file stays, beside the folder; a lock that cannot be made starts nothing
+assert os.listdir(os.path.dirname(folder)).count('spool.lock') == 1 and os.path.getsize(folder + '.lock') == 0
+sp = Sp(state={'on': '1'}); sp.save = lambda key, doc: (_ for _ in ()).throw(D.DataError('not saved'))
+for _ in (1, 2):
+    try: run(sp); raise SystemExit('a lost state went unnoticed')
+    except D.DataError as e: assert str(e) == 'not saved'
+os.remove(folder + '.lock'); os.mkdir(folder + '.lock'); sp = Sp(state={'on': '1'})
+try: run(sp); raise SystemExit('a batch without a lock')
+except D.DataError as e: assert 'could not be locked' in str(e) and 'no batch was started' in str(e)
+assert not sp.handed and not sp.saves
+sp = Sp(); sp.st = {}; os.rmdir(folder + '.lock'); assert run(sp)['note'] == 'not switched on' and not os.path.exists(folder + '.lock'), 'a site that never installs the test data gets no file'
 # a test run counts the unknown ones when it works out how many are left to take
 run, folder, gone, fetched, clock = world(); sp = Sp(state={'on': '1', 'next': 3, 'files': 2, 'unsure': [2]}); st = run(sp, limit=4); assert fetched == [3] and 'limit of 4 files' in st['note'], (fetched, st)
 # an install from the beginning into an empty index: notes of an earlier install go, and nothing else does; once a batch has run, or while the index holds events, they stay

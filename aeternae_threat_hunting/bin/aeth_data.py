@@ -21,7 +21,7 @@ was built with (path in that repository, size, sourcetype, source).
 run does one batch and stops: for the next files of the manifest it downloads each to a spool folder under
 $SPLUNK_HOME/var, checks its size against the manifest, hands it to Splunk (oneshot input, the manifest's sourcetype and
 source, index aeth_attackdata, host attack_data), waits until Splunk has read it, and deletes the raw file. Nothing is left
-on disk but the index. It keeps to three limits and says which one stopped it:
+on disk but the index and an empty lock file, which keeps two batches of one machine apart. It keeps to three limits and says which one stopped it:
   * the daily licence: indexing stops while less than a fifth of the day's quota (1 GB at least) would be left;
   * the disk: a file is fetched only while 2 GB more than its size is free;
   * time: a batch ends after max_seconds, and the scheduled search starts the next one.
@@ -29,6 +29,7 @@ State is one record (aeth_settings key "attackdata"): on, next, files, bytes, fa
 Only an admin (or the scheduler) may run it. Files come from two fixed hosts, by paths of the shipped manifest only.
 """
 import csv
+import errno
 import json
 import os
 import re
@@ -60,7 +61,8 @@ STORE_WAITS = (2, 4, 8)       # seconds between the tries when Splunk's store ca
 UNKNOWN = "unknown"           # Splunk did not say whether it is reading a file
 READ = "read"                 # Splunk lists the file as read to the end: it took it, and is done with it
 HANDED = ".handed"            # a note beside a raw file, from just before it is handed to Splunk until the state knows it: the next batch does not hand it over again.
-UNSURE = "unsure"             # in that note: whether Splunk took the file is not known. An empty note: it did
+TAKEN = "taken"               # in that note: Splunk took the file. Only this word says so
+UNSURE = "unsure"             # in that note: whether Splunk took the file is not known. A note that is empty, cut or says anything else means the same
 
 
 class DataError(Exception):
@@ -195,24 +197,57 @@ def spool_name(folder, row):
     return os.path.join(folder, "%05d_%s" % (row["n"], re.sub(r"[^A-Za-z0-9_.\-]", "_", os.path.basename(row["path"]))[:80]))
 
 
-def write_note(path, text=""):
-    with open(path + HANDED, "w") as fh:
+def write_note(path, text):
+    """Writes the note whole or not at all: under another name first, closed, then renamed. A run that is killed in between leaves the note as it was."""
+    with open(path + HANDED + ".tmp", "w") as fh:
         fh.write(text)
+    os.replace(path + HANDED + ".tmp", path + HANDED)
 
 
 def note_says_unsure(path):
+    """False only when the note says in so many words that Splunk took the file. An empty one is no yes: an earlier state of the app
+    wrote it for "taken", but a run that was killed while it wrote "unsure" left the same, and the two cannot be told apart."""
     try:
         with open(path + HANDED) as fh:
-            return fh.read().strip() != ""
+            return fh.read().strip() != TAKEN
     except (OSError, ValueError):
         return True
 
 
 def drop_note(path):
+    for name in (path + HANDED, path + HANDED + ".tmp"):
+        try:
+            os.remove(name)
+        except OSError:
+            pass
+
+
+def lock_batch(folder):
+    """The one lock of all batches of this machine that use this spool folder: what to give to os.close() when the batch ends, or None when
+    another batch has it. The operating system holds it for the process, on the file <folder>.lock, and lets go of it when the process ends,
+    however it ends: so nobody has to guess whether a lock is left over, and none is ever taken from a batch that still works. The file itself
+    stays, empty: were it deleted, two batches could each lock a file of that name. A lock that cannot be made is an error, not a free way."""
+    path, fd = folder + ".lock", None
     try:
-        os.remove(path + HANDED)
-    except OSError:
-        pass
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK):
+                raise
+            os.close(fd)
+            return None
+        return fd
+    except OSError as exc:
+        if fd is not None:
+            os.close(fd)
+        raise DataError("%s could not be locked (%s), so no batch was started" % (path, type(exc).__name__))
 
 
 def forget_handed(folder):
@@ -369,25 +404,48 @@ def _day(now):
     return time.strftime("%Y%m%d", time.gmtime(now))
 
 
-def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=None, fetcher=fetch, disk=shutil.disk_usage,
-              sleep=time.sleep, now=time.time, remove=os.remove, max_files=BATCH_FILES, max_bytes=BATCH_BYTES, limit=0):
-    """One batch. Returns the state it saved.
+def not_now(st, started):
+    """Why no batch may start on this state, or ""."""
+    if st.get("on") != "1":
+        return st.get("note") or "not switched on"
+    return "another batch is running" if st.get("lease") and started - float(st.get("lease") or 0) < LEASE else ""
+
+
+def run_batch(sp, rows, index=INDEX, key="attackdata", folder=None, now=time.time, **opts):
+    """One batch, when none is running. Returns the state it saved. Batches of this machine are kept apart by the lock: it is taken before
+    the batch reads the state it works on, and let go after the batch has saved it for the last time. The lease in the state is for a batch on
+    another search head, which does not see the lock; it does not keep out one that starts there at the same moment."""
+    folder = folder or spool_dir(index)
+    st = sp.state(key)
+    why = not_now(st, now())
+    if why:
+        return dict(st, note=why)
+    lock = lock_batch(folder)
+    if lock is None:
+        return dict(st, note="another batch is running")
+    try:
+        return _batch(sp, rows, index, key, folder, now, **opts)
+    finally:
+        os.close(lock)
+
+
+def _batch(sp, rows, index, key, folder, now, max_seconds=420, fetcher=fetch, disk=shutil.disk_usage, sleep=time.sleep, remove=os.remove,
+           max_files=BATCH_FILES, max_bytes=BATCH_BYTES, limit=0):
+    """The batch itself, under the lock. The state is read again here: another batch may have ended since run_batch looked.
 
     Every file is on record (pending) and saved before the next one is touched, and a note lies beside it from just before it is
     handed over until then, so a run that dies half way never hands a file to Splunk twice. Pause is honoured before every file. Files that could not be fetched are tried again, twice,
     when the rest is done. Bytes handed over today are counted here too, because Splunk's licence usage lags behind."""
     st = sp.state(key)
     started = now()
-    if st.get("on") != "1":
-        return dict(st, note=st.get("note") or "not switched on")
-    if st.get("lease") and started - float(st.get("lease") or 0) < LEASE:
-        return dict(st, note="another batch is running")
+    why = not_now(st, started)
+    if why:
+        return dict(st, note=why)
     saved_limit = int(st.get("limit") or 0)
     if saved_limit:
         limit = min(limit, saved_limit) if limit else saved_limit
     st["lease"] = started
     sp.save(key, st)
-    folder = folder or spool_dir(index)
     left = lambda: max_seconds - (now() - started)
     by_n = {r["n"]: r for r in rows}
 
@@ -498,7 +556,7 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
                             item["unsure"] = "1"
                         elif not known:
                             try:
-                                write_note(dest)
+                                write_note(dest, TAKEN)
                             except OSError:       # then the note goes on saying "not known", which hands nothing over twice either
                                 pass
                         st["pending"] = (st.get("pending") or []) + [item]
