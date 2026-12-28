@@ -377,7 +377,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
           return { j: j };
         });
       }).catch(function (e) {
-        // Splunk Web gives up on a search after about 30 seconds. A Splunk that is starting or gone says so at once: a fault that took this long is about this one search.
+        // A Splunk that is starting or gone says so at once: a fault that took this long is about this one search (a proxy in front of Splunk Web, or Splunk Web itself on some versions, gives up on a slow search). install() stops the pack when many come out this way.
         var secs = Math.round((Date.now() - t0) / 1000);
         if (parser || secs < 25 || !passing(e) || NO_ROOM.test(e.message)) throw e;
         return { bad: 'Too slow here: after ' + secs + ' seconds its try had given no result (' + why(e) + '). Try it again when Splunk has less to do, or narrow its search in the pack file, then update the pack.' };

@@ -73,8 +73,10 @@ there? Press **Remove** and install it again. Is it not there? See
     LIVE
 ```
 
-Splunk stops check 2 after 30 seconds, check 3 after 45 and check 4 after 30. But Splunk Web waits only about 30 seconds for an answer: when a try has
-given none by then, this one detection is parked as "Too slow here: ...".
+Splunk stops check 2 after 30 seconds, check 3 after 45 and check 4 after 30, and judges the search by what it had found until then. When a try
+fails after 25 seconds or more without a verdict from Splunk, this one detection is parked as "Too slow here: ...". When more than a few of a
+pack come out that way (more than 2, and more than one in twenty), that says more about this Splunk than about them, and the pack stops: "Not
+installed: Splunk answered too slowly for ... of ... detections: it is busy or failing right now. Nothing was changed. Try again in a minute."
 
 A Splunk that is busy, starting or silent gives no verdict, and nothing is parked for it. The page asks three times. Then the pack stops: "Not installed:
 Splunk could not check "...": ... Nothing was changed. Try again in a minute."
@@ -100,7 +102,7 @@ EventCode=4625 | `aeth_client` | bin _time span=1h
 | Too noisy here: more than 10 results in the last 24 hours. ... | On your logs it would bury the queue. | Run it, look at what it finds, and add exceptions for what is normal here (A.8). Or try again on a quieter day. |
 | Fails its own test: ... | The search does not find what its author says it finds. | Is the test wrong, or the search? Correct one of them. In somebody else's pack: tell the author. |
 | Its own test could not be run: ... | Splunk returned an error for the test. | Shorter test events; check the first part of the search. |
-| Too slow here: after ... seconds its try had given no result (...). ... | Splunk Web gave up waiting for the search. | Try the parked ones again when Splunk has less to do, or narrow its search in the pack file, then update the pack. |
+| Too slow here: after ... seconds its try had given no result (...). ... | The try failed after 25 seconds or more, without a verdict from Splunk. | Try the parked ones again when Splunk has less to do, or narrow its search in the pack file, then update the pack. |
 
 #### Trying the parked ones again
 
