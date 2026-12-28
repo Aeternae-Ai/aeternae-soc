@@ -354,7 +354,7 @@ At the end the line next to the button says one of these:
 |---|---|---|
 | Type your organisation's name | Setup > Data, **Name of this site**, then **Scan again** (it saves the field) | It stands in the top bar and on every alert. |
 | Say who works the queue | Setup > Access, **SOC roles**, **Save access** | As shipped: `admin` and `power`. |
-| Press **Finish setup and open the Command center** | Setup > Data | Tells Splunk that the app is set up, so it opens on the Command center from now on. On Splunk 10 the Command center comes about ten seconds later (3.1). |
+| Press **Finish setup and open the Command center** | Setup > Data | Tells Splunk that the app is set up, so it opens on the Command center from now on. On Splunk 10 the Command center comes about ten seconds later (3.1). That is what a test copy with Splunk 10.9.0.3 showed: until then, 10 to 12 seconds, it had a page of its own, which did not refresh by itself. |
 | Look at **Detect > Engine health** after an hour | | "Failed or skipped runs" should be 0. |
 
 Everything else in Setup can wait: tickets, AI, keys, clients.
