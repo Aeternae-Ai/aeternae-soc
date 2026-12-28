@@ -153,7 +153,7 @@ assert src.index('fname, _ = write_backup(self.service)') < src.index('a, n, kep
 assert '(self.confirm or "") != (self.collection or "")' in src and not re.search(r'^\s+name = Option', src, re.M)
 conf = lambda f: open(os.path.join(APP, f), encoding='utf-8').read()
 assert re.search(r'\[aethbackup\]\nfilename = aeth_backup.py', conf('default/commands.conf'))
-assert re.search(r'\[commands/aethbackup\]\naccess = read : \[ admin \], write : \[ admin \]', conf('metadata/default.meta'))
+assert re.search(r'\[commands/aethbackup\]\naccess = read : \[ admin, sc_admin \], write : \[ admin, sc_admin \]', conf('metadata/default.meta'))
 ss = conf('default/savedsearches.conf')
 assert re.search(r'\[AETH Backup - Nightly copy of the queue\][^\[]*search = \| aethbackup action=run\nenableSched = 1', ss)
 assert re.search(r'\[AETH Backup - Delete old closed alerts\][^\[]*search = \| aethbackup action=purge days=365\nenableSched = 0', ss), 'the purge must ship switched off'

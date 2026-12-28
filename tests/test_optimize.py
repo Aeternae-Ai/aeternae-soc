@@ -614,7 +614,7 @@ world.load = lambda key: (_ for _ in ()).throw(ValueError('C:\\secret path')); a
 # ---- the app: command, collection, permissions, searches ----
 conf = lambda f: open(os.path.join(APP, f), encoding='utf-8').read()
 assert re.search(r'\[aethoptimize\]\nfilename = aeth_optimize.py\nchunked = true\npython.version = python3\npython.required = 3.9, 3.13\n', conf('default/commands.conf')) and '[aeth_optimizer]' in conf('default/collections.conf')
-assert re.search(r'\[collections/aeth_optimizer\]\naccess = read : \[ admin, power \], write : \[ admin \]', conf('metadata/default.meta')) and re.search(r'\[commands/aethoptimize\]\naccess = read : \[ \* \], write : \[ admin \]', conf('metadata/default.meta'))
+assert re.search(r'\[collections/aeth_optimizer\]\naccess = read : \[ admin, sc_admin, power \], write : \[ admin, sc_admin \]', conf('metadata/default.meta')) and re.search(r'\[commands/aethoptimize\]\naccess = read : \[ \* \], write : \[ admin, sc_admin \]', conf('metadata/default.meta'))
 ss = conf('default/savedsearches.conf').split('# BEGIN AETH GENERATED PACKS')[0]
 assert re.search(r'\[AETH Optimizer - Watch\][^\[]*search = \| aethoptimize action=watch\nenableSched = 1\ncron_schedule = 6 \* \* \* \*', ss) and re.search(r'\[AETH Optimizer - Daily check\][^\[]*search = \| aethoptimize action=check\nenableSched = 1\ncron_schedule = 33 2 \* \* \*', ss)
 code = conf('bin/aeth_optimize.py').split('End of notice.', 1)[1].split('LICENCE GUARD, the rules in full.')[0]; assert 'admin_all_objects' in code and not re.search(r'https?://[a-z]', code) and 'transforms' not in code

@@ -416,7 +416,7 @@ assert "storage_passwords" not in open(os.path.join(APP, 'bin', 'aethenrich.py')
 # the shipped configuration
 conf = lambda f: open(os.path.join(APP, f), encoding='utf-8').read()
 assert '[aeth_audit_outbox]' in conf('default/collections.conf')
-assert re.search(r'\[collections/aeth_audit_outbox\]\naccess = read : \[ admin \], write : \[ admin, power \]', conf('metadata/default.meta'))
+assert re.search(r'\[collections/aeth_audit_outbox\]\naccess = read : \[ admin, sc_admin \], write : \[ admin, sc_admin, power \]', conf('metadata/default.meta'))
 assert re.search(r"\[AETH Audit - Move analysts' audit events\][^\[]*search = \| aethai action=drain\n[^\[]*cron_schedule = \*/5 \* \* \* \*", conf('default/savedsearches.conf'))
 assert "KV + 'aeth_audit_outbox'" in js
 print('access tests passed (scope, sealed keys, outbox, aethai)')

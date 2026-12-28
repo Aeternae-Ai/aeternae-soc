@@ -2,6 +2,35 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 184: the permissions name Splunk Cloud's admin role beside admin (28 December 2026)
+
+Install it over the version you have, then open Setup and press **Set everything up and check it**: as after every update with the package
+that comes without its detections, the update takes the detections out and that button fetches the ones of this build (the same 7,770).
+
+* **Permissions.** Every list of roles in `metadata/default.meta` that names `admin` now names `sc_admin` too, the role Splunk Cloud gives a
+  customer's administrators in place of `admin`. Splunk's AppInspect warned about each such list (`check_kos_are_accessible`, 25 messages);
+  it no longer does. Nothing else in the app changed: no page, no search, no script.
+  * On Splunk Enterprise there is no role `sc_admin` unless somebody makes one; a role of that name then has in this app what `admin` has.
+  * Setup > Access shows the lists as Splunk gives them, so after the install its line reads "The alert queue is locked to: admin, power,
+    sc_admin." **Save access** writes the lists from your SOC roles, as before, and the line then names those: `sc_admin` is in them only if
+    you put it among the SOC roles.
+  * **This does not make the app run on Splunk Cloud, where it has never been tried.** Setup's own access lists and the gate still go by the
+    role `admin` and the capability `admin_all_objects`.
+* AppInspect 4.4.1 on the package for Splunkbase: 0 errors, 0 failures, 11 warnings (12 before); with the Splunk Cloud checks 10 (11 before).
+  The warnings that stay, and why:
+  * the Splunk SDK for Python in the app is 2.1.1: version 3 needs Python 3.13, and Splunk 9 brings 3.7 or 3.9;
+  * the stanza `[access_combined]` in `props.conf` (two warnings): it gives web access logs the CIM field names the web detections search
+    for; Splunk Cloud does not let an app configure a source type that Splunk ships;
+  * source type names with a slash, such as `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational`: they are the names those logs have;
+  * "private IP 10.9.0.3" and "public IP 192.0.0.9, 192.0.0.10": the first is a version of Splunk in the list of versions the build was run
+    on, the others are the two public addresses inside a reserved range that the OSINT page leaves out of that range;
+  * the rest say that the app has Python scripts, a scripted and a modular input, a KV store and pages made with SplunkJS, and ask for nothing.
+* `tools/check_app.py` refuses a list of roles that names `admin` or `sc_admin` and not both; `tests/test_check_app.py` takes `sc_admin` out of
+  each of the 56 lists in turn and wants the line named.
+* What was run: the test suite on Linux; on the Splunk Enterprise 10.9.0.3 test copy an install over build 183 (Splunk started without a
+  word about the role, the lists show it, the administrator can still write), the detections installed again with the button from the file
+  in `local/`, all 15 pages, and Save access. Not run: Splunk Cloud; Splunk 9.0.0; an install on Windows.
+
 ## 0.11.0 build 183: what a Splunk 10 showed, "cannot be read" is no longer "empty", and alert runs that cannot file wait (28 December 2026)
 
 Install it over the version you have. **Do once, on Splunk 10 only, if you installed a pack there with build 182:** Setup > Detection packs, remove

@@ -245,6 +245,13 @@ def check(path):
         if rel not in files: err("missing: " + rel)
         elif png_size(files[rel][0]) != size: err("%s is %s, not %s" % (rel, png_size(files[rel][0]), size))
     if "metadata/default.meta" not in files: err("missing: metadata/default.meta")
+    else:
+        # Splunk Cloud has the role sc_admin where Splunk Enterprise has admin (AppInspect: check_kos_are_accessible). A list that names one names the other.
+        for n, line in enumerate(text("metadata/default.meta").split("\n"), 1):
+            if not line.startswith("access"): continue
+            for roles in re.findall(r"\[([^\]]*)\]", line):
+                names = [r.strip() for r in roles.split(",")]
+                if ("admin" in names) != ("sc_admin" in names): err("metadata/default.meta line %d: a list of roles names admin or sc_admin, and not both: [%s]" % (n, roles.strip()))
     for rel in sorted(files):
         if rel.startswith(("default/", "bin/", "appserver/static/", "metadata/")) and rel.endswith((".conf", ".py", ".js", ".css", ".meta", ".xml", ".json")) \
                 and not rel.startswith(("bin/lib/", "appserver/static/packs/")) and rel not in ("default/savedsearches.conf", "default/macros.conf"):       # detections name paths of every kind: that is what they look for

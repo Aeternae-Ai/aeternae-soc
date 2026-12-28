@@ -14,7 +14,7 @@
 #    or to present the code as somebody else's work. End of notice.
 
 []
-access = read : [ * ], write : [ admin ]
+access = read : [ * ], write : [ admin, sc_admin ]
 export = none
 
 # Lookups and macros are shared so they work from the Search app too.
@@ -57,23 +57,23 @@ export = system
 export = system
 # Installs the test data (downloads files, indexes them): the admin's, and the command checks it again itself.
 [commands/aethdata]
-access = read : [ admin ], write : [ admin ]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
 export = none
 # Backup, restore and purge of the queue: the admin's, and the command checks it again itself.
 [commands/aethbackup]
-access = read : [ admin ], write : [ admin ]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
 export = none
 # Fetches and installs the detections this package came without: the admin's, and the command checks it again itself.
 [commands/aethdetections]
-access = read : [ admin ], write : [ admin ]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
 export = none
 # Runs detections before and after a change and compares the results: the admin's, and the command checks it again itself.
 [commands/aethreplay]
-access = read : [ admin ], write : [ admin ]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
 export = none
 # The Optimizer: the SOC roles read what was found; the command itself lets only an admin (or the scheduler) measure and change.
 [commands/aethoptimize]
-access = read : [ * ], write : [ admin ]
+access = read : [ * ], write : [ admin, sc_admin ]
 export = none
 
 # KV collections (TENANCY.md, "Access"). Splunk has no per-row permissions, so these lists are per collection.
@@ -82,70 +82,70 @@ export = none
 # Setup > Access rewrites these lists when the SOC roles or the lock change.
 # Policy (tunings, mutes, switches) is written by the SOC roles. Settings and the client registry are written by admin only.
 [collections]
-access = read : [ * ], write : [ admin, power ]
+access = read : [ * ], write : [ admin, sc_admin, power ]
 [collections/aeth_alerts]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 [collections/aeth_notes]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 [collections/aeth_jobs]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 [collections/aeth_job_log]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 [collections/aeth_tickets]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 [collections/aeth_chat]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 # Groups: who is in which group is the admin's to change; the gate reads them with the system's own token.
 [collections/aeth_groups]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 # Installed detection packs: installing and removing is the admin's; the SOC reads them (the pack searches look
 # their detections up, the Detections page lists them).
 [collections/aeth_packs]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 [collections/aeth_pack_rules]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 [collections/aeth_tuning]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 [collections/aeth_suppress]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 [collections/aeth_client_rules]
-access = read : [ admin, power ], write : [ admin, power ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin, power ]
 [collections/aeth_rule_state]
-access = read : [ * ], write : [ admin, power ]
+access = read : [ * ], write : [ admin, sc_admin, power ]
 [collections/aeth_hudson]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 # What the Optimizer found and changed: the SOC roles read it, only the command (as admin or as Splunk itself) writes it.
 [collections/aeth_optimizer]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 [collections/aeth_settings]
-access = read : [ * ], write : [ admin ]
+access = read : [ * ], write : [ admin, sc_admin ]
 # The client list is the SOC roles' (0.10.15): names, index patterns and role names of every client. A client user gets
 # their own client records from the gate. The lookups the detection packs stamp the client with are closed the same way;
 # the packs run as Splunk itself. Each client's macro (aeth_c_<id>) is opened to that client's roles by Setup > Access.
 [collections/aeth_clients]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 [collections/aeth_client_index]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 [transforms/aeth_client_map]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 export = system
 [transforms/aeth_client_index]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 export = system
 [lookups/aeth_client_map.csv]
-access = read : [ admin, power ], write : [ admin ]
+access = read : [ admin, sc_admin, power ], write : [ admin, sc_admin ]
 export = system
 [collections/aeth_validation]
-access = read : [ * ], write : [ admin ]
+access = read : [ * ], write : [ admin, sc_admin ]
 
 # Anybody who works alerts may leave an audit event; only admins can read what waits there.
 [collections/aeth_audit_outbox]
-access = read : [ admin ], write : [ admin, power ]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin, power ]
 
 # Setup is for admins: nobody else sees it in the menu or can open it. Every other page is open to every role; what a user
 # sees there is the clients their role is assigned to (TENANCY.md, "Access").
 [views/aeternae_setup]
-access = read : [ admin ], write : [ admin ]
+access = read : [ admin, sc_admin ], write : [ admin, sc_admin ]
 
 # The gate (restmap.conf, web.conf): reachable from every app context, like the commands.
 [restmap]

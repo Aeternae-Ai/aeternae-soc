@@ -353,7 +353,7 @@ assert re.findall(r"(\w+) = Option\(", code) == ["action", "force"] and "logger"
 assert not re.search(r"CERT_NONE|_create_unverified|check_hostname|subprocess|os\.system|extractall|\beval\(|\bexec\(", code)
 conf = lambda f: open(os.path.join(APP, *f.split("/")), encoding="utf-8").read()
 assert re.search(r"\[aethdetections\]\nfilename = aeth_detections.py\nchunked = true\npython.version = python3\npython.required = 3.9, 3.13\n", conf("default/commands.conf"))
-assert re.search(r"\[commands/aethdetections\]\naccess = read : \[ admin \], write : \[ admin \]\nexport = none\n", conf("metadata/default.meta"))
+assert re.search(r"\[commands/aethdetections\]\naccess = read : \[ admin, sc_admin \], write : \[ admin, sc_admin \]\nexport = none\n", conf("metadata/default.meta"))
 chunk = lambda meta: (lambda m: b"chunked 1.0,%d,0\n" % len(m) + m)(json.dumps(meta).encode())
 info = {"action": "getinfo", "preview": False, "searchinfo": {"args": ["action=status"], "raw_args": ["action=status"], "dispatch_dir": "", "sid": "1.1", "app": "aeternae_threat_hunting", "owner": "admin", "username": "admin", "session_key": "x",
         "splunkd_uri": "https://127.0.0.1:1", "splunk_version": "10.9.0", "search": "| aethdetections action=status", "command": "aethdetections", "maxresultrows": 50000, "earliest_time": "0", "latest_time": "0"}}

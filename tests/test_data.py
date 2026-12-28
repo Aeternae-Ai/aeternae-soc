@@ -569,7 +569,7 @@ assert set(re.findall(r'https?://[A-Za-z0-9.\-]+', src)) == {'https://media.gith
 assert D.INDEX_OK.match('aeth_attackdata') and D.INDEX_OK.match('aeth_attackdata_test') and not D.INDEX_OK.match('main') and not D.INDEX_OK.match('_internal') and not D.INDEX_OK.match('aeth_x y')
 conf = lambda f: open(os.path.join(APP, f), encoding='utf-8').read()
 assert re.search(r'\[aethdata\]\nfilename = aeth_data.py', conf('default/commands.conf'))
-assert re.search(r'\[commands/aethdata\]\naccess = read : \[ admin \], write : \[ admin \]', conf('metadata/default.meta'))
+assert re.search(r'\[commands/aethdata\]\naccess = read : \[ admin, sc_admin \], write : \[ admin, sc_admin \]', conf('metadata/default.meta'))
 assert re.search(r'\[AETH Data - Install test data\][^\[]*search = \| aethdata action=run\n', conf('default/savedsearches.conf'))
 assert 'id="aeth-data"' in conf('default/data/ui/views/aeternae_setup.xml')
 print('test data installer tests passed')

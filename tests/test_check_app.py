@@ -84,6 +84,22 @@ commands = re.findall(r"(?m)^filename\s*=", files["default/commands.conf"][0].de
 assert [c for c, _ in named].count("commands") == len(commands) and {c for c, _ in named} == {"commands", "inputs", "alert_actions", "restmap"}
 assert ("inputs", "aeth_osint") in named and ("inputs", "aeth_osint://tor") in named and any(s.startswith("script://") for _, s in named)
 
+# ---- the permissions name sc_admin wherever they name admin (build 184): Splunk Cloud has that role in place of admin, and AppInspect warns about every list without it
+META = "metadata/default.meta"; meta = files[META][0].decode("utf-8")
+def roles_wrong(text):
+    C.read_app = lambda path: (dict(files, **{META: (text.encode("utf-8"), 0o644)}), folder, packed)
+    return [m for level, m in C.check(APP) if level == "error" and "list of roles" in m]
+assert roles_wrong(meta) == []
+lists = [(l.start() + a, l.start() + b, t) for l in re.finditer(r"(?m)^access\s*=.*$", meta) for a, b, t in [(m.start(1), m.end(1), m.group(1)) for m in re.finditer(r"\[([^\]]*)\]", l.group(0))]]
+with_admin = [(a, b, t) for a, b, t in lists if "admin" in [r.strip() for r in t.split(",")]]
+assert len(with_admin) >= 50 and all("sc_admin" in t for _, _, t in with_admin), len(with_admin)
+for a, b, t in with_admin:                                                   # each list, one at a time: without sc_admin the checker names its line
+    got = roles_wrong(meta[:a] + t.replace(", sc_admin", "") + meta[b:]); line = meta[:a].count("\n") + 1
+    assert len(got) == 1 and ("line %d:" % line) in got[0], (line, got)
+assert len(roles_wrong(meta.replace("[ * ]", "[ sc_admin ]", 1))) == 1          # and sc_admin alone is as wrong
+assert roles_wrong(meta.replace("[ * ]", "[ user ]", 1)) == []                  # a list without either is none of this rule's business
+print("check_app: all %d lists of roles that name admin name sc_admin too" % len(with_admin))
+
 # AppInspect's check_runshellscript_command searches every file for this expression; our lists of refused commands must not look like a use of it
 hits = [rel for rel, (data, _) in files.items() if re.search(rb"\|\s*runshellscript", data)]
 assert hits == [], hits

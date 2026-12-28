@@ -1084,7 +1084,7 @@ console.log('several-clients tests passed');
   const dash = fs.readFileSync(path.join(app, 'appserver', 'static', 'dashboard.js'), 'utf8');
   assert.ok(dash.indexOf("'aeth_client_' + String(r._key).toLowerCase().replace(/[^a-z0-9_]/g, '_')") > 0 && /sc\.all \|\| sc\.ids\.indexOf\(String\(a\.client_id/.test(dash));
   const meta = fs.readFileSync(path.join(app, 'metadata', 'default.meta'), 'utf8');
-  assert.ok(/\[views\/aeternae_setup\]\naccess = read : \[ admin \], write : \[ admin \]/.test(meta), 'Setup is open to more than admin');
+  assert.ok(/\[views\/aeternae_setup\]\naccess = read : \[ admin, sc_admin \], write : \[ admin, sc_admin \]/.test(meta), 'Setup is open to more than admin');
   // every dashboard search over the alert queue or the mutes keeps the user's clients only
   const vdir = path.join(app, 'default', 'data', 'ui', 'views');
   fs.readdirSync(vdir).forEach(v => { const x = fs.readFileSync(path.join(vdir, v), 'utf8'); (x.match(/\| inputlookup aeth_(alerts|suppress)[^|<]*(\|[^|<]*)?/g) || []).forEach(q => assert.ok(/^\| inputlookup aeth_(alerts|suppress) \| `aeth_mine`/.test(q), v + ': ' + q)); });
@@ -1113,9 +1113,9 @@ console.log('several-clients tests passed');
   assert.ok(src6.indexOf("'imported_roles=' + ANALYST_ROLE") > 0, 'a client role no longer carries the analyst role');
   assert.ok(!/imported_roles=user|imported_roles=power/.test(src6), 'a client role imports a role that can search every index');
   const meta = fs.readFileSync(path.join(app, 'metadata', 'default.meta'), 'utf8');
-  assert.ok(/\[collections\]\naccess = read : \[ \* \], write : \[ admin, power \]/.test(meta) && (meta.match(/^\[collections\]$/gm) || []).length === 1, 'one [collections] stanza, and plain user is not a writer');
-  ['aeth_alerts', 'aeth_notes', 'aeth_jobs', 'aeth_job_log', 'aeth_tickets', 'aeth_chat'].forEach(c => assert.ok(new RegExp('\\[collections/' + c + '\\]\\naccess = read : \\[ admin, power \\], write : \\[ admin, power \\]').test(meta), c + ' is not shipped closed to the SOC roles'));       // 0.10.15: client users go through the gate
-  assert.ok(/\[collections\/aeth_hudson\]\naccess = read : \[ admin, power \], write : \[ admin \]/.test(meta));
+  assert.ok(/\[collections\]\naccess = read : \[ \* \], write : \[ admin, sc_admin, power \]/.test(meta) && (meta.match(/^\[collections\]$/gm) || []).length === 1, 'one [collections] stanza, and plain user is not a writer');
+  ['aeth_alerts', 'aeth_notes', 'aeth_jobs', 'aeth_job_log', 'aeth_tickets', 'aeth_chat'].forEach(c => assert.ok(new RegExp('\\[collections/' + c + '\\]\\naccess = read : \\[ admin, sc_admin, power \\], write : \\[ admin, sc_admin, power \\]').test(meta), c + ' is not shipped closed to the SOC roles'));       // 0.10.15: client users go through the gate
+  assert.ok(/\[collections\/aeth_hudson\]\naccess = read : \[ admin, sc_admin, power \], write : \[ admin, sc_admin \]/.test(meta));
   const hw = new Function(src6.slice(src6.indexOf('/*match:start*/'), src6.indexOf('/*match:end*/')) + '; return { collWrite: collWrite, collRead: collRead, macroReaders: macroReaders, REGISTRY_COLLS: REGISTRY_COLLS, MAP_OBJECTS: MAP_OBJECTS };')();
   assert.deepStrictEqual(hw.collWrite('aeth_tuning', 'soc_team', [{ _key: 'a', roles: 'team_a' }], ['admin', 'power']), ['admin', 'soc_team']);       // policy: the SOC roles, whatever was there
   assert.deepStrictEqual(hw.collWrite('aeth_alerts', 'soc_team', [{ _key: 'a', roles: 'team_a' }], ['admin', 'power', 'user']), ['admin', 'soc_team']);
@@ -1123,16 +1123,16 @@ console.log('several-clients tests passed');
   // 0.10.15 build 111: the client list is the SOC roles'; one client's macro is also its own roles'
   assert.deepStrictEqual(hw.REGISTRY_COLLS, ['aeth_clients', 'aeth_client_index']);
   hw.REGISTRY_COLLS.forEach(c => { assert.deepStrictEqual(hw.collWrite(c, 'soc_team', [{ _key: 'a', roles: 'team_a' }], ['admin']), ['admin']); assert.deepStrictEqual(hw.collRead(c, ['admin', 'soc_team'], 'soc_team', ['*']), ['admin', 'soc_team']); assert.deepStrictEqual(hw.collRead(c, ['*'], 'soc_team', ['x']), ['*']);
-    assert.ok(new RegExp('\\[collections/' + c + '\\]\\naccess = read : \\[ admin, power \\], write : \\[ admin \\]').test(meta), c + ' is shipped open'); });
+    assert.ok(new RegExp('\\[collections/' + c + '\\]\\naccess = read : \\[ admin, sc_admin, power \\], write : \\[ admin, sc_admin \\]').test(meta), c + ' is shipped open'); });
   assert.deepStrictEqual(hw.macroReaders({ _key: 'acme-corp', roles: 'Team_A; leads' }, 'soc_team', true), ['admin', 'soc_team', 'team_a', 'leads', 'aeth_client_acme_corp']);
   assert.deepStrictEqual(hw.macroReaders({ _key: 'gone', roles: 'team_a', removed: '1700000000' }, 'soc_team', true), ['admin', 'soc_team']);       // a removed client's macro: nobody's but the SOC's
   assert.deepStrictEqual(hw.macroReaders({ _key: 'acme', roles: 'team_a' }, 'soc_team', false), ['*']);                                              // lock off: as open as everything else
   assert.ok(hw.macroReaders({ _key: 'acme', roles: 'no*, ok' }, '', true).indexOf('no*') < 0);
-  hw.MAP_OBJECTS.filter(o => o[0] === 'data/transforms/lookups').forEach(o => assert.ok(new RegExp('\\[transforms/' + o[1] + '\\]\\naccess = read : \\[ admin, power \\], write : \\[ admin \\]').test(meta), o[1]));
+  hw.MAP_OBJECTS.filter(o => o[0] === 'data/transforms/lookups').forEach(o => assert.ok(new RegExp('\\[transforms/' + o[1] + '\\]\\naccess = read : \\[ admin, sc_admin, power \\], write : \\[ admin, sc_admin \\]').test(meta), o[1]));
   assert.ok(/return applyMap\(soc, want\.indexOf\('\*'\) < 0\);/.test(src6) && /if \(same\) return applyMap\(soc, locked\);/.test(src6), 'the macros and the map do not follow the lock');
   assert.deepStrictEqual(hw.collRead('aeth_hudson', ['*'], 'soc_team', ['*']), ['admin', 'soc_team']);                 // never open to everybody, lock or no lock
   assert.deepStrictEqual(hw.collRead('aeth_alerts', ['*'], 'soc_team', ['x']), ['*']); assert.deepStrictEqual(hw.collRead('aeth_rule_state', null, 'soc_team', ['*']), ['*']);
-  ['aeth_tuning', 'aeth_rule_state', 'aeth_suppress', 'aeth_client_rules'].forEach(c => assert.ok(new RegExp('\\[collections/' + c + '\\]\\naccess = read : \\[ [^\\]]+ \\], write : \\[ admin, power \\]').test(meta), c + ' is writable by more than the SOC'));
+  ['aeth_tuning', 'aeth_rule_state', 'aeth_suppress', 'aeth_client_rules'].forEach(c => assert.ok(new RegExp('\\[collections/' + c + '\\]\\naccess = read : \\[ [^\\]]+ \\], write : \\[ admin, sc_admin, power \\]').test(meta), c + ' is writable by more than the SOC'));
   console.log('queue lock tests passed');
 })();
 
@@ -1479,7 +1479,7 @@ console.log('several-clients tests passed');
   const sx = fs.readFileSync(path.join(__dirname, '..', 'aeternae_threat_hunting', 'default', 'data', 'ui', 'views', 'aeternae_setup.xml'), 'utf8');
   assert.ok(sx.includes('script="setup_token.js, aeth_packs.js"') && sx.includes('id="aeth-expacks"'));
   const cc = fs.readFileSync(path.join(__dirname, '..', 'aeternae_threat_hunting', 'default', 'collections.conf'), 'utf8'), tc = fs.readFileSync(path.join(__dirname, '..', 'aeternae_threat_hunting', 'default', 'transforms.conf'), 'utf8'), mc = fs.readFileSync(path.join(__dirname, '..', 'aeternae_threat_hunting', 'metadata', 'default.meta'), 'utf8');
-  ['aeth_packs', 'aeth_pack_rules'].forEach(n => { assert.ok(cc.includes('[' + n + ']')); assert.ok(tc.includes('[' + n + ']')); assert.ok(new RegExp('\\[collections/' + n + '\\]\\naccess = read : \\[ admin, power \\], write : \\[ admin \\]').test(mc), n); });
+  ['aeth_packs', 'aeth_pack_rules'].forEach(n => { assert.ok(cc.includes('[' + n + ']')); assert.ok(tc.includes('[' + n + ']')); assert.ok(new RegExp('\\[collections/' + n + '\\]\\naccess = read : \\[ admin, sc_admin, power \\], write : \\[ admin, sc_admin \\]').test(mc), n); });
   // every pack that ships in the packs folder passes the same check
   const pdir = path.join(__dirname, '..', 'packs');
   const files = fs.readdirSync(pdir).filter(f => f.endsWith('.aethpack.json'));
