@@ -32,6 +32,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aeth_access  # noqa: E402
+from aeth_data import read_again, unreadable  # noqa: E402
 from splunklib.searchcommands import Configuration, Option, StreamingCommand, dispatch, validators  # noqa: E402
 
 try:
@@ -136,7 +137,7 @@ class AethEnrich(StreamingCommand):
     def prepare(self):
         if getattr(self, "_aeth_prepared", False):
             return
-        self.keys = {}
+        self.keys, no_keys = {}, False
         try:
             self.keys = dict(aeth_access.secrets(self.service, REALM))        # the admin's keys; an assigned analyst uses them without seeing them
         except Exception as exc:
@@ -145,11 +146,18 @@ class AethEnrich(StreamingCommand):
             if isinstance(code, int):
                 detail += " HTTP %d" % code
             self.logger.warning("aethenrich: cannot read credentials: %s", detail)
+            no_keys = True
         self.wanted = list(dict.fromkeys(p.strip() for p in self.providers.split(",") if p.strip() in PROVIDERS))
+        self.cache, self.store_down = None, False        # store_down: the cache cannot be read right now, so nothing is looked up: a paid answer would be bought again
         try:
-            self.cache = self.service.kvstore["aeth_enrich_cache"].data
-        except Exception:
-            self.cache = None
+            self.cache = read_again(lambda: self.service.kvstore["aeth_enrich_cache"].data)
+            if no_keys:                          # an analyst's keys hang on the store too: once it answers, they are asked for again
+                read_again(lambda: self.cache.query(limit=1))
+                self.keys = dict(aeth_access.secrets(self.service, REALM))
+        except aeth_access.AccessError:
+            pass
+        except Exception as exc:
+            self.store_down = unreadable(exc)
         self.memo, self.looked_up = {}, 0
         self.counted = set()
         self.rate_limited = set()
@@ -192,11 +200,18 @@ class AethEnrich(StreamingCommand):
             if not key and name not in KEYLESS_OK:
                 continue
             ck = "%s|%s" % (name, indicator)
-            cached = None
-            if self.cache is not None:
+            cached, hit = None, None
+            if self.cache is not None and not self.store_down:
                 try:
-                    hit = self.cache.query(query=json.dumps({"_key": ck}))
-                    if hit and now - int(hit[0].get("ts", 0)) < TTL:
+                    hit = read_again(lambda: self.cache.query(query=json.dumps({"_key": ck})))
+                except Exception as exc:
+                    self.store_down = unreadable(exc)
+            if self.store_down:
+                errors.append("%s: not looked up, Splunk's store cannot be read right now (wait a minute after a start)" % name)
+                continue
+            if hit:
+                try:
+                    if now - int(hit[0].get("ts", 0)) < TTL:
                         cached = json.loads(hit[0].get("result", "{}"))
                         if not isinstance(cached, dict):
                             cached = None

@@ -221,6 +221,48 @@ class IdxDown(dict):
     def __getitem__(self, k): raise RuntimeError('503')
 assert D.Splunk(type('S', (), {'indexes': IdxDown()})()).events('x') is None and D.Splunk(type('S', (), {'indexes': {}})()).events('x') == 0
 assert 'if have is None:' in open(os.path.join(APP, 'bin', 'aeth_data.py')).read()
+# ---- what cannot be read is never taken for empty, and a file Splunk has taken is not handed over twice (build 184)
+class Store:
+    """aeth_settings whose update gives the next answer of the list: a status to fail with, or None for done."""
+    def __init__(self, *answers): self.answers, self.did = list(answers), []; self.data = self
+    def __getitem__(self, name): return self
+    def _do(self, what):
+        self.did.append(what); a = self.answers.pop(0) if self.answers else None
+        if a: raise type('E', (Exception,), {'status': a if a > 0 else None})()
+    def update(self, key, doc): self._do('update')
+    def insert(self, doc): self._do('insert')
+slept, D.time.sleep, really_sleep = [], lambda s: slept.append(s), D.time.sleep
+def saving(*answers):
+    s = Store(*answers)
+    try: D.Splunk(type('S', (), {'kvstore': s})()).save('attackdata', {'next': 1}); return s.did, ''
+    except D.DataError as e: return s.did, str(e)
+assert saving() == (['update'], '') and saving(404) == (['update', 'insert'], '') and slept == []
+assert saving(503, 503) == (['update'] * 3, '') and slept == [2, 4], 'the store took nothing: the same write once more'
+did, said = saving(503, 503, 503, 503); assert did == ['update'] * 4 and 'still starting' in said, (did, said)
+for status in (500, 403, 409, -1): did, said = saving(status); assert did == ['update'] and 'could not be saved' in said, 'no insert and no second write on a guess: %s' % status
+del slept[:]; tries = []
+def third():
+    tries.append(1)
+    if len(tries) < 3: raise OSError('timed out')
+    return 'read'
+assert D.read_again(third) == 'read' and slept == [2, 4]
+for exc in (KeyError('x'), Gone404(), type('E', (Exception,), {'status': 403})()):
+    tries = []
+    try: D.read_again(lambda: (tries.append(1), (_ for _ in ()).throw(exc))); raise SystemExit('read')
+    except (KeyError, Exception) as e: assert e is exc and tries == [1]
+D.time.sleep = really_sleep
+# the store goes away right after Splunk took file 1: the next batch knows it all the same
+run, folder, gone, fetched, clock = world()
+sp = Sp(state={'on': '1'}); good_save = sp.save
+def lost(key, doc):
+    if len(sp.handed) >= 2: raise D.DataError('the install state could not be saved')
+    good_save(key, doc)
+sp.save = lost
+try: run(sp); raise SystemExit('a lost state went unnoticed')
+except D.DataError: pass
+assert sp.st['attackdata']['next'] == 1 and sorted(os.listdir(folder)) == ['00000_f0.log', '00001_f1.log', '00001_f1.log' + D.HANDED], (sp.st, os.listdir(folder))
+sp.save = good_save; clock.t += D.LEASE + 1; st = run(sp); names = [h[0] for h in sp.handed]
+assert sorted(names) == sorted(set(names)) and len(names) == 6 and fetched == [0, 1, 2, 3, 4, 5] and st['done'] == '1' and st['files'] == 6 and os.listdir(folder) == [], (names, fetched, st, os.listdir(folder))
 # one spool folder per index
 assert D.spool_dir('aeth_attackdata') != D.spool_dir('aeth_attackdata_test') and D.spool_dir('aeth_x').endswith('aeth_x')
 # a broken download leaves no .part

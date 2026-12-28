@@ -301,13 +301,42 @@ del sent[:]
 t = hudson('test')[0]
 assert len(sent) == 1 and len(sent[0]['domains']) == 50 and (t['ok'], t['records'], t['domain_count'], t['client_count'], t['requests_per_run']) == ('1', 1, 123, 62, 3)
 assert t['domains'].startswith('home.example, site-only.example, acme.com, ') and t['domains'].endswith(' and 73 more, not asked in this test') and t['skipped'] == 'not a domain (typo)'
-# a registry that cannot be read: the site's own domains are still asked for, and their records are the default client's
-def broken(*a, **k): raise IOError('kv store is down')
-kv['aeth_clients'].data.query = broken
+# what cannot be read is never taken for empty (build 184). A registry that cannot be read ends the run: nothing is asked for, no record is
+# given to the wrong client, and how far each client was read stays on record. A read that works at the second try changes nothing.
+import aeth_data
+class Fails(Exception):
+    def __init__(s, status): Exception.__init__(s, status); s.status = status
+def failing(data, name, *statuses):
+    """The method gives these errors first, then what it always gave."""
+    left, calls, real_one = list(statuses), [], getattr(type(data), name)
+    def method(*a, **k):
+        calls.append(a)
+        if left: raise Fails(left.pop(0))
+        return real_one(data, *a, **k)
+    setattr(data, name, method); return calls
+waits, aeth_data.STORE_WAITS = aeth_data.STORE_WAITS, (0, 0)
+clients, settings_, creds_ = (kv[n].data for n in ('aeth_clients', 'aeth_settings', 'aeth_hudson'))
+marks_ = lambda: json.dumps(settings_.query_by_id('hudson')['marks'], sort_keys=True)
 answers['home.example'] = [rec(6, 12, 'vpn.acme.com')]
-del sent[:], log[:]
-rows = hudson('pull')
-assert [b['domains'] for b in sent] == [['home.example', 'site-only.example']] and [r['aeth_client'] for r in rows] == ['-'] and hr[-1]['client_id'] == '' and log[0][0] == 'warning'
+before = marks_(); assert len(json.loads(before)) == 123
+for action in ('pull', 'test'):
+    failing(clients, 'query', 503, 503, 503); del sent[:], log[:]; rows = hudson(action)
+    assert sent == [] and len(hr) == 5 and marks_() == before and 'the list of clients' in repr(log) + repr(rows), (action, rows, log)
+failing(clients, 'query', 503); del sent[:], log[:]; rows = hudson('pull')
+assert len(sent) == 3 and [r['aeth_client'] for r in rows] == ['acme'] and len(hr) == 6 and len(json.loads(marks_())) == 123
+# a stored credential that cannot be read is not a new one: the run ends in order, its marks stay, and the next run brings the alert once
+answers['home.example'] = [rec(7, 13, 'acme.com'), rec(8, 14, 'acme.com')]; doc = settings_.query_by_id('hudson'); doc['marks'] = {d: 1700000000 for d in doc['marks']}; settings_.update('hudson', json.dumps(doc)); before = marks_()
+calls = failing(creds_, 'query_by_id', 500, 500, 500); rows = hudson('pull'); doc = settings_.query_by_id('hudson')
+assert rows == [] and len(hr) == 6 and len(calls) == 3 and marks_() == before and 'a stored credential' in doc['last_error'], (rows, doc['last_error'])
+# the insert got no answer although the store took it: one alert, not none; it took nothing: no alert now, one at the next run; another run was first: none here
+def half(doc): Data.insert(creds_, doc); creds_.insert = lambda d: Data.insert(creds_, d); raise Fails(None)
+creds_.insert = half; assert len(hudson('pull')) == 2 and len(hr) == 8
+answers['home.example'] = [rec(9, 15, 'acme.com')]; failing(creds_, 'insert', 503); assert hudson('pull') == [] and len(hr) == 8; assert len(hudson('pull')) == 1 and len(hr) == 9
+def second(doc): Data.insert(creds_, json.dumps(dict(json.loads(doc), first_stored=1))); raise Fails(409)
+answers['home.example'] = [rec(10, 16, 'acme.com')]; creds_.insert = second; assert hudson('pull') == [] and len(hr) == 10; del creds_.insert
+# the settings that cannot be written are not written a second way
+inserted = failing(settings_, 'insert'); failing(settings_, 'update', 503); del log[:]; hudson('pull'); assert inserted == [] and 'could not be saved' in repr(log), log
+aeth_data.STORE_WAITS = waits
 kv['aeth_settings'].data.rows[0]['enabled'] = '0'
 del sent[:]
 assert hudson('pull') == [] and sent == []                                                                             # switched off: nothing is asked
@@ -571,6 +600,75 @@ assert out['did'] == 'escalate' and out['ticket'].startswith('no ticket: ') and 
 assert len(notes) == 2 and notes[0].startswith('AI triage: escalated') and notes[1].startswith('No ticket was created: ') and notes[1].endswith('needs a person.'), notes
 T.urlopen = urlopen
 print('tenancy services tests passed')
+
+
+# ---- what cannot be read is never taken for empty (build 184): the AI's settings, its searches and its switches
+aeth_data.STORE_WAITS, real_kv, real_secrets = (0, 0), A.aeth_access.kv, A.aeth_access.secrets
+A.aeth_access.kv, A.aeth_access.secrets = (lambda service, who=None: kv), (lambda service, realm, **k: {'openai': 'K'})
+def setup_says(**opts):
+    cmd = ai(kv, action='ask', provider='', part='', daybreak='', **opts); del cmd._setup
+    try: return cmd._setup()[2].provider
+    except A.AiError as e: return str(e)
+kv = store(aeth_settings=[{'_key': 'ai', 'provider': 'openai', 'model_openai': 'm'}])
+assert setup_says() == 'openai'
+failing(kv['aeth_settings'].data, 'query_by_id', 503); assert setup_says() == 'openai', 'the second look came right'
+failing(kv['aeth_settings'].data, 'query_by_id', 503, 503, 503); said = setup_says(); assert 'wait a minute' in said and 'not set up' not in said, said
+kv = store(); assert 'not set up yet' in setup_says()
+A.aeth_access.kv, A.aeth_access.secrets = real_kv, real_secrets
+def looked(doc):
+    cmd = ai(kv, action='ask'); body = lambda d: types.SimpleNamespace(read=lambda: json.dumps(d).encode('utf-8'))
+    cmd.service = types.SimpleNamespace(parse=lambda *a, **k: body({}), jobs=types.SimpleNamespace(oneshot=lambda *a, **k: body(doc)))
+    keep, A.expanded_search = A.expanded_search, lambda parsed: 'search index=main'
+    try: return cmd._search({'spl': 'index=main'}, [])
+    except A.AiError as e: return 'refused: %s' % e
+    finally: A.expanded_search = keep
+trouble = [{'type': 'ERROR', 'text': 'Search peer is down'}]
+assert '(no rows)' in looked({'results': []}) and '(no rows)' in looked({'messages': []}) and looked({'results': [{'a': '1'}]}) == '<data>\n[{"a": "1"}]\n</data>'
+assert looked({'messages': trouble, 'results': []}) == 'refused: the search failed: Search peer is down' and looked({'messages': [{'type': 'FATAL', 'text': 'x'}], 'results': [{'a': '1'}]}) == 'refused: the search failed: x'
+said = looked({'messages': trouble, 'results': [{'a': '1'}]}); assert '"a": "1"' in said and 'rows may be missing: Search peer is down' in said, said
+def switch_off(status, scope):
+    kv.update(store(aeth_alerts=[al('acme', 1)], aeth_clients=[{'_key': 'acme', 'name': 'Acme'}])); name = 'aeth_rule_state' if scope == 'all' else 'aeth_client_rules'
+    failing(kv[name].data, 'update', status); put = failing(kv[name].data, 'insert')
+    cmd = ai(kv, action='apply', do='rule_off', rule_id='r1', scope=scope, prompt='noise', alert_id=al('acme', 1)['alert_id'])
+    cmd._metadata = types.SimpleNamespace(searchinfo=types.SimpleNamespace(username='ana'))
+    row = list(cmd.generate())[0]; return row['ok'], row['error'], len(put)
+real_ext, A.aeth_access.kv = A.aeth_access.kv, lambda service, who=None: kv
+for scope in ('all', 'client'):
+    fine, error, puts = switch_off(503, scope); assert fine == '0' and 'not certain' in error and puts == 0, (scope, fine, error, puts)
+    fine, error, puts = switch_off(404, scope); assert fine == '1' and puts == 1, (scope, fine, error, puts)
+A.aeth_access.kv = real_ext
+
+# ---- | aethenrich: while the cache cannot be read, no paid lookup is made; an analyst's keys are asked for again once the store answers
+sc.StreamingCommand, sc.validators.Fieldname = object, lambda *a: None
+sys.modules['splunklib'], sys.modules['splunklib.searchcommands'] = types.ModuleType('splunklib'), sc
+import aethenrich as ENR
+for k, v in real.items():
+    if v is None: sys.modules.pop(k, None)
+    else: sys.modules[k] = v
+bought = []
+ENR.PROVIDERS = {'virustotal': lambda key, value, kind: bought.append((key, value)) or {'vt_malicious': 3}}
+class Cache(Data):
+    def batch_save(s, *docs): s.rows += [dict(d) for d in docs]
+def enrich(cache, values=('8.8.8.8',), keys=None):
+    cmd = ENR.AethEnrich(); cmd.field, cmd.type, cmd.providers, cmd.limit, cmd.logger = 'ip', 'auto', 'virustotal', 25, logger
+    cmd.service = types.SimpleNamespace(kvstore={'aeth_enrich_cache': types.SimpleNamespace(data=cache)} if cache is not None else {})
+    keep, ENR.aeth_access.secrets = ENR.aeth_access.secrets, keys or (lambda service, realm: {'virustotal': 'K'})
+    try: return list(cmd.stream([{'ip': v} for v in values]))
+    finally: ENR.aeth_access.secrets = keep
+cache = Cache(); assert enrich(cache)[0]['osint_vt_malicious'] == 3 and len(bought) == 1 and enrich(cache)[0]['osint_vt_malicious'] == 3 and len(bought) == 1, 'cached'
+calls = failing(cache, 'query', 503, 503, 503); rows = enrich(cache, ('8.8.8.8', '9.9.9.9')); assert len(bought) == 1 and len(calls) == 3 and all('osint_vt_malicious' not in r and 'cannot be read right now' in r['osint_errors'] for r in rows), (bought, rows)
+failing(cache, 'query', 503); assert enrich(cache)[0]['osint_vt_malicious'] == 3 and len(bought) == 1
+failing(cache, 'query', 403); assert enrich(cache)[0]['osint_vt_malicious'] == 3 and len(bought) == 2 and enrich(None)[0]['osint_vt_malicious'] == 3 and len(bought) == 3, 'refused, or no cache at all: as before'
+turn = []
+def late(service, realm):
+    turn.append(1)
+    if len(turn) == 1: raise ENR.aeth_access.AccessError('you are not assigned to a client')
+    return {'virustotal': 'K'}
+cache = Cache(); failing(cache, 'query', 503); assert enrich(cache, keys=late)[0]['osint_vt_malicious'] == 3 and len(turn) == 2
+def never(service, realm): raise ENR.aeth_access.AccessError('you are not assigned to a client')
+n = len(bought); assert enrich(Cache(), keys=never) == [{'ip': '8.8.8.8', 'osint_kind': 'ip'}] and len(bought) == n, 'an analyst without a client still gets no key'
+aeth_data.STORE_WAITS = waits
+print('unreadable store tests passed')
 
 
 # ---- splunklib keeps each option's value in an attribute named "_<option>": a method of that name would be overwritten

@@ -56,10 +56,34 @@ INDEX_OK = re.compile(r"^aeth_[a-z0-9_]{1,60}$")
 DISK_SPARE = 2 * 1024 ** 3
 BATCH_FILES, BATCH_BYTES = 25, 300 * 1024 ** 2
 LEASE = 15 * 60
+STORE_WAITS = (2, 4, 8)       # seconds between the tries when Splunk's store cannot be read right now (it starts about a minute after Splunk)
+HANDED = ".handed"            # beside a raw file Splunk has taken while the state could not be saved: the next batch does not hand it over again
 
 
 class DataError(Exception):
     """Text that is safe to show."""
+
+
+def missing(exc):
+    """Whether a read failed because the record is not there (HTTP 404). Only this may be taken for "empty"."""
+    return isinstance(exc, KeyError) or getattr(exc, "status", None) == 404
+
+
+def unreadable(exc):
+    """Whether the store could not answer right now (503, another 5xx, a timeout, no answer), as against "not there" and "refused"."""
+    status = getattr(exc, "status", None)
+    return not missing(exc) and not (isinstance(status, int) and 400 <= status < 500)
+
+
+def read_again(read, waits=None):
+    """What read() gives. When the store cannot answer right now it is asked again a few times, then the error is raised. For reads only."""
+    for wait in tuple(STORE_WAITS if waits is None else waits) + (None,):
+        try:
+            return read()
+        except Exception as exc:
+            if wait is None or not unreadable(exc):
+                raise
+        time.sleep(wait)
 
 
 def load_manifest(path=None):
@@ -244,11 +268,23 @@ class Splunk:
         return {k: v for k, v in doc.items() if not k.startswith("_")}
 
     def save(self, key, doc):
-        data = self.s.kvstore["aeth_settings"].data
-        try:
-            data.update(key, json.dumps(doc))
-        except Exception:
-            data.insert(json.dumps(dict(doc, _key=key)))
+        """Writes the state. A new record is made only when there is none (404). 503 means that the store took nothing: that alone is sent again."""
+        for wait in STORE_WAITS + (None,):
+            try:
+                data = self.s.kvstore["aeth_settings"].data
+                try:
+                    data.update(key, json.dumps(doc))
+                except Exception as exc:
+                    if not missing(exc):
+                        raise
+                    data.insert(json.dumps(dict(doc, _key=key)))
+                return
+            except Exception as exc:
+                if getattr(exc, "status", None) != 503:
+                    raise DataError("the install state could not be saved (%s)" % type(exc).__name__)
+                if wait is None:
+                    raise DataError("the install state could not be saved: Splunk's store is still starting. Wait a minute, then try again")
+            time.sleep(wait)
 
 
 def clear_pending(sp, st, remove=os.remove, now=time.time, folder=None):
@@ -315,6 +351,7 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
         day = st.get("day") or {}
         return int(day.get("bytes") or 0) if day.get("d") == _day(now()) else 0
 
+    loose = None                                  # a file Splunk has taken that is not on record yet
     try:
         sp.ensure_index(index)
         while True:
@@ -365,8 +402,10 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
                     break
                 dest = spool_name(folder, row)
                 item = {"file": dest, "bytes": row["bytes"], "n": row["n"]}
+                known = os.path.isfile(dest + HANDED)
                 try:
-                    fetcher(row, dest)
+                    if not known:
+                        fetcher(row, dest)
                 except Exception as exc:
                     st["failed"] = (st.get("failed") or []) + [row["n"]]
                     st["last_error"] = ("%s: %s" % (row["path"], exc if isinstance(exc, DataError) else type(exc).__name__))[:300]
@@ -376,11 +415,14 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
                         pass
                 else:
                     try:
-                        sp.oneshot(dest, index, row["st"], row["so"])
+                        if not known:             # known: an earlier batch handed it over and could not save that
+                            sp.oneshot(dest, index, row["st"], row["so"])
                         st["pending"] = (st.get("pending") or []) + [item]
+                        loose = item
                     except Exception as exc:      # Splunk may or may not have taken it: ask before deciding
                         if sp.reading(dest):
                             st["pending"] = (st.get("pending") or []) + [item]
+                            loose = item
                         else:
                             st["failed"] = (st.get("failed") or []) + [row["n"]]
                             st["last_error"] = ("%s: Splunk did not take the file (%s)" % (row["path"], type(exc).__name__))[:300]
@@ -395,6 +437,12 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
                 else:
                     st["next"] = row["n"] + 1
                 keep()                            # this file is on record before the next one is touched
+                loose = None
+                if known:
+                    try:
+                        os.remove(dest + HANDED)
+                    except OSError:
+                        pass
                 if left() < 20:
                     break
             while st.get("pending") and left() > 5:
@@ -412,7 +460,15 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
     except Exception as exc:
         st["note"] = "stopped: %s" % type(exc).__name__
     st.update(lease=0, at=int(now()))
-    sp.save(key, st)
+    try:
+        sp.save(key, st)
+    except Exception:
+        if loose:                                 # the record does not know that Splunk has this file: say so beside it
+            try:
+                open(loose["file"] + HANDED, "w").close()
+            except OSError:
+                pass
+        raise
     return st
 
 

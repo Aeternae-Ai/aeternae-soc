@@ -125,11 +125,19 @@ try:
     assert asked == [PIN["url"], "https://raw.githubusercontent.com/x/y"] and tree(r) == WANT and local(r) == [D.RECORD], "after the install the app is the package without tests, and nothing temporary is left"
     rec = json.load(open(os.path.join(r, "local", D.RECORD))); assert set(rec) == {"build", "sha256", "at", "by", "source"} and (rec["build"], rec["sha256"], rec["by"], rec["source"]) == ("9", PIN["sha256"], "root", "download")
     assert posts == ["/servicesNS/nobody/aeternae_threat_hunting/saved/searches/_reload"] and len(audits) == 1 and audits[0][1] == {"source": "aeth"}
-    e = audits[0][0]; assert (e["action"], e["actor"], e["build"], e["sha256"], e["source"]) == ("detections_installed", "root", "9", PIN["sha256"], "download") and W not in json.dumps(e)
+    e = audits[0][0]; assert (e["action"], e["actor"], e["build"], e["sha256"], e["taken_from"]) == ("detections_installed", "root", "9", PIN["sha256"], "download") and "source" not in e and W not in json.dumps(e)
     assert status(r)["installed"] == "1"
     # once more: nothing is fetched and nothing changes, unless it is asked for
     asked = net(Answer(data)); a = install(r); assert (a["ok"], a["did"], a["installed"]) == ("1", "already installed", "1") and "source" not in a and asked == [] and len(audits) == 1
     a = install(r, True); assert a["did"] == "installed" and len(asked) == 1 and tree(r) == WANT
+    # the record of an install says that what lies there came from the file of another build: that is not installed, and the button puts the right one there
+    note = os.path.join(r, "local", D.RECORD)
+    for wrong in (json.dumps(dict(rec, build="8")), json.dumps(dict(rec, sha256="0" * 64)), "{", "[]"):
+        open(note, "w").write(wrong); s = status(r); assert s["installed"] == "0" and "another build" in s["message"] and set(s) == FIELDS | {"message"}, (wrong, s)
+        n = len(audits); net(Answer(data)); a = install(r); assert (a["did"], a["installed"]) == ("installed", "1") and "message" not in a and json.load(open(note))["sha256"] == PIN["sha256"] and len(audits) == n + 1, a
+        del audits[1:]
+    open(note, "w").write(json.dumps(dict(rec, build="8"))); net(URLError("no way out")); a = install(r); assert (a["ok"], a["code"], a["installed"]) == ("0", "no_route", "0") and "another build" in a["message"]
+    os.remove(note); assert status(r)["installed"] == "1", "unpacked by hand: no record, and that is no fault"
     # each of the three signs alone is not enough
     for rel, was in ((P.CATALOGUE, BARE[P.CATALOGUE]), (P.SEARCHES, BARE[P.SEARCHES]), (P.MANIFEST, BARE[P.MANIFEST])):
         open(os.path.join(r, *rel.split("/")), "wb").write(was); assert status(r)["installed"] == "0", rel
@@ -159,6 +167,7 @@ try:
                            (Answer(status=302, to="https://evil.example.com/x"), "evil.example.com"), (Answer(status=302, to="http://github.com/x"), "github.com"), (Answer(status=302, to="https://github.com.example.com/x"), "github.com.example.com"),
                            (Answer(status=302, to="https://github.com@example.com/x"), "example.com"), (Answer(status=302, to="https://github.com:8443/x"), "github.com"), (Answer(status=302, to="file:///etc/passwd"), "without a host"), (Answer(status=302), "without a host")):
         asked = net(problem); refused("no_route", words); assert asked == [PIN["url"]], "no second request: " + words
+    net(Answer(status=404)); a = refused("no_route", "not at its address on GitHub (yet)"); assert "could not fetch" not in a["error"] and "cannot reach" not in a["error"], a
     asked = net(*[Answer(status=302, to="/again") for _ in range(9)]); refused("no_route", "more than 5 times"); assert len(asked) == 6 and asked[1] == "https://github.com/again"
     asked = net(*[Answer(status=307, to="/again") for _ in range(5)] + [Answer(data)]); assert install(fresh())["ok"] == "1" and len(asked) == 6
     clock = [0]; slow = Answer(data); slow.read1 = lambda n: (clock.__setitem__(0, clock[0] + 50), slow.read(1))[1]; net(slow)

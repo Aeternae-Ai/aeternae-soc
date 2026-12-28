@@ -51,6 +51,7 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from aeth_data import missing, read_again  # noqa: E402
 from aeth_ticket import http_json  # noqa: E402
 
 API = "https://api.hudsonrock.com/json/v3/search-by-domain"
@@ -72,6 +73,18 @@ class HudsonError(Exception):
     def __init__(self, text, status=0):
         Exception.__init__(self, text)
         self.status = status        # 401, 403 and 429 are about the key, not about one batch of domains
+
+
+def stored(read, what, empty=None):
+    """What a read of the store gives, or `empty` when there is no such record (404). A store that cannot be read right now is asked again
+    a few times and then ends the run: taken for empty, it would forget how far each client was read and give its records to somebody else."""
+    try:
+        return read_again(read)
+    except Exception as exc:
+        if missing(exc):
+            return empty
+        raise HudsonError("Splunk's store did not give %s (%s). If Splunk has just started, wait a minute. The next run carries on where the last one stopped"
+                          % (what, type(exc).__name__)) from None
 
 
 def epoch(iso):
@@ -444,15 +457,9 @@ def main():
                 for cred in self.service.storage_passwords.list(count=-1):
                     if cred.content.get("realm") == REALM and cred.content.get("username") == USER:
                         key = cred.content.get("clear_password") or ""
-                default, clients = "", []
-                try:                                    # a registry that cannot be read leaves the site's own list: it must never stop the pull
-                    clients = client_domains(kv_all(kv["aeth_clients"].data))
-                except Exception as exc:
-                    self.logger.warning("aethhudson: client registry not read, watching the site's own domains only (%s)", type(exc).__name__)
-                try:
-                    default = clean(kv["aeth_settings"].data.query_by_id("deployment").get("client"), 60)      # the default client's name, when it has one
-                except Exception:
-                    pass
+                # No registry: the site's own list. One that cannot be read ends the run: whose a record is could not be said.
+                clients = stored(lambda: client_domains(kv_all(kv["aeth_clients"].data)), "the list of clients", [])
+                default = stored(lambda: clean(kv["aeth_settings"].data.query_by_id("deployment").get("client"), 60), "the site's own name", "")      # the default client's name, when it has one
                 domains, owners, skipped = watch_list(domain_list(cfg.get("domains")), clients, default)
                 if skipped:
                     self.logger.warning("aethhudson: not domain names, left out: %s", ", ".join(skipped)[:900])
@@ -469,9 +476,20 @@ def main():
                     return
                 def save(doc):
                     try:
-                        kv["aeth_settings"].data.update("hudson", json.dumps(doc))
-                    except Exception:
-                        kv["aeth_settings"].data.insert(json.dumps(dict(doc, _key="hudson")))
+                        try:
+                            kv["aeth_settings"].data.update("hudson", json.dumps(doc))
+                        except Exception as exc:
+                            if not missing(exc):
+                                raise
+                            kv["aeth_settings"].data.insert(json.dumps(dict(doc, _key="hudson")))
+                    except Exception as exc:
+                        raise HudsonError("how far this run got could not be saved (%s); the next one reads the same days again and leaves out what it knows" % type(exc).__name__) from None
+
+                def note(doc):                          # for a run that has failed already: its own error is the one to show
+                    try:
+                        save(doc)
+                    except HudsonError as exc:
+                        self.logger.error("aethhudson: %s", exc)
 
                 keyed = {}
                 if str(cfg.get("acct_client_done") or "") != "1":      # once: records stored before acct_client existed are given it
@@ -494,20 +512,28 @@ def main():
                         was = 0
                     # Keep the original backfill floor even when no batch succeeded.
                     marks = move_marks(marks, domains, [], now, floor=(now - 90 * 86400) if marks else since)
-                    save(dict(cfg, marks=marks, last_run=now, last_new=0, last_error=clean(exc, 500) or type(exc).__name__, next_batch=(was + 1) % count, **keyed))
+                    note(dict(cfg, marks=marks, last_run=now, last_new=0, last_error=clean(exc, 500) or type(exc).__name__, next_batch=(was + 1) % count, **keyed))
                     raise
-                fresh = 0
-                for rec in [r for p in parts for r in p["records"]]:
-                    for row in flatten(rec):
-                        try:
-                            kv["aeth_hudson"].data.query_by_id(row["_key"])
-                            continue                                    # already known: no second alert
-                        except Exception:
-                            pass
-                        assign(row, owners, default)                    # whose credential this is ("" is the default client), and its acct_client key
-                        kv["aeth_hudson"].data.insert(json.dumps(dict(row, first_stored=now)))
-                        fresh += 1
-                        yield alert_row(row)
+                fresh, find = 0, lambda key: stored(lambda: kv["aeth_hudson"].data.query_by_id(key) or {}, "a stored credential")
+                try:
+                    for rec in [r for p in parts for r in p["records"]]:
+                        for row in flatten(rec):
+                            if find(row["_key"]) is not None:
+                                continue                                # already known: no second alert
+                            assign(row, owners, default)                # whose credential this is ("" is the default client), and its acct_client key
+                            try:
+                                kv["aeth_hudson"].data.insert(json.dumps(dict(row, first_stored=now)))
+                            except Exception as exc:                    # taken or not? The store says: an alert is neither lost nor made twice
+                                there = find(row["_key"])
+                                if there is None:
+                                    raise HudsonError("a new credential could not be stored (%s); the next run reads it again" % type(exc).__name__) from None
+                                if there.get("first_stored") != now:
+                                    continue                            # another run stored it, and its alert with it
+                            fresh += 1
+                            yield alert_row(row)
+                except HudsonError as exc:                              # the marks stay where they were, so the next run reads all of this again
+                    note(dict(cfg, last_run=now, last_new=fresh, last_error=clean(exc, 500), **keyed))
+                    raise
                 _, _, next_batch, problem = resume_point(since, parts, total, now)      # which batch to begin with next time, and what went wrong
                 # how far each domain has been read: no shared start time to skip past. A domain first seen this run keeps the start it got.
                 marks = move_marks(marks, domains, parts, now, floor=(now - 90 * 86400) if marks else since)
