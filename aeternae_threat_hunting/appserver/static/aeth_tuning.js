@@ -224,18 +224,20 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function loadScope() {
     if (typeof window === 'undefined' || typeof fetch !== 'function' || !window.location) return Promise.resolve(setScope({ known: true, all: true, ids: [] }));
     var root = '/' + (window.location.pathname.split('/')[1] || 'en-US') + '/splunkd/__raw', data = root + '/servicesNS/nobody/aeternae_threat_hunting/storage/collections/data/';
-    function j(u) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { credentials: 'include' }).then(function (r) { if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status); return r.ok ? r.json() : null; }); }
+    function j(u, good) { return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { credentials: 'include' }).then(function (r) { if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status); return !r.ok ? null : good ? r.json().then(good) : r.json(); }); }
+    // Only 404 says that no access settings were saved (admin and power then). An answer that is no record ([], null, Splunk's error envelope) says nothing: not known (aeth_access.py _record).
+    function record(b) { if (!b || typeof b !== 'object' || Array.isArray(b) || (Array.isArray(b.messages) && !b._key)) throw new Error('this page could not find out which clients are yours (the access settings did not come as they should)'); return b; }
     return askGate().then(function (w) {
       var late = !!(w && w.late);
       if (w && !late) return { known: true, all: !!w.all, ids: w.ids.map(String) };          // the server's answer
-      return Promise.all([j(root + '/services/authentication/current-context'), j(data + 'aeth_settings/access')]).then(function (res) {
+      return Promise.all([j(root + '/services/authentication/current-context'), j(data + 'aeth_settings/access', record)]).then(function (res) {
       var me = (((res[0] || {}).entry || [])[0] || {}).content || {}, roles = me.roles || [], soc = (res[1] && res[1].soc_roles) || '';
-      if (!roles.length) throw new Error('Splunk did not say which roles you have');
+      if (!roleNames(roles).length) throw new Error('Splunk did not say which roles you have');
       var first = clientScope(roles, soc, [{ _key: 'x', roles: '' }]), rows = [];        // one stand-in row: "has clients", to ask only whether this is a SOC role
       if (first.all) return first;
       function page(skip) {
         return j(data + 'aeth_clients?limit=1000&skip=' + skip + '&sort=_key&fields=_key,roles,removed').then(function (got) {
-          if (!Array.isArray(got)) throw new Error('the server did not answer with a list of clients');
+          if (!Array.isArray(got) || got.some(function (r) { return !r || !r._key; })) throw new Error('the server did not answer with a list of clients');
           rows = rows.concat(got);
           return got.length >= 1000 ? page(skip + got.length) : clientScope(roles, soc, rows);
         });
