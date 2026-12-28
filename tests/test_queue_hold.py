@@ -432,10 +432,27 @@ L.alive(); L.release(); H.tidy(); assert state() == was and L.mark and not L.los
 out = replay(); assert not alerts() and state() == was and out == '', out                             # a replay leaves everything to the next one
 down[('GET', 'aeth_clients')] = 503; out = run(ROWS, code=2); assert 'HELD: ' in out and len(here()) == len(was) + 1, out      # and a run that has to hold its rows holds them all the same
 one.kill(); H.GUARD_WAIT = keep; begun = time.monotonic(); assert H.claim(a) and time.monotonic() - begun < 2                 # it died with the guard: the system has let go of it at once
-# a system that gives no such lock: said, and nothing is filed twice for it
-reset(); a = held(); real = H.Guard.locked
+# a system that gives no such lock, or a guard that belongs to somebody else: said, and the rows are filed all the same, or they would wait for ever. The 7 days count too
 def no_locks(s): raise OSError(errno.ENOLCK, 'No locks available')
-H.Guard.locked = no_locks; out = replay(); H.Guard.locked = real; assert here() == [a] and not alerts() and 'WARN aeth_queue: the held rows are not filed by this run: the file "guard" in ' in out and 'No locks available' in out, out
+NO_GUARD = 'WARN aeth_queue: the file "guard" in %s could not be locked (' % PLACE
+locks = H.Guard.locked
+for how in ('no locks', 'not ours') if os.name != 'nt' else ():
+    reset(); a, b = held(), held(rule='Aged'); change(b, held_at=t0 - 8 * 86400); real = os.open
+    def not_ours(p, *r, **k):
+        if os.path.basename(str(p)) == 'guard': raise PermissionError(13, 'Permission denied')
+        return real(p, *r, **k)
+    if how == 'no locks': H.Guard.locked = no_locks
+    else: os.open = not_ours
+    try:
+        out = replay(code=2); assert here() == [] and [x['hits'] for x in alerts()] == [2, 1, 1] and len(events('aeth:evidence')) == 4 and out.count(NO_GUARD) == 1 and 'held rows are filed without it' in out and 'NOTHING FILED: the 4 row(s) of "Aged"' in out, out
+        down[('GET', 'aeth_clients')] = 503; assert 'HELD: ' in run(ROWS, code=2) and len(here()) == 1
+    finally: H.Guard.locked, os.open = locks, real
+# not on Windows, where a rename alone has no one winner: they wait, and each run says so in the words the engine-problem search looks for
+reset(); a, b = held(), held(); H.Guard.locked = no_locks; system, os.name = os.name, 'nt'
+try: outs = [replay() for _ in range(2)]
+finally: os.name = system; H.Guard.locked = locks
+assert here() == [a, b] and not alerts() and all('WARN aeth_queue: HELD: the file "guard" in ' in x and 'so 2 held run(s) still wait' in x and re.findall('file (aeth-[0-9]+-[0-9]+-[0-9a-f]+)', x) == [a[:-8]] for x in outs), outs
+replay(); assert here() == [] and [x['hits'] for x in alerts()] == [4, 2, 2]
 # the lock: its holder renews it just as another run has seen that it is old, and wants to take it over. Either it is renewed and stays, or it is taken and the holder knows
 def beside(job, wait=0.4):
     """Another run that comes in now: it is let go on when it is done, or when it has to wait for us."""
@@ -731,7 +748,7 @@ for c in ('aeth_clients', 'aeth_alerts', 'aeth_tuning'):                        
 sd.limit = Q.time.monotonic() + 60
 try: sd.find('aeth_suppress', {}); raise SystemExit('half an answer was taken for one')
 except Q.HTTPException as exc: assert Q.passing(exc)                                                  # the connection ended before the answer did
-sd.limit, keep, Q.USER_WAIT = Q.time.monotonic() - 1, Q.USER_WAIT, 0.3; begun = time.monotonic(); assert Q.may_file(sd) == '' and time.monotonic() - begun < 1.5 and sd.limit < Q.time.monotonic(); Q.USER_WAIT = keep
+sd.limit, keep, Q.USER_WAIT = Q.time.monotonic() - 1, Q.USER_WAIT, 0.3; begun = time.monotonic(); assert Q.may_file(sd) == '' and time.monotonic() - begun < 0.8 and sd.limit < Q.time.monotonic(); Q.USER_WAIT = keep
 srv.shutdown(); srv.server_close()
 def slow(self, method, path, body=None, ctype='', query=None, real=Http.call):
     """Every read takes 29 seconds by itself, and splunkd's own helper is asked whether there is time left."""

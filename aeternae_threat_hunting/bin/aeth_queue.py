@@ -88,7 +88,7 @@ def in_time(answer, limit):
     """All of an answer (http.client), read as it comes, and given up when this time of time.monotonic() has passed. The timeout of a request only
     says how long the other side may be silent: an answer that comes a few bytes at a time never reaches it. Only for reads: a write that is
     given up may have got through."""
-    parts, got, size = [], 0, answer.length            # size: None when the answer does not say it; http.client counts it down in some versions and not in others
+    parts, got, size = [], 0, answer.length            # size: None when the answer does not say it. Kept here, because http.client counts its own down
     while size is None or got < size:
         part = answer.read1(READ_PIECE if size is None else min(READ_PIECE, size - got))       # what is there; read(n) would wait for n bytes
         if time.monotonic() >= limit:
@@ -1329,10 +1329,15 @@ def replay(sd, end, only):
     guard = aeth_hold.Guard()
     why = guard.take(aeth_hold.GUARD_WAIT)
     guard.give_back()
-    if why and why != "busy":
-        log("the held rows are not filed by this run: the file \"guard\" in %s could not be locked (%s), and without that two runs could file the same rows" % (
-            aeth_hold.folder(), oneline(why)), "WARN")
-        return 0
+    if why and why != aeth_hold.BUSY:                 # said each time, and in the words the search "SOC engine problem" looks for when nothing is filed
+        rest, where = aeth_hold.waiting(), "the file \"guard\" in %s could not be locked (%s)" % (aeth_hold.folder(), why)
+        if aeth_hold.without_guard(why):
+            log(oneline("%s: held rows are filed without it, so in rare cases an alert or its events may be there twice. Check who owns that file, and the file system" % where), "WARN")
+        else:
+            if rest:
+                log(oneline("HELD: %s, so %d held run(s) still wait and are not filed: without that lock two runs could file the same rows. The oldest is file %s. They wait for as long "
+                            "as this lasts, also after %d days. Check the rights of that folder" % (where, len(rest), rest[0], aeth_hold.HOLD_DAYS)), "WARN")
+            return 0
     aeth_hold.tidy()
     for name in aeth_hold.waiting():
         if time.monotonic() > min(end, begun + REPLAY_SECONDS):

@@ -280,6 +280,7 @@ one opens, with the times of the rows. Its audit event says in `held_s` how many
   for the next run on that member, and the 7-day limit too is only seen by such a run. After an outage look into the folder on every member. The
   lock (a file named `lock`) that keeps two runs from opening one alert twice works on one member, not between them. A run that cannot have it files all the same and says so in its last line.
   The same holds for the empty file `guard`, which every run of that member locks for the moment in which it changes something in the folder. It stays there; leave it.
+  When it cannot be locked at all (it belongs to another user, or the file system has no locks), the rows are filed without it on Linux and macOS, and the log says so; on Windows they wait until it can be, and each run says so in a `HELD:` line.
 
 ### AI assist and burnout mode
 

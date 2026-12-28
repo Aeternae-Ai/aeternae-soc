@@ -61,7 +61,7 @@ HELD = re.compile(r"aeth-(\d{8}-\d{6})\d{3}-[0-9a-f]{8}\.json\.gz\Z")
 CLAIM = re.compile(r"(aeth-\d{8}-\d{9}-[0-9a-f]{8}\.json\.gz)\.claim-(\d+)-\d+-[0-9a-f]{8}\Z")
 LEFT = re.compile(r"(?:tmp|lock\.old|new)-(\d+)-(?:\d+-)?[0-9a-f]{8}\Z")
 TAKEN = re.compile(r"new-(\d+)-(\d+)-[0-9a-f]{8}\Z")
-MINE, BUSY, NONE = "mine", "busy", "none"            # what Lock.take() answers
+MINE, BUSY, NONE = "mine", "busy", "none"            # what Lock.take() answers (Guard.take() too says BUSY)
 
 
 class Full(Exception):
@@ -139,14 +139,14 @@ class Guard(object):
         self.fd = None
 
     def take(self, wait):
-        """"" when it is ours; else why not: "busy", or the error of a system that gives no such lock."""
+        """"" when it is ours; else why not: BUSY, or the error of a system that gives no such lock."""
         try:
             self.fd = os.open(os.path.join(folder(), "guard"), os.O_RDWR | os.O_CREAT, 0o600)
             until = time.monotonic() + wait
             while not self.locked():
                 if time.monotonic() >= until:
                     self.close()
-                    return "busy"
+                    return BUSY
                 time.sleep(random.uniform(0.005, 0.03))
             return ""
         except (OSError, ImportError) as exc:
@@ -193,14 +193,22 @@ class Guard(object):
             self.close()
 
 
+def without_guard(why):
+    """Whether to go on when Guard.take() said this. Not when another run has it. But when the system gives no such lock at all (a file system that has
+    none, a "guard" that belongs to somebody else) nobody will ever get it, and rows that wait for it would never be filed: then on, as with the
+    Lock. A rename has one winner there by itself, and what is left are the rare races the guard closes. Not on Windows, where it has not."""
+    return why != BUSY and os.name != "nt"
+
+
 def guarded(instead, wait=60):
-    """For a function that changes something in the folder: it runs under the guard. When that is not to be had nothing is changed, and the
-    answer is instead: what the function says when somebody else was quicker. wait: the most seconds, when that is to be less than GUARD_WAIT."""
+    """For a function that changes something in the folder: it runs under the guard. When another run has that all the time nothing is changed, and the
+    answer is instead: what the function says when somebody else was quicker. (No guard at all: without_guard.) wait: the most seconds, when that is to be less than GUARD_WAIT."""
     def around(function):
         @functools.wraps(function)
         def under(*args, **more):
             guard = Guard()
-            if guard.take(min(wait, GUARD_WAIT)):
+            why = guard.take(min(wait, GUARD_WAIT))
+            if why and not without_guard(why):
                 return instead
             try:
                 return function(*args, **more)
