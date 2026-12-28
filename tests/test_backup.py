@@ -76,7 +76,7 @@ day = 86400
 p = service(aeth_alerts=[{'_key': 'old', 'alert_id': 'AETH-OLD', 'status': 'closed_fp', 'closed_at': NOW - 400 * day}, {'_key': 'recent', 'alert_id': 'AETH-REC', 'status': 'closed_tp', 'closed_at': NOW - 30 * day},
                          {'_key': 'open', 'alert_id': 'AETH-OPEN', 'status': 'triage', 'created': NOW - 900 * day}, {'_key': 'nodate', 'alert_id': 'AETH-ND', 'status': 'closed_fp'}],
             aeth_notes=[{'_key': 'n1', 'alert_id': 'AETH-OLD'}, {'_key': 'n2', 'alert_id': 'AETH-OLD'}, {'_key': 'n3', 'alert_id': 'AETH-REC'}, {'_key': 'n4', 'alert_id': 'AETH-OPEN'}])
-assert B.purge_closed(p, 365, now=NOW) == (1, 2)
+assert B.purge_closed(p, 365, now=NOW) == (1, 2, [])
 assert sorted(r['_key'] for r in p.kvstore['aeth_alerts'].data.rows) == ['nodate', 'open', 'recent'] and sorted(r['_key'] for r in p.kvstore['aeth_notes'].data.rows) == ['n3', 'n4']
 for d in (0, 1, 89):
     try: B.purge_closed(p, d, now=NOW); raise SystemExit('purged with days=%d' % d)
@@ -84,15 +84,63 @@ for d in (0, 1, 89):
 # an alert with more notes than one page: all of them go before it does; notes that cannot be deleted keep their alert (build 184)
 many = lambda: service(aeth_alerts=[{'_key': 'old', 'alert_id': 'AETH-OLD', 'status': 'closed_fp', 'closed_at': NOW - 400 * day}], aeth_notes=[{'_key': 'n%05d' % i, 'alert_id': 'AETH-OLD'} for i in range(7)] + [{'_key': 'x', 'alert_id': 'AETH-X'}])
 page, B.NOTES = B.NOTES, 3; p = many()
-assert page == 5000 and B.purge_closed(p, 365, now=NOW) == (1, 7) and [r['_key'] for r in p.kvstore['aeth_notes'].data.rows] == ['x'] and p.kvstore['aeth_alerts'].data.rows == []
+assert page == 5000 and B.purge_closed(p, 365, now=NOW) == (1, 7, []) and [r['_key'] for r in p.kvstore['aeth_notes'].data.rows] == ['x'] and p.kvstore['aeth_alerts'].data.rows == []
 p = many(); p.kvstore['aeth_notes'].data.delete_by_id = lambda key: None
-try: B.purge_closed(p, 365, now=NOW); raise SystemExit('the alert went without its notes')
-except B.BackupError as e: assert 'AETH-OLD' in str(e) and len(p.kvstore['aeth_alerts'].data.rows) == 1
+a, n, kept = B.purge_closed(p, 365, now=NOW)
+assert a == 0 and kept == [('AETH-OLD', 'its notes could not be deleted (they are still there)')] and len(p.kvstore['aeth_alerts'].data.rows) == 1, 'the alert went without its notes'
 B.NOTES = page
+# one alert that cannot be purged does not stop the others, and is never deleted without its notes
+class Http(Exception):
+    def __init__(self, status): self.status = status
+def three(): return service(aeth_alerts=[{'_key': k, 'alert_id': 'AETH-' + k, 'status': 'closed_fp', 'closed_at': NOW - 400 * day} for k in 'abc'], aeth_notes=[{'_key': 'n' + k, 'alert_id': 'AETH-' + k} for k in 'abc'])
+def fault(data, name, when, how):
+    real = getattr(data, name)
+    def method(*args, **kw):
+        if when in str(args) + str(kw):
+            if isinstance(how, Exception): raise how
+            return how
+        return real(*args, **kw)
+    setattr(data, name, method)
+left = lambda p: ([r['_key'] for r in p.kvstore['aeth_alerts'].data.rows], [r['_key'] for r in p.kvstore['aeth_notes'].data.rows])
+for name, when, how, why in (('delete_by_id', 'na', Http(503), 'its notes could not be deleted (HTTP 503)'), ('query', 'AETH-a', Http(503), 'its notes could not be read (HTTP 503)'), ('query', 'AETH-a', OSError('x'), 'its notes could not be read (OSError)'),
+                             ('query', 'AETH-a', {'messages': [{'type': 'ERROR'}]}, 'its notes could not be read (ValueError)'), ('query', 'AETH-a', {}, 'its notes could not be read (ValueError)')):
+    p = three(); fault(p.kvstore['aeth_notes'].data, name, when, how); got = B.purge_closed(p, 365, now=NOW)
+    assert got == (2, 2, [('AETH-a', why)]) and left(p) == (['a'], ['na']), (got, left(p))
+p = three(); fault(p.kvstore['aeth_alerts'].data, 'delete_by_id', 'a', Http(403)); got = B.purge_closed(p, 365, now=NOW)
+assert got == (2, 3, [('AETH-a', 'the alert could not be deleted (HTTP 403)')]) and left(p) == (['a'], []), got
+assert B.kept_text([]) == '' and B.kept_text([('A', 'x')]) == '1 alert could not be purged and stayed. x: A' and B.kept_text([(str(i), 'x') for i in range(7)] + [('B', 'y')]) == '8 alerts could not be purged and stayed. x: 0, 1, 2, 3, 4 and 2 more; y: B'
+# HTTP 200 with something that is no list of records is not an empty collection: no backup is written, none is pushed out, nothing is purged
+for junk in ({}, None, 'text', [None], [{'x': 1}], {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}):
+    p = three(); empty = tempfile.mkdtemp(); p.kvstore['aeth_alerts'].data.query = lambda **kw: junk
+    for do in (lambda: B.write_backup(p, empty, now=NOW), lambda: B.purge_closed(p, 365, now=NOW)):
+        try: do(); raise SystemExit('taken for an empty collection: %r' % (junk,))
+        except B.BackupError as e: assert 'not a list of records' in str(e)
+    assert os.listdir(empty) == [] and len(left(p)[1]) == 3
+try: B.write_backup(service(), empty, now=NOW); raise SystemExit('a backup of nothing')
+except B.BackupError: assert os.listdir(empty) == []
+# the command says how many stayed and why
+sc = types.ModuleType('splunklib.searchcommands'); built, logged, audits = {}, [], []
+sc.Configuration = lambda **k: (lambda cls: cls); sc.GeneratingCommand = object; sc.Option = lambda require=False, default='', validate=None: default
+sc.validators = types.SimpleNamespace(Set=lambda *a: None, Integer=lambda *a: None); sc.dispatch = lambda cls, *a: built.__setitem__(cls.__name__, cls)
+real = {k: sys.modules.get(k) for k in ('splunklib', 'splunklib.searchcommands')}
+sys.modules['splunklib'], sys.modules['splunklib.searchcommands'] = types.ModuleType('splunklib'), sc
+B.main()
+for k, v in real.items():
+    if v is None: sys.modules.pop(k, None)
+    else: sys.modules[k] = v
+keep = B.aeth_access.caller, B.aeth_access.audit, B.backup_dir
+B.aeth_access.caller, B.aeth_access.audit, B.backup_dir = (lambda s: {'username': 'root', 'capabilities': {'admin_all_objects'}}), (lambda s, ev, **k: audits.append(ev)), (lambda: empty)
+for broken in (False, True):
+    p = three(); cmd = built['AethBackup'](); cmd.service, cmd.action, cmd.days, cmd.logger = p, 'purge', 365, types.SimpleNamespace(error=lambda *a: logged.append(a[0] % a[1:]))
+    if broken: fault(p.kvstore['aeth_notes'].data, 'delete_by_id', 'na', Http(503))
+    row = list(cmd.generate())[0]
+    if not broken: assert row['ok'] == '1' and row['error'] == '' and row['records'] == 3 and audits[-1]['kept'] == 0 and not logged, row
+    else: assert row['ok'] == '0' and row['records'] == 2 and row['kept'] == 1 and 'deleted 2 alerts' in row['did'] and '1 alert could not be purged' in row['error'] and 'AETH-a' in row['error'] and audits[-1]['kept'] == 1 and len(logged) == 1, row
+B.aeth_access.caller, B.aeth_access.audit, B.backup_dir = keep
 # the command: the admin's; restore needs the collection twice; a purge writes a backup first; splunklib's own attribute names are not reused
 src = open(os.path.join(APP, 'bin', 'aeth_backup.py'), encoding='utf-8').read()
 assert '"admin_all_objects" not in who["capabilities"] and who["username"] != aeth_access.SYSTEM_USER' in src
-assert src.index('fname, _ = write_backup(self.service)') < src.index('a, n = purge_closed(self.service, self.days)')
+assert src.index('fname, _ = write_backup(self.service)') < src.index('a, n, kept = purge_closed(self.service, self.days)')
 assert '(self.confirm or "") != (self.collection or "")' in src and not re.search(r'^\s+name = Option', src, re.M)
 conf = lambda f: open(os.path.join(APP, f), encoding='utf-8').read()
 assert re.search(r'\[aethbackup\]\nfilename = aeth_backup.py', conf('default/commands.conf'))

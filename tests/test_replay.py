@@ -83,6 +83,15 @@ assert got["e"]["verdict"] == "both empty"                                      
 assert (got["r2"]["before_count"], got["r2"]["after_count"]) == (1, 2) and "Unknown search command" in got["r4"]["after_error"] and "delete" in got["w"]["before_error"]
 assert got["m"]["capped"] == "1" and got["m"]["before_count"] == 7 and len([q for q, _ in s.jobs.asked if q == "search m"]) == 1      # a baseline runs once
 assert all(j.cancelled for j in s.jobs.made) and s.jobs.asked[0][1]["earliest_time"] == "0"
+# an answer without a list of results is not "found nothing"
+for junk in ({}, {"messages": [{"type": "ERROR", "text": "x"}]}, {"results": None}, {"entry": []}):
+    j = Job([]); j.results = lambda junk=junk, **kw: io.BytesIO(json.dumps(junk).encode()); got = R.run_search(Svc({"search q": j}), "q", "0", "now", 60, 5, sleep=lambda t: None)
+    assert "could not be read" in got.get("error", "") and "count" not in got and j.cancelled, (junk, got)
+# the same for | aethq: a list that holds something else than records is not an empty queue
+import aeth_q
+for junk in ({}, None, [None], ["x"], {"messages": []}):
+    try: aeth_q.read(type("D", (), {"query": lambda self, **k: junk})(), lambda d: True); raise SystemExit("taken for an empty queue: %r" % (junk,))
+    except ValueError: pass
 print("replay tests passed")
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

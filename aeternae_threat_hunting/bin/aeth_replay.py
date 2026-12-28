@@ -118,7 +118,9 @@ def run_search(service, spl, earliest, latest, max_time, rows, sleep=time.sleep,
         if str(c.get("isFailed")) == "1":
             msgs = [str(m.get("text") if isinstance(m, dict) else m) for m in (c.get("messages") or {}).get("fatal", [])] if isinstance(c.get("messages"), dict) else []
             return {"error": aeth_access.redact("; ".join(msgs) or "the search failed")[:400], "seconds": round(clock() - start, 1)}
-        got = json.loads(job.results(output_mode="json", count=rows).read().decode("utf-8")).get("results") or []
+        got = json.loads(job.results(output_mode="json", count=rows).read().decode("utf-8")).get("results")
+        if not isinstance(got, list):                         # no result is not "found nothing"
+            return {"error": "Splunk's answer to the search could not be read", "seconds": round(clock() - start, 1)}
         total = int(c.get("resultCount") or len(got))
         return {"count": total, "digest": digest(got), "seconds": round(clock() - start, 1), "capped": total > len(got),
                 "partial": str(c.get("isFinalized")) == "1" or float(c.get("runDuration") or 0) >= max_time}

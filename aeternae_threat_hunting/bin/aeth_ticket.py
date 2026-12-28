@@ -48,6 +48,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aeth_access  # noqa: E402
+from aeth_data import listed  # noqa: E402
 
 try:
     from urllib.request import Request, urlopen
@@ -119,9 +120,7 @@ def client_project(alert, clients):
         if getattr(exc, "status", None) == 404 or isinstance(exc, KeyError):    # an alert can carry an id the registry does not know
             return "", ""
         raise TicketError(problem)
-    if rec is None:
-        return "", ""
-    if not isinstance(rec, dict):
+    if not aeth_access.is_record(rec, cid):         # nothing, {} or Splunk's own error message does not say that the client has no project of its own
         raise TicketError(problem)
     key = rec.get("jira_project")
     if key is None or key == "":
@@ -774,7 +773,7 @@ class KvStore(object):
         self.data.insert(json.dumps(doc))
 
     def get(self, key):
-        return self.data.query_by_id(key)
+        return aeth_access._record(self.data.query_by_id(key), key)
 
     def update(self, key, doc):
         doc = {k: v for k, v in doc.items() if not k.startswith("_")}
@@ -841,7 +840,7 @@ def ticket_settings(kv):
         if isinstance(exc, KeyError) or getattr(exc, "status", None) == 404:
             return {}
         raise TicketError("the ticket settings could not be read; nothing was created")
-    if not isinstance(cfg, dict):
+    if not aeth_access.is_record(cfg, "ticketing"):
         raise TicketError("the ticket settings could not be read; nothing was created")
     return cfg
 
@@ -888,11 +887,11 @@ def main():
                     raise TicketError(sc["unread"])
                 if not aeth_access.external_may(self.service, "tickets", sc):
                     raise TicketError("client users may not open or update tickets here (Setup > Access)")
-                found = [a for a in kv["aeth_alerts"].data.query(query=json.dumps({"alert_id": self.alert_id})) if aeth_access.may_work(sc, a)]
+                found = [a for a in listed(kv["aeth_alerts"].data.query(query=json.dumps({"alert_id": self.alert_id}))) if aeth_access.may_work(sc, a)]
                 if not found:                    # another client's alert is "not found" to somebody who does not work that client
                     raise TicketError("alert %s not found" % self.alert_id)
                 alert = found[0]
-                notes = kv["aeth_notes"].data.query(query=json.dumps({"alert_id": self.alert_id}), sort="created:1")
+                notes = listed(kv["aeth_notes"].data.query(query=json.dumps({"alert_id": self.alert_id}), sort="created:1"))
                 cfg = ticket_settings(kv)
                 secret = ""
                 systems = site_systems(kv)
@@ -912,7 +911,7 @@ def main():
                 claim = None
                 if self.action == "create":
                     key = alert["_key"]
-                    alert = kv["aeth_alerts"].data.query_by_id(key)
+                    alert = aeth_access._record(kv["aeth_alerts"].data.query_by_id(key), key)
                     if not alert or alert.get("alert_id") != self.alert_id or not aeth_access.may_work(sc, alert):
                         raise TicketError("alert %s not found" % self.alert_id)
                     if alert.get("ticket_id"):

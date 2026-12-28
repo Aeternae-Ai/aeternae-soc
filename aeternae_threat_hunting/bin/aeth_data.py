@@ -25,7 +25,7 @@ on disk but the index. It keeps to three limits and says which one stopped it:
   * the daily licence: indexing stops while less than a fifth of the day's quota (1 GB at least) would be left;
   * the disk: a file is fetched only while 2 GB more than its size is free;
   * time: a batch ends after max_seconds, and the scheduled search starts the next one.
-State is one record (aeth_settings key "attackdata"): on, next, files, bytes, failed, rounds, pending, day, note, at, lease.
+State is one record (aeth_settings key "attackdata"): on, next, files, bytes, failed, unsure, rounds, pending, day, note, at, lease.
 Only an admin (or the scheduler) may run it. Files come from two fixed hosts, by paths of the shipped manifest only.
 """
 import csv
@@ -57,6 +57,7 @@ DISK_SPARE = 2 * 1024 ** 3
 BATCH_FILES, BATCH_BYTES = 25, 300 * 1024 ** 2
 LEASE = 15 * 60
 STORE_WAITS = (2, 4, 8)       # seconds between the tries when Splunk's store cannot be read right now (it starts about a minute after Splunk)
+UNKNOWN = "unknown"           # Splunk did not say whether it is reading a file
 HANDED = ".handed"            # beside a raw file Splunk has taken while the state could not be saved: the next batch does not hand it over again
 
 
@@ -84,6 +85,14 @@ def read_again(read, waits=None):
             if wait is None or not unreadable(exc):
                 raise
         time.sleep(wait)
+
+
+def listed(got):
+    """The records a query of the store gave, or ValueError: an answer that is no list of records ({}, null, Splunk's own error message) is not
+    an empty collection."""
+    if not isinstance(got, list) or not all(isinstance(d, dict) for d in got):
+        raise ValueError("unexpected answer from the KV store")
+    return got
 
 
 def load_manifest(path=None):
@@ -259,11 +268,11 @@ class Splunk:
 
     def reading(self, path):
         """Whether Splunk is still reading this file: it is among the oneshot inputs and not at 100 percent. A list that
-        cannot be read counts as "still reading": a raw file is never deleted on a guess."""
+        cannot be read gives UNKNOWN, which counts as "still reading": a raw file is never deleted on a guess."""
         try:
-            entries = self._json("/services/data/inputs/oneshot", count=0).get("entry") or []
+            entries = listed(self._json("/services/data/inputs/oneshot", count=0)["entry"])
         except Exception:
-            return True
+            return UNKNOWN
         same = lambda a, b: os.path.normcase(os.path.normpath(str(a))) == os.path.normcase(os.path.normpath(str(b)))
         for e in entries:
             if same(e.get("name"), path):
@@ -275,10 +284,10 @@ class Splunk:
         return False
 
     def state(self, key):
-        """The saved state; {} only when there is none yet. Any other failure raises: an unreadable state must never be
-        taken for an empty one and then saved over the real one."""
+        """The saved state; {} only when there is none yet. Any other failure raises, and so does an answer that is not this record: an
+        unreadable state must never be taken for an empty one and then saved over the real one."""
         try:
-            doc = self.s.kvstore["aeth_settings"].data.query_by_id(key)
+            doc = read_again(lambda: aeth_access._record(self.s.kvstore["aeth_settings"].data.query_by_id(key), key))
         except Exception as exc:
             if isinstance(exc, KeyError) or getattr(exc, "status", None) == 404:
                 return {}
@@ -286,33 +295,34 @@ class Splunk:
         return {k: v for k, v in doc.items() if not k.startswith("_")}
 
     def save(self, key, doc):
-        """Writes the state. A new record is made only when there is none (404). 503 means that the store took nothing: that alone is sent again."""
-        for wait in STORE_WAITS + (None,):
+        """Writes the state, once. A new record is made only when there is none (404). A write that failed is not sent again: whether the store
+        took it is not known, and somebody may have pressed Pause since."""
+        try:
+            data = self.s.kvstore["aeth_settings"].data
             try:
-                data = self.s.kvstore["aeth_settings"].data
-                try:
-                    data.update(key, json.dumps(doc))
-                except Exception as exc:
-                    if not missing(exc):
-                        raise
-                    data.insert(json.dumps(dict(doc, _key=key)))
-                return
+                data.update(key, json.dumps(doc))
             except Exception as exc:
-                if getattr(exc, "status", None) != 503:
-                    raise DataError("the install state could not be saved (%s)" % type(exc).__name__)
-                if wait is None:
-                    raise DataError("the install state could not be saved: Splunk's store is still starting. Wait a minute, then try again")
-            time.sleep(wait)
+                if not missing(exc):
+                    raise
+                data.insert(json.dumps(dict(doc, _key=key)))
+        except Exception as exc:
+            if getattr(exc, "status", None) == 503:
+                raise DataError("the install state could not be saved: Splunk's store does not answer. If Splunk has just started, wait a minute, then try again")
+            raise DataError("the install state could not be saved (%s)" % type(exc).__name__)
 
 
 def clear_pending(sp, st, remove=os.remove, now=time.time, folder=None):
     """Files handed to Splunk by an earlier batch that ran out of time: once Splunk has read one, its raw file goes and it
-    counts as installed. Returns the ones still being read."""
+    counts as installed. One marked unsure (Splunk did not say whether it took it) counts only when Splunk was seen reading it; it
+    is not handed over again on a guess, but named. Returns the ones still being read."""
     still = []
     for item in st.get("pending") or []:
         if not isinstance(item, dict) or not in_spool(item.get("file"), folder):       # the list is a stored record: anything else in it is not ours to delete
             continue
-        if sp.reading(item["file"]):
+        seen = sp.reading(item["file"])
+        if seen:
+            if seen != UNKNOWN:
+                item.pop("unsure", None)               # it is being read, so it was taken
             still.append(item)
             continue
         try:
@@ -321,6 +331,10 @@ def clear_pending(sp, st, remove=os.remove, now=time.time, folder=None):
             pass
         except OSError:                               # Windows will not delete a file that is still open: Splunk has not let go of it
             still.append(item)
+            continue
+        if item.get("unsure"):
+            st["unsure"] = (st.get("unsure") or []) + [item.get("n")]
+            st["last_error"] = ("%s: Splunk did not say whether it took this file" % os.path.basename(item["file"]))[:300]
             continue
         st["files"] = int(st.get("files") or 0) + 1
         st["bytes"] = int(st.get("bytes") or 0) + int(item.get("bytes") or 0)
@@ -354,16 +368,19 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
     left = lambda: max_seconds - (now() - started)
     by_n = {r["n"]: r for r in rows}
 
+    def heed(cur):                                # the record as it is now, read just before it is written: a Pause pressed meanwhile stays
+        if st.get("on") == "1" and cur.get("on") != "1":
+            st.update(on="0", note=cur.get("note") or "paused")
+
     def keep():                                   # progress on record, lease kept alive
+        heed(sp.state(key))
         st["lease"] = now()
         sp.save(key, st)
 
     def paused():                                 # the admin pressed Pause while this batch runs
         cur = sp.state(key)
-        if cur.get("on") == "1":
-            return False
-        st.update(on="0", note=cur.get("note") or "paused")
-        return True
+        heed(cur)
+        return cur.get("on") != "1"
 
     def handed_today():
         day = st.get("day") or {}
@@ -381,7 +398,7 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
             nxt = int(st.get("next") or 0)
             todo = [r for r in rows if r["n"] >= nxt]
             retrying = False
-            if limit and int(st.get("files") or 0) + len(st.get("failed") or []) >= limit:
+            if limit and int(st.get("files") or 0) + len(st.get("failed") or []) + len(st.get("unsure") or []) >= limit:
                 st.update(on="0", note="stopped at the limit of %d files (a test run)" % limit)
                 break
             if not todo and not st.get("retry") and st.get("failed") and int(st.get("rounds") or 0) < 2:
@@ -389,8 +406,9 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
             if not todo and st.get("retry"):       # each file leaves this list when its turn has come, so one that does not fit into a batch waits for the next
                 todo, retrying = [by_n[n] for n in st["retry"] if n in by_n], True
             if not todo:
-                st.update(on="0", done="1", note="complete: %d files, %.2f GB%s" % (
-                    int(st.get("files") or 0), int(st.get("bytes") or 0) / 1e9, ("; %d could not be fetched" % len(st["failed"])) if st.get("failed") else ""))
+                st.update(on="0", done="1", note="complete: %d files, %.2f GB%s%s" % (
+                    int(st.get("files") or 0), int(st.get("bytes") or 0) / 1e9, ("; %d could not be fetched" % len(st["failed"])) if st.get("failed") else "",
+                    ("; of %d Splunk did not say whether it took them" % len(st["unsure"])) if st.get("unsure") else ""))
                 break
             if left() < 10:
                 st["note"] = "installing: the next batch starts by itself"
@@ -399,7 +417,7 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
             used = max(used, handed_today())      # Splunk's own figure lags: what this install handed over today counts at once
             batch, why = plan(todo, 0 if retrying else nxt, licence_room(used, quota), max_files, max_bytes)
             if limit:
-                batch = batch[:max(0, limit - int(st.get("files") or 0) - len(st.get("failed") or []))]
+                batch = batch[:max(0, limit - int(st.get("files") or 0) - len(st.get("failed") or []) - len(st.get("unsure") or []))]
             if not batch and quota and todo[0]["bytes"] > licence_room(0, quota):       # not even a whole day has room for it: waiting would never end
                 st.update(on="0", note="stopped: this licence is too small for the test data. Of its %.2f GB a day %.2f GB are kept free for your own logs, and the next file is %.2f GB" % (
                     quota / 1e9, (quota - licence_room(0, quota)) / 1e9, todo[0]["bytes"] / 1e9))
@@ -437,8 +455,11 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
                             sp.oneshot(dest, index, row["st"], row["so"])
                         st["pending"] = (st.get("pending") or []) + [item]
                         loose = item
-                    except Exception as exc:      # Splunk may or may not have taken it: ask before deciding
-                        if sp.reading(dest):
+                    except Exception as exc:      # refused (4xx): not taken. Anything else: Splunk may or may not have taken it, so ask before deciding
+                        seen = sp.reading(dest) if unreadable(exc) else False
+                        if seen:
+                            if seen == UNKNOWN:
+                                item["unsure"] = "1"
                             st["pending"] = (st.get("pending") or []) + [item]       # not loose: only a call that Splunk answered is a sure "taken"
                         else:
                             st["failed"] = (st.get("failed") or []) + [row["n"]]
@@ -468,7 +489,7 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
             if st.get("pending"):
                 st["note"] = "Splunk is still reading %d files" % len(st["pending"])
                 break
-            if stop:
+            if stop or st.get("on") != "1":       # Pause came while the last file of the batch was on its way
                 break
             st["note"] = "installing: %d of %d files" % (int(st.get("files") or 0), len(rows))
             keep()
@@ -476,8 +497,9 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
         st["note"] = "stopped: %s" % exc
     except Exception as exc:
         st["note"] = "stopped: %s" % type(exc).__name__
-    st.update(lease=0, at=int(now()))
     try:
+        heed(sp.state(key))                       # what cannot be read is not written over: then the record stays as it is, and its lease runs out
+        st.update(lease=0, at=int(now()))
         sp.save(key, st)
     except Exception:
         if loose:                                 # the record does not know that Splunk has this file: say so beside it
@@ -528,7 +550,7 @@ def main():
                     st.update(on="0", note="paused at file %d of %d" % (int(st.get("next") or 0), len(rows)))
                     sp.save(key, st)
                 elif self.action == "mark_installed":
-                    st.update(on="0", done="1", next=len(rows) and rows[-1]["n"] + 1, files=len(rows), bytes=sum(r["bytes"] for r in rows), pending=[], failed=[],
+                    st.update(on="0", done="1", next=len(rows) and rows[-1]["n"] + 1, files=len(rows), bytes=sum(r["bytes"] for r in rows), pending=[], failed=[], unsure=[],
                               note="complete: %d files, %.2f GB, installed before this page existed" % (len(rows), sum(r["bytes"] for r in rows) / 1e9), at=int(time.time()))
                     sp.save(key, st)
                 elif self.action == "run":
@@ -543,7 +565,7 @@ def main():
                     free = 0
                 row.update(ok="1", on=st.get("on") or "0", done=st.get("done") or "0", note=st.get("note") or "", next=int(st.get("next") or 0), files=int(st.get("files") or 0),
                            gb=round(int(st.get("bytes") or 0) / 1e9, 2), total_files=len(rows), total_gb=round(sum(r["bytes"] for r in rows) / 1e9, 2),
-                           failed=len(st.get("failed") or []), pending=len(st.get("pending") or []), last_error=st.get("last_error") or "", index=index,
+                           failed=len(st.get("failed") or []) + len(st.get("unsure") or []), pending=len(st.get("pending") or []), last_error=st.get("last_error") or "", index=index,
                            events=sp.events(index), licence_used_gb=round(used / 1e9, 2), licence_gb=round(quota / 1e9, 2),
                            licence_room_gb=round(licence_room(used, quota) / 1e9, 2) if quota else 0, disk_free_gb=round(free / 1e9, 1), at=int(st.get("at") or 0))
             except DataError as exc:

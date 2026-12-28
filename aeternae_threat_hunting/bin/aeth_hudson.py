@@ -51,7 +51,8 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from aeth_data import missing, read_again  # noqa: E402
+import aeth_access  # noqa: E402
+from aeth_data import listed, missing, read_again  # noqa: E402
 from aeth_ticket import http_json  # noqa: E402
 
 API = "https://api.hudsonrock.com/json/v3/search-by-domain"
@@ -223,7 +224,9 @@ def kv_all(data, page=1000):
     out, seen = [], set()
     while True:
         got = data.query(sort="_key:1", limit=page, skip=len(out))
-        fresh = [d for d in got if isinstance(d, dict) and d.get("_key") not in seen]
+        if not isinstance(got, list) or not all(aeth_access.is_record(d) for d in got):       # not a list of records: not an empty collection
+            raise ValueError("unexpected answer from the KV store")
+        fresh = [d for d in got if d["_key"] not in seen]
         seen.update(d.get("_key") for d in fresh)
         out += fresh
         if len(got) < page or not fresh:
@@ -430,7 +433,7 @@ def main():
                 except Exception:
                     raise HudsonError("Hudson Rock settings could not be read") from None
                 try:
-                    cfg = {k: v for k, v in settings.query_by_id("hudson").items() if not k.startswith("_")}
+                    cfg = {k: v for k, v in aeth_access._record(settings.query_by_id("hudson"), "hudson").items() if not k.startswith("_")}
                 except Exception as exc:
                     if getattr(exc, "status", None) != 404:
                         raise HudsonError("Hudson Rock settings could not be read") from None
@@ -441,14 +444,15 @@ def main():
                         return
                     if not on or str(cfg.get("auto_ticket") or "") != "1":
                         return
-                    todo = [a for a in kv["aeth_alerts"].data.query(query=json.dumps({"status": "new"}), sort="created:1", limit=200)
+                    todo = [a for a in stored(lambda: listed(kv["aeth_alerts"].data.query(query=json.dumps({"status": "new"}), sort="created:1", limit=200)), "the new alerts", [])
                             if str(a.get("rule_id", "")).startswith("aeth:hudson") and not a.get("ticket_id") and ALERT_ID.match(str(a.get("alert_id") or ""))][:10]
                     for a in todo:
                         if not ALERT_ID.match(str(a.get("alert_id") or "")):       # a record is data: an id that is not an id never reaches SPL
                             yield {"_time": now, "alert_id": clean(a.get("alert_id"), 40), "ticket_id": "", "error": "not an alert id; no ticket made"}
                             continue
                         r = self.service.jobs.oneshot('| aethticket action=create alert_id="%s"' % a["alert_id"], output_mode="json", count=1)
-                        got = (json.loads(r.read().decode("utf-8")).get("results") or [{}])[0]
+                        got = json.loads(r.read().decode("utf-8")).get("results")
+                        got = got[0] if isinstance(got, list) and got else {"error": "no answer from the ticket command"}
                         yield {"_time": now, "alert_id": a["alert_id"], "ticket_id": got.get("ticket_id", ""), "error": got.get("error", "")}
                     return
                 if self.action == "pull" and not on:
@@ -459,7 +463,7 @@ def main():
                         key = cred.content.get("clear_password") or ""
                 # No registry: the site's own list. One that cannot be read ends the run: whose a record is could not be said.
                 clients = stored(lambda: client_domains(kv_all(kv["aeth_clients"].data)), "the list of clients", [])
-                default = stored(lambda: clean(kv["aeth_settings"].data.query_by_id("deployment").get("client"), 60), "the site's own name", "")      # the default client's name, when it has one
+                default = stored(lambda: clean(aeth_access._record(kv["aeth_settings"].data.query_by_id("deployment"), "deployment").get("client"), 60), "the site's own name", "")      # the default client's name, when it has one
                 domains, owners, skipped = watch_list(domain_list(cfg.get("domains")), clients, default)
                 if skipped:
                     self.logger.warning("aethhudson: not domain names, left out: %s", ", ".join(skipped)[:900])
@@ -514,7 +518,7 @@ def main():
                     marks = move_marks(marks, domains, [], now, floor=(now - 90 * 86400) if marks else since)
                     note(dict(cfg, marks=marks, last_run=now, last_new=0, last_error=clean(exc, 500) or type(exc).__name__, next_batch=(was + 1) % count, **keyed))
                     raise
-                fresh, find = 0, lambda key: stored(lambda: kv["aeth_hudson"].data.query_by_id(key) or {}, "a stored credential")
+                fresh, find = 0, lambda key: stored(lambda: aeth_access._record(kv["aeth_hudson"].data.query_by_id(key), key), "a stored credential")
                 try:
                     for rec in [r for p in parts for r in p["records"]]:
                         for row in flatten(rec):

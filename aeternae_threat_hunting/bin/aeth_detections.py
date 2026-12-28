@@ -66,6 +66,7 @@ HOSTS = ("github.com", "raw.githubusercontent.com", "objects.githubusercontent.c
 REDIRECTS, CONNECT_S, DOWNLOAD_S = 5, 20, 120
 MAX_FILE, MAX_MEMBERS, MAX_UNPACKED = 96 * 1024 ** 2, 400, 96 * 1024 ** 2
 LOCK, LOCK_S, RECORD = "aeth_detections.lock", 600, "aeth_detections_installed.json"
+LEFTOVER = re.compile(r"^(.+)\.[0-9a-f]{12}\.tmp\Z")                                      # the names beside() makes
 RESTART = "Splunk did not read the new searches by itself: restart Splunk once."
 
 
@@ -382,6 +383,22 @@ def drop(path):
         pass
 
 
+def sweep(root):
+    """Removes what an install that was killed left behind: the temporary files of beside(), and nothing else. Only for the run that holds the
+    lock. One is known by its place, by the name of a file this script writes, and by the ending beside() gives it."""
+    real = os.path.realpath(root)
+    for rel in FOLDERS + ("local",):
+        folder = path_of(root, rel)
+        try:
+            names = os.listdir(folder) if os.path.realpath(folder) == path_of(real, rel) else []       # a link that leads out of the app is not followed
+        except OSError:
+            continue
+        for name in names:
+            left, path = LEFTOVER.match(name), os.path.join(folder, name)
+            if left and (left.group(1) == RECORD if rel == "local" else DETECTION.match("%s/%s" % (rel, left.group(1)))) and os.path.isfile(path) and not os.path.islink(path):
+                drop(path)
+
+
 def put(root, files):
     """All files or none: first every one is written beside its place, then each takes it, the searches and the manifest last. What was there stays in memory until the end."""
     order = sorted(files, key=lambda n: (n == MANIFEST, n == SEARCHES, n))
@@ -494,6 +511,7 @@ def install(service, root, source, who):
     """The whole way from the file to the running searches. Returns (source of the file, something worth saying or "")."""
     mine = take_lock(root)
     try:
+        sweep(root)
         data, where = get_file(root, source)
         put(root, check(root, members(data)))
         said = [] if reload_searches(service) else [RESTART]

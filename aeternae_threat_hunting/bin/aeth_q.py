@@ -30,6 +30,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aeth_access  # noqa: E402
+from aeth_data import listed  # noqa: E402
 
 PAGE = 5000
 BY_CLIENT = ("aeth_alerts", "aeth_jobs", "aeth_client_rules")
@@ -64,10 +65,8 @@ def visible(collection, sc):
 def read(data, keep):
     rows, seen, skip = [], set(), 0
     while True:
-        got = data.query(sort="_key:1", limit=PAGE, skip=skip)
-        if not isinstance(got, list):            # not a list of records: not an empty queue
-            raise ValueError("unexpected answer from the KV store")
-        fresh = [d for d in got if isinstance(d, dict) and d.get("_key") not in seen]
+        got = listed(data.query(sort="_key:1", limit=PAGE, skip=skip))         # not a list of records: not an empty queue
+        fresh = [d for d in got if d.get("_key") not in seen]
         seen.update(d.get("_key") for d in fresh)
         rows += [d for d in fresh if keep(d)]
         skip += len(got)

@@ -148,6 +148,10 @@ class OptError(Exception):
     """Text that is safe to show."""
 
 
+class NoStore(OptError):
+    """The collection itself is not there yet: nothing was ever stored in it."""
+
+
 # ---------------------------------------------------------------- words and numbers
 
 MIB, GIB = 1048576.0, 1073741824.0                   # as Splunk counts them: a licence of 10 GB is 10,240 MB
@@ -1177,14 +1181,15 @@ def num(v, default=0.0):
 
 def search_rows(doc):
     """The rows in the answer to a search. A search that failed answers with HTTP 200 as well and says so in its messages: that is no
-    measurement of nothing. An error beside real rows (a lookup of another app that is missing, say) does not spoil them."""
-    rows, said = (doc.get("results") or [], doc.get("messages") or []) if isinstance(doc, dict) else (None, [])
-    if not isinstance(rows, list) or not isinstance(said, list):
-        raise OptError("Splunk's answer to a search could not be read.")
-    bad = [m for m in said if isinstance(m, dict) and str(m.get("type") or "").upper() in ("ERROR", "FATAL")]
-    real = [r for r in rows if isinstance(r, dict) and [v for v in r.values() if v not in ("0", "", None)]]
+    measurement of nothing, and neither is an answer without a list of results. An error beside real rows (a lookup of another app that is
+    missing, say) does not spoil them."""
+    rows, said = (doc.get("results"), doc.get("messages") or []) if isinstance(doc, dict) else (None, [])
+    bad = [m for m in said if isinstance(m, dict) and str(m.get("type") or "").upper() in ("ERROR", "FATAL")] if isinstance(said, list) else []
+    real = [r for r in rows if isinstance(r, dict) and [v for v in r.values() if v not in ("0", "", None)]] if isinstance(rows, list) else []
     if bad and (not real or [m for m in bad if str(m["type"]).upper() == "FATAL"]):
         raise OptError("Splunk could not run the search: %s" % (" ".join(aeth_access.redact(str(bad[0].get("text") or "it gave no reason")).split())[:200]))
+    if not isinstance(rows, list) or not isinstance(said, list) or not all(isinstance(r, dict) for r in rows):
+        raise OptError("Splunk's answer to a search could not be read.")
     return rows
 
 
@@ -1198,12 +1203,16 @@ class Splunk(object):
         return json.loads(self.s.get(path, output_mode="json", **kw).body.read().decode("utf-8"))
 
     def entries(self, path, **kw):
-        return self.get(path, count=0, **kw).get("entry") or []
+        doc = self.get(path, count=0, **kw)
+        got = doc.get("entry") if isinstance(doc, dict) else None
+        if not isinstance(got, list) or not all(isinstance(e, dict) for e in got):       # Splunk's own error message, say: that is no empty list
+            raise OptError("Splunk's answer could not be read.")
+        return got
 
     def search(self, spl, earliest, latest, count=0, max_time=SEARCH_SECONDS):
         body = self.s.post("/servicesNS/nobody/%s/search/jobs" % APP, search=spl if spl.lstrip().startswith("|") else "search " + spl, exec_mode="oneshot", output_mode="json", count=count,
                            max_count=50000, max_time=max_time, earliest_time=earliest, latest_time=latest).body.read()
-        return search_rows(json.loads(body.decode("utf-8"))) if body.strip() else []
+        return search_rows(json.loads(body.decode("utf-8")) if body.strip() else None)
 
     def server(self):
         """The server's name, the host names its own logs carry, SPLUNK_HOME, SPLUNK_DB and what it runs on."""
@@ -1264,22 +1273,22 @@ class Splunk(object):
     def app_records(self, app, collection):
         """Whether a collection of another app holds a record; None when that cannot be seen."""
         try:
-            return bool(self.get("/servicesNS/nobody/%s/storage/collections/data/%s" % (quote(app, safe=""), quote(collection, safe="")), limit=1))
+            got = self.get("/servicesNS/nobody/%s/storage/collections/data/%s" % (quote(app, safe=""), quote(collection, safe="")), limit=1)
+            return bool(got) if isinstance(got, list) else None
         except Exception:
             return None
 
     def readers(self):
-        off = []
-        try:
-            off = [str(d.get("rule_id") or d.get("_key")) for d in self._all("aeth_rule_state", {"state": "off"})]
-        except Exception:
-            pass
-        packs = []
-        try:
-            packs = [(str(d.get("rule_id")), d.get("spl")) for d in self._all("aeth_pack_rules", {"state": "live"}, "rule_id,spl")]
-        except Exception:
-            pass
-        return load_readers(off=off, packs=packs)
+        """What the app reads. A list that cannot be read raises: without it a log that a detection needs would look as if nobody read it."""
+        def records(*what):
+            try:
+                return self._all(*what)
+            except Exception as exc:
+                if isinstance(exc, (NoStore, KeyError)) or getattr(exc, "status", None) == 404:
+                    return []                           # no such collection yet: nothing was switched off, no pack is installed
+                raise
+        return load_readers(off=[str(d.get("rule_id") or d.get("_key")) for d in records("aeth_rule_state", {"state": "off"})],
+                            packs=[(str(d.get("rule_id")), d.get("spl")) for d in records("aeth_pack_rules", {"state": "live"}, "rule_id,spl")])
 
     def renames(self):
         """{sourcetype as it is stored: the name searches see}, from props.conf (what is stored under one name can be read under another)."""
@@ -1295,13 +1304,15 @@ class Splunk(object):
         try:
             return aeth_access.kv(self.s)[name].data
         except KeyError:
-            raise OptError("The Optimizer's store is not there yet. Restart Splunk once, then try again.")
+            raise NoStore("The Optimizer's store is not there yet. Restart Splunk once, then try again.")
 
     def _all(self, name, query, fields=None):
         data, out = self._data(name), []
         while True:
             got = data.query(query=json.dumps(query), sort="_key:1", limit=1000, skip=len(out), **({"fields": fields} if fields else {}))
-            out += [d for d in got if isinstance(d, dict)]
+            if not isinstance(got, list) or not all(isinstance(d, dict) for d in got):       # not a list of records: not an empty collection
+                raise OptError("The Optimizer's store could not be read (it gave no list of records).")
+            out += got
             if len(got) < 1000:
                 return out
 
@@ -1315,12 +1326,14 @@ class Splunk(object):
         """A record of the store, or None when there is none. Any other failure raises: what cannot be read is never taken for empty."""
         try:
             doc = self._data().query_by_id(key)
-        except OptError:
+        except NoStore:
             return None                                 # no collection yet: nothing was ever checked
         except Exception as exc:
             if isinstance(exc, KeyError) or getattr(exc, "status", None) == 404:
                 return None
             raise OptError("The Optimizer's store could not be read (%s)." % type(exc).__name__)
+        if not aeth_access.is_record(doc, key):
+            raise OptError("The Optimizer's store could not be read (it did not give the record).")
         return json.loads(doc.get("doc") or "null")
 
     def save(self, key, kind, value, at=None):
@@ -1352,7 +1365,7 @@ class Splunk(object):
     def changes(self):
         try:
             return [json.loads(d.get("doc") or "{}") for d in self._all(COLL, {"kind": "change"})]
-        except OptError:
+        except NoStore:
             return []
 
     def audit(self, event):
@@ -1616,6 +1629,8 @@ def check(sp, by, span_h=24, now=None, log=lambda text: None):
         m = measure(sp, span_h, now, changes=changes)
         if "Log volume" not in m["measured"]:
             raise OptError("Splunk did not say how much it takes in, so nothing was stored. %s" % " ".join(m["problems"][:2]))
+        if "What the app reads" not in m["measured"]:   # with an empty list of readers every log would look as if nobody needed it
+            raise OptError("What this app reads could not be found out, so nothing was stored. %s" % " ".join(m["problems"][:2]))
         found, cover = find_all(m)
         review(sp, m, changes, now)
         sp.save("findings", "findings", merge(found, sp.load("findings") or [], in_force(changes), now), now)

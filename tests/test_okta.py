@@ -87,13 +87,17 @@ def _stderr(fn):
 assert _stderr(lambda: _Sp({"okta": (503, "")}).setting("okta")) == (None, ""), "503: not readable, and no line in splunkd.log"
 got, said = _stderr(lambda: _Sp({"okta": (500, "")}).setting("okta"))
 assert got is None and "could not read the setting okta" in said
-assert _stderr(lambda: _Sp({}).setting("okta")) == ({}, "") and _Sp({"okta": (200, '{"url": "x"}')}).setting("okta") == {"url": "x"} and _Sp({"okta": (200, "not json")}).setting("okta") is None
+assert _stderr(lambda: _Sp({}).setting("okta")) == ({}, "") and _Sp({"okta": (200, '{"_key": "okta", "url": "x"}')}).setting("okta") == {"_key": "okta", "url": "x"} and _Sp({"okta": (200, "not json")}).setting("okta") is None
+# a record comes with its key: anything else with HTTP 200 is not the setting, and not "nothing saved"
+JUNK = ('{}', '[]', 'null', '"x"', '{"messages": [{"type": "ERROR", "text": "x"}]}', '{"entry": []}', '{"_key": "ai", "url": "https://dev-1.okta.com"}')
+for junk in JUNK: assert _Sp({"okta": (200, junk)}).setting("okta") is None, junk
 _real_splunk, _real_stdin, _real_collect = o.Splunk, sys.stdin, o.collect
 try:
     fetched = []
     o.collect = lambda *a, **k: fetched.append(a) or ([], {}, {"status": "ok", "events": 0, "message": ""})
-    for answers, runs in (({"okta": (503, "")}, 0), ({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}'), "okta_state": (503, "")}, 0),
-                          ({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}'), "okta_state": (404, "")}, 1)):
+    for answers, runs in (({"okta": (503, "")}, 0), ({"okta": (200, '{"_key": "okta", "url": "https://dev-1.okta.com", "on": "1"}'), "okta_state": (503, "")}, 0),
+                          ({"okta": (200, '{"_key": "okta", "url": "https://dev-1.okta.com", "on": "1"}'), "okta_state": (404, "")}, 1)) + tuple(
+                          ({"okta": (200, '{"_key": "okta", "url": "https://dev-1.okta.com", "on": "1"}'), "okta_state": (200, junk)}, 0) for junk in JUNK):
         sp = _Sp(answers); o.Splunk = lambda key, sp=sp: sp; sys.stdin = io.StringIO("sessionkey\n"); before = len(fetched)
         _, said = _stderr(o.main)
         assert len(fetched) - before == runs and said == "", (answers, len(fetched) - before, said)
@@ -108,7 +112,7 @@ class _Out(object):
 _real_stdout = sys.stdout
 event = {"published": "2026-12-22T10:00:00.000Z", "actor": {"displayName": "\u0141ukasz \u65e5"}, "displayMessage": "half \ud83d"}
 try:
-    sp = _Sp({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}')}); sp.save = lambda key, doc: sp.saved.append((key, doc)); o.Splunk = lambda key: sp
+    sp = _Sp({"okta": (200, '{"_key": "okta", "url": "https://dev-1.okta.com", "on": "1"}')}); sp.save = lambda key, doc: sp.saved.append((key, doc)); o.Splunk = lambda key: sp
     o.collect = lambda *a, **k: ([o.line(event)], {"next": nxt}, {"status": "ok", "events": 1, "message": ""})
     sys.stdin, out = io.StringIO("sessionkey\n"), _Out(); sys.stdout = out
     _, said = _stderr(o.main)
@@ -122,8 +126,12 @@ class _Tok(_Sp):
     token = o.Splunk.token
 assert _stderr(_Tok({}).token) == ("", "") and _stderr(_Tok({"aeternae_threat_hunting%3Aokta_token%3A": (503, "")}).token)[0] is None
 got, said = _stderr(_Tok({"aeternae_threat_hunting%3Aokta_token%3A": (200, "<html>starting</html>")}).token); assert got is None and "not JSON" in said and "starting" not in said, (got, said)
-for answer, saved in (((503, ""), []), ((200, "<html>starting</html>"), []), ((404, ""), ["okta_status"])):
-    sp = _Tok({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}'), "aeternae_threat_hunting%3Aokta_token%3A": answer})
+TOKEN = "aeternae_threat_hunting%3Aokta_token%3A"
+assert _stderr(_Tok({TOKEN: (200, '{"entry": [{"content": {"clear_password": "T"}}]}')}).token) == ("T", "")
+for junk in JUNK + ('{"entry": [{}]}', '{"entry": [{"content": {}}]}', '{"entry": [{"content": {"clear_password": ""}}]}'):
+    got, said = _stderr(_Tok({TOKEN: (200, junk)}).token); assert got is None and "no token in the answer" in said, (junk, got, said)
+for answer, saved in (((503, ""), []), ((200, '{"entry": []}'), []), ((200, "<html>starting</html>"), []), ((404, ""), ["okta_status"])):
+    sp = _Tok({"okta": (200, '{"_key": "okta", "url": "https://dev-1.okta.com", "on": "1"}'), "aeternae_threat_hunting%3Aokta_token%3A": answer})
     try: o.Splunk, sys.stdin = (lambda key: sp), io.StringIO("sessionkey\n"); _stderr(o.main)
     finally: o.Splunk, sys.stdin = _real_splunk, _real_stdin
     assert sp.saved == saved, (answer, sp.saved)

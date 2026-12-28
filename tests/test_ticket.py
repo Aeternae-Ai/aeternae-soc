@@ -202,9 +202,9 @@ class _D:
 class _E404(Exception): status = 404
 class _E500(Exception): status = 500
 kvs = lambda d: {'aeth_settings': type('C', (), {'data': d})()}
-assert T.ticket_settings(kvs(_D(rec={'provider': 'jira'}))) == {'provider': 'jira'}
+assert T.ticket_settings(kvs(_D(rec={'_key': 'ticketing', 'provider': 'jira'}))) == {'_key': 'ticketing', 'provider': 'jira'}
 assert T.ticket_settings(kvs(_D(exc=KeyError('ticketing')))) == {} and T.ticket_settings(kvs(_D(exc=_E404()))) == {}
-for bad in (_D(exc=_E500()), _D(exc=IOError('down')), _D(rec=['x'])):
+for bad in [_D(exc=_E500()), _D(exc=IOError('down'))] + [_D(rec=r) for r in (['x'], None, {}, {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}, {'_key': 'ai', 'provider': 'jira'})]:
     try: T.ticket_settings(kvs(bad)); raise SystemExit('unreadable ticket settings were treated as "not set up"')
     except T.TicketError as e: assert 'could not be read; nothing was created' in str(e)
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'bin', 'aeth_ticket.py'), encoding='utf-8').read()
@@ -233,6 +233,38 @@ row, asked = _ticket(dict(T.aeth_access.NOBODY, unread=T.aeth_access.UNREAD))
 assert row['ok'] == '0' and row['error'] == T.aeth_access.UNREAD and not asked, row
 row, asked = _ticket(dict(T.aeth_access.NOBODY))
 assert row['ok'] == '0' and 'client users may not' in row['error'] and asked == ['tickets'], row
+# Splunk's own error message with HTTP 200 in place of the settings: no ticket is made anywhere, above all not a local one for an alert meant for Jira
+class _Store(object):
+    def __init__(s, *rows): s.rows, s.wrote, s.junk = {r['_key']: dict(r) for r in rows}, [], {}
+    def query_by_id(s, key):
+        if key in s.junk: return s.junk[key]
+        if key not in s.rows: raise _E404()
+        return dict(s.rows[key])
+    def query(s, **k): return s.junk.get('query', [dict(r) for r in s.rows.values()])
+    def update(s, key, doc): s.wrote.append(key); s.rows[key] = dict(json.loads(doc), _key=key)
+    def insert(s, doc): s.wrote.append('new'); d = json.loads(doc); s.rows[d.get('_key') or 'k%d' % len(s.rows)] = d
+import json
+def _create(**junk):
+    cols = {'aeth_alerts': _Store({'_key': 'a1', 'alert_id': 'A-1', 'rule': 'r', 'client_id': 'acme'}), 'aeth_notes': _Store(), 'aeth_settings': _Store({'_key': 'ticketing', 'provider': 'jira', 'jira_url': 'https://x.example', 'jira_project': 'SOC', 'jira_user': 'u'}),
+            'aeth_tickets': _Store(), 'aeth_clients': _Store({'_key': 'acme', 'jira_project': 'ACME'})}
+    for name, what in junk.items(): cols[name].junk = what
+    Y = T.aeth_access; keep, sent = (Y.kv, Y.caller_scope, Y.external_may, Y.secrets, Y.audit, T.urlopen), []
+    def urlopen(req, timeout=0): sent.append(json.loads(req.data.decode())['fields']['project']['key']); raise IOError('the end of this test')
+    Y.kv, Y.caller_scope, Y.external_may = (lambda service, who=None: {k: types.SimpleNamespace(data=v) for k, v in cols.items()}), (lambda service: {'known': True, 'all': True, 'ids': set()}), (lambda *a: True)
+    Y.secrets, Y.audit, T.urlopen = (lambda *a, **k: {'jira': 'tok'}), (lambda *a, **k: None), urlopen
+    cmd = _built['AethTicket'](); cmd.action, cmd.alert_id, cmd.text, cmd.service = 'create', 'A-1', '', types.SimpleNamespace(jobs=None); cmd._metadata = types.SimpleNamespace(searchinfo=types.SimpleNamespace(username='ana')); cmd.logger = types.SimpleNamespace(error=lambda *a: None, warning=lambda *a: None)
+    try: return list(cmd.generate())[0], sent, cols
+    finally: Y.kv, Y.caller_scope, Y.external_may, Y.secrets, Y.audit, T.urlopen = keep
+row, sent, cols = _create(); assert sent == ['ACME'], (row, sent)
+for junk in ({}, None, {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}):
+    row, sent, cols = _create(aeth_settings={'ticketing': junk}); assert row['ok'] == '0' and 'settings could not be read; nothing was created' in row['error'] and not sent and not cols['aeth_tickets'].rows and not cols['aeth_alerts'].wrote, (junk, row)
+    row, sent, cols = _create(aeth_clients={'acme': junk}); assert row['ok'] == '0' and not sent, "a client's alert went to the site's project: %r" % (junk,)
+    row, sent, cols = _create(aeth_alerts={'query': junk}); assert row['ok'] == '0' and 'not found' not in row['error'] and not sent, row
+    row, sent, cols = _create(aeth_alerts={'a1': junk}); assert row['ok'] == '0' and 'not found' not in row['error'] and not sent and not cols['aeth_alerts'].wrote, row
+    row, sent, cols = _create(aeth_notes={'query': junk}); assert row['ok'] == '0' and not sent and not cols['aeth_alerts'].wrote, ('a ticket without the notes there are', row)
+    st = _Store({'_key': 'T-1', 'comments': '[1]'}); st.junk = {'T-1': junk}
+    try: T.KvStore(st).get('T-1'); raise SystemExit('a local ticket that could not be read was taken for an empty one')
+    except ValueError: pass
 print('ticket command, scope not read: passed')
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

@@ -51,7 +51,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aeth_access  # noqa: E402
-from aeth_data import missing, read_again  # noqa: E402
+from aeth_data import listed, missing, read_again  # noqa: E402
 
 try:
     from urllib.request import Request, urlopen
@@ -897,15 +897,15 @@ def client_limits(records):
 
 def search_answer(body):
     """(rows, error text or "") of a search's JSON answer. A search that failed answers with HTTP 200 as well and says so in its messages:
-    without rows that is an error, not "no rows"."""
+    without rows that is an error, not "no rows". An answer without a list of results says nothing about what there is."""
     doc = json.loads(body.decode("utf-8"))
-    if not isinstance(doc, dict) or not isinstance(doc.get("results", []), list):
-        raise AiError("Splunk's answer to the search could not be read")
-    rows, said = doc.get("results", []), doc.get("messages")
+    rows, said = (doc.get("results"), doc.get("messages")) if isinstance(doc, dict) else (None, None)
     bad = [m for m in (said if isinstance(said, list) else []) if isinstance(m, dict) and str(m.get("type") or "").upper() in ("ERROR", "FATAL")]
     wrong = clip(redact(bad[0].get("text") or "it gave no reason"), 300) if bad else ""
     if bad and (not rows or [m for m in bad if str(m["type"]).upper() == "FATAL"]):
         raise AiError("the search failed: %s" % wrong)
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        raise AiError("Splunk's answer to the search could not be read")
     return rows, wrong
 
 
@@ -947,7 +947,7 @@ def main():
         def _setup(self):
             kv = aeth_access.kv(self.service)
             try:
-                cfg = dict(DEFAULTS, **{k: v for k, v in read_again(lambda: kv["aeth_settings"].data.query_by_id("ai")).items() if not k.startswith("_")})
+                cfg = dict(DEFAULTS, **{k: v for k, v in read_again(lambda: aeth_access._record(kv["aeth_settings"].data.query_by_id("ai"), "ai")).items() if not k.startswith("_")})
             except Exception as exc:
                 if getattr(exc, "status", None) in (401, 403):      # refused: what is saved is not known, and the defaults are not it
                     raise AiError("your role may not read the AI settings (HTTP %s): ask an admin to check the permissions of the collection aeth_settings" % exc.status)
@@ -996,7 +996,7 @@ def main():
             """The alert as it is now, by its key. None when it is gone or is not the caller's (any more)."""
             data = kv["aeth_alerts"].data
             try:
-                cur = data.query_by_id(alert["_key"])
+                cur = aeth_access._record(data.query_by_id(alert["_key"]), alert["_key"])
             except AttributeError:                 # a store without by-key reads: by id, same key
                 cur = next((a for a in data.query(query=json.dumps({"alert_id": alert.get("alert_id")})) if a.get("_key") == alert.get("_key")), None)
             except Exception:
@@ -1006,11 +1006,11 @@ def main():
         def _alerts(self, kv, alert_id):
             """The alerts with this id that the caller may work: another client's alert is not found (TENANCY.md, "Access")."""
             sc = self._caller_scope()
-            return [a for a in kv["aeth_alerts"].data.query(query=json.dumps({"alert_id": alert_id})) if aeth_access.may_work(sc, a)]
+            return [a for a in listed(kv["aeth_alerts"].data.query(query=json.dumps({"alert_id": alert_id}))) if aeth_access.may_work(sc, a)]
 
         def _souls(self, kv):
             try:
-                settings = {k: v for k, v in kv["aeth_settings"].data.query_by_id("soul").items() if not k.startswith("_")}
+                settings = {k: v for k, v in aeth_access._record(kv["aeth_settings"].data.query_by_id("soul"), "soul").items() if not k.startswith("_")}
             except Exception:
                 settings = {}
             return load_souls(os.path.join(os.path.dirname(os.path.abspath(__file__)), "souls")), settings
@@ -1019,7 +1019,7 @@ def main():
             """Whether this SOC has clients. A registry that cannot be read counts as "yes": the answer decides whether a policy change
             with no scope said is made for the alert's client or for everyone, and not knowing must give the narrow one."""
             try:
-                return bool(kv["aeth_clients"].data.query(limit=1))
+                return bool(listed(kv["aeth_clients"].data.query(limit=1)))
             except Exception:
                 return True
 
@@ -1096,7 +1096,7 @@ def main():
                     query["$and"].append({"client_id": {"$ne": None}})
                 asked += 1                          # counted before it is sent: a query that fails was still asked
                 try:
-                    got = kv["aeth_alerts"].data.query(query=json.dumps(query), sort=sort, limit=page)
+                    got = listed(kv["aeth_alerts"].data.query(query=json.dumps(query), sort=sort, limit=page))
                 except Exception as exc:
                     if not seen:
                         raise
@@ -1132,7 +1132,7 @@ def main():
                     while asked < OPEN_QUERIES:
                         asked += 1
                         match = {"client_id": c} if c else {"$or": [{"client_id": ""}, {"client_id": None}]}
-                        got = kv["aeth_alerts"].data.query(query=json.dumps({"$and": [base, match]}), sort=sort, limit=page, skip=skip)
+                        got = listed(kv["aeth_alerts"].data.query(query=json.dumps({"$and": [base, match]}), sort=sort, limit=page, skip=skip))
                         take(got)
                         skip += len(got)
                         if len(got) < page or len([a for a in rows if cid(a) == c]) >= need:
@@ -1276,7 +1276,7 @@ def main():
             """Tasks burnout mode posted for an alert that has been closed since: nobody needs that investigation any more, and it costs
             the customer's model money. They are marked done, with the reason. A task somebody handed over again after the alert was
             closed is left alone, and so is every task with a person's name on it."""
-            waiting = kv["aeth_jobs"].data.query(query=json.dumps({"$and": [{"status": "todo"}, {"created_by": "burnout mode"}, {"$or": [{"owner": "ai"}, {"owner": "ai-failed"}]}]}), sort="created:1", limit=200)
+            waiting = listed(kv["aeth_jobs"].data.query(query=json.dumps({"$and": [{"status": "todo"}, {"created_by": "burnout mode"}, {"$or": [{"owner": "ai"}, {"owner": "ai-failed"}]}]}), sort="created:1", limit=200))
             for job in waiting:
                 if not job.get("alert_id") or not mine(job):
                     continue
@@ -1302,7 +1302,7 @@ def main():
                 def has_task(a):                    # one task per alert of one client, whoever owns it (asked per alert: the board can be long)
                     k = (str(a.get("client_id") or ""), a.get("alert_id"))
                     if k not in tasked:
-                        tasked[k] = any(j.get("alert_id") == k[1] and str(j.get("client_id") or "") == k[0] for j in kv["aeth_jobs"].data.query(query=json.dumps({"alert_id": k[1]}), limit=200))
+                        tasked[k] = any(j.get("alert_id") == k[1] and str(j.get("client_id") or "") == k[0] for j in listed(kv["aeth_jobs"].data.query(query=json.dumps({"alert_id": k[1]}), limit=200)))
                     return tasked[k]
                 hot = fair_pick(self._open_alerts(kv, {"$or": [{"severity": "high"}, {"severity": "critical"}]}, "created:-1", 300, 3,
                                                   lambda a: a.get("status") in ("new", "triage", "escalated") and not has_task(a)),     # escalated ones too: a ticket is not an investigation
@@ -1310,7 +1310,7 @@ def main():
                 for a in hot:
                     self._swarm_job(kv, "Investigate %s: %s" % (a["alert_id"], a.get("rule", "")), "Posted by burnout mode: %s severity. Entity %s. %s" % (a.get("severity"), a.get("entity", ""), a.get("summary", "")),
                                     a["alert_id"], "", "burnout mode", "high", a)
-            for stuck in kv["aeth_jobs"].data.query(query=json.dumps({"$and": [{"owner": "ai"}, {"status": "doing"}]}), sort="updated:1", limit=500):
+            for stuck in listed(kv["aeth_jobs"].data.query(query=json.dumps({"$and": [{"owner": "ai"}, {"status": "doing"}]}), sort="updated:1", limit=500)):
                 if mine(stuck) and int(stuck.get("updated") or 0) < now - 1800:            # a run that died half way: stop it being "working" for ever
                     d = {k: v for k, v in stuck.items() if not k.startswith("_")}
                     kv["aeth_jobs"].data.update(stuck["_key"], json.dumps(dict(d, status="todo", owner="ai-failed", updated=now)))
@@ -1322,14 +1322,14 @@ def main():
             if client is not None and not client.model:
                 raise AiUnavailable("no model chosen for %s: pick one in Setup > AI assistant. The tasks wait" % client.provider)       # nothing is taken off the board for a model that is not there
             self._try_again(kv, mine, using)
-            queued = [j for j in kv["aeth_jobs"].data.query(query=json.dumps({"$and": [{"owner": "ai"}, {"status": "todo"}]}), sort="created:1", limit=500) if mine(j)]
+            queued = [j for j in listed(kv["aeth_jobs"].data.query(query=json.dumps({"$and": [{"owner": "ai"}, {"status": "todo"}]}), sort="created:1", limit=500)) if mine(j)]
             resting = [j for j in queued if j.get("waits_for") == using and int(j.get("retry_at") or 0) > now]
             if resting and using:                     # the provider failed a moment ago: the next task would only fail as well
                 return [{"job_id": resting[0]["job_id"], "status": "waiting", "error": "waiting for %s: %s" % (using, clip(resting[0].get("wait_reason"), 200))}]
             todo = queued[:want]
             for job in todo:
                 try:                                  # another run may have worked it since the list was read
-                    job = kv["aeth_jobs"].data.query_by_id(job["_key"])
+                    job = aeth_access._record(kv["aeth_jobs"].data.query_by_id(job["_key"]), job["_key"])
                 except Exception:
                     continue
                 if job.get("owner") != "ai" or (job.get("status") or "todo") != "todo":
@@ -1416,7 +1416,7 @@ def main():
 
         def _try_again(self, kv, mine, using):
             """A task that stopped with one model goes back to the swarm by itself when another model has been chosen since."""
-            for j in kv["aeth_jobs"].data.query(query=json.dumps({"$and": [{"owner": "ai-failed"}, {"status": "todo"}]}), sort="created:1", limit=100):
+            for j in listed(kv["aeth_jobs"].data.query(query=json.dumps({"$and": [{"owner": "ai-failed"}, {"status": "todo"}]}), sort="created:1", limit=100)):
                 if not using or not mine(j) or not j.get("failed_with") or j["failed_with"] == using:
                     continue
                 d = {k: v for k, v in j.items() if not k.startswith("_")}
@@ -1443,7 +1443,7 @@ def main():
                     raise AiError("the conditions could not be read")
                 scope, cid, cname = self._policy_scope(kv, self.scope, self._alert(kv, self.alert_id))
                 whose = {"scope": "all"} if scope == "all" else {"scope": "client", "client_id": cid, "client": cname}
-                active = [t for t in kv["aeth_tuning"].data.query(query=json.dumps({"$and": [{"rule_id": rid}, {"state": "active"}]}))      # five for all clients, and five for each client
+                active = [t for t in listed(kv["aeth_tuning"].data.query(query=json.dumps({"$and": [{"rule_id": rid}, {"state": "active"}]})))      # five for all clients, and five for each client
                           if (t.get("scope") or "all") == scope and (scope == "all" or str(t.get("client_id") or "") == cid)]             # a record with no scope was made for everyone
                 if len(active) >= 5:
                     raise AiError("that detection already has five active tunings for %s; undo one on the Tuning page first" % scope_text(scope, cname))
@@ -1518,12 +1518,12 @@ def main():
                                           % (rid, " for %s" % scope_text(scope, cname), type(exc).__name__))
                     try:                    # say so when the other switch still holds it off: "back on" must not read as done when it is not
                         if scope == "all":
-                            left = len(kv["aeth_client_rules"].data.query(query=json.dumps({"$and": [{"rule_id": rid}, {"state": "off"}]}), limit=1000))
+                            left = len(listed(kv["aeth_client_rules"].data.query(query=json.dumps({"$and": [{"rule_id": rid}, {"state": "off"}]}), limit=1000)))
                             more = "; it stays off for %s%d client%s it was switched off for separately" % ("at least " if left >= 1000 else "", left, "" if left == 1 else "s") if left else ""
                         else:
                             switches = kv["aeth_rule_state"].data
                             try:
-                                switch = switches.query_by_id(rid)
+                                switch = aeth_access._record(switches.query_by_id(rid), rid)
                             except Exception as exc:
                                 if not (getattr(exc, "status", None) == 404 or isinstance(exc, KeyError)):
                                     raise
@@ -1633,7 +1633,7 @@ def main():
                         history[a["status"]] = history.get(a["status"], 0) + 1
             except Exception:
                 pass
-            notes = kv["aeth_notes"].data.query(query=json.dumps({"alert_id": alert["alert_id"]}), sort="created:1")
+            notes = listed(kv["aeth_notes"].data.query(query=json.dumps({"alert_id": alert["alert_id"]}), sort="created:1"))
             return rule, evidence, notes, history
 
         def _audit(self, who, action, alert_id, extra):
@@ -1675,7 +1675,7 @@ def main():
                 created = False
                 try:        # hand it to a person through the configured ticket system (local, Jira, email, webhook)
                     import aeth_ticket
-                    tcfg = kv["aeth_settings"].data.query_by_id("ticketing")
+                    tcfg = aeth_access._record(kv["aeth_settings"].data.query_by_id("ticketing"), "ticketing")
                     secret = ""
                     try:
                         keys = aeth_access.secrets(self.service, aeth_ticket.REALM, sc=self._caller_scope())
@@ -1685,7 +1685,7 @@ def main():
                     except aeth_access.AccessError:
                         pass                       # no ticket then; the triage itself stands
                     fresh = self._alerts(kv, alert["alert_id"])[0]
-                    allnotes = kv["aeth_notes"].data.query(query=json.dumps({"alert_id": alert["alert_id"]}), sort="created:1")
+                    allnotes = listed(kv["aeth_notes"].data.query(query=json.dumps({"alert_id": alert["alert_id"]}), sort="created:1"))
                     for n in allnotes:
                         if n.get("kind") == "ai":
                             n["kind"] = "note"       # the AI's reasoning goes into the ticket body
