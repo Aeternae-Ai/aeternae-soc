@@ -864,6 +864,46 @@ console.log('several-clients tests passed');
   console.log('evidence index tests passed');
 })();
 
+// a client's evidence index comes before every pattern of every other client: in the rules the map is made of, in the macros and in what an event is labelled with
+(function () {
+  const app = path.join(__dirname, '..', 'aeternae_threat_hunting'), src4 = fs.readFileSync(path.join(app, 'appserver', 'static', 'setup_token.js'), 'utf8'), macros = fs.readFileSync(path.join(app, 'default', 'macros.conf'), 'utf8');
+  const f = new Function(src4.slice(src4.indexOf('/*match:start*/'), src4.indexOf('/*match:end*/')) + '; return { groups: clientRuleGroups, macro: clientMacro, writes: clientMacroWrites, check: checkClients };')();
+  const mk = (id, o) => Object.assign({ id: id, _key: id, name: id, mode: 'local', indexes: '', hosts: '', sourcetypes: '', servers: '', enabled: '1' }, o), COLS = ['index', 'host', 'sourcetype', 'server'];
+  // the rows as "AETH Clients - Rebuild map" writes them: sort 0 - spec - plen str(client_id) | dedup index host sourcetype server; the exact rows go to aeth_client_index, an evidence index to both
+  const tables = recs => {
+    const rows = [], had = {}; recs.forEach(c => f.groups(c).forEach(g => g.hosts.forEach(h => g.sts.forEach(t => g.servers.forEach(v => rows.push({ index: g.index, host: h, sourcetype: t, server: v, client_id: g.id, spec: String(g.spec), plen: g.plen }))))));
+    rows.sort((x, y) => y.spec - x.spec || y.plen - x.plen || (x.client_id < y.client_id ? -1 : x.client_id > y.client_id ? 1 : 0));
+    const once = rows.filter(r => { const k = COLS.map(c => r[c]).join('\n'); if (had[k]) return false; had[k] = 1; return true; }), none = { index: 'aeth_no_such_index_', host: '*', sourcetype: '*', server: '*', client_id: '-', spec: '0' };
+    return { map: once.filter(r => r.spec !== '1').concat(none), exact: once.filter(r => r.spec === '1' || r.spec === '16') };
+  };
+  // the macros themselves: the first row that matches, taken when its spec is 2 or more, then the exact index, then a wildcard index
+  ['aeth_client', 'aeth_client_tstats', 'aeth_client_tail'].forEach(m => assert.ok(new RegExp('\\[' + m + '\\]\\ndefinition = [^\\n]*isnotnull\\(aeth_cm\\) AND tonumber\\(aeth_cs\\)>=2, aeth_cm, isnotnull\\(aeth_ce\\), aeth_ce, isnotnull\\(aeth_cm\\), aeth_cm, true\\(\\), "-"\\)').test(macros), m));
+  const fits = (p, v) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i').test(v);
+  const label = (t, ev) => { const cm = t.map.filter(r => COLS.every(c => fits(r[c], ev[c] || '-')))[0], ce = t.exact.filter(r => r.index === ev.index.toLowerCase())[0]; return cm && Number(cm.spec) >= 2 ? cm.client_id : ce ? ce.client_id : cm ? cm.client_id : '-'; };
+  const a = mk('zeta', { indexes: 'idx_a', evidence_index: 'ev_a' }), EV = { index: 'ev_a', host: 'PC1', sourcetype: 'aeth:evidence', server: 'idx-b' };
+  for (const narrow of [{}, { hosts: 'PC*' }, { sourcetypes: 'aeth:*' }, { servers: 'idx-b' }, { hosts: 'PC1', sourcetypes: 'aeth:evidence', servers: 'idx-b' }]) for (const indexes of ['ev_*', '*_a', 'ev_a']) {
+    const b = mk('beta', Object.assign({ indexes: indexes }, narrow)), how = JSON.stringify(b);
+    for (const recs of [[a, b], [b, a]]) {
+      const t = tables(recs); assert.deepStrictEqual([t.map[0].index, t.map[0].client_id, t.map[0].spec], ['ev_a', 'zeta', '16'], how); assert.strictEqual(label(t, EV), 'zeta', how); assert.strictEqual(label(t, { index: 'EV_A' }), 'zeta', how);
+      if (indexes === 'ev_*') assert.strictEqual(label(t, Object.assign({}, EV, { index: 'ev_other' })), 'beta', how);        // the pattern keeps the rest
+    }
+    assert.ok(f.macro(b, [a]).indexOf('NOT (index="ev_a")') > 0, how + f.macro(b, [a]));
+  }
+  // two evidence indexes: the longer name first, then the lower id; a switched-off client keeps its own, a removed one has none; the shared index is nobody's own
+  const many = tables([mk('b', { indexes: 'b', evidence_index: 'ev_1' }), mk('a', { indexes: 'a', evidence_index: 'ev_2', enabled: '0' }), mk('c', { indexes: 'c*', hosts: 'h', sourcetypes: 's', servers: 'v', evidence_index: 'ev_long' }), mk('d', { indexes: 'd', evidence_index: 'ev_gone_long', removed: '5' }), mk('e', { indexes: 'e*', evidence_index: 'aeth_audit' })]);
+  assert.deepStrictEqual(many.map.map(r => r.index + ':' + r.spec), ['ev_long:16', 'ev_2:16', 'ev_1:16', 'c*:14', 'e*:0', 'aeth_no_such_index_:0']);
+  // what "Save clients" says counts the patterns people wrote, not the evidence indexes: they are among the indexes recognised by name
+  const cond = /count\(eval\((.*?)\)\) as rules/.exec(src4)[1].replace(/ AND /g, ' && ').replace(/tonumber\(/g, 'Number('), rules = many.map.filter(r => new Function('client_id', 'spec', 'return ' + cond)(r.client_id, r.spec)); assert.deepStrictEqual(rules.map(r => r.index), ['c*', 'e*']);
+  // no macro is out of date for the new rank alone: these are the definitions earlier builds wrote. One that let a host pattern into another client's evidence is, and the page says so (press Save clients)
+  const said = (recs, was) => f.writes(recs.map(r => Object.assign({}, r, { macro: 'aeth_c_' + r._key, macro_def: was[r._key] }))).writes.map(w => w.id);
+  const one = mk('one', { indexes: 'zz_one', evidence_index: 'zz_one_aeth' }), two = mk('two', { indexes: 'zz_shared', hosts: 'web*', evidence_index: 'zz_e' }), wide = mk('wide', { indexes: 'zz_*' }), nosy = mk('nosy', { indexes: 'zz_*', hosts: 'db*' });
+  assert.deepStrictEqual(said([one, two, wide], { one: '(index="zz_one")', two: '(index="zz_shared" host="web*")', wide: '(index="zz_*" NOT (index="zz_shared" host="web*") NOT (index="zz_one_aeth") NOT (index="zz_one") NOT (index="zz_e"))' }), []);
+  assert.deepStrictEqual(said([one, nosy], { one: '(index="zz_one" NOT (index="zz_*" host="db*"))', nosy: '(index="zz_*" host="db*")' }), ['nosy']);
+  // and what the checks say of a list is what they said before
+  assert.deepStrictEqual(f.check([one, wide]).errors.length, 1); assert.deepStrictEqual(f.check([one, two]), { errors: [], warnings: ['Client "two": this client shares an index; its data is separated by rule, not by storage.'] });
+  console.log('evidence index before every pattern: tests passed');
+})();
+
 // ---- "Load all" reads by key: nothing is skipped or repeated when the queue changes while it is being read ----
 (async function () {
   const P = new Function('el', shared + '; return { pagedList: pagedList };')(fakeEl);
