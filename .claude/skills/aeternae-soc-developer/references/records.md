@@ -1,6 +1,6 @@
 # Records: every collection and event, field by field
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 **Contents.** 4. Data layouts; 4.1 Map of the collections; 4.2 Alert; 4.3 Note; 4.4 Rule switches; 4.5 Mute (suppress); 4.6 Tuning; 4.7 Task and task log; 4.8 Local ticket; 4.9 Settings; 4.10 Client; 4.11 Pack and pack rule; 4.12 Optimizer; 4.13 Audit event and evidence event; 4.14 Detection pack file (`.aethpack.json`); 4.15 Ticket system description
 
@@ -116,6 +116,7 @@ In a dedupe key a `|` inside the rule id or the entity is written as a broken ba
 | created  | t  | page ticket ai | when it was written                                     |
 | author   | s  | page ticket ai | user name; ai:<provider>/<model>; ai:swarm. The gate    |
 |          |    |                | signs a client user's note itself                       |
+| via      | s  | gate           | the client user who asked, on a note the AI wrote       |
 | kind     | s  | page ticket ai | note status severity assign ticket ai                   |
 | text     | s  | page ticket ai | a note typed on the page: 8000 characters               |
 +----------+----+----------------+---------------------------------------------------------+
@@ -292,7 +293,7 @@ hides nothing, and a mute with an unreadable end is not applied.
 | `okta` | `url`, `on` (b) | aeth_okta.py |
 | `okta_state` | `base`, `next`: where the collector goes on | aeth_okta.py |
 | `okta_status` | `status`, `events`, `message`, `at` | Setup |
-| `attackdata` | `on`, `done`, `next`, `files`, `bytes`, `failed`, `rounds`, `pending`, `day`, `limit`, `note`, `at`, `lease` | aethdata |
+| `attackdata` | `on`, `done`, `next`, `files`, `bytes`, `failed`, `unsure`, `rounds`, `pending`, `day`, `limit`, `note`, `at`, `lease` | aethdata |
 | `addons` | `alongside` (b): the Windows sources also select by log name; and at | Setup |
 | `first_run` | `when`, `rows` (j), `manifest` (j): the last first-run report | Setup |
 | `clients` | `list` (j), `migrated`: the client list from before the registry | queue, Setup |
@@ -448,6 +449,7 @@ them. Time comes from the field `time`.
 | alert_id                   | the alert, when there is one                                |
 | rule severity entity hits  | queue events                                                |
 | sid client client_id       |                                                             |
+| held_s                     | queue events of held rows: seconds they waited to be filed  |
 | change                     | page: the fields that changed. ticket: the ticket fields    |
 | via                        | outbox: written later by the system for a caller who may    |
 |                            | not write to an index                                       |
@@ -462,7 +464,7 @@ them. Time comes from the field `time`.
 | `aeth_triage` | `note`, `status`, `severity`, `assign`, `update` |
 | `aeth_ticket` | `ticket_create`, `ticket_comment`, `ticket_close`, `ticket_sync`, `ticket_setup` |
 | `aeth_ai` | `ai_ask`, `ai_triage`, `ai_chat_<do>`, `swarm_job_done` |
-| `aeth` | `restore`, `purge`, `optimizer_apply`, `optimizer_undo`, `optimizer_mode`, `created` (notices of the Optimizer) |
+| `aeth` | `restore`, `purge`, `optimizer_apply`, `optimizer_undo`, `optimizer_mode`, `created` (notices of the Optimizer), `detections_installed` (`build`, `sha256`, `taken_from`) |
 
 ```text
 +---------------------------+--------------------------------------------------------------+

@@ -26,7 +26,7 @@ SECURITY.md	SECURITY.md	1		Tells finders of a security hole how to report it in 
 TENANCY.md	TENANCY.md	1		Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow.
 TICKETS.md	TICKETS.md	1		Tells admins which ticket systems work with Escalate to ticket and how to describe another one.
 README.md	aeternae_threat_hunting/README.md	1		README shipped inside the Splunk app: what each page is for, for the admin and analysts who install it.
-alert_actions.conf.spec	aeternae_threat_hunting/README/alert_actions.conf.spec	1		Declares to Splunk the settings of the aeth_queue alert action that detections use to send results to the triage queue.
+alert_actions.conf.spec	aeternae_threat_hunting/README/alert_actions.conf.spec	1		Declares to Splunk the settings of the aeth_queue alert action that detections use to send results to the triage queue, and `param.replay`, which files held rows.
 inputs.conf.spec	aeternae_threat_hunting/README/inputs.conf.spec	1		Declares to Splunk the settings of the `aeth_osint` modular input, which downloads the free threat lists.
 aeth_detections.js	aeternae_threat_hunting/appserver/static/aeth_detections.js	1		Script of the Detections page: a click on a row opens that detection's description, licence and search at the foot of the window.
 aeth_emblem.jpg	aeternae_threat_hunting/appserver/static/aeth_emblem.jpg	1		Aeternae emblem that dashboard.js shows in the brand bar on every page; its hash is checked by aethbrand.
@@ -36,7 +36,7 @@ aeth_logo.jpg	aeternae_threat_hunting/appserver/static/aeth_logo.jpg	1		Aeternae
 aeth_manifest.json	aeternae_threat_hunting/appserver/static/aeth_manifest.json	1		Build summary (build number, detection counts, collections) that the pipeline writes and the Setup page's pack script reads.
 aeth_optimize.css	aeternae_threat_hunting/appserver/static/aeth_optimize.css	1		Style sheet of the Optimizer page, loaded by aeth_optimize.xml.
 aeth_optimize.js	aeternae_threat_hunting/appserver/static/aeth_optimize.js	1		Script of the Optimizer page: shows what floods Splunk and, through the aethoptimize command, applies or undoes a change.
-aeth_packs.js	aeternae_threat_hunting/appserver/static/aeth_packs.js	1		Script of the Setup page's Detection packs part: checks, installs and removes pack files without a restart.
+aeth_packs.js	aeternae_threat_hunting/appserver/static/aeth_packs.js	1		Script of the Setup page's Detection packs part: the first run, the download of the detections, the add-ons, Okta, and checking, installing and removing packs without a restart.
 aeth_ticket_systems.json	aeternae_threat_hunting/appserver/static/aeth_ticket_systems.json	1		Ticket systems described as data, read by aeth_ticket.py and the Setup page so that adding one needs no code.
 aeth_triage.css	aeternae_threat_hunting/appserver/static/aeth_triage.css	1		Style sheet of the Triage queue page, loaded by aeth_triage.xml.
 aeth_triage.js	aeternae_threat_hunting/appserver/static/aeth_triage.js	1		Script of the Triage queue page: analysts claim, close, mute, note and escalate alerts, and every change is audited.
@@ -55,18 +55,28 @@ aeth_access.py	aeternae_threat_hunting/bin/aeth_access.py	1		Shared module the c
 aeth_ai.py	aeternae_threat_hunting/bin/aeth_ai.py	1		The aethai search command: AI questions about alerts, model tests and the burnout-mode triage shift, with limits.
 aeth_backup.py	aeternae_threat_hunting/bin/aeth_backup.py	1		The aethbackup command: writes, lists, restores and purges compressed copies of the app's KV collections; a nightly search runs it.
 aeth_brand.py	aeternae_threat_hunting/bin/aeth_brand.py	1		The aethbrand command that every dashboard runs to check that the brand files still match the shipped hashes.
-aeth_data.py	aeternae_threat_hunting/bin/aeth_data.py	1		The aethdata command: installs Splunk's attack_data test bed in batches from the Setup page.
+aeth_data.py	aeternae_threat_hunting/bin/aeth_data.py	1		The aethdata command: installs Splunk's attack_data test bed in batches from the Setup page, hands no file over twice and names the files that may be missing.
+aeth_detections.py	aeternae_threat_hunting/bin/aeth_detections.py	1		The aethdetections command: says whether the detections are installed, and fetches, checks and installs the one file of detections that belongs to this build.
 aeth_gate.py	aeternae_threat_hunting/bin/aeth_gate.py	1		REST endpoint /services/aeth/gate that gives client-restricted users only their own clients' queue records.
+aeth_hold.py	aeternae_threat_hunting/bin/aeth_hold.py	1		The holding folder of the queue alert action: keeps the rows of runs that could not file in files, hands them to a later run, and holds the lock against doubles.
 aeth_hudson.py	aeternae_threat_hunting/bin/aeth_hudson.py	1		The aethhudson command: pulls Hudson Rock infostealer records for the configured domains and tests the key.
 aeth_mine.py	aeternae_threat_hunting/bin/aeth_mine.py	1		The aethmine command: keeps only the rows whose alert the searching user may see, for audit and evidence searches.
 aeth_okta.py	aeternae_threat_hunting/bin/aeth_okta.py	1		Scripted input that collects the Okta System Log every two minutes and prints it as OktaIM2:log events.
 aeth_optimize.py	aeternae_threat_hunting/bin/aeth_optimize.py	1		The aethoptimize command behind the Optimizer page: measures what floods Splunk, applies a fix and undoes it.
 aeth_osint.py	aeternae_threat_hunting/bin/aeth_osint.py	1		Modular input that downloads public threat lists and IP-to-network data into lookups used for enrichment.
 aeth_q.py	aeternae_threat_hunting/bin/aeth_q.py	1		The aethq command: reads a queue collection narrowed to the clients of the user who runs the search.
-aeth_queue.py	aeternae_threat_hunting/bin/aeth_queue.py	1		Alert action aeth_queue: turns detection results into alerts, evidence and audit events per entity and client.
+aeth_queue.py	aeternae_threat_hunting/bin/aeth_queue.py	1		Alert action aeth_queue: turns detection results into alerts, evidence and audit events per entity and client. Holds the rows of a run that cannot file and files them later.
 aeth_replay.py	aeternae_threat_hunting/bin/aeth_replay.py	1		Admin command aethreplay: runs detections before and after a change and compares the results they return.
 aeth_ticket.py	aeternae_threat_hunting/bin/aeth_ticket.py	1		The aethticket command: opens, comments, closes and reads tickets for an alert in the configured ticket system.
 aethenrich.py	aeternae_threat_hunting/bin/aethenrich.py	1		The aethenrich command: looks up IPs, hashes and domains in AbuseIPDB, GreyNoise, VirusTotal and Shodan on demand.
+deprecation.LICENSE	aeternae_threat_hunting/bin/lib/deprecation.LICENSE	1		Licence of the bundled deprecation library: Apache 2.0.
+deprecation.py	aeternae_threat_hunting/bin/lib/deprecation.py	1		The deprecation library (Apache 2.0), which the Splunk SDK's results module needs to mark old classes.
+LICENSE	aeternae_threat_hunting/bin/lib/packaging/LICENSE	1		Says that the bundled packaging library may be used under Apache 2.0 or the BSD licence.
+LICENSE.APACHE	aeternae_threat_hunting/bin/lib/packaging/LICENSE.APACHE	1		Text of the Apache licence for the bundled packaging library.
+LICENSE.BSD	aeternae_threat_hunting/bin/lib/packaging/LICENSE.BSD	1		Text of the BSD licence for the bundled packaging library.
+__init__.py	aeternae_threat_hunting/bin/lib/packaging/__init__.py	1		Package start of the bundled packaging library, which the deprecation library needs to compare versions.
+_structures.py	aeternae_threat_hunting/bin/lib/packaging/_structures.py	1		Part of the bundled packaging library: the values that stand for infinity when versions are compared.
+version.py	aeternae_threat_hunting/bin/lib/packaging/version.py	1		Part of the bundled packaging library: reads and compares version numbers.
 LICENSE	aeternae_threat_hunting/bin/lib/splunklib/LICENSE	1		Apache License 2.0 text that covers the bundled Splunk SDK for Python.
 __init__.py	aeternae_threat_hunting/bin/lib/splunklib/__init__.py	1		Package start of the bundled Splunk SDK for Python: logging set-up shared by its modules.
 binding.py	aeternae_threat_hunting/bin/lib/splunklib/binding.py	1		Splunk SDK module: low-level calls to the Splunk REST API, with authentication, paths and URL encoding.
@@ -94,12 +104,14 @@ search_command.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/searc
 streaming_command.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/streaming_command.py	1		Splunk SDK base class for commands that change events one by one, such as enrichment.
 validators.py	aeternae_threat_hunting/bin/lib/splunklib/searchcommands/validators.py	1		Splunk SDK classes that check and convert the values of search command options.
 six.py	aeternae_threat_hunting/bin/lib/splunklib/six.py	1		The six library (MIT licence) bundled in the Splunk SDK so its code runs on Python 2 and 3.
+utils.py	aeternae_threat_hunting/bin/lib/splunklib/utils.py	1		Splunk SDK functions that turn text into bytes and back.
 analyst.md	aeternae_threat_hunting/bin/souls/analyst.md	1		Default AI profile, a general SOC assistant, that aeth_ai.py loads for analysts' questions.
 debug_engineer.md	aeternae_threat_hunting/bin/souls/debug_engineer.md	1		AI profile for a Splunk engineer who fixes searches and the app; aeth_ai.py loads it as a system prompt.
 malware_analyst.md	aeternae_threat_hunting/bin/souls/malware_analyst.md	1		AI profile for malware analysis of alerts and samples, loaded by aeth_ai.py as a system prompt.
 threat_hunter.md	aeternae_threat_hunting/bin/souls/threat_hunter.md	1		AI profile for hypothesis-driven threat hunting, loaded by aeth_ai.py as a system prompt.
 triage_analyst.md	aeternae_threat_hunting/bin/souls/triage_analyst.md	1		AI profile of a senior queue analyst that aeth_ai.py uses for burnout-mode triage.
 aeth_brand.json	aeternae_threat_hunting/default/aeth_brand.json	1		SHA-256 hashes of the brand images and the mark's details that aethbrand compares the installed files with.
+aeth_detections_source.json	aeternae_threat_hunting/default/aeth_detections_source.json	1		Names the one file of detections that belongs to this build: address, size and SHA-256. `package` writes it, and aethdetections installs no other file.
 alert_actions.conf	aeternae_threat_hunting/default/alert_actions.conf	1		Registers the aeth_queue alert action and its default severity, entity, rule and de-duplication settings.
 app.conf	aeternae_threat_hunting/default/app.conf	1		Identifies the app to Splunk: name, label, author, version, build and Setup page.
 collections.conf	aeternae_threat_hunting/default/collections.conf	1		Defines the KV store collections that hold alerts, notes, clients, tickets, tuning, jobs and the other app state.
@@ -110,7 +122,7 @@ aeternae_overview.xml	aeternae_threat_hunting/default/data/ui/views/aeternae_ove
 aeternae_setup.xml	aeternae_threat_hunting/default/data/ui/views/aeternae_setup.xml	1		Setup page layout, section by section, driven by setup_token.js and aeth_packs.js.
 aeth_attack.xml	aeternae_threat_hunting/default/data/ui/views/aeth_attack.xml	1		ATT&CK coverage page: which MITRE techniques have live, waiting, parked or no detection.
 aeth_detections.xml	aeternae_threat_hunting/default/data/ui/views/aeth_detections.xml	1		Detections page: every detection, whether it runs here and why not; aeth_detections.js adds the detail view.
-aeth_health.xml	aeternae_threat_hunting/default/data/ui/views/aeth_health.xml	1		Engine health page: whether detections, queue, feeds and threat lists work, before a quiet queue is trusted.
+aeth_health.xml	aeternae_threat_hunting/default/data/ui/views/aeth_health.xml	1		Engine health page: whether detections, queue, held rows, feeds and threat lists work, before a quiet queue is trusted.
 aeth_investigate.xml	aeternae_threat_hunting/default/data/ui/views/aeth_investigate.xml	1		Investigate page: searches every source for one host, user, address, file, hash or domain.
 aeth_jobs.xml	aeternae_threat_hunting/default/data/ui/views/aeth_jobs.xml	1		Job board page that loads aeth_jobs.js for tasks of people and the AI.
 aeth_optimize.xml	aeternae_threat_hunting/default/data/ui/views/aeth_optimize.xml	1		Optimizer page that loads aeth_optimize.js to show and switch off noise sources.
@@ -126,7 +138,7 @@ inputs.conf	aeternae_threat_hunting/default/inputs.conf	1		Schedules the downloa
 macros.conf	aeternae_threat_hunting/default/macros.conf	1		Search macros: client resolution, log source macros and imported ESCU macros that detections, pages and reports use.
 props.conf	aeternae_threat_hunting/default/props.conf	1		Parsing and search-time field rules for the app's source types and for Windows, Sysmon and web logs.
 restmap.conf	aeternae_threat_hunting/default/restmap.conf	1		Registers the gate REST endpoint, /services/aeth/gate, handled by aeth_gate.py.
-savedsearches.conf	aeternae_threat_hunting/default/savedsearches.conf	1		Saved searches: detection packs, scheduled upkeep jobs and the hunting reports used by pages and analysts.
+savedsearches.conf	aeternae_threat_hunting/default/savedsearches.conf	1		Saved searches: detection packs, scheduled upkeep jobs, the filing of held rows, and the hunting reports used by pages and analysts.
 tags.conf	aeternae_threat_hunting/default/tags.conf	1		CIM tags for the app's event types, so that CIM data models pick up the events.
 transforms.conf	aeternae_threat_hunting/default/transforms.conf	1		Lookup definitions and field extraction transforms that searches, macros and props refer to.
 web.conf	aeternae_threat_hunting/default/web.conf	1		Exposes the gate endpoint through Splunk Web so the app's pages can reach it.
@@ -211,6 +223,7 @@ appLogo_2x.png	aeternae_threat_hunting/static/appLogo_2x.png	1		High resolution 
 screenshot.png	aeternae_threat_hunting/static/screenshot.png	1		Picture of the app for Splunk's app pages and the top of the README; its hash is checked by aethbrand.
 README.md	docs/README.md	1		The way into the documentation: which book or skill answers which question.
 STORY.md	docs/STORY.md	1		Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product.
+demo.gif	docs/pictures/demo.gif	1		Moving picture of the app for the front page of the repository.
 Apache-2.0.txt	licenses/Apache-2.0.txt	1		Apache License 2.0 text, covering the parts taken from projects under it, shipped with the app package.
 CC-BY-4.0.txt	licenses/CC-BY-4.0.txt	1		Creative Commons Attribution 4.0 text, covering material such as the SwiftOnSecurity Sysmon configuration.
 CC0-1.0.txt	licenses/CC0-1.0.txt	1		Creative Commons CC0 1.0 public domain dedication for third-party material released under it.
@@ -229,13 +242,13 @@ ASTRA_GPT_INSTRUCTIONS.md	pipeline/ASTRA_GPT_INSTRUCTIONS.md	1		Instructions to 
 README.md	pipeline/README.md	1		Explains to developers how the pipeline turns open rule sets and Aeternae's rules into validated detections.
 RULE_WRITING.md	pipeline/RULE_WRITING.md	1		Guide for writing Aeternae's original detections as Sigma YAML with unit tests.
 __init__.py	pipeline/aeth_pipeline/__init__.py	1		Empty file that makes aeth_pipeline a Python package.
-__main__.py	pipeline/aeth_pipeline/__main__.py	1		Command line of the detection pipeline: fetch, convert, validate, build, pack and related commands.
+__main__.py	pipeline/aeth_pipeline/__main__.py	1		Command line of the detection pipeline: fetch, convert, validate, build, package, split, release, pack and related commands.
 build.py	pipeline/aeth_pipeline/build.py	1		Writes the app's generated parts: detection catalogue, macros, detection pack searches and lookups.
 escu_import.py	pipeline/aeth_pipeline/escu_import.py	1		Imports Splunk Security Content detections and renames their macros to aeth_escu names.
 lint.py	pipeline/aeth_pipeline/lint.py	1		Checks and unit-tests the original rules before they are converted.
 llm.py	pipeline/aeth_pipeline/llm.py	1		Chat client for the optional model providers; keys come from environment variables.
 logsources.py	pipeline/aeth_pipeline/logsources.py	1		Table of log source macros and field renames that lets converted detections run in any environment.
-package.py	pipeline/aeth_pipeline/package.py	1		Makes the installable .tgz of the app with notices and licences, reproducibly.
+package.py	pipeline/aeth_pipeline/package.py	1		Makes the installable .tgz of the app with notices and licences, reproducibly, names the file of detections that belongs to it, and cuts out the smaller packages of a release.
 packs.py	pipeline/aeth_pipeline/packs.py	1		Checks detection pack files and converts Sigma, Okta and other rule folders into packs.
 profiles.py	pipeline/aeth_pipeline/profiles.py	1		Maps field names seen in real data to the names detections filter on, with a model's help.
 replay.py	pipeline/aeth_pipeline/replay.py	1		Plans a comparison of changed detections before and after, which the aethreplay command then runs.
@@ -260,7 +273,7 @@ sysmonconfig-export.xml	sysmon/sysmonconfig-export.xml	1		SwiftOnSecurity Sysmon
 sysmonconfig-modular.xml	sysmon/sysmonconfig-modular.xml	1		sysmon-modular configuration by Olaf Hartong that the upgrade script switches Sysmon to.
 upgrade-sysmon-config.cmd	sysmon/upgrade-sysmon-config.cmd	1		Asks for administrator rights and runs upgrade-sysmon-config.ps1.
 upgrade-sysmon-config.ps1	sysmon/upgrade-sysmon-config.ps1	1		Switches an installed Sysmon to the fuller sysmon-modular configuration and keeps the old one.
-run_all.sh	tests/run_all.sh	1		Runs every offline check (Python tests, page logic, syntax and view XML) for developers and CI.
+run_all.sh	tests/run_all.sh	1		Runs every offline check (Python tests, page logic, pages on a failing Splunk, syntax and view XML) for developers and CI.
 splunk_parser_9_0_0.json	tests/splunk_parser_9_0_0.json	1		What the search parser of Splunk 9.0.0 answered for 19 searches, recorded for the test of the AI's search tool.
 test_0106.py	tests/test_0106.py	1		Static checks that hold on to page code and configuration fixes made in 0.10.6.
 test_0113.py	tests/test_0113.py	1		Regression tests for the hand fixes of 0.10.13.
@@ -268,7 +281,9 @@ test_0114.py	tests/test_0114.py	1		Regression tests for the decisions of 0.10.14
 test_access.py	tests/test_access.py	1		Tests aeth_access.py: a caller's clients, admin keys for analysts, the audit outbox and aethai's use of them.
 test_ai.py	tests/test_ai.py	1		Offline tests of the aethai command and the burnout-mode limits.
 test_backup.py	tests/test_backup.py	1		Tests the aethbackup command: what is written, kept, restored and purged.
+test_check_app.py	tests/test_check_app.py	1		Tests the app checker: stanzas and keys that stand twice, Python versions, REST names in savedsearches.conf and the file that names the detections.
 test_data.py	tests/test_data.py	1		Tests the attack_data test bed installer and its limits.
+test_detections.py	tests/test_detections.py	1		Tests aethdetections: download, checks against damaged and hostile files, writing all or nothing, the lock and the leftovers of a killed install.
 test_discover.js	tests/test_discover.js	1		Tests with Node the data discovery matching of the Setup page script.
 test_fixpass.py	tests/test_fixpass.py	1		Regression tests for defects fixed in the queue action, AI and Hudson Rock commands.
 test_gate.py	tests/test_gate.py	1		Tests who gets which records from the gate, against a stand-in Splunk.
@@ -280,10 +295,14 @@ test_okta.py	tests/test_okta.py	1		Tests the Okta collector's address check, pag
 test_optimize.py	tests/test_optimize.py	1		Tests the Optimizer command's measurements, filters and undo against a made-up day of logs.
 test_optimize_ui.js	tests/test_optimize_ui.js	1		Tests the Optimizer page script with Node.
 test_packs.py	tests/test_packs.py	1		Tests the offline pack checker and the converters in packs.py.
+test_packs_failures.js	tests/test_packs_failures.js	1		Tests with Node the pack section of Setup while Splunk is starting, refuses, does not answer or gives something else than asked.
+test_pages_failures.js	tests/test_pages_failures.js	1		Tests with Node the triage, job board, Tuning and Optimizer pages and the AI box while Splunk cannot answer.
 test_pipeline.py	tests/test_pipeline.py	1		Offline tests of the pipeline's conversion and gating code.
 test_python_versions.py	tests/test_python_versions.py	1		Checks that the app's commands run on the Python versions supported Splunk releases bring.
 test_queue.py	tests/test_queue.py	1		Tests the queue alert action against a fake splunkd.
+test_queue_hold.py	tests/test_queue_hold.py	1		Tests the alert action's holding of rows: a store that is away, comes back, loses an answer or dies half way, two runs at once, the lock and the limits.
 test_replay.py	tests/test_replay.py	1		Tests the replay plan and the aethreplay command.
+test_setup_failures.js	tests/test_setup_failures.js	1		Tests with Node the forms of Setup while Splunk cannot answer: fields stay shut, nothing is written, Read again works.
 test_tenancy.py	tests/test_tenancy.py	1		Tests the client-preserving rewrite of detection searches and the pack builder.
 test_tenancy_policy.py	tests/test_tenancy_policy.py	1		Tests per-client tuning, mutes, switched-off detections and client lifecycle in the queue action.
 test_tenancy_queue.py	tests/test_tenancy_queue.py	1		Tests client resolution and per-client alert splitting in the queue action.

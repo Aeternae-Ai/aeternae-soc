@@ -1,6 +1,6 @@
 # Architecture
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 **Contents.** 1. Context; 2. Components; 2.1 Server side; 2.2 Browser side; 3. From log event to closed alert; 4. Data stores; 4.1 The queue; 4.2 Everything else; 6. AI assistant and job swarm; 7. Tickets and enrichment; 7.1 Tickets; 7.2 Enrichment; 8. Setup; 9. Optimizer; 10. The detection pipeline; 11. Packs; 11.1 Two kinds of packs; 11.2 Installing a pack
 
@@ -83,7 +83,7 @@ The packs and a few engine searches run on the scheduler. Two kinds of scripts t
 the commands change them afterwards. `bin/aeth_access.py` is the shared middle: it works out which clients the caller may work, reads the keys, and
 writes the audit trail. The commands `aethq`, `aethmine`, `aethai`, `aethticket` and `aethoptimize` reach the queue's collections through it. The alert action
 and the Hudson Rock pull open the stores themselves, because they run as the system. The smaller commands (`aethenrich`, `aethdata`, `aethbackup`,
-`aethreplay`, `aethbrand`) stand alone and are left out here.
+`aethreplay`, `aethbrand`, `aethdetections`) stand alone and are left out here.
 
 ### 2.2 Browser side
 
@@ -149,7 +149,8 @@ sequenceDiagram
 ```
 
 A pack looks at the hour that ended five minutes ago, so late events still count. The rows of all its rules arrive at the alert action together;
-the action sorts them into groups and decides for each group whether it is a new alert or another hit on an open one. A person, a client user or
+the action sorts them into groups and decides for each group whether it is a new alert or another hit on an open one. When the KV store does not answer, the action waits up to three minutes and then puts the rows into a file
+under `$SPLUNK_HOME/var/aeternae_held`; a later run files them by the rules of that moment. A person, a client user or
 the AI then works the alert. Every step leaves an audit event with the alert's id, so the whole history can be searched later.
 
 
@@ -225,7 +226,7 @@ flowchart LR
 Settings are one collection with one record per subject, readable by every role, so nothing secret is in it. Secrets are in Splunk's password store. The
 detection catalogue, the threat lists and the client map are lookup files, because the packs join them with every result. The index
 `aeth_audit` holds evidence and the audit trail for two years; `aeternae` holds the status of the threat lists and the Okta events. A backup copies the
-KV collections to files on the server every night and keeps fourteen of them.
+KV collections to files on the server every night and keeps fourteen of them. Rows that wait to be filed lie in files too, because the store they belong to is the one that did not answer.
 
 
 ## 6. AI assistant and job swarm
@@ -398,7 +399,7 @@ flowchart LR
 Setup is one page for admins, shown one section at a time. *Data* scans what this Splunk already receives, compares it with the signature of every log
 source and points that source's macro at the index: the waiting detections are live from the next run. Everything Setup changes goes into the app's
 `local` folder, the KV store or the password store, so an upgrade of the app replaces none of it. The button "Set everything up and check it" does the first run in one step:
-it switches on what has data, installs the packs that come with the app and compares the install with the manifest of the build.
+it fetches the detections when the package came without them, switches on what has data, installs the two packs that are marked for it and compares the install with the manifest of the build.
 
 
 ## 9. Optimizer

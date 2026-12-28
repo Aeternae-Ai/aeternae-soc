@@ -1,6 +1,6 @@
 # Setup: test data, and what has no section
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ### 3.12 Test data (optional)
 
@@ -31,6 +31,8 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 | "the disk is nearly full: ..." | Make room. |
 | "Paused at file 340 of 2049." | You paused it. |
 | "Installed (2049 files, 9.06 GB)." | Done. "N could not be fetched" may follow: they were tried three times. |
+| "3 may be missing (Splunk did not say whether it took them; they were not handed over again)" | The answer got lost when these files were handed to Splunk. They may be in the index or not. The app does not send them twice, and no button fetches them again; the last one is named. A few missing recordings do no harm. |
+| "the install state could not be saved: Splunk's store does not answer. ..." | Wait a minute, then try again. |
 | "index aeth_attackdata already holds ... events from an earlier install." | Was it complete? **It is already installed**. If not, delete the index and start again. |
 | "only an admin can install the test data" | Sign in as admin. |
 | "Splunk did not say how much of today's licence is used" | It does not start without knowing. Look at Settings > Licensing. |
@@ -52,7 +54,7 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 | **Overdue alerts** | On Triage an alert without an owner counts as overdue after: critical 15 minutes, high 1 hour, medium 4 hours, low 1 day | As admin, with your own minutes: the command below this table |
 | **Repeats** | The same detection for the same entity within 24 hours adds to the open alert. After it was closed, a new hit opens a new alert | Not meant to be changed |
 | **How long evidence is kept** | Index `aeth_audit`: two years | Settings > Indexes, or `frozenTimePeriodInSecs` in `local/indexes.conf` |
-| **Old closed alerts** | Are kept for ever | Switch on the saved search "AETH Backup - Delete old closed alerts": once a week it deletes alerts closed more than 365 days ago, after a backup |
+| **Old closed alerts** | Are kept for ever | Switch on the saved search "AETH Backup - Delete old closed alerts": once a week it deletes alerts closed more than 365 days ago, with their notes, after a backup. One that cannot be deleted stays, and the others go on: "2 alerts could not be purged and stayed. ..." names them, with the reason, in the answer and in the log |
 | **Optimizer** | Looks every hour and tells you ("Tell me") | On its own page: **Off**, **Tell me**, **Fix the safe ones** |
 | **Threat lists** | Come by themselves (1.7) | Settings > Data inputs > AETH OSINT lists: disable what you do not want |
 | **Colours and logo** | The app is dark and carries the Aeternae mark. Your site's name stands next to it | **Name of this site** in Setup > Data. The mark stays: see `BRANDING.md` |
@@ -73,6 +75,7 @@ curl -k -u admin -H "Content-Type: application/json" \
 |---|---|
 | `\| aethbackup action=run` | Writes a backup now |
 | `\| aethbackup action=list` | Lists the files, the newest first |
+| `\| aethbackup action=purge days=365` | Does by hand what the weekly search does. 90 days at least |
 | `\| aethbackup action=restore file=aeth-20261224-031700.json.gz collection=aeth_alerts confirm=aeth_alerts` | Brings one collection back |
 
 A restore writes the records of the backup over records with the same key. Newer records stay, nothing is deleted. The usual collections: `aeth_alerts`, `aeth_notes`, `aeth_tickets`, `aeth_jobs`, `aeth_tuning`, `aeth_suppress`, `aeth_rule_state`, `aeth_client_rules`,

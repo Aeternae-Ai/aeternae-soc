@@ -1,6 +1,6 @@
 # When something does not work
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ## 5. When something does not work
 
@@ -16,7 +16,7 @@ index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" ea
 ```
 
 A line reads: "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opened: 0 group(s) muted, 4 row(s) removed by tuning ...". It says what became an alert and what your own mutes and exclusions held back.
-A line with **NOTHING FILED** says that a run found something and put none of it into the queue (5.3).
+Three other lines are about runs that could not file: **HELD** (their rows wait in a file), **FILED FROM HOLD** (they are in the queue now) and **NOTHING FILED** (they are not, and are not tried again). See 5.3.
 
 ### 5.2 No alerts, or too few
 
@@ -52,22 +52,48 @@ A line with **NOTHING FILED** says that a run found something and put none of it
 | The same alert: "... detection pack runs were skipped in the last 70 minutes: Splunk cannot keep up." | Too many searches for this machine | Engine health, "failing and slowest first" | See the next line. |
 | **Failed or skipped runs** is red | Too little CPU, or one search takes very long | `index=_internal sourcetype=scheduler status=skipped app=aeternae_threat_hunting \| stats count by reason` | Optimizer first. Then switch off sources you do not need. Then more cores. |
 | **Longest run** over 120 seconds | One log is very large | The table below it names the log | Thin out that log (Optimizer). |
-| The same alert, of the kind "alerts not filed": "... filed nothing in the queue, because the app's settings or lists could not be read. ..." | See the line NOTHING FILED below | The same | The same. |
-| **Queue errors** is not 0 | The alert action failed | The search in 5.1 | NOTHING FILED or "failed: ..." names it. Usually the KV store at that moment. |
-| **NOTHING FILED** in that log, an ERROR line | The run could not read the clients, the switches per client, the mutes, the tunings, the governor's limit or the open alerts. It waits up to three minutes for them; a refusal ends it at once. Without them it files nothing | The search in 5.1, with `"NOTHING FILED"` at its end. The line names what could not be read, the search and the number of rows | The rows are not kept. Run that search again over the same time, with the `\| sendalert aeth_queue ...` from the line at its end, or with the macro `aeth_to_queue` (B.10). After "Splunk refused it" put the permissions right first. |
+| The same alert, of the kind "alerts waiting": "... held runs of searches have waited for more than 10 minutes to be filed in the queue. Nothing is lost yet: ..." | Splunk's store does not answer for longer than usual | `splunk show kvstore-status`; the folder `$SPLUNK_HOME/var/aeternae_held` | Get the KV store running. The rows are filed by themselves then ("Rows that wait", below). |
+| The same alert, of the kind "alerts not filed": "... rows that a search had found were not filed in the queue and are not tried again: ..." | See the line NOTHING FILED below | The same | The same. |
+| **Queue errors** is not 0 | The alert action failed | The search in 5.1 | HELD, NOTHING FILED or "failed: ..." names it. Usually the KV store at that moment. A run that held its rows counts here too, though nothing is lost. |
+| **HELD:** in that log, a WARN line | The run could not read or write what it needs in Splunk's store: the clients, the switches per client, the mutes, the tunings, the governor's limit, the open alerts, or the new alerts themselves. It asked again for up to three minutes, then put its rows into a file | **Runs held / filed later** on Engine health | Nothing. The rows are filed by themselves when the store answers: "Rows that wait", below. |
+| **NOTHING FILED:** in that log, an ERROR line | The rows are not in the queue and are not tried again. Splunk refused a read, the search belongs to a user whose rows are not held, there was no room, the rows were older than 7 days, or their file could not be used. The line says which | The search in 5.1, with `"NOTHING FILED"` at its end | Run that search again over the same time, with the `\| sendalert aeth_queue ...` from the line at its end, or with the macro `aeth_to_queue` (B.10). After "Splunk refused it" put the permissions right first. |
 | Alert text: "... ALERT(S) NOT SAVED" in that log | The KV store refused | The same | As above. The detection will find it again only if it happens again. |
 | Splunk shows a licence warning | More logs than the licence allows | Settings > Licensing | Optimizer: **What makes the noise**. Change something the same day. |
 | Alert "Engine: the logs are on course to use up the licence" | Today is a loud day | Optimizer, "Where the logs come from" | Find the source the alert names. |
 | Alert "Engine: a log source is flooding" | A source sent five times its usual hour | Optimizer, **Check now** | A new program, a loop, or an attack. Look before you filter. |
 | Alert "Engine: a log was read twice" | Splunk lost its place in a log after a restart of its reader | | Nothing. Counts over those hours are too high. |
 | Report: "are refused by this Splunk" | Your Splunk version reads a search in another way | The sentence names up to four searches | Report it with your version. The others run. |
-| "Splunk 9.4.2. This build was tested on 9.0.0 only" | Your version is newer | | Not an error. |
+| "Splunk 9.4.2. This build was tested on 9.0.0, 10.9.0.3 only" | Your version is newer | | Not an error. |
 | Setup is not in the menu | You are not admin | Your name, top right > Preferences | Sign in as admin. |
 | "You need the admin role", "HTTP 403" | The same | | The same. |
 | Buttons do nothing, the page looks broken after an upgrade | The browser has old scripts | | Ctrl+F5 on each page. Then log out and in. |
 | "unknown search command 'aethoptimize'" or another `aeth...` | Splunk was not restarted after the installation | | Restart once. |
 | "Groups are not available yet", "The gate is not running" | The same | Setup > Access, **Check** | Restart once. |
 | Threat lists: status "error", "URLError" or "HTTP 403" | No way out, or the maker refused | Engine health, **Threat lists** | Open the address (1.7). The last good copy stays in use. |
+
+#### Rows that wait to be filed
+
+The queue lies in Splunk's KV store. When a search finds something and the store does not answer, the alert action asks again for up to three minutes. If that does not help, it
+keeps the rows in a file and files them later. You do nothing.
+
+| Question | Answer |
+|---|---|
+| When are they filed? | After the next run of the system or an admin that can file its own rows, and by the search **AETH Queue - File held rows**, which looks every 5 minutes. The log line begins with `FILED FROM HOLD:`. |
+| By which rules? | Those of the moment they are filed: a mute or an exclusion you add in the meantime counts. An open alert for the same thing gets the hits, otherwise a new one opens with the times of the rows. The audit event says in `held_s` how many seconds they waited. |
+| Where do they lie? | `$SPLUNK_HOME/var/aeternae_held`, one file for each run (`aeth-<date>-<time>-....json.gz`). The files hold rows of your logs, also of your clients', and no key or password of the app. On Linux only Splunk's own account can read them; on Windows the rights of Splunk's folder `var` apply. |
+| What are the limits? | 500 files, 200 MB, 7 days. Beyond them the rows are not filed, and a line with `NOTHING FILED:` says how to send them again. |
+| Whose rows are kept? | Those of searches that belong to nobody, as all of the app's own do, your own alerts from Setup too, and those of users with the right `admin_all_objects`, so of admins. A search that belongs to somebody else, a `power` user too, says `NOTHING FILED:`. Give such a search to an admin or to nobody. |
+| And when Splunk refuses the read? | Then nothing is kept: waiting would not help. The line says what to put right. |
+| How do I see what waits? | Look into the folder, or at **Runs held / filed later** on Engine health. After 10 minutes the alert "SOC engine problem" says so as well. |
+
+Know these limits:
+
+* **An alert can be there twice, or have its hits twice.** It is rare, and the app cannot rule it out: a run that had to wait and one that starts just as the store is back can both open the same alert; and when an answer got
+  lost, an alert that was there before is recognised only while nobody has changed it since.
+* **Do not change a client's patterns while rows wait.** Rows whose client could not be found out before the run stopped, and which carry none of their own, are matched with the patterns of the later moment.
+* **The folder `bad` in there** holds files that were damaged or failed five times for a reason of their own. They stay until you delete them or their room is needed. Rows of your logs are in them.
+* **Evidence that could not be stored is not tried again.** The alert is there, and an ERROR line says how many events are missing.
+* **In a search head cluster** every member keeps its own rows, and only a run on that member files them. After an outage look into the folder on each member. This was not tried on a cluster.
 
 ### 5.4 AI and the job board
 

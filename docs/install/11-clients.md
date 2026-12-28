@@ -749,8 +749,8 @@ still in Splunk.
 | The client map has not been built from this list yet: press Save clients. | The same, seen when the page opens. |
 | 2 search macros are not written yet or out of date: press Save clients to write them. | Normal after an upgrade. |
 | Could not read the client registry (...). ... looks again by itself… | The KV store does not answer, mostly because Splunk was just started. Wait: the list comes by itself. |
-| Could not read the client registry (...), so clients cannot be saved from this page right now. | It did not answer for about three minutes: reload the page later. Or Splunk refused it: sign in as admin. |
-| The lock could not be brought up to date with the clients (...). Press Save access. | Under **Setup > Access** press **Save access**. |
+| Could not read the client registry (...), so clients cannot be saved from this page right now. | It did not answer for about three minutes, or Splunk refused it. The button **Read again** stands below: press it later, after a refusal once you are signed in as admin. What you typed into the list stays. |
+| The lock could not be brought up to date with the clients (...). ... | Under **Setup > Access** press **Save access**, after **Read again** when the line asks for it. |
 
 
 ### C.14 Behind the curtain
@@ -763,4 +763,4 @@ Do not edit these by hand: Setup checks what it writes, a search does not. The d
 
 [Contents](README.md) | [Back: B. An alert of your own](10-an-alert-of-your-own.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

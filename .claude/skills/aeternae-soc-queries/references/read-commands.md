@@ -1,6 +1,6 @@
 # Commands for reading: aethq, aethmine, aethenrich
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ### 1.4 Time formats
 
@@ -29,7 +29,7 @@ From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the 
 | Rule (shipped) | `<source>:<upstream id>`; sources: `sigma escu aeth hayabusa mdecrevoisier lolrmm loldrivers model` | the pipeline |
 | Rule (installed pack) | `pack:<pack id>:<detection id>` | `ruleId()` in `static/aeth_packs.js` |
 | Rule (own alert) | `own:<name in small letters, other characters as _>`, for alerts made in Setup from build 173 on | `ownId()` in `static/setup_token.js` |
-| Rule (no id on the row) | `title:<title in lower case, other characters as _>`, or the name of the search with `_` for spaces | `main()` in `bin/aeth_queue.py` |
+| Rule (no id on the row) | `title:<title in lower case, other characters as _>`, or the name of the search with `_` for spaces | `file_with()` in `bin/aeth_queue.py` |
 | Rule (the app itself) | `engine:silenced`, `engine:flood`, `engine:noise`, `aeth:hudson:<kind>` | queue, Optimizer, Hudson Rock |
 
 The page checks an alert id with `^AETH-[0-9A-Z-]{6,30}$` before it goes into a search. So do `aethai` and `aethhudson`: a stored id

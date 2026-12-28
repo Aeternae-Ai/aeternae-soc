@@ -11,10 +11,10 @@ detections and opens alerts in a queue (page **Triage queue**). It collects noth
 server of its own. So most trouble is one of three things: the log does not arrive, the app looks for it in another place, or
 Splunk does not run the searches.
 
-This belongs to **version 0.11.0 build 176**. Ask for the installed version, or read it under **Apps > Manage Apps**. With another
+This belongs to **version 0.11.0 build 183**. Ask for the installed version, or read it under **Apps > Manage Apps**. With another
 version names of pages, buttons and macros usually stay, numbers may not: take the numbers from the page, the search from the source,
-and say that you did. The app was run on Splunk Enterprise 9.0.0 on Windows only. Newer versions, Linux as a server, search head
-clusters and Splunk Cloud were not tried. Say so when it matters; "not tried" is not "does not work".
+and say that you did. The app was run on Splunk Enterprise 9.0.0 on Windows up to build 180, and build 183 on 10.9.0.3 on Linux, a test copy
+without data. The versions in between, search head clusters and Splunk Cloud were not tried. Say so when it matters; "not tried" is not "does not work".
 
 ## How to work
 
@@ -35,7 +35,8 @@ production system, and some buttons with harmless names write to other systems.
 4. **Install:** compare the checksum, **Apps > Manage Apps > Install app from file**, then restart, also when Splunk does not ask.
    Without the restart commands are unknown and the part that serves logins with limited rights is missing.
 5. **Setup > Data: Set everything up and check it.** 5 to 15 minutes, page stays open. Then have them send the report
-   (**Copy the report**). "needs you" is no fault; "differs" is.
+   (**Copy the report**). "needs you" is no fault; "differs" is, or it could not be checked: then press the button again in a minute.
+   A package without the detections (from Splunkbase, for example) gets them here by itself, from GitHub. No way to GitHub: the file goes into the app's folder `local/` (3.10).
 6. **The first ten minutes:** name of the site, **Setup > Access**, and **Finish setup and open the Command center** last. Until
    Finish is pressed, each opening of Setup switches on what has data. After it, a log that arrives later waits for **Switch on everything found**.
    People who finish before their forwarders send end up with an empty queue and a green page.
@@ -60,7 +61,7 @@ production system, and some buttons with harmless names write to other systems.
    version, licence kind, what was done just before (upgrade, restart, new machine, new key). Someone who writes "it's broken" has
    usually left out the one word that decides it. If the message is already there, look it up first and ask less.
 2. **A message:** search the reference files for its first words. Nearly all messages of Setup stand there with their cure.
-   503 while reading settings is the KV store: normal for about a minute after a start, and the page looks again by itself. 403 is a missing admin role. Neither is a fault in the settings.
+   503 while reading settings is the KV store: normal for about a minute after a start, and the page looks again by itself for about three. Then the button **Read again** stands there; no reload is needed. 403 is a missing admin role. Neither is a fault in the settings.
 3. **No alerts, or too few:** the four questions of 5.1, in this order, because each one makes the next one pointless:
    does the log arrive (search 1), does its source look there (search 2 or the list in **Setup > Data**), did the searches run (search 3),
    did the queue take the hits (search 4). Then the table in 5.2.
@@ -134,7 +135,7 @@ Search 2, where each source looks. A definition with `aeth_ls_unavailable` is sw
 | rest /servicesNS/nobody/aeternae_threat_hunting/admin/macros count=0 splunk_server=local | search title="aeth_ls_*" OR title="aeth_escu_src_*" | table title definition
 ```
 
-Search 3, did the detections run. About 12,200 runs a day are normal (509 searches, once an hour). No line at all: the app, the scheduler
+Search 3, did the detections run. About 12,200 runs a day are normal (509 searches, once an hour; those of installed packs begin with `AETHP`). No line at all: the app, the scheduler
 or Splunk was off, or the user may not read `_internal`. Many `skipped`: too little CPU.
 
 ```text
@@ -143,7 +144,8 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 Search 4, did the queue take the hits. "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opened: ..." also says what the
 user's own mutes held back. Empty although search 3 is good: nothing matched, or Splunk Free. `ALERT(S) NOT SAVED`: KV store.
-`NOTHING FILED`: the run could not read the clients, switches, mutes, tunings, the governor's limit or the open alerts; its rows are not kept, and the line says how to send them again (5.3).
+`HELD:`: Splunk's store did not answer; the rows wait in `$SPLUNK_HOME/var/aeternae_held` and are filed by themselves (`FILED FROM HOLD:`), at most 7 days later. Nobody has to send them again.
+`NOTHING FILED:`: the rows are not in the queue and are not tried again; the line says why and how to send them again (5.3).
 
 ```text
 index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" earliest=-24h
@@ -157,15 +159,18 @@ KV store: `splunk show kvstore-status` on the server's command line. It has to s
 |---|---|---|
 | **Scan again** | Saves site name, look back and unsaved clients. The scan itself only reads | |
 | **Switch on everything found**, **Add new index**, **Switch on** | The macro of that source, in the app's `local/macros.conf` | **Switch off** in its row |
-| **Set everything up and check it** | As above for all sources with data, installs the Okta and Panther packs (also one that was removed), with Splunk's Windows or Sysmon add-on sets "Work alongside", and with its CIM add-on switches 7 searches on and fills up to six empty macros of that add-on | Per source and per pack |
+| **Set everything up and check it** | As above for all sources with data, fetches the detections when the package came without them, installs the Okta and Panther packs (also one that was removed; never an older version over a newer one), with Splunk's Windows or Sysmon add-on sets "Work alongside", and with its CIM add-on switches 7 searches on and fills up to six empty macros of that add-on | Per source and per pack |
+| **Download and install the detections** | Only when the package came without them: the detections, their lookups and the packs, in the app's folders. From GitHub, or from a file in `local/` | Install the app's package again |
+| **Install all packs** | Installs the four packs on the shelf that are missing or older | **Remove** at each pack |
 | **Save access** | Who may read and change the queue | Change, save again |
 | **Check the connection** (Jira) | **Creates the project** when the key does not exist and the account is a Jira administrator. So check the spelling of the key first | By hand in Jira |
 | **Test the models** | Nothing. One short question to each saved model, which the provider may charge; no data of the site | |
-| **Burnout mode** On with "Act" | The AI closes low alerts and opens tickets by itself. "Recommend" only writes notes | Off; **Reopen** on the alert |
+| **Burnout mode** On with "Act" | The AI closes low and medium alerts (as shipped; "Low only" can be chosen) and opens tickets by itself. "Recommend" only writes notes | Off; **Reopen** on the alert |
 | **Install test data** | Takes disk and daily licence for days. Not on the Splunk that watches the organisation | **Pause**, delete the index `aeth_attackdata` |
 
 **Other names:** indexes `aeth_audit` (evidence, audit trail) and `aeternae` (threat lists, Okta); settings in the KV collection `aeth_settings`,
-which every user of the app may read; keys in Splunk's password store; backups in `$SPLUNK_HOME/var/aeternae_backup`.
+which every user of the app may read; keys in Splunk's password store; backups in `$SPLUNK_HOME/var/aeternae_backup`; rows of alerts that wait
+to be filed in `$SPLUNK_HOME/var/aeternae_held`.
 
 **How to answer a fault.** An example of the length and the order:
 

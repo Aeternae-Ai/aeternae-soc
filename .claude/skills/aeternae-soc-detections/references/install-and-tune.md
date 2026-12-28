@@ -1,6 +1,6 @@
 # Installing, updating, measuring and tuning packs
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 **Contents.** A.7 Installing, updating, switching off, removing; Installing a pack step by step; What is checked; Why a detection is parked, and what to do; Trying the parked ones again; Schedule and load; Updating; Your own version of a pack that came with the app; Switching off and removing; Packs that come with the app; A.8 After installing; Where the detections show up; The first days: measure; Making it quiet without making it blind; Sharing a pack
 
@@ -19,7 +19,7 @@ Everything here happens in **Setup > Detection packs**. The section has three pa
  |  ...  | 1.0.0   | CC0-1.0 | 3 live 0 parked | on    | [Switch off] [Remove]        |
  |                                                                                    |
  |  Packs that come with the app                                                      |
- |  Pack | Version | Licence | Detections | [Look at it]                              |
+ |  Pack | Version | Licence | Detections | [Look at it]      [Install all packs]     |
  |                                                                                    |
  |  Install a pack from a file   [ choose file ]                                      |
  |------------------------------------------------------------------------------------|
@@ -29,7 +29,7 @@ Everything here happens in **Setup > Detection packs**. The section has three pa
 
 The table **Built-in pack** counts the detections that came with the app, by the rule set they are from. **Live** runs now. **Waiting** is ready and
 starts when Setup finds its logs, or when Splunk's Common Information Model add-on is installed. **Parked** does not run; the Detections page says
-why.
+why. Above it stands the box **Detections**: when the app came without them, its button fetches them, and the shelf of packs with them (Setup, 3.10).
 
 #### Installing a pack step by step
 
@@ -180,7 +180,7 @@ You may want to change a threshold in one of them. Do not keep the pack's `id` f
 | Alerts in the queue | stay | stay |
 | Undo | **Switch on** | install the file again |
 
-**Remove** asks for a second click within six seconds.
+**Remove** asks for a second click within six seconds. Both buttons read the list of installed packs first. When it cannot be read, or the pack is not in it any more, nothing is changed and the page says so.
 
 ```mermaid
 stateDiagram-v2
@@ -196,7 +196,8 @@ stateDiagram-v2
 #### Packs that come with the app
 
 They lie on the shelf and do nothing until they are installed. "Set everything up and check it" installs the two marked with a star.
-**Install all packs** installs every one that is missing or installed in an older version. A newer installed one stays: "Left as they are, because the installed version is newer: ...".
+**Install all packs** installs every one that is missing or installed in an older version, one after another, and fetches the detections first when the app came without them. A newer installed one stays: "Left as they are,
+because the installed version is newer: ...". At the end it says "Installed 4 packs: ... detections live, ... parked." and names each pack that could not be installed, with the reason; press it again for those.
 
 | Pack | What it finds | Needs | Good to know |
 |---|---|---|---|

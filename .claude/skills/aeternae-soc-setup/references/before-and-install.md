@@ -1,6 +1,6 @@
 # Before you start, install, upgrade, remove
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 **Contents.** 1.1 What the app is; 1.2 The way of a log line to an alert; 1.3 What you need; 1.4 Which Splunk licence; 1.5 Size: CPU, memory, disk, licence; 1.6 Rights; 1.7 Ways out to the network; 1.12 Clocks and names; 1.13 Checklist to print; 2. Install; 2.1 Download and compare; 2.2 Install in Splunk Web; 2.3 Restart, and why; 2.4 First opening; 2.5 "Set everything up and check it"; 2.6 The first ten minutes after it; 2.7 Upgrade from an older version; 2.8 Remove it completely; 2.9 Emergency stop
 
@@ -51,8 +51,8 @@ Two things follow from this picture, and most questions of the first day are ans
 
 | | What is needed | Remark |
 |---|---|---|
-| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0. Versions 9.1 to 10.9 were not tried. A search head cluster and Splunk Cloud were not tried. |
-| Operating system | Windows or Linux | Windows was tried. On Linux the scripts are tested, the app as a whole is not. |
+| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 183 were not run on 9.0.0, and the versions in between were not tried. A search head cluster and Splunk Cloud were not tried. |
+| Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy without data. |
 | Licence | Trial, Developer or Enterprise | See 1.4. Splunk Free does not fill the queue. |
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |
 | Disk | 30 MB for the app, plus lists and your logs | See 1.5. |
@@ -86,7 +86,7 @@ was read twice").
 
 **What runs.** After installation 509 detection searches are scheduled, plus 7 for data models that stay off until Splunk's Common
 Information Model add-on is there. They are spread over the hour, 8 or 9 start each minute, and each reads one hour of one kind of log.
-Thirteen smaller searches keep the engine going (backup, Optimizer, audit trail, AI if you use it).
+Fourteen smaller searches keep the engine going (backup, Optimizer, audit trail, rows that wait for the queue, AI if you use it).
 
 **How many places that takes.** Splunk runs only so many searches at once. As Splunk ships, that is 6 plus one for each CPU core, and half
 of these places may be used by scheduled searches. If each detection search takes S seconds, they fill `509 x S / 3600` places on average:
@@ -113,6 +113,7 @@ the skipped runs, and **Detect > Optimizer** shows the places in use and says so
 | Index `aeth_audit` (evidence and the audit trail) | At most 200 result rows for each alert, usually far fewer | Two years |
 | Index `aeternae` (status of the threat lists, Okta log if set up) | Small without Okta | As Splunk's default for a new index |
 | Nightly backup of the queue | Compressed, small | The last 14 files |
+| Rows that wait to be filed, when Splunk's store did not answer (5.3) | Nothing in normal times, 200 MB at most | Until they are filed, 7 days at most |
 | Your own logs | The large part, and not the app's | As you set it in Settings > Indexes |
 
 **Licence.** What the app writes into its own indexes counts against the licence like any other log. That is the evidence of each alert, the
@@ -140,7 +141,7 @@ audit trail and status lines. With a calm queue it is a few megabytes a day.
 ### 1.7 Ways out to the network
 
 The app works without any way out. Each line below can stay closed; then the part in the last column is missing.
-All connections start on the Splunk server, go to port 443, and are not redirected elsewhere. The app has no field for a proxy.
+All connections start on the Splunk server and go to port 443. Only the download of the detections follows a redirect, and only to GitHub's own addresses. The app has no field for a proxy.
 
 | Address | For | When it is used |
 |---|---|---|
@@ -154,6 +155,7 @@ All connections start on the Splunk server, go to port 443, and are not redirect
 | `api.hudsonrock.com` | Stolen passwords of your domains | Every 6 hours, after you switch it on |
 | Your Okta address | Okta System Log | Every 2 minutes, after you set it up |
 | Your ticket system, your mail server | Tickets | Somebody escalates an alert |
+| `github.com`, `raw.githubusercontent.com` and three more addresses of GitHub (`objects.`, `media.` and `release-assets.githubusercontent.com`) | The detections, when the package came without them (2.1) | An admin presses **Download and install the detections**, **Install all packs** or **Set everything up and check it** |
 | `media.githubusercontent.com`, `raw.githubusercontent.com` | Test data | After you press **Install test data** |
 
 **What leaves with it.** For the threat lists: nothing but the request itself. What each optional service receives is said in its section of
@@ -174,7 +176,7 @@ part 3. Nothing is sent to the makers of the app.
 |  BEFORE THE INSTALLATION                                              date: __________ |
 |                                                                                        |
 |  Splunk                                                                                |
-|  [ ] Version read under Help > About: ____________   (run on: 9.0.0)                   |
+|  [ ] Version read under Help > About: ____________   (run on: 9.0.0, 10.9.0.3)         |
 |  [ ] Licence: trial / developer / enterprise, ______ MB a day   (not: Splunk Free)     |
 |  [ ] "splunk show kvstore-status" says ready                                           |
 |  [ ] I can sign in with a user that has the role admin                                 |
@@ -221,6 +223,10 @@ part 3. Nothing is sent to the makers of the app.
 
 If the numbers differ, delete the file and download it again. If they differ again, do not install it.
 
+**The package without the detections.** Virus scanners take the text of a detection for the attack it describes, so there is also a package that comes without them, for
+Splunkbase and for sites where a scanner stands at the door (`...-without-detections.tar.gz`). It installs in the same way. Its detections are a file of their own, which Setup
+fetches: 2.5 does it by itself. Until then the app has its pages, its queue and its commands, and detects nothing.
+
 ### 2.2 Install in Splunk Web
 
 1. Sign in to Splunk Web as an admin.
@@ -264,12 +270,15 @@ You can leave the page while it works and come back.
 ### 2.5 "Set everything up and check it"
 
 This button stands at the top of **Setup > Data**. Press it once now. You may press it again at any time: it repeats what is missing. A log source that you switched
-off by hand stays off. A pack that comes with the app and that you removed is installed again.
+off by hand stays off. A pack that the first run installs and that you removed is installed again; a pack that is there in a newer version stays as it is.
 Plan 5 to 15 minutes on a small server and keep the page open; the line next to the button says where it is.
 
 ```text
   [Set everything up and check it]
         |
+        v
+  0 of 3: fetching the detections...
+        |   only when the package came without them
         v
   1 of 3: looking at your data...
         |   scans your logs, switches on every source that has data
@@ -296,6 +305,7 @@ Plan 5 to 15 minutes on a small server and keep the page open; the line next to 
 | The definition of the search macros of the log sources it switches on | `local/macros.conf` of the app |
 | The packs' detections and searches (names begin with `AETHP`) | KV store, `local/savedsearches.conf` of the app |
 | The seven data-model searches on or off | `local/savedsearches.conf` of the app |
+| Only in a package without detections: the detections, their lookups and the packs | The app's own folders `default`, `lookups` and `appserver/static` |
 | Only with Splunk's Common Information Model add-on: six macros of that add-on that say in which indexes it looks, and only those that are empty | `local/macros.conf` of the add-on |
 | The report itself | KV collection `aeth_settings`, record `first_run` |
 
@@ -315,7 +325,8 @@ Every line, and what to do:
 | Check | What it looks at | If it is not "as built" |
 |---|---|---|
 | **App** | Version and build of the installed app against the page | "this page belongs to ...": reload the page with Ctrl+F5. If it stays, install the package again and restart. |
-| **Splunk** | Your Splunk's version | "needs you" on everything but 9.0.0. It means: not tried there. Read the other lines with more care. |
+| **Detections** | Only in a package that came without them | "This package came without its detections. ...": the rest of the line says why they could not be fetched and what to do (3.10). "Installed. ...": they are there, and one thing is left to do, mostly one restart. |
+| **Splunk** | Your Splunk's version | "needs you" on everything but 9.0.0 and 10.9.0.3. It means: not tried there. Read the other lines with more care. |
 | **Detection catalogue** | 7,770 detections in the lookup `aeth_detections` | Another number means that the package was not installed whole. Install it again. |
 | **Scheduled searches** | 516 searches are there | "switched off (held for a client split, or switched off by hand)": somebody disabled some. Look under Settings > Searches, reports, and alerts, app Aeternae SOC. |
 | **Searches Splunk accepts** | Your Splunk's own parser reads every search | "are refused by this Splunk": these detections do not run. The first four are named with Splunk's reason. Report it with your Splunk version. "Could not be checked": press the button again. |
@@ -368,7 +379,8 @@ Everything else in Setup can wait: tickets, AI, keys, clients.
 4. **Apps > Manage Apps > Install app from file**, choose the new file, **tick "Upgrade app"**, **Upload**.
 5. Restart Splunk (**Settings > Server controls**).
 6. Reload every open page of the app with Ctrl+F5. Browsers keep old scripts.
-7. **Setup > Data**: press **Set everything up and check it** again. It installs newer versions of the packs that come with the app and compares. Sources that you switched off by hand stay off.
+7. **Setup > Data**: press **Set everything up and check it** again. It installs newer versions of the packs that the first run brings and compares. After an upgrade with a package without detections it
+   also fetches the detections of the new version: the upgrade took the old ones out. Sources that you switched off by hand stay off.
 8. **Setup > Access**: press **Save access** once. Splunk keeps old permission lists over an upgrade; this writes today's.
 9. If you use the AI: **Setup > AI**, **Test the models**.
 10. If you have clients: **Setup > Clients**, **Save clients** when the page says that macros are not written yet.
@@ -395,6 +407,7 @@ Do it in this order. The first three steps cannot be done any more once the app 
 | Status lines, Okta log | `$SPLUNK_DB/aeternae` |
 | Test data | `$SPLUNK_DB/aeth_attackdata` |
 | Backups of the queue. They hold everything your analysts wrote | `$SPLUNK_HOME/var/aeternae_backup` |
+| Rows of alerts that were waiting to be filed, if there are any. They hold rows of your logs | `$SPLUNK_HOME/var/aeternae_held` |
 | Files of an unfinished test data installation | `$SPLUNK_HOME/var/spool/aeternae_attackdata` |
 | Six macros in the Common Information Model add-on that now read `(index=*)` | Settings > Advanced search > Search macros, app Splunk_SA_CIM |
 

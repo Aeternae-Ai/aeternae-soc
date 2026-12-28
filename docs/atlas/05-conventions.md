@@ -108,7 +108,7 @@ document back under its key.
 | Rule (shipped) | `<source>:<upstream id>`; sources: `sigma escu aeth hayabusa mdecrevoisier lolrmm loldrivers model` | the pipeline |
 | Rule (installed pack) | `pack:<pack id>:<detection id>` | `ruleId()` in `static/aeth_packs.js` |
 | Rule (own alert) | `own:<name in small letters, other characters as _>`, for alerts made in Setup from build 173 on | `ownId()` in `static/setup_token.js` |
-| Rule (no id on the row) | `title:<title in lower case, other characters as _>`, or the name of the search with `_` for spaces | `main()` in `bin/aeth_queue.py` |
+| Rule (no id on the row) | `title:<title in lower case, other characters as _>`, or the name of the search with `_` for spaces | `file_with()` in `bin/aeth_queue.py` |
 | Rule (the app itself) | `engine:silenced`, `engine:flood`, `engine:noise`, `aeth:hudson:<kind>` | queue, Optimizer, Hudson Rock |
 
 The page checks an alert id with `^AETH-[0-9A-Z-]{6,30}$` before it goes into a search. So do `aethai` and `aethhudson`: a stored id
@@ -179,13 +179,14 @@ Permissions of the commands, from `metadata/default.meta`, and the check each co
 | `aethhudson` | every role | reads the password store itself, so in practice admin and the scheduler | yes |
 | `aethbrand` | every role | none | yes |
 | `aethdata`, `aethbackup`, `aethreplay` | admin | `admin_all_objects` | no |
+| `aethdetections` | admin | `admin_all_objects`, for `status` too; the scheduler does not run it | no |
 | `aethoptimize` | every role | `status`: SOC; all other actions: `admin_all_objects` or the scheduler | no |
 | `aeth_queue` | alert action, shared with all apps | none: runs with the rights of the search's owner | yes |
 
 
 ### 1.8 Errors common to all commands
 
-All commands are Python 3 scripts over the bundled Splunk SDK (`bin/lib/splunklib`, version 1.7.4) and speak the chunked protocol. The
+All commands are Python 3 scripts over the bundled Splunk SDK (`bin/lib/splunklib`, version 2.1.1) and speak the chunked protocol. The
 SDK checks the argument line before any code of the app runs.
 
 | Message in the job | Cause |
@@ -203,4 +204,4 @@ anything that looks like a credential are replaced by `[hidden]`.
 
 [Contents](README.md) | [Back: Developer manual](04-developer-manual.md) | [Next: 2. Execution model](06-execution-model.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

@@ -1,6 +1,6 @@
 # Setup: the page, Data, Detection packs, Windows commands
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 **Contents.** 3.1 The page; 3.2 Data; The fields at the top; The buttons; The list of log sources; The Fields column and "Map"; Splunk's own add-ons; Okta System Log; Data no detection reads yet; Add a data source; 3.10 Detection packs; 3.11 Windows commands
 
@@ -57,7 +57,8 @@ Test data         install, pause
 3. **A key or password never comes back.** After saving, the field is empty and says "saved, not shown". An empty field keeps the saved key.
 4. **When settings cannot be read, saving is off.** That protects what is there. After a start of Splunk the page says "Could not read the ... settings (HTTP 503).
    Splunk's store is still starting: wait a minute, this page looks again by itself…". It does so for about three minutes. Then it says "Saving is off until they are read:
-   reload the page." Reload; if it stays, the KV store is not running (part 5). After "Splunk refused it: sign in again, or ask for the admin role." a reload does not help: do what it says.
+   press Read again.", and the button **Read again** stands under the line. It reads once more and then goes on as when the page is opened; you need not reload the page. If it fails again, the KV store is not
+   running (part 5). After "Splunk refused it: sign in again, or ask for the admin role." do that first, then press **Read again**. The fields of a form are shut until its settings are read.
 
 "Could not save (HTTP 403). You need the admin role." means just that: you are signed in with a user that may not.
 
@@ -135,6 +136,8 @@ The line under the buttons tells the result:
 | "Field check failed: ..." | The sources are listed, only the comparison of names stopped. **Scan again**. |
 | "could not write ... (HTTP 403); you need the admin role" | Sign in as admin. |
 | "Could not read the saved Data settings (...), so nothing was saved: ..." | Splunk's store did not answer. Wait a minute, then press the button again. |
+| "Waiting for the list of clients…" | The scan needs the clients, and the store does not give them yet. It goes on by itself. |
+| "The Data settings were not saved (...). ..." | Splunk did not take them. The rest of the line says what to do. |
 
 #### The list of log sources
 
@@ -231,6 +234,7 @@ it once. A token has the rights of the user who made it, so do not use a full ad
 | Message | What to do |
 |---|---|
 | "It has not run yet..." | Wait two minutes. If it stays, restart Splunk once. |
+| "Could not read what is saved, so nothing can be saved over it: ...", "Could not read when it last ran: ..." | Splunk's store does not answer yet. The page looks again by itself; later it offers **Read again**. |
 | "Okta refused the API token (401)." | Make a new token. Okta ends a token that was not used for 30 days. |
 | "The token's admin may not read the System Log (403)." | The user needs the role Read-only Administrator. |
 | "Okta asked to slow down (429). The next run carries on." | Nothing. |
@@ -298,13 +302,32 @@ without any log, because the Windows sources ship switched on.
 
 | Part | What you see and do there |
 |---|---|
+| **Detections** | Whether the detections are installed, and of which build. When the package came without them: **Download and install the detections** (below). When they are there: **Install them again**. |
 | Built-in packs | A table by origin: **Detections**, **Live** (runs now), **Waiting** (starts when its log source is switched on, or with Splunk's Common Information Model add-on), **Parked** (does not run), **Licence**. Nothing to press. |
 | **Packs you installed** | Each with "N live, N parked". Click "N parked" to read why. **Switch off**, **Remove** (asks once). |
-| **Packs that come with the app** | Four: Okta customer detections (48), MITRE Cyber Analytics Repository (42), Panther analysis rules (162), Microsoft Sentinel rules (36). The first run installs Okta and Panther. **Look at it** shows what is in one; **Try the parked ones again** repeats the test. **Install all packs** installs every one that is missing or older; a newer installed version stays. |
+| **Packs that come with the app** | Four: Okta customer detections (48), MITRE Cyber Analytics Repository (42), Panther analysis rules (162), Microsoft Sentinel rules (36). The first run installs Okta and Panther. **Look at it** shows what is in one; **Try the parked ones again** repeats the test. **Install all packs** installs every one that is missing or older, one after another, and fetches the detections first when they are missing. A newer installed version stays. |
 | **Install a pack from a file** | Choose the `.json` file, up to 8 MB. Nothing is installed until you press **Install this pack**. |
 | **Your own alerts** | **+ Add an alert**: one search, a severity, how often. |
 
 A detection of a pack is parked when your Splunk does not accept its search, when it finds something where there is no data, when it found more than 10 things in the last 24 hours, when its try took too long, or when it fails its own test. Parked means: stored, not running, harmless.
+
+**The detections as a download.** Only when your package came without them (2.1). **Download and install the detections** fetches one file of about 5 MB from GitHub, checks that it is the very file this
+build was made with, and installs it. It takes a minute or two; Splunk is not restarted. Only an admin can do it, and it leaves an event in the audit trail.
+
+*This Splunk cannot reach GitHub?* The box names the file and its address. Fetch it on another computer, put it, under its own name, into the folder `local` of the app on the Splunk server
+(`$SPLUNK_HOME/etc/apps/aeternae_threat_hunting/local/`), and press the same button: it takes the file from there. The file has to belong to the version and build you have installed.
+
+| Message | What to do |
+|---|---|
+| "Installed: 7,770 detections, 516 scheduled searches and 4 packs ready to install." | Done. Then **Install all packs**, if you want them. |
+| "This Splunk cannot reach GitHub: ..." | Take the way with the folder `local`, then press the button again. |
+| "... It is not published at that address yet. ..." | The file of this build is not on GitHub yet. Try later. |
+| "What came is not the file this build was made with. Nothing was changed. ..." | If you put a file into `local`, replace it or take it away: it goes before any download. Else try once more. |
+| "Splunk may not write into its own app folder: ..." | Give the account that runs Splunk the right to write there. |
+| "An install of the detections is running already. ..." | Wait a few minutes. After an install that was killed this can stay for ten minutes. |
+| "There is no answer from the install any more. It may still be running: ..." | Wait a few minutes, then open the page again and look. |
+| "Detections of another build are in place. ..." | They came from an older version or were unpacked by hand. Install the ones of this build. |
+| "This page still reads the old list of what the app holds: restart Splunk once.", "Splunk did not read the new searches by itself: restart Splunk once." | Restart once. |
 
 **For a small site:** leave it as the first run made it. Okta or AWS packs without these logs do no harm.
 

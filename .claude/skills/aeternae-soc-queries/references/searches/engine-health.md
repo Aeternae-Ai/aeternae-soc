@@ -1,20 +1,20 @@
 # Page: Engine health
 
-**In this file.** Detection searches; Runs; Failed or skipped runs; Longest run; Queue errors; Unit tests passed; Too noisy; Never tried on real logs; How long the detection searches ran (24 hours); Detections by origin and state; Detection searches: failing and slowest first (24 hours); Why detections are not running; Muted for one entity; Detections switched off in this Splunk; Errors from the app (24 hours); Threat lists
+**In this file.** Detection searches; Runs; Failed or skipped runs; Longest run; Queue errors; Runs held / filed later; Unit tests passed; Too noisy; Never tried on real logs; How long the detection searches ran (24 hours); Detections by origin and state; Detection searches: failing and slowest first (24 hours); Why detections are not running; Muted for one entity; Detections switched off in this Splunk; Errors from the app (24 hours); Threat lists
 
-`aeternae_threat_hunting/default/data/ui/views/aeth_health.xml`, 16 searches.
+`aeternae_threat_hunting/default/data/ui/views/aeth_health.xml`, 17 searches.
 
 
 ### Detection searches
 
 *Line 19. One number*
 
-**What it shows.** How many of the scheduled searches that carry the detections are switched on. It should stay the same from day to day. If it falls, somebody has disabled one.
+**What it shows.** How many of the scheduled searches that carry the detections are switched on. It should stay the same from day to day. It rises when a pack is installed. If it falls, somebody has disabled one or removed a pack.
 
-**How it works.** `rest` lists the saved searches of the app on this search head and keeps the ones named AETHD that are enabled and scheduled. Searches of installed packs have names that begin with AETHP and are not counted.
+**How it works.** `rest` lists the saved searches of the app on this search head and keeps the ones that are enabled and scheduled and whose names begin with AETHD (the detections that come with the app) or AETHP (installed packs).
 
 ```spl
-| rest /servicesNS/nobody/aeternae_threat_hunting/saved/searches count=0 splunk_server=local | search title="AETHD*" disabled=0 is_scheduled=1 | stats count
+| rest /servicesNS/nobody/aeternae_threat_hunting/saved/searches count=0 splunk_server=local | search (title="AETHD*" OR title="AETHP*") disabled=0 is_scheduled=1 | stats count
 ```
 
 
@@ -24,10 +24,10 @@
 
 **What it shows.** How often the detection searches ran in the last 24 hours. The number should be steady. Zero means that nothing is being detected.
 
-**How it works.** Counts lines of Splunk's scheduler log (index _internal, source type scheduler) for searches named AETHD. Failed and skipped runs are in this number too. The reader needs a role that may search _internal.
+**How it works.** Counts lines of Splunk's scheduler log (index _internal, source type scheduler) for searches named AETHD (the app's detections) or AETHP (installed packs). Failed and skipped runs are in this number too. The reader needs a role that may search _internal.
 
 ```spl
-index=_internal sourcetype=scheduler savedsearch_name="AETHD*" | stats count
+index=_internal sourcetype=scheduler (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*") | stats count
 ```
 
 
@@ -40,7 +40,7 @@ index=_internal sourcetype=scheduler savedsearch_name="AETHD*" | stats count
 **How it works.** The scheduler log again, with `status!=success`. That covers every other status the scheduler writes. The table further down names the searches.
 
 ```spl
-index=_internal sourcetype=scheduler savedsearch_name="AETHD*" status!=success | stats count
+index=_internal sourcetype=scheduler (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*") status!=success | stats count
 ```
 
 
@@ -50,10 +50,10 @@ index=_internal sourcetype=scheduler savedsearch_name="AETHD*" status!=success |
 
 **What it shows.** How many seconds the slowest detection search took in the last 24 hours. Up to 120 it is grey. Above that it turns orange.
 
-**How it works.** The highest `run_time` in the scheduler log of the successful AETHD runs. `count` is taken along so that no run at all reads "no run" and not an empty tile.
+**How it works.** The highest `run_time` in the scheduler log of the successful AETHD and AETHP runs. `count` is taken along so that no run at all reads "no run" and not an empty tile.
 
 ```spl
-index=_internal sourcetype=scheduler savedsearch_name="AETHD*" status=success | stats count as runs max(run_time) as s | eval s=case(runs=0,"no run",isnull(s),"unknown",true(),round(s,1)) | fields s
+index=_internal sourcetype=scheduler (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*") status=success | stats count as runs max(run_time) as s | eval s=case(runs=0,"no run",isnull(s),"unknown",true(),round(s,1)) | fields s
 ```
 
 
@@ -70,9 +70,22 @@ index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" (l
 ```
 
 
+### Runs held / filed later
+
+*Line 26. One number. Time: -24h@h to now*
+
+**What it shows.** How many alert runs had to keep their rows in the last 24 hours because Splunk's store did not answer, and how many held files were filed since. "0 / 0" is normal. A first number that stays above the second means that rows still wait, or were given up.
+
+**How it works.** Reads the log lines of the alert action (index _internal, component sendmodalert) that contain `HELD:` or `FILED FROM HOLD:`, takes the name of the held file out of each, and counts every file once on each side. In a long outage not every waiting file is named in the log.
+
+```spl
+index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" ("HELD:" OR "FILED FROM HOLD:") | rex "file (?<held_file>aeth-[0-9]+-[0-9]+-[0-9a-f]+\.json\.gz)" | stats dc(eval(if(like(_raw,"%HELD:%"),held_file,null()))) as held dc(eval(if(like(_raw,"%FILED FROM HOLD:%"),held_file,null()))) as filed | eval r=held." / ".filed | fields r
+```
+
+
 ### Unit tests passed
 
-*Line 26. One number*
+*Line 27. One number*
 
 **What it shows.** How many of the app's own detections passed their unit tests, as passed/run. On a normal install it reads "not run": the tests are made where the app is built.
 
@@ -85,7 +98,7 @@ index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" (l
 
 ### Too noisy
 
-*Line 27. One number*
+*Line 28. One number*
 
 **What it shows.** How many detections are parked because they fired more than 25 times in seven days when they were tested. They run again only after somebody has tuned them.
 
@@ -98,7 +111,7 @@ index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" (l
 
 ### Never tried on real logs
 
-*Line 28. One number*
+*Line 29. One number*
 
 **What it shows.** How many of the running detections had no real data to be tested on before the release. They may turn out noisy at your place, so look at their first alerts with that in mind.
 
@@ -111,20 +124,20 @@ index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" (l
 
 ### How long the detection searches ran (24 hours)
 
-*Line 34. Chart. Time: -24h@h to now*
+*Line 35. Chart. Time: -24h@h to now*
 
 **What it shows.** How much work do the detections make, hour by hour? Bars are seconds of searching, the line is the number of runs. Bars that grow while the line stays level mean that there is more log to read.
 
-**How it works.** `timechart` over the scheduler log (index _internal), successful AETHD runs only. The seconds of searches that ran side by side are added up, so an hour can hold more than 3,600.
+**How it works.** `timechart` over the scheduler log (index _internal), successful AETHD and AETHP runs only. The seconds of searches that ran side by side are added up, so an hour can hold more than 3,600.
 
 ```spl
-index=_internal sourcetype=scheduler savedsearch_name="AETHD*" status=success | timechart span=1h sum(run_time) as "search seconds" count as runs
+index=_internal sourcetype=scheduler (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*") status=success | timechart span=1h sum(run_time) as "search seconds" count as runs
 ```
 
 
 ### Detections by origin and state
 
-*Line 42. Chart*
+*Line 43. Chart*
 
 **What it shows.** Where do the detections come from, and how many of each collection run here? A collection that mostly waits needs log sources you have not connected.
 
@@ -137,20 +150,20 @@ index=_internal sourcetype=scheduler savedsearch_name="AETHD*" status=success | 
 
 ### Detection searches: failing and slowest first (24 hours)
 
-*Line 53. Table. Time: -24h@h to now*
+*Line 54. Table. Time: -24h@h to now*
 
 **What it shows.** Which detection search has trouble? Failures come first, then the slowest. A search that finds very many rows every hour is a candidate for tuning. Last status tells whether the trouble is over.
 
-**How it works.** The scheduler log (index _internal) of 24 hours, grouped by search name. Failed counts every run that was not a success, so skipped runs are in it. Each search holds up to 20 detections of one log source, and its name ends with that source.
+**How it works.** The scheduler log (index _internal) of 24 hours, grouped by search name. Failed counts every run that was not a success, so skipped runs are in it. A search of the app itself (AETHD) holds up to 20 detections of one log source, and its name ends with that source; names that begin with AETHP belong to installed packs.
 
 ```spl
-index=_internal sourcetype=scheduler savedsearch_name="AETHD*" | stats count as runs sum(eval(if(status="success",0,1))) as failed avg(run_time) as avg_s max(run_time) as max_s sum(result_count) as rows latest(status) as last_status latest(_time) as t by savedsearch_name | eval avg_s=round(avg_s,1), max_s=round(max_s,1), last_run=strftime(t,"%m-%d %H:%M") | sort - failed - max_s | rename savedsearch_name as Search, runs as Runs, failed as Failed, avg_s as "Average (s)", max_s as "Longest (s)", rows as "Rows found", last_status as "Last status", last_run as "Last run" | table Search Runs Failed "Average (s)" "Longest (s)" "Rows found" "Last status" "Last run"
+index=_internal sourcetype=scheduler (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*") | stats count as runs sum(eval(if(status="success",0,1))) as failed avg(run_time) as avg_s max(run_time) as max_s sum(result_count) as rows latest(status) as last_status latest(_time) as t by savedsearch_name | eval avg_s=round(avg_s,1), max_s=round(max_s,1), last_run=strftime(t,"%m-%d %H:%M") | sort - failed - max_s | rename savedsearch_name as Search, runs as Runs, failed as Failed, avg_s as "Average (s)", max_s as "Longest (s)", rows as "Rows found", last_status as "Last status", last_run as "Last run" | table Search Runs Failed "Average (s)" "Longest (s)" "Rows found" "Last status" "Last run"
 ```
 
 
 ### Why detections are not running
 
-*Line 63. Table*
+*Line 64. Table*
 
 **What it shows.** What keeps detections from running, and how many does each reason cost? A click opens the detections behind the line.
 
@@ -163,7 +176,7 @@ index=_internal sourcetype=scheduler savedsearch_name="AETHD*" | stats count as 
 
 ### Muted for one entity
 
-*Line 73. Table*
+*Line 74. Table*
 
 **What it shows.** Which detections stay silent for one host, user or address, who decided that and why? Read the list from time to time: an attacker on a muted machine is not reported by that detection.
 
@@ -176,7 +189,7 @@ index=_internal sourcetype=scheduler savedsearch_name="AETHD*" | stats count as 
 
 ### Detections switched off in this Splunk
 
-*Line 82. Table*
+*Line 83. Table*
 
 **What it shows.** Which detections has somebody switched off for everybody, and why? A critical detection in this list needs a good reason. An empty list means that nobody did.
 
@@ -189,7 +202,7 @@ index=_internal sourcetype=scheduler savedsearch_name="AETHD*" | stats count as 
 
 ### Errors from the app (24 hours)
 
-*Line 93. Table. Time: -24h@h to now*
+*Line 94. Table. Time: -24h@h to now*
 
 **What it shows.** What did the app's own programs complain about? An empty table is best. The same message again and again is a fault to repair; a single one is often a restart or a lost connection.
 
@@ -202,7 +215,7 @@ index=_internal (sourcetype=splunkd OR sourcetype=splunk_python OR sourcetype=sc
 
 ### Threat lists
 
-*Line 102. Table. Time: -8d@d to now*
+*Line 103. Table. Time: -8d@d to now*
 
 **What it shows.** Are the free threat lists up to date? Every list should say ok, with a time of today or yesterday; the list of network owners comes once a week. An error means that the app goes on with the last good copy.
 

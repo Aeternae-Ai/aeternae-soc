@@ -17,6 +17,7 @@ records that the action left behind.
 | `11,41 * * * *` | `AETH Alert - SOC engine problem` | the engine watches itself |
 | `41 * * * *` | `AETH Alert - Detection on an account found in infostealer logs` | joins open alerts with `aeth_hudson` |
 | `*/5 * * * *` | `AETH Audit - Move analysts' audit events` | `aethai action=drain` |
+| `2-59/5 * * * *` | `AETH Queue - File held rows` | the alert action with `param.replay = 1`: files what earlier runs had to hold |
 | `*/10 * * * *` | `AETH AI - Burnout shift` | `aethai action=triage` |
 | `2-59/5 * * * *` | `AETH AI - Swarm worker` | `aethai action=work limit=1` |
 | `17 */6 * * *` | `AETH Alert - Hudson Rock: credentials in infostealer logs` | `aethhudson action=pull` |
@@ -70,15 +71,15 @@ listed networks) use the same alert action as the packs.
 | F4 | `PACK_TAIL`; `TAIL` in `static/aeth_packs.js` | Installed packs read `aeth_pack_rules` instead of the catalogue. |
 | F5 | macro `aeth_client_tail` in `default/macros.conf` | Rows that a rule labelled itself keep their label. |
 | F6 | `action.aeth_queue = 1` on the saved search | Trigger: number of events greater than 0. No throttling: `alert.suppress = 0`. |
-| Q1 | `read_results()`, `load_clients()`, `rules_off()` | No results file means no rows, and the action ends with code 0. |
+| Q1 | `read_results()`, `load_clients()`, `rules_off()` | No results file means no rows, and the action ends with code 0. What Q1, Q5 and Q6 read is waited for, 180 seconds in all; when it cannot be read the run files nothing and holds its rows for a later run (`need()`, `hold()`; section 3.12). |
 | Q2 | `client_of()` | Same order as the lookup: server, host, sourcetype, exact index, longer pattern, lower id. |
-| Q3 | `main()` | The switch for one client is applied here, before grouping. |
+| Q3 | `file_with()` | The switch for one client is applied here, before grouping. |
 | Q4 | `entity_of()` | `auto` joins host, user and source address with ` / `; nothing found gives `(none)`. |
 | Q5 | `is_muted()`, `tuned_out()` | Exclusions drop single rows; a group with no row left opens nothing. A severity set for the client wins over one set for all. |
-| Q6 | `dedupe_key()`, `open_alerts()` | Only alerts with an open status, last seen inside the dedupe window, count as a match. |
+| Q6 | `dedupe_key()`, `open_alerts()` | Only alerts with an open status, last seen inside the dedupe window, count as a match. A run that had to wait, or that finds held rows or a lock, takes `aeth_hold.Lock` before this and gives it back after Q9. |
 | Q7 | `osint_local()` | Public source addresses only, at most 120 seconds for the whole run, no outside call. |
-| Q8 | `save_alerts()` | 500 documents or 4 MB a request; what a batch did not save is tried one at a time. |
-| Q9 | `main()` | 500 or more new alerts of one rule for one client open one notice. Nothing is dropped. |
+| Q8 | `save_alerts()` | 500 documents or 4 MB a request; what a batch did not save is tried one at a time. Rows of alerts that the store could not take right now are held. |
+| Q9 | `file_with()` | 500 or more new alerts of one rule for one client open one notice. Nothing is dropped. |
 | Q10 | `send_events()` | Events go to the client's own evidence index when it has one, else to `aeth_audit`. Events of an alert that was not saved are not written. |
 
 The noise governor sits between Q6 and Q8. It is off unless `aeth_settings/queue.governor` holds a number above 0. When a rule has
@@ -282,4 +283,4 @@ tried before, as long as the record of that change exists.
 
 [Contents](README.md) | [Back: 1. Conventions](05-conventions.md) | [Next: 3. The command set](07-the-command-set.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

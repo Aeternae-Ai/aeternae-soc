@@ -1,6 +1,6 @@
 # An alert of your own
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 **Contents.** B. An alert of your own; B.1 What it is; B.2 The form, field by field; How often, and over which logs; B.3 Which columns the queue understands; B.4 Three examples, from the sentence to the alert; Example 1: "I want to know when somebody becomes a local administrator"; Example 2: "I want to know when somebody tries passwords on our VPN"; Example 3: "I want to know when a server stops sending logs"; B.5 Testing without waiting; B.6 Clients; B.7 In triage, and how to make the alert tunable; B.8 Changing, switching off, deleting; B.9 When no alert comes; B.10 The other way: from Splunk's own alerts; From the search page, once; Save as > Alert; All parameters of the action `aeth_queue`; Who owns the alert; B.11 Messages of the form
 
@@ -367,8 +367,10 @@ The line reads like this:
 | `row(s) removed by tuning` | An exclusion fits. Tuning shows it. |
 | `detections that are off for their client` | Somebody, or the noise governor, switched the rule off for this client. |
 | `clients that are off` | The client is switched off in **Setup > Clients**: its data opens no alerts. |
-| `ALERT(S) NOT SAVED` | The KV store did not take them. Look at Splunk's messages. |
-| `NOTHING FILED` | An ERROR line in place of this one. The clients, the switches per client, the mutes, the tunings, the governor's limit or the open alerts could not be read, for up to three minutes, or Splunk refused it. Nothing of this run is in the queue. Send the rows again: run the search over the same time, with the `\| sendalert aeth_queue ...` from the line at its end, or with `` `aeth_to_queue("title", severity)` `` (B.10). |
+| `ALERT(S) NOT SAVED` | The KV store did not take them. "(the rows of ... wait to be filed later)" behind it: they are held, see the next line. Without it look at Splunk's messages. |
+| `HELD:` | A WARN line in place of this one. The clients, the switches per client, the mutes, the tunings, the governor's limit or the open alerts could not be read for up to three minutes, or the alerts could not be saved, because Splunk's store did not answer. The rows are kept in `$SPLUNK_HOME/var/aeternae_held` and are filed by themselves later. An alert from the form in Setup belongs to nobody, so its rows are kept. All about it: "Rows that wait to be filed" in 5.3. |
+| `FILED FROM HOLD:` | Rows that waited are in the queue now. |
+| `NOTHING FILED:` | An ERROR line in place of this one. The rows are not in the queue and are not tried again: Splunk refused a read, the search belongs to a user whose rows are not kept (B.10), there was no room, or they waited more than 7 days. Send them again: run the search over the same time, with the `\| sendalert aeth_queue ...` from the line at its end, or with `` `aeth_to_queue("title", severity)` `` (B.10). |
 | `EVIDENCE OR AUDIT EVENT(S) NOT STORED` | The alert is there, its evidence is not. The owner of the alert may not write to the index (B.10). |
 | `failed: ...` | The action stopped. The reason stands behind it. |
 
@@ -390,7 +392,7 @@ index=main sourcetype=sshd "Failed password" | stats count by host, src | where 
 ```
 
 This macro calls the alert action with the title and the severity you give, and takes the entity from the computer, user and address in each row. It
-is useful after a hunt: what you found becomes work for the queue. It also sends the rows of a run that filed nothing (B.9).
+is useful after a hunt: what you found becomes work for the queue. It also sends the rows of a run that says `NOTHING FILED` (B.9).
 
 #### Save as > Alert
 
@@ -411,9 +413,9 @@ cron_schedule = 7 * * * *
 enableSched = 1
 dispatch.earliest_time = -65m@m
 dispatch.latest_time = -5m@m
-alert_type = number of events
-alert_comparator = greater than
-alert_threshold = 0
+counttype = number of events
+relation = greater than
+quantity = 0
 alert.digest_mode = 1
 alert.suppress = 0
 action.aeth_queue = 1
@@ -435,6 +437,7 @@ After `sendalert` they are written `param.severity="high"`, in a saved search `a
 | `summary` | empty | at most 600 characters | The same text on every alert, instead of the first six columns. Placeholders like `$result.host$` are not filled in. |
 | `dedupe_window` | `86400` | seconds | An open alert takes further hits if it was last seen within this time. `0`: practically every run opens new alerts. |
 | `max_alerts` | `0` | `0` to `500` | Most alerts per client in one run. `0` means no limit. Above it the smallest groups are put together into one alert, "(12 more rule/entity groups)". |
+| `replay` | `0` | `0` or `1` | For the app's own search "AETH Queue - File held rows" only: `1` ignores the rows and files what earlier runs had to hold. |
 
 A row can override some of them with the `aeth_` columns of B.3.
 
@@ -445,7 +448,7 @@ An alert that you save in Splunk runs with *your* rights, and so does the alert 
 | The owner | What happens |
 |---|---|
 | is an admin | everything works |
-| has another SOC role (**Setup > Access**), such as `power` | The alert opens. Its evidence may be missing, because writing to an index over Splunk's interface needs the right `edit_tcp`, which only admins have as a rule. Splunk then shows the action as failed. |
+| has another SOC role (**Setup > Access**), such as `power` | The alert opens. Its evidence may be missing, because writing to an index over Splunk's interface needs the right `edit_tcp`, which only admins have as a rule. Splunk then shows the action as failed. When Splunk's store does not answer, its rows are not kept for later: the log says `NOTHING FILED` (B.9). |
 | has neither | The queue is closed to this user: no alert. The log says `NOTHING FILED` (B.9). |
 | was deleted | Splunk no longer runs the search as this user: give it to another owner. |
 
@@ -465,4 +468,4 @@ So let an admin own such alerts, or add them in Setup.
 | Entity fields are field names, comma separated (host, user). | With commas between them; no spaces inside a name. |
 | Not added: ... | Splunk refused to save it. The reason follows. Mostly: you are not an admin any more, because you were signed out. |
 | Could not run it: ... | The connection to Splunk broke. Try again. |
-| Could not read your alerts: ... | The same for the list. Reload the page. |
+| Could not read your alerts: ... | The same for the list. Reload the page in a minute. |

@@ -1,6 +1,6 @@
 # All messages of the pack loader
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ### A.9 All messages of the pack loader
 
@@ -35,7 +35,7 @@ The pack can be installed; this detection will not run.
 |---|---|---|
 | is not an object | A text or a number stands where `{ }` should. | |
 | id: letters, digits and _ . - only, 2 to 81 characters | Missing, a single character, or a space in it. | |
-| id is used twice in this pack | Two detections with one id. | Give the second one an id of its own. Do this before you install: both share one record in the list, so the page may show the wrong one. |
+| id is used twice in this pack | Two detections with one id. | Give the second one an id of its own. If you install it as it is, the one that is live keeps the id, and the parked one is listed with `~2` behind it. |
 | title: 3 to 200 characters | | |
 | severity must be critical, high, medium or low | Missing, `High` with a capital letter, or `informational`. | |
 | mitre: technique ids like T1059 or T1059.001 | The name of a technique or tactic instead of its number. | |
@@ -80,10 +80,11 @@ The reasons:
 
 | Message | Reason | Cure |
 |---|---|---|
-| Could not read the installed packs: ... | The KV store is starting, or Splunk refused it. | "This page looks again by itself.": wait, it does so for about three minutes. Then reload the page. After a refusal sign in again as admin. |
-| Could not read them: ... | The same, for the parked ones. | Reload the page. |
+| Could not read the installed packs: ... | The KV store is starting, or Splunk refused it. | "This page looks again by itself.": wait, it does so for about three minutes. Then, and after a refusal, press **Read again**; after a refusal sign in as admin first. |
+| Could not read them: ... | The same, for the parked ones. | Click the number again. |
 | No record says which. Install the pack again to try every detection. | The parked ones have mistakes that did not allow a record, for example a wrong id or severity. | Choose the file again: the preview names them under **Will be parked**. |
-| Not changed: ... | Switching on or off failed for a search. | Press the button again. |
+| Not changed: ... | The list of installed packs could not be read, the pack is not in it any more, or switching failed for a search. | Press the button again. |
+| Not removed: ... Nothing was changed. | It stopped before anything was deleted. | Wait a minute, press **Remove** again. |
 | Not removed completely: ... | A search, the detections or a source could not be deleted. The pack stays in the list, so that you can remove it again. | Press **Remove** again. |
 
 #### On the command line

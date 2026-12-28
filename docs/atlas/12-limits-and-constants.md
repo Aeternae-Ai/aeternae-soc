@@ -15,6 +15,11 @@
 | `LOOKUP_KEYS`, `LOOKUP_CHARS`, `LOOKUP_ROWS` | 200, 6000, 5000 | `bin/aeth_queue.py` | one lookup of open alerts |
 | `FLOOD_NOTICE` | 500 | `bin/aeth_queue.py` | new alerts of one rule for one client that open a notice |
 | `OSINT_SECONDS` | 120 | `bin/aeth_queue.py` | enrichment time of one run |
+| `STORE_WAIT`, `STORE_PAUSE`, `STORE_SPREAD` | 180, 5, 5 s | `bin/aeth_queue.py` | longest wait of a run for the KV store; pause between two tries, and up to so much more by chance |
+| `READ_LIMIT` | 900 s | `bin/aeth_queue.py` | all reads of one run together; then it holds its rows |
+| `REPLAY_WAIT`, `REPLAY_SECONDS`, `REPLAY_TRIES` | 20 s, 30 s, 5 | `bin/aeth_queue.py` | a replay: wait for the store, time in which it begins with another file, failures of its own before a file goes to `bad` |
+| `HOLD_FILES`, `HOLD_BYTES`, `HOLD_DAYS` | 500; 200,000,000; 7 | `bin/aeth_hold.py` | held runs, bytes in the folder (`bad` included), age |
+| `LOCK_WAIT`, `LOCK_STALE`, `CLAIM_STALE` | 20, 120, 900 s | `bin/aeth_hold.py` | wait for the lock; when a lock or a claim is taken for left over |
 | `GOVERNOR_ALERTS` | 15 | `bin/aeth_queue.py` | an example only; the governor is off until a site sets a number |
 | `maxtime` | 30 min | `default/alert_actions.conf` | longest run of the action |
 | `dispatch.max_count` | 10,000,000 | `build.py` | result rows of a pack |
@@ -62,6 +67,8 @@ All in `bin/aeth_ai.py`.
 | `BATCH_FILES`, `BATCH_BYTES`, `DISK_SPARE`, `LEASE` | 25, 300 MB, 2 GB, 900 s | `bin/aeth_data.py` | one batch of test data |
 | `KEEP`, `PAGE` | 14, 2000 | `bin/aeth_backup.py` | backups kept, records per page |
 | least `days` | 90 | `bin/aeth_backup.py` | of `purge` |
+| `DOWNLOAD_S`, `CONNECT_S`, `REDIRECTS` | 120, 20 s, 5 | `bin/aeth_detections.py` | the download of the detections; one request; redirects |
+| `MAX_FILE`, `MAX_UNPACKED`, `MAX_MEMBERS`, `LOCK_S` | 96 MB, 96 MB, 400, 600 s | `bin/aeth_detections.py` | the file, unpacked, members in it, age of a lock that counts |
 
 
 ### 8.4 Pages, packs, pipeline
@@ -72,6 +79,9 @@ All in `bin/aeth_ai.py`.
 | `CLIENT_PAGE`, `CLIENT_SHOWN`, `CLIENT_OR_MAX` | 1000, 200, 50 | shared block | registry page, clients listed, clients in one query |
 | chat | 40 messages, 6000 characters each | `static/dashboard.js` | kept in `aeth_chat` |
 | `LINK_MAX` | 6000 | `static/aeth_detections.js` | longest search put into a link |
+| `tried()` | 3 tries, 5 s apart; 25 s | `static/aeth_packs.js` | one try of a detection while Splunk gives no verdict; a try that failed after so long parks the detection as too slow. More than 2, and more than a twentieth of the pack, stop the install |
+| looks after a failed read | every 5 s, 36 times | `static/aeth_packs.js` | about three minutes, then Read again |
+| `aethReadAgain()` | 3, 5, 10, 15, 20, then 4 times 30 s | `static/setup_token.js` | the same for the forms of Setup |
 | `PER_SEARCH`, `NOISE` | 15, 10 | `static/aeth_packs.js` | detections per search; results in 24 h |
 | pack file | 8 MB, 2000 detections, 12 tests | `static/aeth_packs.js` | one file |
 | `PACK_SIZE`, `NOISE_LIMIT` | 20, 25 | `build.py` | rules per shipped pack; hits in 7 days |
@@ -82,4 +92,4 @@ All in `bin/aeth_ai.py`.
 
 [Contents](README.md) | [Back: 7. Extending](11-extending.md) | [Next: Splunk searches](13-splunk-searches.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

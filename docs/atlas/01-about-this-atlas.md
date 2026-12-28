@@ -2,7 +2,7 @@
 
 # About this atlas
 
-This book describes **Aeternae SOC 0.11.0 (build 176)**: a security operations center that runs inside Splunk. It is for people who read, change or check the code, and for AI models that work on it.
+This book describes **Aeternae SOC 0.11.0 (build 183)**: a security operations center that runs inside Splunk. It is for people who read, change or check the code, and for AI models that work on it.
 
 This is the **public release** edition. It covers exactly what the public release contains.
 
@@ -24,10 +24,10 @@ This is the **public release** edition. It covers exactly what the public releas
 
 ## How far to trust it
 
-* **Names, files, line numbers, signatures, sizes and checksums** were read from the source by a program at the moment this book was built. They match version 0.11.0, build 176, and no other.
-* **Dates** are commit times from the project's git history. The history begins on 20 December 2026 (UTC); work done before that is not in it.
-* **Descriptions and diagrams** were written by AI agents that read the code. A program checked that no entry is missing. A second reader compared 400 of the function descriptions, picked at random, with the code: 383 were right, 11 imprecise and 6 wrong. Those 17 were corrected; expect a similar share, about 4 in 100, among those that were not checked. Where a description and the code disagree, the code is right.
-* **Not listed one by one:** functions without a name (callbacks written in place), and the code of others that ships with the app (the Splunk SDK for Python in `aeternae_threat_hunting/bin/lib`).
+* **Names, files, line numbers, signatures, sizes and checksums** were read from the source by a program at the moment this book was built. They match version 0.11.0, build 183, and no other.
+* **Dates**: what the books of build 176 already dated keeps the date they gave, the time of its first commit in the project's history, which begins on 20 December 2026 (UTC); everything newer has the time of its first commit in the public repository.
+* **Descriptions and diagrams** were written by AI agents that read the code. A program checked that no entry is missing. Of the 3,430 entries for functions, 2,169 were taken over from the books of build 176, because their code has not changed since. For the other 1,261, new or changed, the code was read and the description written, or, where it still held, kept. 100 of these, picked at random, were compared with the code once more, by the AI agent that had written them and not by an independent reader: 97 were right, 3 imprecise, none wrong; the 3 were corrected. Expect some more among those that were not compared again. Where a description and the code disagree, the code is right.
+* **Not listed one by one:** functions without a name (callbacks written in place), and the code of others that ships with the app (the Splunk SDK for Python and the two small libraries it needs, in `aeternae_threat_hunting/bin/lib`).
 
 
 ## For AI models
@@ -40,4 +40,4 @@ This is the **public release** edition. It covers exactly what the public releas
 
 [Contents](README.md) | [Next: Features, in the order they were made](02-features-in-the-order-they-were-made.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

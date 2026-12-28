@@ -7,7 +7,7 @@ In `aeternae_threat_hunting/default/savedsearches.conf`, above the generated par
 
 ### AETH - Audit coverage
 
-*Line 29. No schedule*
+*Line 28. No schedule*
 
 **What it shows.** Which of nine important kinds of Windows event really arrive? Missing means that the detections on that log are blind.
 
@@ -36,7 +36,7 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 ### AETH Alert - Outbound connection to a listed network
 
-*Line 49. Schedule `23 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
+*Line 48. Schedule `23 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
 
 **What it shows.** A program connected to an address on a threat list: botnet control servers, hijacked networks or Tor. Look at the program first. A browser that opened a Tor address is something else than a script host.
 
@@ -49,7 +49,7 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 ### AETH Alert - Listed network reached a sign-in or admin page
 
-*Line 70. Schedule `29 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
+*Line 67. Schedule `29 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
 
 **What it shows.** An address from a botnet or hijacked network got a successful answer from a sign-in, owner or admin page. Check whether somebody logged on.
 
@@ -62,7 +62,7 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 ### AETH Clients - Rebuild map
 
-*Line 91. No schedule. Time: -1m to now*
+*Line 86. No schedule. Time: -1m to now*
 
 **What it shows.** It tells the detections which client a log line belongs to. Nobody reads its result as a report: it writes two tables.
 
@@ -87,27 +87,29 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 ### AETH Alert - SOC engine problem
 
-*Line 110. Schedule `11,41 * * * *`. Time: -70m to now. Action: aeth_queue*
+*Line 105. Schedule `11,41 * * * *`. Time: -70m to now. Action: aeth_queue*
 
-**What it shows.** The app watches itself: no detection search finished, many were skipped, or audit events are stuck. Take it seriously, because a quiet queue means nothing while it is open. If Splunk itself is down, this alert cannot come.
+**What it shows.** The app watches itself: no detection search finished, many were skipped, audit events are stuck, rows that a search found were not filed and are not tried again ("alerts not filed"), or rows have waited more than 10 minutes to be filed ("alerts waiting", nothing is lost yet). Take it seriously, because a quiet queue means nothing while it is open. If Splunk itself is down, this alert cannot come.
 
-**How it works.** At minutes 11 and 41, over 70 minutes. It counts finished and skipped detection packs in the scheduler log (index _internal), and `appendcols` adds audit events that waited more than 30 minutes in the KV collection `aeth_audit_outbox`. More than 20 skipped runs count as a problem. Severity high. The alert action `aeth_queue` opens one alert per kind of problem, or updates the one that is still open and was seen in the last 24 hours.
+**How it works.** At minutes 11 and 41, over 70 minutes. It counts finished and skipped detection packs in the scheduler log (index _internal). `appendcols` adds audit events that waited more than 30 minutes in the KV collection `aeth_audit_outbox`, the log lines of the alert action with `NOTHING FILED`, and the held files whose newest line still says `HELD:` and whose oldest is more than 10 minutes old. More than 20 skipped runs count as a problem. Severity high. The alert action `aeth_queue` opens one alert per kind of problem, or updates the one that is still open and was seen in the last 24 hours.
 
 ```spl
 index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_name="AETHD Pack*"
 | stats count(eval(status="success")) as ok count(eval(status="skipped")) as skipped
 | appendcols [| inputlookup aeth_audit_outbox | where t < now()-1800 | stats count as stuck]
-| fillnull value=0 ok skipped stuck
-| eval problem=mvappend(if(ok=0,"No detection pack finished in the last 70 minutes: detections are not running.",null()), if(skipped>20,skipped." detection pack runs were skipped in the last 70 minutes: Splunk cannot keep up.",null()), if(stuck>0,stuck." audit events have waited in the outbox for more than 30 minutes: the scheduled move to the audit index is not working.",null()))
+| appendcols [search index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" "NOTHING FILED" | stats count as unfiled]
+| appendcols [search index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" ("HELD:" OR "FILED FROM HOLD:" OR "NOTHING FILED:") | rex "file (?<held_file>aeth-[0-9]+-[0-9]+-[0-9a-f]+\.json\.gz)" | where isnotnull(held_file) | stats min(_time) as since latest(eval(if(like(_raw,"%HELD:%"),1,0))) as waits by held_file | where waits=1 AND since<now()-600 | stats count as waiting]
+| fillnull value=0 ok skipped stuck unfiled waiting
+| eval problem=mvappend(if(ok=0,"No detection pack finished in the last 70 minutes: detections are not running.",null()), if(skipped>20,skipped." detection pack runs were skipped in the last 70 minutes: Splunk cannot keep up.",null()), if(stuck>0,stuck." audit events have waited in the outbox for more than 30 minutes: the scheduled move to the audit index is not working.",null()), if(unfiled>0,unfiled." times in the last 70 minutes rows that a search had found were not filed in the queue and are not tried again: something could not be read or saved, they were too old, or their file could not be used. The lines with NOTHING FILED in index _internal say why, and how to send them again.",null()), if(waiting>0,waiting." or more held runs of searches have waited for more than 10 minutes to be filed in the queue. Nothing is lost yet: their rows are in files in Splunk's folder var/aeternae_held (count them there: in a long outage not every one is named in the log) and are filed by themselves when Splunk's KV store answers, up to 7 days later. Check the KV store (splunk show kvstore-status); the lines with HELD in index _internal say what could not be read.",null()))
 | where isnotnull(problem) | mvexpand problem
-| eval kind=case(like(problem,"No detection%"),"detections stopped",like(problem,"%skipped%"),"detections skipped",true(),"audit stuck"), host="this Splunk"
+| eval kind=case(like(problem,"No detection%"),"detections stopped",like(problem,"%skipped%"),"detections skipped",like(problem,"%NOTHING FILED%"),"alerts not filed",like(problem,"%held runs%"),"alerts waiting",true(),"audit stuck"), host="this Splunk"
 | table kind problem host
 ```
 
 
 ### AETH Backup - Nightly copy of the queue
 
-*Line 137. Schedule `17 3 * * *`. Time: -1m to now*
+*Line 132. Schedule `17 3 * * *`. Time: -1m to now*
 
 **What it shows.** It saves alerts, notes, tasks, tunings, clients and settings every night, so a broken KV store or a mistaken bulk change can be undone.
 
@@ -120,7 +122,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Backup - Delete old closed alerts
 
-*Line 149. Schedule `43 4 * * 0`. Time: -1m to now*
+*Line 143. Schedule `43 4 * * 0`. Time: -1m to now*
 
 **What it shows.** It keeps the queue small by deleting alerts that were closed more than a year ago, with their notes. It is off until you switch it on: think of your duty to keep records first.
 
@@ -133,7 +135,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Data - Install test data
 
-*Line 160. Schedule `3-59/10 * * * *`. Time: -1m to now*
+*Line 153. Schedule `3-59/10 * * * *`. Time: -1m to now*
 
 **What it shows.** It fills an index with recorded attacks to test the detections with, bit by bit, after somebody has switched that on in Setup.
 
@@ -146,7 +148,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Audit - Move analysts' audit events
 
-*Line 173. Schedule `*/5 * * * *`. Time: -1m to now*
+*Line 165. Schedule `*/5 * * * *`. Time: -1m to now*
 
 **What it shows.** It completes the audit trail: what analysts did reaches the index even though they may not write to it themselves.
 
@@ -157,9 +159,22 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 ```
 
 
+### AETH Queue - File held rows
+
+*Line 176. Schedule `2-59/5 * * * *`. Time: -1m to now. Action: aeth_queue*
+
+**What it shows.** Nothing to look at: it starts the alert action, which files the rows that earlier alert runs had to hold because Splunk's KV store did not answer. When nothing waits it does nothing.
+
+**How it works.** Every 5 minutes, at minutes 2, 7, 12 and so on. `makeresults` makes one row, which only serves to start the alert action `aeth_queue`; `replay = 1` tells the action to read no results and to file what lies in `$SPLUNK_HOME/var/aeternae_held`. It belongs to nobody, so it runs with the rights of Splunk's system user. In a search head cluster it runs on one member at a time and files only what waits there.
+
+```spl
+| makeresults | eval note="files the rows that wait"
+```
+
+
 ### AETH AI - Burnout shift
 
-*Line 185. Schedule `*/10 * * * *`. Time: -1m to now*
+*Line 193. Schedule `*/10 * * * *`. Time: -1m to now*
 
 **What it shows.** In burnout mode the AI looks through new alerts when no analyst has the time. Its verdicts are in the notes of the alerts. High and critical alerts are never closed by it.
 
@@ -172,7 +187,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Alert - Hudson Rock: credentials in infostealer logs
 
-*Line 197. Schedule `17 */6 * * *`. Time: -1m to now. Action: aeth_queue*
+*Line 204. Schedule `17 */6 * * *`. Time: -1m to now. Action: aeth_queue*
 
 **What it shows.** Malware on some computer has stolen a password for one of your domains. Reset the password, end the sessions and find the computer that is named.
 
@@ -185,7 +200,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Alert - Detection on an account found in infostealer logs
 
-*Line 219. Schedule `41 * * * *`. Time: -1m to now. Action: aeth_queue*
+*Line 224. Schedule `41 * * * *`. Time: -1m to now. Action: aeth_queue*
 
 **What it shows.** A detection fired for a user whose password is known to be stolen. That is how the use of a stolen password looks: treat both alerts together, and reset the password first.
 
@@ -198,7 +213,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Hudson - Auto ticket
 
-*Line 240. Schedule `8-59/15 * * * *`. Time: -1m to now*
+*Line 243. Schedule `8-59/15 * * * *`. Time: -1m to now*
 
 **What it shows.** It turns new alerts about stolen passwords into tickets by itself, if that is ticked in Setup.
 
@@ -211,7 +226,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Optimizer - Watch
 
-*Line 252. Schedule `6 * * * *`. Time: -1m to now*
+*Line 254. Schedule `6 * * * *`. Time: -1m to now*
 
 **What it shows.** It notices when a log suddenly floods Splunk or is about to use up the day's licence, and opens a low alert about it. The Optimizer page shows the way out.
 
@@ -224,7 +239,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Optimizer - Daily check
 
-*Line 265. Schedule `33 2 * * *`. Time: -1m to now*
+*Line 266. Schedule `33 2 * * *`. Time: -1m to now*
 
 **What it shows.** It measures once a night who makes the most logs, starts the most programs, uses the most search time and opens the most alerts. The Optimizer page shows the result in the morning.
 
@@ -251,4 +266,4 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 [Contents](README.md) | [Back: Page: Triage queue](24-page-triage-queue.md) | [Next: Searches made by the scripts](26-searches-made-by-the-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

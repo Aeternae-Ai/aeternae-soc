@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-199 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-24 12:50:39 UTC** (December 24, 2026, 7:50:39 AM EST). This manual was published on **2026-12-24 13:33:53 UTC** (December 24, 2026, 8:33:53 AM EST).
+219 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-28 15:25:28 UTC** (December 28, 2026, 10:25:28 AM EST). This book was made from the source as it stood on **2026-12-28 15:56:08 UTC** (December 28, 2026, 10:56:08 AM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -138,7 +138,7 @@
 | 128 | 2026-12-21 20:44:32 | 0.10.6 build 86 | **Change log** | Release | CHANGELOG.md says what changed in each version and which steps an admin has to do once. |
 | 129 | 2026-12-21 20:44:32 | 0.10.6 build 86 | **Claim next, assign ticked, keyboard keys** | Triage | One button takes the first unassigned alert of the list, another takes all ticked ones. j and k move through the queue and a assigns the alert to you. |
 | 130 | 2026-12-21 20:44:32 | 0.10.6 build 86 | **Delete old closed alerts** | Backup and audit | An optional weekly search deletes alerts closed long ago, 90 days at least, after writing a backup. It is off as shipped. |
-| 131 | 2026-12-21 20:44:32 | 0.10.6 build 86 | **Engine watchdog** | Detections | Every 30 minutes the app checks itself. It opens an alert when no detection search finished, many were skipped, or audit events are stuck. |
+| 131 | 2026-12-21 20:44:32 | 0.10.6 build 86 | **Engine watchdog** | Detections | Every 30 minutes the app checks itself. It opens an alert when no detection search finished, many were skipped, audit events are stuck, rows were not filed, or held rows have waited for more than ten minutes. |
 | 132 | 2026-12-21 20:44:32 | 0.10.6 build 86 | **Issue and pull request forms** | Release | Forms for a bug, a detection, an idea and "I tried it". |
 | 133 | 2026-12-21 20:44:32 | 0.10.6 build 86 | **Nightly backup and restore** | Backup and audit | Every night the collections of the app are written to one compressed file on the server, without keys, and the last 14 are kept. The command aethbackup puts one collection back after you type its name to confirm. |
 | 134 | 2026-12-21 20:44:32 | 0.10.6 build 86 | **Notice for new critical alerts** | Look and brand | When a new critical alert arrives the counter pulses and the tab title changes on every page. "Notify me" adds a browser notification. |
@@ -165,15 +165,15 @@
 | 155 | 2026-12-22 16:25:23 | 0.10.17 build 131 | **MITRE CAR pack** | Packs | 42 analytics of MITRE's Cyber Analytics Repository over Sysmon. |
 | 156 | 2026-12-22 16:25:23 | 0.10.17 build 131 | **Okta pack** | Packs | 48 detections by Okta itself for the Okta System Log. |
 | 157 | 2026-12-22 16:25:23 | 0.10.17 build 131 | **Pack builder** | Packs | python3 -m aeth_pipeline pack makes a pack from a folder of Sigma rules, from Okta's repository or from MITRE CAR, and checks pack files offline. |
-| 158 | 2026-12-22 16:25:23 | 0.10.17 build 131 | **Packs that come with the app** | Packs | Setup offers the packs that ship inside the app, with their version, and says when an update is there. |
+| 158 | 2026-12-22 16:25:23 | 0.10.17 build 131 | **Packs that come with the app** | Packs | Setup offers the packs that ship inside the app, with their version, says when an update is there, and does not put an older one over a newer one by itself. |
 | 159 | 2026-12-22 16:25:23 | 0.10.17 build 131 | **Source mappings for cloud, network and AI service logs** | Detections | 85 Security Content sources and 39 Sigma log sources, among them Cisco, VMware ESXi, Kubernetes, GitHub and Zscaler, have a mapping. 470 detections use them as soon as the logs arrive. |
 | 160 | 2026-12-22 16:25:23 | 0.10.17 build 131 | **Update, switch off and remove packs** | Packs | A newer file updates a pack and keeps its tunings. A pack can be switched off and on or removed, and an app upgrade leaves it alone. |
 | 161 | 2026-12-22 17:21:49 | 0.10.17 build 134 | **Microsoft Sentinel drafts pack** | Packs | 36 draft conversions of Microsoft Sentinel rules for Entra ID, Office 365 and Azure. Splunk accepts them; nothing more has been checked. |
 | 162 | 2026-12-22 17:21:49 | 0.10.17 build 134 | **Panther pack** | Packs | 162 detections for AWS CloudTrail, Okta and GitHub, converted from Panther's rules by a language model. Each brings Panther's own test events. |
 | 163 | 2026-12-22 17:21:49 | 0.10.17 build 134 | **Tests inside a pack** | Packs | A detection in a pack can bring sample events and say which it must match. The install runs them and parks a detection that gets one wrong. |
-| 164 | 2026-12-22 17:50:23 | 0.10.17 build 137 | **First-run report** | Setup | Says for each part of the install "as built", "differs" or "needs you", by comparing it with a file the build writes. It can be copied and is kept. |
+| 164 | 2026-12-22 17:50:23 | 0.10.17 build 137 | **First-run report** | Setup | Says for each part of the install "as built", "differs" or "needs you", by comparing it with a file the build writes; what could not be read is "differs", with the reason. It can be copied and is kept. |
 | 165 | 2026-12-22 17:50:23 | 0.10.17 build 137 | **Okta System Log collector** | Setup | With an Okta address and an API token typed in Setup, the app fetches the System Log every two minutes. The token goes to that Okta address only. |
-| 166 | 2026-12-22 17:50:23 | 0.10.17 build 137 | **Set everything up and check it** | Setup | One button switches on every source with data, installs the marked packs and compares the install with what this version should look like. |
+| 166 | 2026-12-22 17:50:23 | 0.10.17 build 137 | **Set everything up and check it** | Setup | One button fetches the detections when the package came without them, switches on every source with data, installs the marked packs and compares the install with what this version should look like. |
 | 167 | 2026-12-22 18:31:42 | 0.10.17 build 139 | **Detections on CIM data models** | Detections | 129 Security Content detections run on Splunk's Common Information Model. They ship switched off, and the first-run step switches them on where the CIM add-on is installed. |
 | 168 | 2026-12-22 18:31:42 | 0.10.17 build 139 | **The app feeds Splunk's data models** | Detections | Process, network, DNS, registry, file, web, logon and account change events are tagged for Splunk's Common Information Model, without an add-on for Windows or Sysmon. |
 | 169 | 2026-12-22 18:48:50 | 0.10.17 build 141 | **Work alongside Splunk's Windows add-ons** | Setup | Splunk's Windows and Sysmon add-ons rename source types. A switch makes the app's Windows sources find their logs next to them. |
@@ -185,7 +185,7 @@
 | 175 | 2026-12-24 06:06:24 | 0.10.17 build 168 | **Whole descriptions of detections** | Detections | Descriptions and false-positive notes are kept whole from the rule file to the page; older texts that had been cut are read again from the rules. |
 | 176 | 2026-12-24 06:09:14 | 0.10.17 build 168 | **Pages that fit from 1024 pixels** | Look and brand | The menu stands in one row and nothing is cut off or runs out of its box between 1024 and 1920 pixels. |
 | 177 | 2026-12-24 06:10:06 | 0.10.17 build 168 | **Optimizer page** | Optimizer | Shows what floods this Splunk with logs, program starts, searches and alerts, who makes it, what it costs and what would be lost without it. |
-| 178 | 2026-12-24 06:10:20 | 0.10.17 build 168 | **Search commands on Python 3.9 to 3.14** | Foundation | The app's search commands start on newer Python versions too, because the bundled SDK is patched for Python 3.12 and later. This was checked outside Splunk; no Splunk 10 has run it yet. |
+| 178 | 2026-12-24 06:10:20 | 0.10.17 build 168 | **Search commands on Python 3.9 to 3.14** | Foundation | The app's search commands start on newer Python versions too. All of them have run inside Splunk 10.9.0.3, which brings Python 3.13. The bundled Splunk SDK is version 2.1.1. |
 | 179 | 2026-12-24 06:10:50 | 0.10.17 build 168 | **Severity and state colours in tables** | Look and brand | Tables on all pages mark severity and state with a coloured stripe, and wrap long paths and hashes instead of cutting them. |
 | 180 | 2026-12-24 06:12:18 | 0.10.17 build 168 | **Package without a rebuild** | Pipeline and tests | package packs the app folder as it is, with the licence texts, and gives the same bytes every time. |
 | 181 | 2026-12-24 06:12:18 | 0.10.17 build 168 | **Sysmon install and upgrade scripts** | Foundation | Command files that install Microsoft's Sysmon with a fitting configuration, or switch an installed Sysmon to the wider sysmon-modular configuration and back if it is refused. |
@@ -207,6 +207,26 @@
 | 197 | 2026-12-24 10:35:53 | 0.11.0 build 174 | **Job board looks again before it starts** | Jobs | A run of the job board reads a task once more before it takes it, so that a task another run has finished is not worked twice. |
 | 198 | 2026-12-24 11:53:52 | 0.11.0 build 174 | **Licence guard** | Release | Every source file names its owners, its licence (GPL-3.0) and the rules for whoever changes it, at its top and in full at its end; the build, the tests and the installed app check that the original licence text and the notices are there. |
 | 199 | 2026-12-24 12:50:39 | 0.11.0 build 175 | **Two editions** | Release | The app says which edition it is, in its name, its top bar, the foot of the pages, its reports and its files; the public one is the Community Edition. |
+| 200 | 2026-12-25 19:48:36 | 0.11.0 build 180 | **Exclusions compare every value** | Tuning | An exclusion also matches a field with several values: each value is compared. |
+| 201 | 2026-12-25 19:48:36 | 0.11.0 build 180 | **Rows that sum up count what they sum up** | Triage | A result row that stands for several events says so in its field `aeth_events`, and the alert's hits count them all. |
+| 202 | 2026-12-25 19:48:36 | 0.11.0 build 180 | **The AI names who asked** | AI | A note or job entry that the AI writes for a client's user carries that user's name beside the AI's. |
+| 203 | 2026-12-27 19:54:55 | 0.11.0 build 180 | **Packages without the test events** | Release | `split` cuts a finished package into the app without the test events of the original rules and those events alone, for places where a virus scanner stands at the door. |
+| 204 | 2026-12-27 20:39:43 | 0.11.0 build 181 | **A Python version named everywhere** | Foundation | Every part that runs Python says `python.required = 3.9, 3.13`, by which newer Splunks choose. `tools/check_app.py` refuses a part without it. |
+| 205 | 2026-12-27 21:11:44 | 0.11.0 build 182 | **Package without the detections** | Release | `split` also writes the whole app without its detections, and the detections alone, which are fetched or unpacked over it. |
+| 206 | 2026-12-27 22:52:33 | 0.11.0 build 183 | **Packs install on Splunk 10** | Packs | The pack installer asks Splunk's search parser with a POST, which Splunk 9.0.0 and 10.9 both take. Splunk 10 refuses the older way. |
+| 207 | 2026-12-27 23:02:00 | 0.11.0 build 183 | **Install all packs** | Packs | One button installs every pack on the shelf that is missing or older, one after another, and fetches the detections first when they are missing. A newer installed version stays. |
+| 208 | 2026-12-27 23:02:00 | 0.11.0 build 183 | **Setup fetches the detections** | Setup | A package that came without its detections gets them with one button in Setup > Detection packs, or by itself in the first run: from GitHub, or from a file in the app's folder `local`. No restart. |
+| 209 | 2026-12-27 23:07:39 | 0.11.0 build 183 | **The files of a release in one go** | Release | `release` makes the package and the four files cut out of it under their published names, with `SHA256SUMS.txt`, and stops when the app names another file of detections. |
+| 210 | 2026-12-27 23:07:39 | 0.11.0 build 183 | **aethdetections: one named file, checked before it is written** | Detections | The search command behind that button. The app names the size and SHA-256 of the one file that belongs to it; no other is installed, every name in it is checked, and a failed write is put back. Admins only. |
+| 211 | 2026-12-28 00:10:56 | 0.11.0 build 183 | **The queue action waits for Splunk's store** | Triage | A run that cannot read the clients, switches, mutes, tunings or open alerts asks again for up to three minutes and opens nothing by guesswork. |
+| 212 | 2026-12-28 00:10:56 | 0.11.0 build 183 | **Unreadable is not empty** | Foundation | Pages, commands and the gate tell four answers apart: there, not there, refused, and not readable right now. From the last two nothing is concluded and nothing is written; places where this does not hold yet are named in the changelog. |
+| 213 | 2026-12-28 00:19:24 | 0.11.0 build 183 | **Setup looks again by itself** | Setup | While Splunk is starting, the forms of Setup stay shut and are read again by themselves for about three minutes. No form is saved over settings that were not read. |
+| 214 | 2026-12-28 14:34:24 | 0.11.0 build 183 | **Read again** | Setup | A form that could not be read has a button that reads it once more, after a refusal or when the page has stopped looking. No reload is needed. |
+| 215 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **Alert runs that cannot file keep their rows** | Triage | When the store still does not answer, the rows of the system's and the admins' searches go into a file and are filed later, by the rules of that moment and for the client they were found for. At most 500 files, 200 MB and 7 days. |
+| 216 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **Held rows are filed every five minutes** | Triage | The search "AETH Queue - File held rows" and every later run of the system or an admin file what waits. Engine health counts it, and the search "SOC engine problem" speaks up after ten minutes. |
+| 217 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **One run at a time where doubles could arise** | Triage | Runs that had to wait, and runs that file held rows, take turns between reading the open alerts and saving, so that two of them rarely open the same alert. The lock holds on one server. |
+| 218 | 2026-12-28 14:46:25 | 0.11.0 build 183 | **The purge says what stayed** | Backup and audit | Deleting old closed alerts goes on past one that cannot be deleted, takes the notes page by page and the alert last, and says how many stayed and why. |
+| 219 | 2026-12-28 15:25:28 | 0.11.0 build 183 | **Test data: files that may be missing** | Test data and replay | A file of which Splunk did not say whether it took it is not handed over a second time. It is counted and named as one that may be missing. |
 
 
 ## Versions
@@ -320,6 +340,12 @@
 | 2026-12-24 07:06:09 | 0.11.0 | 171 | Live detections counted as this Splunk has them |
 | 2026-12-24 08:14:33 | 0.11.0 | 172 | The hourly look notices a log that was read twice |
 | 2026-12-24 09:16:31 | 0.11.0 | 173 | The job board gets a model of its own; faults found while the atlas was written |
+| 2026-12-24 13:18:52 | 0.11.0 | 175 | First community release |
+| 2026-12-24 13:38:33 | 0.11.0 | 176 | The licence notice in the source files and in the files coding agents read |
+| 2026-12-25 19:48:36 | 0.11.0 | 180 | Faults found while the code was read line by line |
+| 2026-12-27 20:47:54 | 0.11.0 | 181 | What Splunk's AppInspect refused |
+| 2026-12-27 21:11:44 | 0.11.0 | 182 | The app can come without its detections |
+| 2026-12-27 22:52:33 | 0.11.0 | 183 | Run on a Splunk 10; what cannot be read is no longer taken for empty; alert runs that cannot file wait |
 
 
 ## How it was built
@@ -336,4 +362,4 @@ The owners planned and directed the work and built it with AI tools. **As the ow
 
 [Contents](README.md) | [Back: About this atlas](01-about-this-atlas.md) | [Next: Architecture](03-architecture.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

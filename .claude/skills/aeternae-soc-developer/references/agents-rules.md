@@ -212,6 +212,9 @@ Who may see which client is one rule too (`TENANCY.md`, "Access"). A console rea
 Keys and the audit trail go through `bin/aeth_access.py`: a command never reads `storage_passwords` itself (use `aeth_access.secrets()`), never returns or logs a key, and writes audit events with `aeth_access.audit()`. A command that fetches an alert by id for a person checks `aeth_access.may_work()`.
 
 The test bed (Setup > Test data, `bin/aeth_data.py`) downloads only the paths of `lookups/aeth_attack_manifest.csv` from the two GitHub hosts named in that file, only for an admin, and deletes a raw file only after Splunk has read it. Do not add a URL or path option to it.
+
+The detections of a package that came without them (`bin/aeth_detections.py`, `| aethdetections`) come from the one address in `default/aeth_detections_source.json`, for an admin only, and only with the size and
+SHA-256 written there by `package`. Do not add a URL, path or "skip the check" option to it, and never let it write a file that `DETECTION` in it does not name.
 - Never delete a macro, lookup or collection in the same release that stops using it: during an upgrade the scheduler can
   still run the previous release's searches for a tick. Leave a harmless stub for one release (see `aeth_client_cap`).
 

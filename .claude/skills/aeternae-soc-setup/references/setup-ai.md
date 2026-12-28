@@ -1,6 +1,6 @@
 # Setup: AI assistant, job board model, burnout mode
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ### 3.9 AI
 
@@ -99,7 +99,7 @@ The **Job board** shows this in a line above the board, with the link **Change i
 |---|---|---|
 | **Burnout mode** | On or Off. The badge **Burnout** in the AI box is the same switch, for admins | Off |
 | **What it may do** | "Recommend: only write a note" or "Act: close or escalate" | Recommend |
-| **It may close alerts of severity** | "Low only" or "Low and medium". Only with Act | Low only |
+| **It may close alerts of severity** | "Low and medium" or "Low only". Only with Act | Low and medium |
 | **Minimum confidence to close** | 50 to 100. Only with Act | 85 |
 | **Alerts per run** | 1 to 50 | 10 |
 
@@ -184,7 +184,7 @@ A profile says who the model answers as: what it knows, how it works, which tool
 
 | Field | What to enter | Default |
 |---|---|---|
-| **Default profile** | Who answers when nobody chose | SOC assistant (general) |
+| **Default profile** | Who answers when nobody chose. "SOC assistant (general)" is a choice of its own: it stays the general one also when you have a profile of your own | My own profile when it is on, else the SOC assistant |
 | **Add a profile of my own** | Tick to see the next three | Off |
 | **Its name in the AI box** | Up to 60 characters | |
 | **Tools it may use** | Logs and web, logs only, web only, none | Logs and web |

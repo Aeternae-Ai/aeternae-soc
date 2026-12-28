@@ -1,6 +1,6 @@
 # Extending: where a new thing goes, build, test, package
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ## 7. Extending
 
@@ -66,7 +66,7 @@ new profile (soul) is a file `bin/souls/<id>.md` with a header (`name`, `tools`)
 
 | New | Also needed |
 |---|---|
-| command | stanza in `default/commands.conf` (`chunked = true`, `python.version = python3`), permission in `metadata/default.meta`, KV through `aeth_access.kv()`, keys through `aeth_access.secrets()`, audit through `aeth_access.audit()`, code that Python 3.7 can compile |
+| command | stanza in `default/commands.conf` (`chunked = true`, `python.version = python3`, `python.required = 3.9, 3.13`), permission in `metadata/default.meta`, KV through `aeth_access.kv()`, keys through `aeth_access.secrets()`, audit through `aeth_access.audit()`, code that Python 3.7 can compile |
 | collection | `default/collections.conf`, permission in `default.meta`; if client users need it: a line in `RULES` of `bin/aeth_gate.py` and in `tests/test_gate.py`. **If it holds records of clients**, also `LOCKED` in `setup_token.js` (the lock of the queue), `BY_CLIENT` in `bin/aeth_q.py` and `QUEUE_TEXT` in `bin/aeth_ai.py` (searches of the AI); without them it stays open to every role, because `[collections]` in `default.meta` lets everybody read and `admin` and `power` write. The list in `aeth_manifest.json`; a restart of Splunk |
 | setting | a field in a record of `aeth_settings`; no secret, every role can read it |
 | removal | leave a harmless stub for one release: the scheduler can still hold searches of the version before |
@@ -79,7 +79,7 @@ Run them in the folder `pipeline/`: `python3 -m aeth_pipeline <opcode>`. State i
 |---|---|---|---|---|
 | `fetch` |  | network | six public rule sets | `state/sources/` |
 | `convert` |  |  | `state/sources/`, `rules/aeth/` | `state/catalog.json` |
-| `inventory` |  | Splunk | fields behind every source macro | `state/inventory.json`, for the model jobs |
+| `inventory` |  | Splunk | fields behind every source macro | `state/inventory.json`, for the model jobs, and `state/inventory.csv`, for `plan` and `build` |
 | `lint` | `[dir]` |  | `rules/aeth/` | nothing; exit code 1 on a failure |
 | `validate` | `[--all]` | Splunk | catalogue, unit tests | `state/validation.csv`; goes on where it stopped |
 | `attack` |  | network | MITRE ATT&CK | `attack_techniques.json` |
@@ -90,7 +90,9 @@ Run them in the folder `pipeline/`: `python3 -m aeth_pipeline <opcode>`. State i
 | `import-answers` | `FILE` | Splunk | the model's JSON | `state/overrides.jsonl` |
 | `profiles` | `export` or `run` or `import [FILE] [--provider P] [--limit N]` | `run`: model key | `state/observed_fields.csv` | `state/profile_mappings.json`, `default/props.conf` |
 | `build` |  | `state/validation.csv` | catalogue, validation, overrides; the field table `state/inventory.csv` (macro, field) and `state/always_rows.txt` when they are there | macros, lookups, packs, manifest, `state/aeternae_threat_hunting.tgz` |
-| `package` |  |  | the app folder as it is | brand list, `state/aeternae_threat_hunting.tgz` |
+| `package` |  |  | the app folder as it is | brand list, `default/aeth_detections_source.json`, `state/aeternae_threat_hunting.tgz` |
+| `split` | `[PACKAGE] [--out DIR]` |  | a finished package | four smaller ones: `-without-tests`, `-tests`, `-without-detections`, `-detections` (`.tar.gz`) |
+| `release` | `[--out DIR]` |  | the app folder as it is | the package and the four of `split` under their published names, and `SHA256SUMS.txt`, in `state/release/` |
 | `deploy` |  | Splunk | the package | installs it |
 | `models` |  | model key | provider | model ids on screen |
 | `pack` | `check` or `sigma` or `okta` or `car PATH... [--id --name --license --version --author --homepage --repo-url --description --out]` |  | rule files | an `.aethpack.json` |
@@ -111,8 +113,8 @@ at most 25 hits in 7 days. `pipeline/config.toml` names the environment variable
 
 | Command | Checks |
 |---|---|
-| `sh tests/run_all.sh` | every `tests/test_*.py`, `test_discover.js`, `test_optimize_ui.js`; JavaScript and Python syntax; that pages, commands, collections and lookups named in the code exist |
-| `python3 tools/check_app.py [folder or .tgz]` | file names, permissions, conf files, versions, icons, imports; errors end with code 1 |
+| `sh tests/run_all.sh` | every `tests/test_*.py`, `test_discover.js`, `test_optimize_ui.js`, and `test_setup_failures.js`, `test_packs_failures.js`, `test_pages_failures.js`, which run the real page scripts against a Splunk that cannot answer; JavaScript and Python syntax; that pages, commands, collections and lookups named in the code exist |
+| `python3 tools/check_app.py [folder or .tgz]` | file names, permissions, conf files (no stanza or key twice, `python.required`, no REST names in `savedsearches.conf`), versions, icons, imports, the file that names the detections; errors end with code 1 |
 | `python3 -m aeth_pipeline licence` | `LICENSE` is the original text, and every source file carries its notice and the rules. `run_all.sh` asks this first |
 | `python3 -m aeth_pipeline package` | writes missing notices and makes the package; refuses without the licence. The same input gives the same bytes |
 | `replay-plan`, then `aethreplay` | what a change to a rule or macro does to the results |

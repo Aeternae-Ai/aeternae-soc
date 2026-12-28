@@ -17,6 +17,10 @@
 
 If the numbers differ, delete the file and download it again. If they differ again, do not install it.
 
+**The package without the detections.** Virus scanners take the text of a detection for the attack it describes, so there is also a package that comes without them, for
+Splunkbase and for sites where a scanner stands at the door (`...-without-detections.tar.gz`). It installs in the same way. Its detections are a file of their own, which Setup
+fetches: 2.5 does it by itself. Until then the app has its pages, its queue and its commands, and detects nothing.
+
 
 ### 2.2 Install in Splunk Web
 
@@ -64,12 +68,15 @@ You can leave the page while it works and come back.
 ### 2.5 "Set everything up and check it"
 
 This button stands at the top of **Setup > Data**. Press it once now. You may press it again at any time: it repeats what is missing. A log source that you switched
-off by hand stays off. A pack that comes with the app and that you removed is installed again.
+off by hand stays off. A pack that the first run installs and that you removed is installed again; a pack that is there in a newer version stays as it is.
 Plan 5 to 15 minutes on a small server and keep the page open; the line next to the button says where it is.
 
 ```text
   [Set everything up and check it]
         |
+        v
+  0 of 3: fetching the detections...
+        |   only when the package came without them
         v
   1 of 3: looking at your data...
         |   scans your logs, switches on every source that has data
@@ -96,6 +103,7 @@ Plan 5 to 15 minutes on a small server and keep the page open; the line next to 
 | The definition of the search macros of the log sources it switches on | `local/macros.conf` of the app |
 | The packs' detections and searches (names begin with `AETHP`) | KV store, `local/savedsearches.conf` of the app |
 | The seven data-model searches on or off | `local/savedsearches.conf` of the app |
+| Only in a package without detections: the detections, their lookups and the packs | The app's own folders `default`, `lookups` and `appserver/static` |
 | Only with Splunk's Common Information Model add-on: six macros of that add-on that say in which indexes it looks, and only those that are empty | `local/macros.conf` of the add-on |
 | The report itself | KV collection `aeth_settings`, record `first_run` |
 
@@ -115,6 +123,7 @@ Every line, and what to do:
 | Check | What it looks at | If it is not "as built" |
 |---|---|---|
 | **App** | Version and build of the installed app against the page | "this page belongs to ...": reload the page with Ctrl+F5. If it stays, install the package again and restart. |
+| **Detections** | Only in a package that came without them | "This package came without its detections. ...": the rest of the line says why they could not be fetched and what to do (3.10). "Installed. ...": they are there, and one thing is left to do, mostly one restart. |
 | **Splunk** | Your Splunk's version | "needs you" on everything but 9.0.0 and 10.9.0.3. It means: not tried there. Read the other lines with more care. |
 | **Detection catalogue** | 7,770 detections in the lookup `aeth_detections` | Another number means that the package was not installed whole. Install it again. |
 | **Scheduled searches** | 516 searches are there | "switched off (held for a client split, or switched off by hand)": somebody disabled some. Look under Settings > Searches, reports, and alerts, app Aeternae SOC. |
@@ -170,7 +179,8 @@ Everything else in Setup can wait: tickets, AI, keys, clients.
 4. **Apps > Manage Apps > Install app from file**, choose the new file, **tick "Upgrade app"**, **Upload**.
 5. Restart Splunk (**Settings > Server controls**).
 6. Reload every open page of the app with Ctrl+F5. Browsers keep old scripts.
-7. **Setup > Data**: press **Set everything up and check it** again. It installs newer versions of the packs that come with the app and compares. Sources that you switched off by hand stay off.
+7. **Setup > Data**: press **Set everything up and check it** again. It installs newer versions of the packs that the first run brings and compares. After an upgrade with a package without detections it
+   also fetches the detections of the new version: the upgrade took the old ones out. Sources that you switched off by hand stay off.
 8. **Setup > Access**: press **Save access** once. Splunk keeps old permission lists over an upgrade; this writes today's.
 9. If you use the AI: **Setup > AI**, **Test the models**.
 10. If you have clients: **Setup > Clients**, **Save clients** when the page says that macros are not written yet.
@@ -198,6 +208,7 @@ Do it in this order. The first three steps cannot be done any more once the app 
 | Status lines, Okta log | `$SPLUNK_DB/aeternae` |
 | Test data | `$SPLUNK_DB/aeth_attackdata` |
 | Backups of the queue. They hold everything your analysts wrote | `$SPLUNK_HOME/var/aeternae_backup` |
+| Rows of alerts that were waiting to be filed, if there are any. They hold rows of your logs | `$SPLUNK_HOME/var/aeternae_held` |
 | Files of an unfinished test data installation | `$SPLUNK_HOME/var/spool/aeternae_attackdata` |
 | Six macros in the Common Information Model add-on that now read `(index=*)` | Settings > Advanced search > Search macros, app Splunk_SA_CIM |
 
@@ -223,4 +234,4 @@ Events for these indexes are refused in that time. Your own indexes, `wineventlo
 
 [Contents](README.md) | [Back: 1. Before you start](03-before-you-start.md) | [Next: 3. Setup, section by section](05-setup-section-by-section.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
