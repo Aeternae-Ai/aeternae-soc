@@ -397,11 +397,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   function restore() {
     if (chatRead !== 'no' || !me) return; chatRead = 'asking';
-    if (chatTimer) { window.clearTimeout(chatTimer); chatTimer = null; }
     var turn = conversation;
     call('GET', chatUrl + '/' + encodeURIComponent(me)).then(answered).then(function (d) {
       if (turn !== conversation) return;
-      chatRead = 'yes';
+      chatRead = 'yes'; if (chatTimer) { window.clearTimeout(chatTimer); chatTimer = null; }
       if (chatNote && chatNote.parentNode) chatNote.parentNode.removeChild(chatNote);
       var list = []; try { list = JSON.parse(d.messages || '[]'); } catch (e) { list = []; }
       if (!Array.isArray(list)) list = [];
@@ -423,9 +422,13 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       newer.forEach(function (h) { history.push(h); }); after.forEach(function (n) { log.appendChild(n); });
     }).catch(function (e) {
       if (turn !== conversation || chatRead === 'yes') return;
-      chatRead = 'no'; if (e.refused) return;
+      chatRead = 'no';
+      if (e.refused && chatTimer) { window.clearTimeout(chatTimer); chatTimer = null; }
+      if (chatNote && !chatTimer && (e.refused || chatLooks >= AGAIN.length)) chatNote.textContent = 'Your earlier conversation could not be read. It is looked for again when you send a message, and nothing is written over it until then.';
+      if (e.refused) return;
       if (!chatNote) chatNote = say('sys', 'Your earlier conversation could not be read yet: Splunk\u2019s store may still be starting. It is looked for again, and nothing is written over it until then.');
-      if (chatLooks < AGAIN.length) chatTimer = window.setTimeout(function () { chatTimer = null; restore(); }, 1000 * AGAIN[chatLooks++]);
+      /* a message that is sent looks too, but leaves the waiting look alone: a try is used up only when its time came */
+      if (!chatTimer && chatLooks < AGAIN.length) chatTimer = window.setTimeout(function () { chatTimer = null; chatLooks++; restore(); }, 1000 * AGAIN[chatLooks]);
     });
   }
   // Help: what the assistant can do, with examples that drop into the box when clicked. Also shown for "help", "/help" or "?".

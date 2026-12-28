@@ -174,7 +174,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Admin and the SOC roles (Setup > Access) work every client. Anyone else works the clients whose record names one of their
   // Splunk roles, or whose own role (aeth_client_<id>) they hold, and nothing else: not the site's own alerts either. A SOC with no clients at all is one site, as it always was.
   // This narrows what the console asks for and shows; the alert collections themselves are closed with the queue lock in Setup.
-  // why: said when Splunk did not answer (known stays false: nothing is shown, and nothing is called empty) or refused to say (known, no client).
+  // why: said when Splunk did not answer (known stays false: nothing is shown, and nothing is called empty) or refused to say (known, no client),
+  // or when the gate never answered and nothing else names a client (known, no client).
   var SCOPE = { known: false, all: false, ids: [] };
   function roleNames(v) { return (Array.isArray(v) ? v.join(',') : String(v === undefined || v === null ? '' : v)).toLowerCase().split(/[\s,;]+/).filter(Boolean); }
   // The client's own Splunk role (Setup > Access makes it: it may search that client's indexes and no others). Whoever holds it works the client.
@@ -241,7 +242,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       }
       return page(0);
     }).then(function (s) {
-      if (late && !s.all && looks <= SCOPE_AGAIN.length) throw new Error('HTTP 503');       // only the gate knows inherited roles and serves a client user: ask it again before settling for less
+      // Only the gate knows inherited roles and serves a client user: it is asked again for 140 seconds before the page settles for less. They are counted from
+      // the first time the store answered and the gate did not, not in looks: a slow start and presses of Refresh use up looks and say nothing about the gate.
+      if (late && !s.all && Date.now() - (gateLate = gateLate || Date.now()) < 140000) throw new Error('HTTP 503');
+      if (late && !s.all && !s.ids.length) s.why = 'This page could not find out which clients are yours: a part of the app did not answer. Reload the page to look again, or ask an admin.';
       return s;
     }).then(null, function (e) {        // cannot tell who this is: nothing, never everything
       var s = httpOf(e);
@@ -260,7 +264,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   /* For about a minute after every start Splunk's KV store answers 503. A look at the scope that failed is not kept: the page looks again by itself after
      these seconds (then every minute) and at every reload of a list, and calls scopeCame, the page's own function, once it is known after all. */
-  var SCOPE_AGAIN = [5, 10, 15, 20, 30, 60], looks = 0, looking = false, lookTimer = null, scopeCame = null, scopeReady = lookScope();
+  var SCOPE_AGAIN = [5, 10, 15, 20, 30, 60], looks = 0, gateLate = 0, looking = false, lookTimer = null, scopeCame = null, scopeReady = lookScope();
   function lookScope() {
     looking = true; looks++;
     return loadScope().then(function (s) {

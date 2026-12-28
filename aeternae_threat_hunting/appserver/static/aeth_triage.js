@@ -205,7 +205,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Admin and the SOC roles (Setup > Access) work every client. Anyone else works the clients whose record names one of their
   // Splunk roles, or whose own role (aeth_client_<id>) they hold, and nothing else: not the site's own alerts either. A SOC with no clients at all is one site, as it always was.
   // This narrows what the console asks for and shows; the alert collections themselves are closed with the queue lock in Setup.
-  // why: said when Splunk did not answer (known stays false: nothing is shown, and nothing is called empty) or refused to say (known, no client).
+  // why: said when Splunk did not answer (known stays false: nothing is shown, and nothing is called empty) or refused to say (known, no client),
+  // or when the gate never answered and nothing else names a client (known, no client).
   var SCOPE = { known: false, all: false, ids: [] };
   function roleNames(v) { return (Array.isArray(v) ? v.join(',') : String(v === undefined || v === null ? '' : v)).toLowerCase().split(/[\s,;]+/).filter(Boolean); }
   // The client's own Splunk role (Setup > Access makes it: it may search that client's indexes and no others). Whoever holds it works the client.
@@ -272,7 +273,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       }
       return page(0);
     }).then(function (s) {
-      if (late && !s.all && looks <= SCOPE_AGAIN.length) throw new Error('HTTP 503');       // only the gate knows inherited roles and serves a client user: ask it again before settling for less
+      // Only the gate knows inherited roles and serves a client user: it is asked again for 140 seconds before the page settles for less. They are counted from
+      // the first time the store answered and the gate did not, not in looks: a slow start and presses of Refresh use up looks and say nothing about the gate.
+      if (late && !s.all && Date.now() - (gateLate = gateLate || Date.now()) < 140000) throw new Error('HTTP 503');
+      if (late && !s.all && !s.ids.length) s.why = 'This page could not find out which clients are yours: a part of the app did not answer. Reload the page to look again, or ask an admin.';
       return s;
     }).then(null, function (e) {        // cannot tell who this is: nothing, never everything
       var s = httpOf(e);
@@ -291,7 +295,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   /* For about a minute after every start Splunk's KV store answers 503. A look at the scope that failed is not kept: the page looks again by itself after
      these seconds (then every minute) and at every reload of a list, and calls scopeCame, the page's own function, once it is known after all. */
-  var SCOPE_AGAIN = [5, 10, 15, 20, 30, 60], looks = 0, looking = false, lookTimer = null, scopeCame = null, scopeReady = lookScope();
+  var SCOPE_AGAIN = [5, 10, 15, 20, 30, 60], looks = 0, gateLate = 0, looking = false, lookTimer = null, scopeCame = null, scopeReady = lookScope();
   function lookScope() {
     looking = true; looks++;
     return loadScope().then(function (s) {
@@ -759,7 +763,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function render() {
     var was = document.getElementById('aq-list'), top = was ? was.scrollTop : 0;
     root.textContent = '';
-    var c = counts(), part = paging.more, unread = paging.failed && !alerts.length;
+    var c = counts(), part = paging.more, unread = (paging.failed || SCOPE.why) && !alerts.length;
     var bar = el('div', { 'class': 'aq-bar' }, SEV.map(function (s) {
       return el('button', { 'class': 'aq-count sev-' + s + (filters.sev === s ? ' on' : ''), title: part ? 'Counted in the ' + alerts.length + ' alerts loaded so far; there are more in the queue' : '',
         on: { click: function () { filters.sev = filters.sev === s ? '' : s; drawn = DRAW; render(); } } },
@@ -919,7 +923,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var c = counts();
     SEV.forEach(function (s) {
       var n = root.querySelector('.aq-count.sev-' + s + ' b');
-      if (n) n.textContent = paging.failed && !alerts.length ? '–' : String(c[s]) + (paging.more ? '+' : '');       /* unknown is not 0 */
+      if (n) n.textContent = (paging.failed || SCOPE.why) && !alerts.length ? '–' : String(c[s]) + (paging.more ? '+' : '');       /* unknown is not 0 */
     });
     var top = box.scrollTop; box.textContent = ''; fillTable(box); box.scrollTop = top;       /* a click far down a long list must not throw it back to the top */
   }
@@ -1404,6 +1408,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       msg.textContent = 'Running…';
       req('POST', raw + '/servicesNS/nobody/' + APP + '/search/jobs', 'exec_mode=blocking&earliest_time=-7d&latest_time=now&search=' + encodeURIComponent(spl), 'application/x-www-form-urlencoded')
         .then(function (j) {              /* a blocking search answers with its id only, also when it failed: how it ended stands in the job */
+          if (typeof j === 'string') return 'Splunk\u2019s answer could not be read: it is not known whether the search started. Look in the queue before you send it again.';
           if (!j || !j.sid) throw new Error('Splunk did not start the search');
           return req('GET', raw + '/servicesNS/nobody/' + APP + '/search/jobs/' + encodeURIComponent(j.sid)).then(jobProblem, function (e) { return 'How the search ended could not be read (' + failSays(e) + '). Look in the queue before you send it again.'; });
         }).then(function (problem) { msg.textContent = problem || 'Search finished.'; load(); })
@@ -1423,10 +1428,13 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
 
   me = '';
-  req('GET', raw + '/services/authentication/current-context').then(function (r) {
-    var content = r && r.entry && r.entry[0] && r.entry[0].content;
-    me = content && typeof content.username === 'string' ? content.username.trim() : '';
-  }).catch(function () { me = ''; }).finally(function () {
+  function readMe() {
+    return req('GET', raw + '/services/authentication/current-context').then(function (r) {
+      var content = r && r.entry && r.entry[0] && r.entry[0].content;
+      me = content && typeof content.username === 'string' ? content.username.trim() : '';
+    }).catch(function () { me = ''; });
+  }
+  readMe().finally(function () {
     promoteForm(); load(); setInterval(function () { if (!selected && !paging.busy && alerts.length <= AUTO_MAX) load(); }, 60000);      /* a list made long with Load all is not read again every minute */
     /* The client list is read beside the queue, so thousands of clients do not hold the alerts back. */
     function readClients() {
@@ -1434,7 +1442,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         .then(function () { clientsReady = true; if (loadedOnce) render(); });
     }
     readClients();
-    scopeCame = function () { whoKey = null; readClients(); readSla(); load(); };        /* the page was opened before Splunk could answer */
+    function readAll() { whoKey = null; readClients(); readSla(); load(); }
+    scopeCame = function () { if (me) readAll(); else readMe().then(readAll); };        /* the page was opened before Splunk could answer: the user's name may be missing too */
   });
 });
 

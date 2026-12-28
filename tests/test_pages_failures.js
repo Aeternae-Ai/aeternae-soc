@@ -33,26 +33,34 @@ class Node {
   all() { return this.kids.reduce((a, k) => a.concat([k], k.all()), []); }
   querySelectorAll(q) { return this.all().filter(n => q.split(' ').pop().split('.').filter(Boolean).every(c => n.className.split(' ').indexOf(c) >= 0)); } querySelector(q) { return /^\.[\w-]+$/.test(q) ? this.querySelectorAll(q)[0] || null : null; }
 }
+// The clock of the pages: it stands still until a test moves it (tick, pass).
+let clock = Date.parse('2026-12-27T10:00:00Z');
+const soon = () => new Promise(ok => setImmediate(ok));
+class PageDate extends Date { constructor(...a) { if (a.length) super(...a); else super(clock); } static now() { return clock; } }
 const rest = () => new Promise(ok => setTimeout(ok, 15));
 // answers(method, address, body) -> a status, or what a 200 carries. Everything asked for is kept in sent.
 function open(file, ids, answers) {
-  const body = new Node('body'), dash = new Node('div'), timers = [], sent = [], tokens = { on: {} }; dash.className = 'dashboard-body'; body.appendChild(dash);
+  const body = new Node('body'), dash = new Node('div'), timers = [], every = [], opened = clock, sent = [], tokens = { on: {} }; dash.className = 'dashboard-body'; body.appendChild(dash);
   ids.forEach(i => { const n = new Node('div'); n.setAttribute('id', i); dash.appendChild(n); });
   const doc = { body, cookie: 'splunkweb_csrf_token_8000=k', hidden: false, title: 'Page', activeElement: null, createElement: t => new Node(t), createElementNS: (ns, t) => new Node(t), createTextNode: t => new Node('#text', String(t)), addEventListener() { },
     getElementById: i => body.all().filter(n => n.at.id === i)[0] || null, querySelector: q => body.querySelector(q), querySelectorAll: q => body.querySelectorAll(q) };
   const win = { location: { pathname: '/en-US/app/aeternae_threat_hunting/' + file.replace('.js', ''), search: '', href: 'https://splunk.example/en-US/app/aeternae_threat_hunting/x', port: '8000', protocol: 'https:' }, $C: { USERNAME: 'ann' }, innerWidth: 900, innerHeight: 700,
-    history: { replaceState() { } }, setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: n => { if (timers[n - 1]) timers[n - 1].off = true; }, setInterval() { }, clearInterval() { } };
+    history: { replaceState() { } }, setTimeout: (fn, ms) => { timers.push({ fn, ms, at: clock + ms }); return timers.length; }, clearTimeout: n => { if (timers[n - 1]) timers[n - 1].off = true; }, setInterval: (fn, ms) => { every.push({ fn, ms, at: clock + ms }); return 1; }, clearInterval() { } };
   const fetch = (u, o) => {
     const m = (o && o.method) || 'GET', b = (o && o.body) || ''; sent.push(m + ' ' + decodeURIComponent(u) + (b ? ' ' + b : ''));
-    const a = answers(m, decodeURIComponent(u), b); if (a === 'lost') return Promise.reject(new TypeError('Failed to fetch'));
+    const a = answers(m, decodeURIComponent(u), b, (clock - opened) / 1000); if (a === 'lost') return Promise.reject(new TypeError('Failed to fetch'));
     const st = typeof a === 'number' ? a : 200, ok = st < 300, j = st === 200 ? a : { messages: [{ type: 'ERROR', text: 'no' }] };
-    return Promise.resolve({ ok, status: st, json: () => st === 204 ? Promise.reject(new SyntaxError('Unexpected end of JSON input')) : Promise.resolve(JSON.parse(JSON.stringify(j))), text: () => Promise.resolve(JSON.stringify(j)) });
+    return Promise.resolve({ ok, status: st, json: () => st === 204 ? Promise.reject(new SyntaxError('Unexpected end of JSON input')) : st === 200 && a.page ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(j))), text: () => Promise.resolve(st === 200 && a.page ? a.page : JSON.stringify(j)) });
   };
   const mvc = { Components: { getInstance: () => ({ on: (e, fn) => { tokens.on[e] = fn; }, unset() { } }) } };
-  new Function('require', 'document', 'window', 'fetch', 'navigator', 'setInterval', read(file))((x, fn) => fn(mvc), doc, win, fetch, {}, () => 1);
+  new Function('require', 'document', 'window', 'fetch', 'navigator', 'setInterval', 'Date', read(file))((x, fn) => fn(mvc), doc, win, fetch, {}, win.setInterval, PageDate);
   const p = { sent, timers, win, doc, body, tokens, all: () => body.all(), text: () => dash.textContent, has: c => body.querySelectorAll('.' + c)[0],
     // the timers that are due, once each, as a clock would
-    tick: async () => { const due = timers.filter(t => !t.off && !t.done); due.forEach(t => { t.done = true; t.fn(); }); await rest(); return due.length; },
+    tick: async () => { const due = timers.filter(t => !t.off && !t.done); due.forEach(t => { clock = Math.max(clock, t.at); }); due.forEach(t => { t.done = true; t.fn(); }); await rest(); return due.length; },
+    // so many seconds go by: what is due runs in its order, the page's lists that are read again and again included
+    pass: async s => { const end = clock + 1000 * s; for (;;) {
+      const next = timers.filter(t => !t.off && !t.done).concat(every).filter(t => t.at <= end).sort((a, b) => a.at - b.at)[0]; if (!next) break;
+      clock = Math.max(clock, next.at); if (every.indexOf(next) >= 0) next.at += next.ms; else next.done = true; next.fn(); await soon(); } clock = end; await rest(); },
     button: s => { const b = body.all().filter(n => n.tagName === 'BUTTON' && n.textContent.indexOf(s) === 0)[0]; assert.ok(b, 'no button ' + s); return b; }, press: async s => { p.button(s).on.click({ preventDefault() { }, target: p.button(s) }); await rest(); } };
   return p;
 }
@@ -91,6 +99,16 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
     // the gate late, the KV store up already: a user of whom only the gate knows more is not told "nothing"
     const h = { up: true, rows, roles: ['team_a'], clients: [{ _key: 'acme', name: 'ACME', roles: 'other' }], gate: 503 }; p = open(file, ids, splunk(h)); await rest(); assert.ok(says.test(p.text()) && !empty.test(p.text()), file + ': ' + p.text());
     for (let i = 0; i < 6; i++) await p.tick(); assert.ok(!says.test(p.text()), file + ': a gate that never answers must not keep the page waiting for ever');
+    assert.ok(!empty.test(p.text()) || file === 'aeth_tuning.js', file + ': it could not find out whose client this is, and says there is nothing: ' + p.text()); assert.ok(/could not find out which clients are yours/.test(p.text()), file + ': ' + p.text());
+    // a slow start: the store comes up between the question to the gate and the reads after it. Only the gate knows that this user is SOC (an inherited role)
+    const soc = { gate: 1, known: true, all: true, ids: [], collections: [] }, inherits = { roles: ['team_a'], rows, clients: [{ _key: 'acme', name: 'ACME', roles: 'other' }], gate: soc };
+    for (const at of [45, 90, 300]) {
+      const st = Object.assign({ up: false }, inherits), sp = splunk(st);
+      p = open(file, ids, (m, u, b, t) => { if (isGate(u) && !st.up && t >= at) { st.up = true; return 503; } return sp(m, u); }); await rest(); await p.pass(at + 300);
+      assert.ok(st.up && there.test(p.text()) && !says.test(p.text()), file + ', store up after ' + at + ' s: ' + p.text());
+    }
+    // only the gate is down, and the lists are read again and again meanwhile
+    const slow = Object.assign({ up: true }, inherits, { gate: 503 }); p = open(file, ids, splunk(slow)); await rest(); await p.pass(120); slow.gate = soc; await p.pass(120); assert.ok(there.test(p.text()), file + ', gate up after 120 s: ' + p.text());
     // no answer at all is the same as 503
     p = open(file, ids, () => 'lost'); await rest(); assert.ok(!empty.test(p.text()) && /could not be (read|checked) yet: Splunk did not answer/.test(p.text()), file + ': ' + p.text());
     // refused stays refused: no client, no list asked for, and no looking again; it is said
@@ -102,6 +120,16 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
   let s = { up: false, rows: { aeth_alerts: [alert(1)] } }, p = open('aeth_triage.js', ['aeth-triage'], splunk(s)); await rest();
   assert.deepStrictEqual(p.body.querySelectorAll('.aq-count').map(n => n.textContent), ['– critical', '– high', '– medium', '– low']);
   s.up = true; await p.press('Refresh'); assert.ok(/AETH-261227-000001/.test(p.text()), 'Refresh does not ask again whose alerts these are');
+  s = { up: true, rows: { aeth_alerts: [alert(1)] }, roles: ['team_a'], clients: [{ _key: 'acme', roles: 'other' }], gate: 503 }; p = open('aeth_triage.js', ['aeth-triage'], splunk(s)); await rest();
+  for (let i = 0; i < 6; i++) await p.press('Refresh'); assert.ok(/The queue could not be read yet/.test(p.text()), 'presses of Refresh used up the looks: ' + p.text());
+  s.gate = { gate: 1, known: true, all: true, ids: [], collections: [] }; await p.pass(60); assert.ok(/AETH-261227-000001/.test(p.text()), p.text());
+  s.gate = 503; p = open('aeth_triage.js', ['aeth-triage'], splunk(s)); await rest(); await p.pass(300); assert.ok(/could not find out which clients are yours/.test(p.text()));
+  assert.deepStrictEqual(p.body.querySelectorAll('.aq-count').map(n => n.textContent), ['– critical', '– high', '– medium', '– low'], 'unknown counters are shown as 0');
+
+  // ---- triage: nothing of Splunk answered at first, not even who the user is: his name is read again ----
+  let lost = true; s = { up: true, rows: { aeth_alerts: [alert(1)] } }; p = open('aeth_triage.js', ['aeth-triage'], (m, u) => lost ? 'lost' : splunk(s)(m, u)); await rest(); lost = false; await p.tick(); await rest();
+  p.all().filter(n => n.tagName === 'TR' && n.on.click && /AETH-/.test(n.textContent))[0].on.click(); await rest();
+  assert.ok(!/Could not check your username/.test(p.text()) && !p.button('Assign to me').at.disabled && !p.button('Assign to me').disabled, 'the user has no name: ' + p.text());
 
   // ---- the counters in the bar: a gate that answered 503 is asked again ----
   const dashSplunk = (o) => (m, u, b) => { const a = o(m, u, b); return a !== undefined ? a : isGate(u) ? 404 : /current-context/.test(u) ? who(['admin']) : /search\/jobs/.test(u) ? { results: [{ ok: '1', answer: 'An answer.' }] } : coll(u) === 'aeth_alerts' ? [] : 404; };
@@ -118,6 +146,17 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
   let kept = JSON.parse(JSON.parse(chatPosts(p)[0].replace(/^\S+ \S+ /, '')).messages).map(x => x.t); assert.deepStrictEqual(kept, ['old question', 'old answer', 'new question', 'An answer.']); assert.strictEqual(chatPosts(p).length, 1);
   let log = p.has('ae-ai-log').textContent; assert.ok(log.indexOf('Ask about an alert') === 0 && log.indexOf('old answer') > 0 && log.indexOf('old answer') < log.indexOf('new question') && !/could not be read/.test(log), log);
   await ask(p, 'third'); const past = p.sent.filter(x => /action=ask/.test(decodeURIComponent(x))).pop(); assert.ok(decodeURIComponent(past).indexOf('old question') < decodeURIComponent(past).indexOf('new question') && /old question/.test(decodeURIComponent(past)));
+  // eight questions while the store is down use up no try and do not put off the look that is waiting
+  const up = { _key: 'ann', messages: old }, eight = [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'question ' + i), logOf = () => p.has('ae-ai-log').textContent;
+  chat = 503; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); for (const q of eight) await ask(p, q);
+  assert.strictEqual(p.timers.filter(t => !t.off && !t.done && t.ms === 5000).length, 1, 'one look is waiting, the first'); assert.deepStrictEqual(chatPosts(p), []); assert.ok(/is looked for again, and/.test(logOf()));
+  chat = up; await p.pass(3600); kept = JSON.parse(JSON.parse(chatPosts(p).pop().replace(/^\S+ \S+ /, '')).messages).map(x => x.t);
+  assert.deepStrictEqual(kept, ['old question', 'old answer'].concat(...eight.map(q => [q, 'An answer.']))); assert.ok(!/looked for again|could not be read/.test(logOf()), logOf());
+  chat = 503; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); const reads = () => p.sent.filter(x => /^GET .*aeth_chat/.test(x)).length;
+  await p.pass(4); await ask(p, 'in between'); const before = reads(); await p.pass(1); assert.strictEqual(reads(), before + 1, 'a message put off the look that was waiting');
+  // after the last try the note says what is so: the next message looks again
+  chat = 503; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); await p.pass(3600); assert.strictEqual(reads(), 7); assert.ok(/looked for again when you send a message/.test(logOf()), logOf());
+  chat = up; await ask(p, 'late'); await rest(); assert.ok(/late/.test(chatPosts(p).pop()) && /old question/.test(chatPosts(p).pop()) && !/could not be read/.test(logOf()));
   chat = 404; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); await ask(p, 'first'); assert.strictEqual(chatPosts(p).length, 1, '404 is "there is none": the conversation is kept as before');
   chat = 403; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); await ask(p, 'x'); assert.strictEqual(chatPosts(p).length, 0); assert.ok(!p.timers.some(t => !t.off), 'a refusal is not asked again by itself');
   chat = 503; p = open('dashboard.js', [], dashSplunk(chatAt)); await rest(); await p.press('AI'); await p.press('New chat'); await ask(p, 'fresh'); chat = { _key: 'ann', messages: old }; await p.tick();
@@ -139,7 +178,8 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
   assert.strictEqual(await hunt(job({})), 'Search finished.'); assert.strictEqual(await hunt(job({ messages: [{ type: 'WARN', text: 'slow' }] })), 'Search finished.');
   assert.strictEqual(await hunt(job({ isFailed: true, messages: [{ type: 'FATAL', text: 'Unknown search command.' }] })), 'The search failed: Unknown search command.');
   assert.strictEqual(await hunt(job({ messages: [{ type: 'ERROR', text: 'sendalert failed' }] })), 'The search failed: sendalert failed');
-  assert.ok(/could not be read .*Look in the queue before you send it again/.test(await hunt(503))); assert.ok(/did not start/.test(await hunt(job({}), {}))); assert.strictEqual(p.sent.filter(x => /^POST .*search\/jobs/.test(x)).length, 1);
+  assert.ok(/could not be read .*Look in the queue before you send it again/.test(await hunt(503))); assert.ok(/did not start/.test(await hunt(job({}), {})));
+  const odd = await hunt(job({}), { page: '<html>Sign in</html>' }); assert.ok(/not known whether the search started\. Look in the queue before you send it again/.test(odd) && !/did not start/.test(odd), odd); assert.strictEqual(p.sent.filter(x => /^POST .*search\/jobs/.test(x)).length, 1);
 
   // ---- triage: a switch and an alert that cannot be read ----
   let sw = 503, one = 503; const seen = () => p.doc.getElementById('aq-detail').textContent;
