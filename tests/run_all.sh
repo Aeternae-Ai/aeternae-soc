@@ -33,30 +33,30 @@ done
 for f in aeternae_threat_hunting/appserver/static/*.js; do node -e "new Function(require('fs').readFileSync('$f','utf8').replace(/require\(\[/g,'(function(){})(['))"; done; echo "js syntax ok"
 python3 -m py_compile aeternae_threat_hunting/bin/aeth_*.py && echo "python syntax ok"
 python3 - <<'PY'
-import glob, xml.dom.minidom, configparser, re
+import glob, os, xml.dom.minidom, configparser, re
+read = lambda f: open(f, encoding='utf-8').read()        # Windows would read them in its own code page
 for f in glob.glob('aeternae_threat_hunting/default/data/ui/**/*.xml', recursive=True): xml.dom.minidom.parse(f)
-views = {f.split('/')[-1][:-4] for f in glob.glob('aeternae_threat_hunting/default/data/ui/views/*.xml')}
-nav = set(re.findall(r'<view name="([^"]+)"', open('aeternae_threat_hunting/default/data/ui/nav/default.xml').read())) - {'search'}
+views = {os.path.basename(f)[:-4] for f in glob.glob('aeternae_threat_hunting/default/data/ui/views/*.xml')}
+nav = set(re.findall(r'<view name="([^"]+)"', read('aeternae_threat_hunting/default/data/ui/nav/default.xml'))) - {'search'}
 assert nav <= views, 'nav points at missing views: %s' % (nav - views)
-cmds = re.findall(r'^filename = (\S+)', open('aeternae_threat_hunting/default/commands.conf').read(), re.M)
-import os
+cmds = re.findall(r'^filename = (\S+)', read('aeternae_threat_hunting/default/commands.conf'), re.M)
 assert all(os.path.exists('aeternae_threat_hunting/bin/' + c) for c in cmds), 'commands.conf names a missing script'
-cols = set(re.findall(r'^\[([^\]]+)\]', open('aeternae_threat_hunting/default/collections.conf').read(), re.M))
+cols = set(re.findall(r'^\[([^\]]+)\]', read('aeternae_threat_hunting/default/collections.conf'), re.M))
 used = set()
 for f in glob.glob('aeternae_threat_hunting/bin/aeth_*.py') + glob.glob('aeternae_threat_hunting/appserver/static/*.js'):
-    used |= set(re.findall(r'kv\["(aeth_\w+)"\]', open(f).read())) | set(re.findall(r'collections/data/(aeth_\w+)', open(f).read()))
+    used |= set(re.findall(r'kv\["(aeth_\w+)"\]', read(f))) | set(re.findall(r'collections/data/(aeth_\w+)', read(f)))
 assert used <= cols, 'code uses KV collections that are not defined: %s' % (used - cols)
-tr = open('aeternae_threat_hunting/default/transforms.conf').read()
-ss = open('aeternae_threat_hunting/default/savedsearches.conf').read().split('# BEGIN AETH GENERATED PACKS')[0]
+tr = read('aeternae_threat_hunting/default/transforms.conf')
+ss = read('aeternae_threat_hunting/default/savedsearches.conf').split('# BEGIN AETH GENERATED PACKS')[0]
 looked = set(re.findall(r'\b(?:inputlookup|lookup)\s+(?:append=\w+\s+)?(aeth_\w+)\b', ss))
-defined = set(re.findall(r'^\[(aeth_\w+)\]', tr, re.M)) | {f.split('/')[-1][:-4] for f in glob.glob('aeternae_threat_hunting/lookups/*.csv')}
+defined = set(re.findall(r'^\[(aeth_\w+)\]', tr, re.M)) | {os.path.basename(f)[:-4] for f in glob.glob('aeternae_threat_hunting/lookups/*.csv')}
 assert looked <= defined, 'saved searches use lookups that are not defined: %s' % (looked - defined)
 import sys
 sys.path.insert(0, 'aeternae_threat_hunting/bin')
 import aeth_brand
 bad = [r['file'] for r in aeth_brand.check() if r['ok'] != '1']
 assert not bad, 'brand files differ from default/aeth_brand.json (run the build): %s' % bad
-missing = [f for f in glob.glob('aeternae_threat_hunting/bin/aeth_*.py') + glob.glob('aeternae_threat_hunting/appserver/static/*.js') if 'serial no. 99917733' not in open(f).read()]
+missing = [f for f in glob.glob('aeternae_threat_hunting/bin/aeth_*.py') + glob.glob('aeternae_threat_hunting/appserver/static/*.js') if 'serial no. 99917733' not in read(f)]
 assert not missing, 'source files without the notice: %s' % missing
 print('views, nav, commands, collections and lookups are consistent (%d views, %d collections)' % (len(views), len(cols)))
 PY

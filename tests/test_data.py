@@ -401,7 +401,9 @@ try:
     def lay():
         for d in (mine, other, os.path.join(mine, 'sub.handed')): os.makedirs(d, exist_ok=True)
         for p in [os.path.join(mine, n) for n in beside + [note]] + [os.path.join(other, note), os.path.join(mine, 'sub.handed', note), away]: open(p, 'w').close()
-        if not os.path.lexists(os.path.join(mine, 'link.handed')): os.symlink(away, os.path.join(mine, 'link.handed'))
+        if not os.path.lexists(os.path.join(mine, 'link.handed')):
+            try: os.symlink(away, os.path.join(mine, 'link.handed'))
+            except (OSError, NotImplementedError): os.makedirs(os.path.join(mine, 'link.handed'))      # Windows without the right to make links: a folder of that name has to stay as well
     rest = sorted(beside + ['sub.handed', 'link.handed'])
     for state, events, ok, stays in (({'on': '1', 'lease': 0}, 0, '1', True), ({'next': 1, 'lease': 0}, 0, '1', True), ({}, 5, '0', True), ({}, None, '0', True), ({'on': '0', 'note': 'paused at file 0 of 6'}, 0, '1', False), ({}, 0, '1', False)):
         lay(); fine, said, doc = press_start(state, events); assert fine == ok and (doc.get('on') == '1') == (ok == '1'), (state, events, said, doc)

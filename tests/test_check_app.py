@@ -31,7 +31,7 @@ def found(conf):
     d = tempfile.mkdtemp(prefix="check-app-test-")
     try:
         os.makedirs(os.path.join(d, "default"))
-        with open(os.path.join(d, "default", "props.conf"), "w", encoding="utf-8") as fh: fh.write(conf)
+        with open(os.path.join(d, "default", "props.conf"), "w", encoding="utf-8", newline="\n") as fh: fh.write(conf)       # newline: Windows would write its own line ends, which the checker reports
         return [(level, m) for level, m in C.check(d) if "props.conf" in m]
     finally:
         shutil.rmtree(d)
