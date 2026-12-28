@@ -1719,6 +1719,8 @@ def main():
                 if aeth_access.works_something(self._caller_scope()) and not aeth_access.external_may(self.service, "ai", self._caller_scope()):
                     raise AiError("client users may not use the AI here (Setup > Access)")
                 if self.action == "apply":           # a confirmed change needs no model call
+                    if self._caller_scope().get("unread"):       # the store did not answer: that is not "not yours" and not "ask the SOC roles"
+                        raise AiError(self._caller_scope()["unread"])
                     yield dict(base, ok="1", did=self._apply(aeth_access.kv(self.service)))
                     return
                 kv, cfg, client = self._setup()

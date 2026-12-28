@@ -212,6 +212,29 @@ assert src.index('doc["ticket_pending"] = claim') < src.index('changes, note, re
 assert 'a ticket is being created for this alert right now' in src and 'doc.pop("ticket_pending", None)' in src
 print('ticket 0.10.6 tests passed')
 
+# The command itself. A scope that could not be read (Splunk's store is starting) is said as that, to an admin too: not "client users may not ...".
+import types
+_sc = types.ModuleType('splunklib.searchcommands'); _built = {}
+_sc.Configuration = lambda **k: (lambda cls: cls); _sc.GeneratingCommand = object; _sc.Option = lambda require=False, default='', validate=None: default
+_sc.validators = types.SimpleNamespace(Set=lambda *a: None); _sc.dispatch = lambda cls, *a: _built.__setitem__(cls.__name__, cls)
+_real = {k: sys.modules.get(k) for k in ('splunklib', 'splunklib.searchcommands')}
+sys.modules['splunklib'], sys.modules['splunklib.searchcommands'] = types.ModuleType('splunklib'), _sc
+T.main()
+for k, v in _real.items():
+    if v is None: sys.modules.pop(k, None)
+    else: sys.modules[k] = v
+def _ticket(scope):
+    Y = T.aeth_access; keep, asked = (Y.kv, Y.caller_scope, Y.external_may), []
+    Y.kv, Y.caller_scope, Y.external_may = (lambda service, who=None: {}), (lambda service: scope), (lambda service, what, sc=None: asked.append(what) or False)
+    cmd = _built['AethTicket'](); cmd.action, cmd.alert_id, cmd.text, cmd.service = 'create', 'A-1', '', None
+    try: return list(cmd.generate())[0], asked
+    finally: Y.kv, Y.caller_scope, Y.external_may = keep
+row, asked = _ticket(dict(T.aeth_access.NOBODY, unread=T.aeth_access.UNREAD))
+assert row['ok'] == '0' and row['error'] == T.aeth_access.UNREAD and not asked, row
+row, asked = _ticket(dict(T.aeth_access.NOBODY))
+assert row['ok'] == '0' and 'client users may not' in row['error'] and asked == ['tickets'], row
+print('ticket command, scope not read: passed')
+
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,
 # https://aeternaeresearch.com, and is free software under the GNU General Public License, version 3 (GPL-3.0-only), with the additional terms in LICENSING.md.

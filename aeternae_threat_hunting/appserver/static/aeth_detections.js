@@ -35,8 +35,9 @@ require(['splunkjs/mvc', 'splunkjs/mvc/simplexml/ready!'], function (mvc) {
       headers: { 'X-Splunk-Form-Key': key(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'exec_mode=oneshot&count=1&search=' + encodeURIComponent(spl) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
         var said = (Array.isArray(j.messages) ? j.messages : []).filter(function (m) { return m && /^(FATAL|ERROR)$/i.test(m.type); })[0];
-        if (said) throw new Error(String(said.text || 'the search failed').replace(/\.$/, ''));        // a search that failed is not "not in the catalogue"
-        return (j.results || [])[0];
+        var row = (j.results || [])[0];
+        if (said && !row) throw new Error(String(said.text || 'the search failed').replace(/\.$/, ''));        // a search that failed is not "not in the catalogue"; an error beside the row does not spoil the row
+        return row;
       });
   }
   /*pure:start*/

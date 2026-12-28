@@ -1391,7 +1391,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var c = r && r.entry && r.entry[0] && r.entry[0].content, bad;
     if (!c) return 'How the search ended could not be read. Look in the queue before you send it again.';
     bad = (Array.isArray(c.messages) ? c.messages : []).filter(function (m) { return m && /^(FATAL|ERROR)$/i.test(m.type); })[0];
-    return c.isFailed || bad ? 'The search failed' + (bad && bad.text ? ': ' + String(bad.text).slice(0, 300) : '.') : '';
+    if (c.isFailed) return 'The search failed' + (bad && bad.text ? ': ' + String(bad.text).slice(0, 300) : '.');
+    /* done, with an error beside it: that can be the sending itself, or something that has nothing to do with it (a lookup of another app). Not known which. */
+    return bad ? 'The search finished, but Splunk reported an error' + (bad.text ? ': ' + String(bad.text).slice(0, 300).replace(/\.$/, '') : '') + '. Look in the queue before you send it again.' : '';
   }
   /* Promote a hunt: run a saved search and send its results to the queue. */
   function promoteForm() {

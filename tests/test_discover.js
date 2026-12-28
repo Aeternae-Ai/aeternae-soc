@@ -1473,6 +1473,10 @@ console.log('several-clients tests passed');
   let rows = fr.rows(m, same);
   assert.ok(rows.every(r => r.state === 'ok'), JSON.stringify(rows.filter(r => r.state !== 'ok')));
   const st = (o) => { const r = {}; fr.rows(m, Object.assign({}, same, o)).forEach(x => { r[x.what] = x.state; }); return r; };
+  // the Data row goes by what the line under "Scan again" said at the end: a failed or unfinished scan is not "as built"
+  ['Could not read the saved Data settings (HTTP 403). Splunk refused it.', 'Scan failed: HTTP 500', 'Scanning…', 'Waiting for the list of clients…', 'The Data settings were not saved (HTTP 503).', 'Not saved: x']
+    .forEach(t => assert.strictEqual(st({ data: t }).Data, 'differs', t));
+  ['Everything that was found is already on.', '47 sources on.', ''].forEach(t => assert.strictEqual(st({ data: t }).Data, 'ok', t));
   // a package without the detections (split): its manifest counts none and says where they are; the report then names it as the reader's to do, and nothing differs
   assert.ok(!rows.some(r => r.what === 'Detections'));
   const bare = Object.assign({}, m, { detections: 0, live: 0, waiting: 0, needs_cim: 0, cim_detections: 0, cim_searches: 0, pack_searches: 0, detections_download: 'https://example.test/d' });

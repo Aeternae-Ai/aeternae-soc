@@ -177,7 +177,7 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
   const job = o => ({ entry: [{ content: Object.assign({ isDone: true, isFailed: false, messages: [] }, o) }] });
   assert.strictEqual(await hunt(job({})), 'Search finished.'); assert.strictEqual(await hunt(job({ messages: [{ type: 'WARN', text: 'slow' }] })), 'Search finished.');
   assert.strictEqual(await hunt(job({ isFailed: true, messages: [{ type: 'FATAL', text: 'Unknown search command.' }] })), 'The search failed: Unknown search command.');
-  assert.strictEqual(await hunt(job({ messages: [{ type: 'ERROR', text: 'sendalert failed' }] })), 'The search failed: sendalert failed');
+  assert.strictEqual(await hunt(job({ messages: [{ type: 'ERROR', text: 'sendalert failed.' }] })), 'The search finished, but Splunk reported an error: sendalert failed. Look in the queue before you send it again.');
   assert.ok(/could not be read .*Look in the queue before you send it again/.test(await hunt(503))); assert.ok(/did not start/.test(await hunt(job({}), {})));
   const odd = await hunt(job({}), { page: '<html>Sign in</html>' }); assert.ok(/not known whether the search started\. Look in the queue before you send it again/.test(odd) && !/did not start/.test(odd), odd); assert.strictEqual(p.sent.filter(x => /^POST .*search\/jobs/.test(x)).length, 1);
 
@@ -213,6 +213,9 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
   let cat = { results: [], messages: [{ type: 'FATAL', text: 'The lookup table is invalid.' }] };
   p = open('aeth_detections.js', [], () => cat); p.tokens.on['change:rid'](null, 'sigma:x'); await rest(); assert.ok(/could not be read \(The lookup table is invalid\)/.test(p.text()) && !/not in the catalogue/.test(p.text()));
   cat = { results: [], messages: [{ type: 'INFO', text: 'fine' }] }; p = open('aeth_detections.js', [], () => cat); p.tokens.on['change:rid'](null, 'sigma:x'); await rest(); assert.ok(/not in the catalogue/.test(p.text()));
+  // an error beside the row (a lookup of another app that is missing, say) does not hide the detection that was found
+  cat = { results: [{ rule_id: 'sigma:x', title: 'Found all the same' }], messages: [{ type: 'ERROR', text: 'Could not load lookup=LOOKUP-other' }] };
+  p = open('aeth_detections.js', [], () => cat); p.tokens.on['change:rid'](null, 'sigma:x'); await rest(); assert.ok(!/could not be read \(Could not load lookup/.test(p.text()) && !/not in the catalogue/.test(p.text()), p.text());
   console.log('pages while Splunk cannot answer: all checks passed');
 })().catch(e => { console.error(e); process.exit(1); });
 

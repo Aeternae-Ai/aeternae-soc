@@ -636,6 +636,11 @@ real_ext, A.aeth_access.kv = A.aeth_access.kv, lambda service, who=None: kv
 for scope in ('all', 'client'):
     fine, error, puts = switch_off(503, scope); assert fine == '0' and 'not certain' in error and puts == 0, (scope, fine, error, puts)
     fine, error, puts = switch_off(404, scope); assert fine == '1' and puts == 1, (scope, fine, error, puts)
+# a confirmed change while the caller's scope could not be read: the sentence that says so, not "ask the SOC roles", and nothing is written
+cmd = ai(kv, action='apply', do='rule_off', rule_id='r1', scope='all', prompt='noise', alert_id=al('acme', 1)['alert_id'])
+cmd._metadata = types.SimpleNamespace(searchinfo=types.SimpleNamespace(username='ana')); cmd._sc_cache = dict(A.aeth_access.NOBODY, unread=A.aeth_access.UNREAD)
+put = failing(kv['aeth_rule_state'].data, 'insert'); row = list(cmd.generate())[0]
+assert row['ok'] == '0' and row['error'] == A.aeth_access.UNREAD and not put, (row, put)
 A.aeth_access.kv = real_ext
 
 # ---- | aethenrich: while the cache cannot be read, no paid lookup is made; an analyst's keys are asked for again once the store answers

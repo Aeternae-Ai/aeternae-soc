@@ -1931,7 +1931,10 @@ def main():
             try:
                 who = aeth_access.caller(self.service)
                 admin = who["username"] == aeth_access.SYSTEM_USER or "admin_all_objects" in who["capabilities"]
-                me = {"username": who["username"], "admin": admin, "soc": admin or bool(aeth_access.caller_scope(self.service).get("all"))}
+                sc = {} if admin else aeth_access.caller_scope(self.service)
+                if sc.get("unread"):                 # the store did not answer: an analyst of the SOC must not be told that the page is not for him
+                    raise OptError(sc["unread"])
+                me = {"username": who["username"], "admin": admin, "soc": admin or bool(sc.get("all"))}
                 got = run(Splunk(self.service), self.action, me, str(self.id or "").strip(), self.value, int(self.span), lambda text: self.logger.warning("aethoptimize %s", text))
                 row.update(ok="1", result=json.dumps(got, sort_keys=True))
             except OptError as exc:

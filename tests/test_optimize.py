@@ -558,6 +558,13 @@ a = ask(adm, action='status'); assert a['ok'] == '1' and a['error'] == '' and se
 assert json.loads(ask(usr, True, action='status')['result'])['state']['can_change'] is False and ask(usr, False, action='status')['error'].startswith('The Optimizer is for the SOC roles')
 a = ask(usr, True, action='mode', value='fix'); assert a['ok'] == '0' and a['result'] == '' and a['error'].startswith('Only a Splunk admin') and ask(adm, action='apply', id='x" | delete')['ok'] == '0'
 assert ask(sys_, action='mode', value='off')['ok'] == '1' and world.audits[-1]['actor'] == 'the schedule'
+def unread_scope(caller, scope):         # the caller's scope as aeth_access gives it while Splunk's store does not answer
+    O.aeth_access.caller = lambda s: caller; O.aeth_access.caller_scope = scope
+    c = built['AethOptimize'](); c.service = None; c.logger = types.SimpleNamespace(error=lambda *a: None, warning=lambda *a: None); c.action = 'status'
+    return list(c.generate())[0]
+a = unread_scope(usr, lambda s, who=None: dict(O.aeth_access.NOBODY, unread=O.aeth_access.UNREAD))
+assert a['ok'] == '0' and a['error'] == O.aeth_access.UNREAD, 'an analyst whose scope could not be read was told that the Optimizer is not for him: %r' % a
+assert unread_scope(adm, lambda s, who=None: (_ for _ in ()).throw(AssertionError('an admin\'s scope is not asked for')))['ok'] == '1'
 world.load = lambda key: (_ for _ in ()).throw(ValueError('C:\\secret path')); assert ask(adm, action='status')['error'] == 'The Optimizer failed: ValueError.'
 
 # ---- the app: command, collection, permissions, searches ----

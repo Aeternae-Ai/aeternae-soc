@@ -265,7 +265,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     row('Storage', miss.length || dark.length ? 'differs' : 'ok', miss.length || dark.length ? (miss.length ? 'Missing KV collections: ' + miss.join(', ') + '. Restart Splunk once; if they stay missing the KV store is not running.' : '') +
       (dark.length ? (miss.length ? ' ' : '') + 'Could not be checked: ' + dark.join(', ') + ' (' + seen.collectionsWhy + '). Press "Set everything up and check it" again in a minute.' : '') : 'All ' + (m.collections || []).length + ' KV collections are there.');
     row('Detections that are switched on', 'ok', seen.live + ' of the catalogue (' + m.live + ' when the app was built; each log source that is switched on adds its own). A detection finds something only when its log arrives: Setup > Data lists what was found here.');
-    row('Data', 'ok', seen.data || 'Not looked at.');
+    // the line under "Scan again" as it stood at the end: one that says the scan failed, or that still ends in "…", is not "as built"
+    row('Data', /^(Could not|Scan failed|Not saved|The Data settings were not saved)|…\s*$/.test(seen.data || '') ? 'differs' : 'ok', seen.data || 'Not looked at.');
     var fell = seen.packsFailed || [];
     row('Packs', fell.length ? 'differs' : 'ok', ((seen.packs || []).length ? seen.packs.join(' ') : 'None installed.') + (fell.length ? ' Not installed: ' + fell.join('; ') + '.' : ''));
     row('Last 24 hours', seen.schedFailed ? 'differs' : 'ok', seen.schedFailed ? seen.schedFailed + ' runs of the detections failed or were skipped. Engine health says which.' : 'No run of the detections failed or was skipped.');

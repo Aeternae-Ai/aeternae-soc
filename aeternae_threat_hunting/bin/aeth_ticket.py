@@ -884,6 +884,8 @@ def main():
                     yield row
                     return
                 sc = aeth_access.caller_scope(self.service)
+                if sc.get("unread"):                 # the store did not answer: that says nothing about what this caller may do
+                    raise TicketError(sc["unread"])
                 if not aeth_access.external_may(self.service, "tickets", sc):
                     raise TicketError("client users may not open or update tickets here (Setup > Access)")
                 found = [a for a in kv["aeth_alerts"].data.query(query=json.dumps({"alert_id": self.alert_id})) if aeth_access.may_work(sc, a)]
