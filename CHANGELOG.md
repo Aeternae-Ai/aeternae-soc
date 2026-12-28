@@ -5,8 +5,8 @@ Newest first. "Do once" lines are steps an admin has to take after installing th
 ## 0.11.0 build 183: what a Splunk 10 showed, "cannot be read" is no longer "empty", and alert runs that cannot file wait (28 December 2026)
 
 Install it over the version you have. **Do once, on Splunk 10 only, if you installed a pack there with build 182:** Setup > Detection packs, remove
-the pack and install it again. Its detections were all parked. **Do once, if you have clients:** Setup > Clients, press Save clients. The client map
-is written again, in the order described under "Whose a row is" below.
+the pack and install it again. Its detections were all parked. **Do once, if you have clients:** Setup > Clients, press Save clients (Setup reminds
+you). The client map is written again, in the order described under "Whose a row is" below.
 
 **Know before you install: an alert run that cannot read its rules no longer files by guesswork. It keeps its rows in a file and files them when
 Splunk's store answers again.** See "Alerts" below: who is held, where, for how long.
@@ -32,6 +32,10 @@ Splunk's store answers again.** See "Alerts" below: who is held, where, for how 
 * Setup > Clients: one request carried `output_mode` twice, which every Splunk answers with 400, so the audit-trail macro was written again at every
   save.
 * The first-run report knows 10.9.0.3 as a version the app was run on.
+* **Finish setup on Splunk 10.** "Finish setup and open the Command center" landed on Splunk's own page 'The app has not been fully configured':
+  splunkd has the app marked as configured at once, but Splunk Web 10 goes on for about ten seconds showing that page in place of every page of
+  the app, and it does not refresh by itself. Setup now says "Setup is finished. Opening the Command center…", waits until Splunk Web serves
+  the Command center, and then opens it (after 45 seconds in any case). Measured and tried on the test copy.
 * **Setup fetches the detections.** The package for Splunkbase comes without them (build 182), and until now you had to unpack a second file over the
   app by hand and restart Splunk. Now Setup > Detection packs has a button for it, and "Set everything up and check it" does it by itself. No command
   line, no restart. A Splunk that cannot reach GitHub takes the file from the app's folder `local/`: fetch it on another computer, put it there under
@@ -134,7 +138,13 @@ again, a write is not sent a second time on a guess.
   Splunk is starting the page looks again by itself for about three minutes; after a refusal it says what to do. "Saved", "No key saved" and
   "Restart Splunk" are no longer said after a read that failed. "Scan again" and "Finish setup" read the Data settings first and write nothing when
   that read fails or is refused. A role, a field stanza, a macro or a group is created only after Splunk said that it is not there (404). Save ticketing needs
-  the settings and a readable list of saved tokens; with either missing the form stays shut.
+  the settings and a readable list of saved tokens; with either missing the form stays shut. A saved list of your own ticket systems that is
+  damaged is no longer taken for "none": Setup says what is wrong, shows the text in the box so that you can correct it, and does not save the
+  ticketing form until then, so the settings of those systems stay. A settings field that holds something other than text or a number is no
+  longer shown as "[object Object]" and saved as that in the ticketing, AI, AI profile, Hudson Rock, queue and access forms: the form stays
+  shut and offers Read again. **After the update Setup tells a site with clients that its client map was written by an earlier version: press
+  Save clients once** (Scan again and Finish do it too). If Save clients names a problem first, such as a pattern that covers another client's
+  evidence index, put that right first; until then Scan again and Finish stop on it as well.
 * **Detection packs.** A detection is parked when Splunk refuses its search, when it fails one of the tries, or when a try fails after 25 seconds
   or more ("Too slow here"). A Splunk that says at once that it is busy or starting, or does not answer, gives no verdict: the question is
   asked three times, then the pack stops with "Nothing was changed". When more than a few detections of a pack come out as too slow (more than
@@ -157,7 +167,7 @@ again, a write is not sent a second time on a guess.
   The test-data loader writes its state once and keeps a Pause that was pressed meanwhile. On one machine only one batch runs at a time: the
   operating system holds the lock and lets go of it when the batch ends or dies. A file is handed to Splunk a second time only when Splunk
   refused it or could not be reached. A file of which it is not known whether Splunk took it, also after a run that was killed, is counted as
-  "may be missing" and named, not as installed. Enrichment makes no paid lookup while
+  "may be missing" and named, not as installed. When the install cannot make its lock file, the page goes on saying why. Enrichment makes no paid lookup while
   its cache does not answer or is refused. The backup writes nothing when a collection does not come as a list of records; its purge deletes
   the notes of an alert page by page and the alert last, looks for new notes once more before it deletes the alert and keeps it when it finds one,
   goes on past an alert it cannot purge, and says how many stayed and why. The Okta input
