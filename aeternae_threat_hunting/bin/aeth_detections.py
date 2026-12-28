@@ -154,21 +154,13 @@ def may_write(root):
     return True
 
 
-def of_this_build(root, source):
-    """Is what Setup installed last the file of this build? True without a record: the file was unpacked by hand, or came with the package."""
-    path = os.path.join(root, "local", RECORD)
-    if not os.path.lexists(path):
-        return True
-    note = as_dict(read_or(path))
-    return (note.get("build"), note.get("sha256")) == (source["build"], source["sha256"])
-
-
 def look(root, source=None):
-    """What is in place now, in the fields of the answer. source: what the package names; detections of another build do not count as installed."""
+    """What is in place now, in the fields of the answer. source: what the package names; detections of another build do not count as installed.
+    The build is the one in the manifest that came with them. The record in local/ has no say: it outlives an upgrade and files unpacked by hand."""
     searches, manifest, shelf = read_or(path_of(root, SEARCHES)), as_dict(read_or(path_of(root, MANIFEST))), as_dict(read_or(path_of(root, SHELF))).get("packs")
     rows, own = rows_of(read_or(path_of(root, CATALOGUE))), parts(searches)
     there = bool(rows and own and count_packs(own[1]) and manifest and "detections_download" not in manifest)
-    other = bool(there and source and not of_this_build(root, source))
+    other = bool(there and source and str(manifest.get("build")) != source["build"])
     out = {"installed": "1" if there and not other else "0", "detections": str(rows), "pack_searches": str(count_packs(searches)), "shelf": str(len(shelf) if isinstance(shelf, list) else 0),
            "writable": "1" if may_write(root) else "0"}
     if other:
@@ -216,7 +208,7 @@ def download(source, now=time.time):
                     url = urljoin(url, answer.headers.get("Location") or "http:")
                     continue
                 if status == 404:                                                         # GitHub was reached: the way there is not what is wrong
-                    raise DetectionsError("no_route", "The file of detections for this build is not at its address on GitHub (yet): %s answered with status 404. Try again later." % host_of(url))
+                    raise DetectionsError("not_there", "The file of detections for this build is not at its address on GitHub (yet): %s answered with status 404. Try again later." % host_of(url))
                 if status != 200:
                     raise no_route("%s answered with status %d" % (host_of(url), status))
                 got, some = io.BytesIO(), getattr(answer, "read1", answer.read)          # read1 gives what has come, so a slow sender cannot hold this loop past its time

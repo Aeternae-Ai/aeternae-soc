@@ -184,6 +184,24 @@ def spool_name(folder, row):
     return os.path.join(folder, "%05d_%s" % (row["n"], re.sub(r"[^A-Za-z0-9_.\-]", "_", os.path.basename(row["path"]))[:80]))
 
 
+def forget_handed(folder):
+    """For an install from the beginning into an empty index: Splunk was handed nothing for it, so a note beside a raw file that says otherwise
+    was left by an earlier install, and that file would be skipped and counted. Removes those notes in this folder and nothing else."""
+    try:
+        names = sorted(os.listdir(folder))
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise DataError("the folder %s could not be read (%s), so nothing was started" % (folder, type(exc).__name__))
+    for name in names:
+        path = os.path.join(folder, name)
+        if name.endswith(HANDED) and os.path.isfile(path) and in_spool(path, folder):
+            try:
+                os.remove(path)
+            except OSError as exc:
+                raise DataError("%s is left from an earlier install and could not be removed (%s), so nothing was started. Delete it, then try again" % (path, type(exc).__name__))
+
+
 class Splunk:
     """What the installer asks of Splunk, so the tests can stand in for it."""
 
@@ -421,8 +439,7 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
                         loose = item
                     except Exception as exc:      # Splunk may or may not have taken it: ask before deciding
                         if sp.reading(dest):
-                            st["pending"] = (st.get("pending") or []) + [item]
-                            loose = item
+                            st["pending"] = (st.get("pending") or []) + [item]       # not loose: only a call that Splunk answered is a sure "taken"
                         else:
                             st["failed"] = (st.get("failed") or []) + [row["n"]]
                             st["last_error"] = ("%s: Splunk did not take the file (%s)" % (row["path"], type(exc).__name__))[:300]
@@ -502,6 +519,8 @@ def main():
                         if have > 0:
                             raise DataError("index %s already holds %d events from an earlier install. Installing again would index them twice. "
                                             "If that install was complete, press \"It is already installed\"." % (index, have))
+                        if "lease" not in st:         # no batch has ever run on this record; after one, a note is its own and stays
+                            forget_handed(spool_dir(index))
                     st.update(on="1", note="starting", limit=int(self.limit or 0))          # a batch that is running keeps its lease
                     st.pop("done", None)
                     sp.save(key, st)

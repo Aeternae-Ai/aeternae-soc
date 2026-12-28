@@ -957,6 +957,8 @@ def main():
             provider = (self.provider or cfg.get("provider") or "").strip().lower()
             if not provider:
                 raise AiError("AI assist is not set up yet: choose a provider and save a key on the Setup page")
+            if not self._caller_scope().get("known"):          # worked out before the store answered. Not asked again here: the check in generate() went by this one
+                raise AiError("AI assist: which clients you work could not be read from Splunk. If Splunk has just started, wait a minute and try again")
             try:                                  # the admin's key: from the store for the admin, from the sealed copy for an assigned analyst
                 key = aeth_access.secrets(self.service, REALM, sc=self._caller_scope()).get(provider, "")
             except aeth_access.AccessError as exc:

@@ -184,8 +184,9 @@ class Splunk(object):
             return None
         try:
             return ((json.loads(body).get("entry") or [{}])[0].get("content") or {}).get("clear_password") or "" if code == 200 else ""
-        except ValueError:
-            return ""
+        except ValueError:                               # an answer, but not Splunk's: that does not say that no token is saved
+            say("could not read the Okta token from Splunk's password store (the answer is not JSON)")
+            return None
 
 
 def say(text):

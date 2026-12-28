@@ -121,7 +121,8 @@ assert [k for k, _ in sp.saved] == ["okta_state", "okta_status"] and sp.saved[0]
 class _Tok(_Sp):
     token = o.Splunk.token
 assert _stderr(_Tok({}).token) == ("", "") and _stderr(_Tok({"aeternae_threat_hunting%3Aokta_token%3A": (503, "")}).token)[0] is None
-for answer, saved in (((503, ""), []), ((404, ""), ["okta_status"])):
+got, said = _stderr(_Tok({"aeternae_threat_hunting%3Aokta_token%3A": (200, "<html>starting</html>")}).token); assert got is None and "not JSON" in said and "starting" not in said, (got, said)
+for answer, saved in (((503, ""), []), ((200, "<html>starting</html>"), []), ((404, ""), ["okta_status"])):
     sp = _Tok({"okta": (200, '{"url": "https://dev-1.okta.com", "on": "1"}'), "aeternae_threat_hunting%3Aokta_token%3A": answer})
     try: o.Splunk, sys.stdin = (lambda key: sp), io.StringIO("sessionkey\n"); _stderr(o.main)
     finally: o.Splunk, sys.stdin = _real_splunk, _real_stdin
