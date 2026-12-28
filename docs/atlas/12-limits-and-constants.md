@@ -16,9 +16,15 @@
 | `FLOOD_NOTICE` | 500 | `bin/aeth_queue.py` | new alerts of one rule for one client that open a notice |
 | `OSINT_SECONDS` | 120 | `bin/aeth_queue.py` | enrichment time of one run |
 | `STORE_WAIT`, `STORE_PAUSE`, `STORE_SPREAD` | 180, 5, 5 s | `bin/aeth_queue.py` | longest wait of a run for the KV store; pause between two tries, and up to so much more by chance |
-| `READ_LIMIT` | 900 s | `bin/aeth_queue.py` | all reads of one run together; then it holds its rows |
+| `READ_LIMIT` | 900 s | `bin/aeth_queue.py` | all reads of one run together, also in the middle of an answer; then it holds its rows |
+| `SAVE_LIMIT` | 1560 s | `bin/aeth_queue.py` | time after its start in which a fresh run saves; then it holds the rest |
+| `CLIENT_SLACK`, `MAP_SLACK` | 3600, 5 s | `bin/aeth_queue.py` | how long before the rows were held a change of a client record, or of the map file, still counts as later |
+| `USER_WAIT` | 30 s | `bin/aeth_queue.py` | the question whether the user is one whose rows are held |
+| `FIELD_LIMIT` | 1,000,000,000 | `bin/aeth_queue.py` | characters in one field of a result |
 | `REPLAY_WAIT`, `REPLAY_SECONDS`, `REPLAY_TRIES` | 20 s, 30 s, 5 | `bin/aeth_queue.py` | a replay: wait for the store, time in which it begins with another file, failures of its own before a file goes to `bad` |
 | `HOLD_FILES`, `HOLD_BYTES`, `HOLD_DAYS` | 500; 200,000,000; 7 | `bin/aeth_hold.py` | held runs, bytes in the folder (`bad` included), age |
+| `HOLD_OPEN` | 500,000,000 | `bin/aeth_hold.py` | bytes of one held run when it is unpacked |
+| `GUARD_WAIT`, `TOUCH_PAUSE` | 5, 30 s | `bin/aeth_hold.py` | wait for the guard; pause before the lock is renewed again after the guard was not to be had |
 | `LOCK_WAIT`, `LOCK_STALE`, `CLAIM_STALE` | 20, 120, 900 s | `bin/aeth_hold.py` | wait for the lock; when a lock or a claim is taken for left over |
 | `GOVERNOR_ALERTS` | 15 | `bin/aeth_queue.py` | an example only; the governor is off until a site sets a number |
 | `maxtime` | 30 min | `default/alert_actions.conf` | longest run of the action |

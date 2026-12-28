@@ -27,7 +27,7 @@ Two things that mislead:
 
 ```text
 $ python3 scripts/find.py --kind function rules_off
-rules_off  aeternae_threat_hunting/bin/aeth_queue.py:354  [function]  rules_off(sd)
+rules_off  aeternae_threat_hunting/bin/aeth_queue.py:388  [function]  rules_off(sd)
     <what it does>
 ```
 

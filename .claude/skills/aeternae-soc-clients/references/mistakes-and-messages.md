@@ -34,7 +34,7 @@ From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the 
 | ... the index "..." cannot be created: ... | Small letters, digits, `_` and `-`, first a letter or a digit, at most 80 characters; not `main`, `summary`, `history`, and nothing that begins with `_`. |
 | ... the evidence index ... is one of this client's own log indexes. / ... is a log index of client "...". | Evidence needs an index without logs. |
 | ... have the same evidence index (...) | One for each, or leave both empty. |
-| The pattern ... of client "A" covers ..., the evidence index of client "B". | Make the pattern narrower. Otherwise A would read B's evidence as logs. |
+| The pattern ... of client "A" covers ..., the evidence index of client "B". | Make the pattern of A narrower, or give B's evidence index a name it does not cover. |
 | ... there is no index ... on this Splunk, so this client's evidence would be lost. | Create it first, or empty the field. |
 | ... the evidence index ... already takes in logs (...). | Name another index. |
 | ... the Jira project key "..." is not a project key / "..." is not a domain name / AI alerts per run must be a whole number from 1 to 500 / "..." is not a Splunk role name | Correct the field under **More**. |
@@ -59,6 +59,8 @@ From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the 
 |---|---|
 | The clients were saved, but the client map could not be rebuilt (...). | Alerts still get their client from the old map. Press **Save clients** again. |
 | The client map has not been built from this list yet: press Save clients. | The same, seen when the page opens. |
+| The client map was written by an earlier version of the app: press Save clients to write it again. | Seen once after an upgrade to build 183. Press it (C.4). |
+| ... That the map is new could not be noted, so Save clients writes it once more next time. | The clients are saved and the map is right. The page may ask once more. |
 | 2 search macros are not written yet or out of date: press Save clients to write them. | Normal after an upgrade. |
 | Could not read the client registry (...). ... looks again by itself… | The KV store does not answer, mostly because Splunk was just started. Wait: the list comes by itself. |
 | Could not read the client registry (...), so clients cannot be saved from this page right now. | It did not answer for about three minutes, or Splunk refused it. The button **Read again** stands below: press it later, after a refusal once you are signed in as admin. What you typed into the list stays. |
@@ -68,5 +70,6 @@ From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the 
 ### C.14 Behind the curtain
 
 The client list is the KV collection `aeth_clients`. From it the saved search `AETH Clients - Rebuild map` writes the two tables that detections look
-clients up in: `aeth_client_index` for exact index names, and the lookup `aeth_client_map` for everything with a pattern. **Save clients** starts it.
-Do not edit these by hand: Setup checks what it writes, a search does not. The design in full is in `TENANCY.md` in the source.
+clients up in: `aeth_client_index` for exact index names, and the lookup `aeth_client_map` for everything with a pattern. In the first one the key of an evidence index begins with `ev:`,
+that of any other index with `ix:`; so the detections know which one comes before every pattern. **Save clients** starts the search.
+Do not edit these by hand: Setup checks what it writes, a search does not. A client record written by something else can be read in different ways by the search, by Setup and by the queue, for example a mode in capitals or a list like `*,pc1`. The design in full is in `TENANCY.md` in the source.

@@ -144,7 +144,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 Search 4, did the queue take the hits. "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opened: ..." also says what the
 user's own mutes held back. Empty although search 3 is good: nothing matched, or Splunk Free. `ALERT(S) NOT SAVED`: KV store.
-`HELD:`: Splunk's store did not answer; the rows wait in `$SPLUNK_HOME/var/aeternae_held` and are filed by themselves (`FILED FROM HOLD:`), at most 7 days later. Nobody has to send them again.
+`HELD:`: Splunk's store did not answer; the rows wait in `$SPLUNK_HOME/var/aeternae_held` and are filed by themselves (`FILED FROM HOLD:`), at most 7 days later. Nobody has to send them again. Do not press **Save clients** meanwhile: rows whose client was not known yet are then not filed (5.3).
 `NOTHING FILED:`: the rows are not in the queue and are not tried again; the line says why and how to send them again (5.3).
 
 ```text

@@ -2,7 +2,7 @@
 
 ## Server scripts
 
-Python that runs inside Splunk: search commands, the alert action, inputs and the gate. 759 entries in 18 files.
+Python that runs inside Splunk: search commands, the alert action, inputs and the gate. 802 entries in 18 files.
 
 
 ### aeternae_threat_hunting/bin/aeth_access.py
@@ -181,11 +181,11 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 | 119 | `list_backups` | function | `list_backups(folder=None)` | Returns name, size and time of every backup file in the folder, newest first; an empty list when the folder does not exist. |
 | 128 | `load_backup` | function | `load_backup(name, folder=None)` | Opens one backup by name and returns its contents. Raises `BackupError` when the name is not a backup name, the file is missing or it is not a backup of this app. |
 | 141 | `restore` | function | `restore(service, name, collection, folder=None)` | Writes the records of one collection from a backup back into the KV store by key, 500 at a time. Deletes nothing and returns how many were written; raises `BackupError` for a wrong name. |
-| 158 | `purge_closed` | function | `purge_closed(service, days, now=None)` | Deletes alerts that were closed more than `days` ago, their notes first, from the KV store. Refuses fewer than 90 days. Goes on past an alert it cannot purge and returns the numbers of alerts and notes deleted and the ones that stayed, with the reason. |
-| 200 | `kept_text` | function | `kept_text(kept)` | Returns one sentence on the alerts a purge could not delete: how many, and for each reason up to five of their ids. Empty when none stayed. |
-| 209 | `main` | function | `main()` | Defines the `aethbackup` search command and hands control to Splunk's command protocol. |
-| 213 | `main.AethBackup` | class | `AethBackup(GeneratingCommand)` | The `aethbackup` search command with the actions run, list, restore and purge. Its options name the backup file, the collection, the confirmation and the days. |
-| 220 | `main.AethBackup.generate` | method | `generate(self)` | Checks that the caller is an admin or the scheduler, then runs the chosen action and yields its result rows. Restore and purge write an audit event. Errors, and a purge that left alerts behind, come back as a row with `ok` 0. |
+| 158 | `purge_closed` | function | `purge_closed(service, days, now=None)` | Deletes alerts closed more than `days` ago (90 at least), their notes first. After deleting notes it looks once more and keeps the alert when there is a new one. Goes on past an alert it cannot purge; returns the numbers of alerts and notes deleted and the ones that stayed, with the reason. |
+| 206 | `kept_text` | function | `kept_text(kept)` | Returns one sentence on the alerts a purge could not delete: how many, and for each reason up to five of their ids. Empty when none stayed. |
+| 215 | `main` | function | `main()` | Defines the `aethbackup` search command and hands control to Splunk's command protocol. |
+| 219 | `main.AethBackup` | class | `AethBackup(GeneratingCommand)` | The `aethbackup` search command with the actions run, list, restore and purge. Its options name the backup file, the collection, the confirmation and the days. |
+| 226 | `main.AethBackup.generate` | method | `generate(self)` | Checks that the caller is an admin or the scheduler, then runs the chosen action and yields its result rows. Restore and purge write an audit event. Errors, and a purge that left alerts behind, come back as a row with `ok` 0. |
 
 
 ### aeternae_threat_hunting/bin/aeth_brand.py
@@ -206,47 +206,51 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 66 | `DataError` | class | `DataError(Exception)` | Error of the test data installer whose text is safe to show to the user. |
-| 70 | `missing` | function | `missing(exc)` | Tells whether a read failed because the record is not there (a 404 or a KeyError). Only this may be taken for "empty". |
-| 75 | `unreadable` | function | `unreadable(exc)` | Tells whether the store could not answer right now: a 5xx, a timeout or no answer. False for "not there" and for a refusal. |
-| 81 | `read_again` | function | `read_again(read, waits=None)` | Runs a read and, when the store cannot answer right now, asks again after the waits in `STORE_WAITS`; then raises the last error. For reads only. |
-| 92 | `listed` | function | `listed(got)` | Returns the records a query gave, or raises `ValueError` when the answer is not a list of records. |
-| 100 | `load_manifest` | function | `load_manifest(path=None)` | Reads `lookups/aeth_attack_manifest.csv` and returns its files in order, each with number, path, size, storage kind, source type and source. Skips a line whose path or names are not plain. |
-| 113 | `url_of` | function | `url_of(row)` | Returns the download address of one manifest file: GitHub's large file host for LFS files, the raw host for the others. |
-| 117 | `licence_room` | function | `licence_room(used, quota)` | Returns how many bytes may still be indexed today: the quota less today's use and less a reserve of a fifth of the quota, at least 1 GB. |
-| 123 | `plan` | function | `plan(rows, start, room, max_files=BATCH_FILES, max_bytes=BATCH_BYTES)` | Picks the files of the next batch in manifest order, within the licence room, the file count and the byte count. Returns the batch and why it ended: `licence`, `batch` or `end`. |
-| 139 | `fetch` | function | `fetch(row, dest, opener=urlopen, timeout=120)` | Downloads one test data file to disk through a `.part` file and checks its size against the manifest. Raises `DataError` on a wrong size and never leaves a partial file. |
-| 150 | `fetch.NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | A URL handler that keeps a download on the fixed GitHub host by following no redirect. |
-| 151 | `fetch.NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None, so a redirect is not followed and the download fails with an HTTP error. |
-| 176 | `spool_dir` | function | `spool_dir(index=INDEX)` | Returns the folder under Splunk's `var/spool` where raw files wait to be read, one folder per target index. |
-| 182 | `in_spool` | function | `in_spool(path, folder=None)` | Returns True only for a path that is really inside the spool folder and is not a link. Guards every delete of a file named in a stored record. |
-| 194 | `spool_name` | function | `spool_name(folder, row)` | Returns the path of a raw file in the spool folder: its manifest number and its base name with unsafe characters replaced. |
-| 198 | `write_note` | function | `write_note(path, text='')` | Writes the small note beside a raw file that says the file was handed to Splunk; a text in it means that Splunk did not confirm it. |
-| 203 | `note_says_unsure` | function | `note_says_unsure(path)` | Tells whether the note beside a raw file says that Splunk did not confirm the file. A note that cannot be read counts as unsure. |
-| 211 | `drop_note` | function | `drop_note(path)` | Removes the note beside a raw file; a note that is not there is no error. |
-| 218 | `forget_handed` | function | `forget_handed(folder)` | Removes the notes "handed to Splunk" that an earlier install left in the spool folder, before an install from the beginning. Raises `DataError` when the folder cannot be read or a note cannot be removed. |
-| 236 | `Splunk` | class |  | Wraps the calls the test data installer makes to Splunk (licence, index, oneshot input, saved state), so tests can put a stand-in in its place. |
-| 239 | `Splunk.__init__` | method | `__init__(self, service)` | Keeps the connected Splunk service object for the other methods. |
-| 242 | `Splunk._json` | method | `_json(self, path, **kw)` | Sends a GET to a splunkd REST path and returns the parsed JSON answer. |
-| 245 | `Splunk.licence` | method | `licence(self)` | Returns the bytes used and the quota of today's licence, from the usage endpoint or else from the busiest licence pool. Raises `DataError` when Splunk gives no clear figure. |
-| 268 | `Splunk.ensure_index` | method | `ensure_index(self, name)` | Creates the index when Splunk does not have it yet. |
-| 274 | `Splunk.events` | method | `events(self, name)` | Returns the number of events in an index: 0 when the index does not exist, None when Splunk gave no answer. |
-| 288 | `Splunk.oneshot` | method | `oneshot(self, path, index, sourcetype, source)` | Asks Splunk to read one file once into the given index with the given source type and source, and with the host `attack_data`. |
-| 291 | `Splunk.reading` | method | `reading(self, path)` | Tells whether Splunk is still reading a file handed to it: True while it reads, `READ` when it is through, False when the file is not in its list. A list that cannot be read gives `UNKNOWN`, which counts as still reading, so no raw file is deleted on a guess. |
-| 299 | `Splunk.reading.same` | function | `same = lambda a, b` | Returns True when two paths are the same after normalising separators and letter case. |
-| 309 | `Splunk.state` | method | `state(self, key)` | Reads the installer's saved state from the KV collection `aeth_settings`, again when the store does not answer. Returns an empty dict only when there is none; raises `DataError` when it cannot be read or is not that record. |
-| 320 | `Splunk.save` | method | `save(self, key, doc)` | Saves the installer's state under its key in `aeth_settings`: updates the record, or inserts it only when there is none (404). A failed write is not sent again; it raises `DataError`. |
-| 337 | `clear_pending` | function | `clear_pending(sp, st, remove=os.remove, now=time.time, folder=None)` | Deletes the raw files that Splunk has finished reading and counts them as installed in the state. A file Splunk never confirmed is counted as unsure and named, not handed over again. Returns the ones still being read; ignores entries outside the spool folder. |
-| 368 | `_day` | function | `_day(now)` | Returns the UTC date of a time as YYYYMMDD, used to count the bytes handed over per day. |
-| 372 | `run_batch` | function | `run_batch(sp, rows, index=INDEX, key='attackdata', max_seconds=420, folder=None, fetcher=fetch, disk=shutil.disk_usage, sleep=time.sleep, now=time.time, remove=os.remove, max_files=BATCH_FILES, max_bytes=BATCH_BYTES, lim` | Runs one batch of the test data install: downloads files, hands each to Splunk once, waits and deletes the raw files. A file Splunk did not confirm is marked unsure, never sent again. Stops for pause, licence, disk or time, and returns the saved state with a note that says why. |
-| 391 | `run_batch.left` | function | `left = lambda` | Returns the seconds left of this batch's time allowance. |
-| 394 | `run_batch.heed` | function | `heed(cur)` | Takes a Pause that was pressed meanwhile over from the saved record into this run's state, so that writing the state does not undo it. |
-| 398 | `run_batch.keep` | function | `keep()` | Saves the progress so far, with a Pause that was pressed meanwhile, and renews the lease, so no second batch starts. |
-| 403 | `run_batch.paused` | function | `paused()` | Reads the saved state again and returns True when an admin has switched the install off; copies that and the note into this run's state. |
-| 408 | `run_batch.handed_today` | function | `handed_today()` | Returns the bytes this install has handed to Splunk today, or 0 when the stored day is not today. |
-| 538 | `main` | function | `main()` | Defines the `aethdata` search command and hands control to Splunk's command protocol. |
-| 542 | `main.AethData` | class | `AethData(GeneratingCommand)` | The `aethdata` search command behind the test data card in Setup, with the actions status, start, pause, run and mark_installed and options for index, limit and time. |
-| 548 | `main.AethData.generate` | method | `generate(self)` | Checks for an admin or the scheduler, runs the action and yields one status row with progress, licence and disk figures. Start is refused when the index already holds data from an earlier install, and a first start removes the notes of an earlier one from the spool folder. |
+| 68 | `DataError` | class | `DataError(Exception)` | Error of the test data installer whose text is safe to show to the user. |
+| 72 | `missing` | function | `missing(exc)` | Tells whether a read failed because the record is not there (a 404 or a KeyError). Only this may be taken for "empty". |
+| 77 | `unreadable` | function | `unreadable(exc)` | Tells whether the store could not answer right now: a 5xx, a timeout or no answer. False for "not there" and for a refusal. |
+| 83 | `read_again` | function | `read_again(read, waits=None)` | Runs a read and, when the store cannot answer right now, asks again after the waits in `STORE_WAITS`; then raises the last error. For reads only. |
+| 94 | `listed` | function | `listed(got)` | Returns the records a query gave, or raises `ValueError` when the answer is not a list of records. |
+| 102 | `load_manifest` | function | `load_manifest(path=None)` | Reads `lookups/aeth_attack_manifest.csv` and returns its files in order, each with number, path, size, storage kind, source type and source. Skips a line whose path or names are not plain. |
+| 115 | `url_of` | function | `url_of(row)` | Returns the download address of one manifest file: GitHub's large file host for LFS files, the raw host for the others. |
+| 119 | `licence_room` | function | `licence_room(used, quota)` | Returns how many bytes may still be indexed today: the quota less today's use and less a reserve of a fifth of the quota, at least 1 GB. |
+| 125 | `plan` | function | `plan(rows, start, room, max_files=BATCH_FILES, max_bytes=BATCH_BYTES)` | Picks the files of the next batch in manifest order, within the licence room, the file count and the byte count. Returns the batch and why it ended: `licence`, `batch` or `end`. |
+| 141 | `fetch` | function | `fetch(row, dest, opener=urlopen, timeout=120)` | Downloads one test data file to disk through a `.part` file and checks its size against the manifest. Raises `DataError` on a wrong size and never leaves a partial file. |
+| 152 | `fetch.NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | A URL handler that keeps a download on the fixed GitHub host by following no redirect. |
+| 153 | `fetch.NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None, so a redirect is not followed and the download fails with an HTTP error. |
+| 178 | `spool_dir` | function | `spool_dir(index=INDEX)` | Returns the folder under Splunk's `var/spool` where raw files wait to be read, one folder per target index. |
+| 184 | `in_spool` | function | `in_spool(path, folder=None)` | Returns True only for a path that is really inside the spool folder and is not a link. Guards every delete of a file named in a stored record. |
+| 196 | `spool_name` | function | `spool_name(folder, row)` | Returns the path of a raw file in the spool folder: its manifest number and its base name with unsafe characters replaced. |
+| 200 | `write_note` | function | `write_note(path, text)` | Writes the note beside a raw file, whole or not at all: under another name first, then renamed. The text is `taken` or `unsure`. |
+| 207 | `note_says_unsure` | function | `note_says_unsure(path)` | Tells whether it is unknown if Splunk took a raw file. Returns False only when the note says `taken`; an empty, cut or unreadable note counts as unsure. |
+| 217 | `drop_note` | function | `drop_note(path)` | Removes the note beside a raw file and an unfinished one; that they are not there is no error. |
+| 225 | `lock_batch` | function | `lock_batch(folder)` | Takes the one lock for all batches of this machine, held by the operating system on the file `<folder>.lock`, which stays. Returns what to close at the end, or None when another batch has it. Raises `DataError` when it cannot be made. |
+| 253 | `forget_handed` | function | `forget_handed(folder)` | Removes the notes "handed to Splunk" that an earlier install left in the spool folder, before an install from the beginning. Raises `DataError` when the folder cannot be read or a note cannot be removed. |
+| 271 | `Splunk` | class |  | Wraps the calls the test data installer makes to Splunk (licence, index, oneshot input, saved state), so tests can put a stand-in in its place. |
+| 274 | `Splunk.__init__` | method | `__init__(self, service)` | Keeps the connected Splunk service object for the other methods. |
+| 277 | `Splunk._json` | method | `_json(self, path, **kw)` | Sends a GET to a splunkd REST path and returns the parsed JSON answer. |
+| 280 | `Splunk.licence` | method | `licence(self)` | Returns the bytes used and the quota of today's licence, from the usage endpoint or else from the busiest licence pool. Raises `DataError` when Splunk gives no clear figure. |
+| 303 | `Splunk.ensure_index` | method | `ensure_index(self, name)` | Creates the index when Splunk does not have it yet. |
+| 309 | `Splunk.events` | method | `events(self, name)` | Returns the number of events in an index: 0 when the index does not exist, None when Splunk gave no answer. |
+| 323 | `Splunk.oneshot` | method | `oneshot(self, path, index, sourcetype, source)` | Asks Splunk to read one file once into the given index with the given source type and source, and with the host `attack_data`. |
+| 326 | `Splunk.reading` | method | `reading(self, path)` | Tells whether Splunk is still reading a file handed to it: True while it reads, `READ` when it is through, False when the file is not in its list. A list that cannot be read gives `UNKNOWN`, which counts as still reading, so no raw file is deleted on a guess. |
+| 334 | `Splunk.reading.same` | function | `same = lambda a, b` | Returns True when two paths are the same after normalising separators and letter case. |
+| 344 | `Splunk.state` | method | `state(self, key)` | Reads the installer's saved state from the KV collection `aeth_settings`, again when the store does not answer. Returns an empty dict only when there is none; raises `DataError` when it cannot be read or is not that record. |
+| 355 | `Splunk.save` | method | `save(self, key, doc)` | Saves the installer's state under its key in `aeth_settings`: updates the record, or inserts it only when there is none (404). A failed write is not sent again; it raises `DataError`. |
+| 372 | `clear_pending` | function | `clear_pending(sp, st, remove=os.remove, now=time.time, folder=None)` | Deletes the raw files that Splunk has finished reading and counts them as installed in the state. A file Splunk never confirmed is counted as unsure and named, not handed over again. Returns the ones still being read; ignores entries outside the spool folder. |
+| 403 | `_day` | function | `_day(now)` | Returns the UTC date of a time as YYYYMMDD, used to count the bytes handed over per day. |
+| 407 | `not_now` | function | `not_now(st, started)` | Returns why no batch may start on this state: the install is not switched on, or another batch holds a lease that has not run out. Returns an empty string when one may. |
+| 414 | `note_stopped` | function | `note_stopped(sp, key, exc, now=time.time)` | Writes into the state why no batch could start, so that the page goes on saying it. Reads the state again first and writes nothing when it cannot be read, when Pause was pressed, or when another batch works on it. |
+| 425 | `run_batch` | function | `run_batch(sp, rows, index=INDEX, key='attackdata', folder=None, now=time.time, **opts)` | Runs one batch of the test data install when it is switched on and none is running: looks at the state, takes the lock of this machine, runs `_batch` and lets go of the lock. Returns the state, with a note that says why nothing was done. Raises `DataError` when the lock cannot be made. |
+| 447 | `_batch` | function | `_batch(sp, rows, index, key, folder, now, max_seconds=420, fetcher=fetch, disk=shutil.disk_usage, sleep=time.sleep, remove=os.remove, max_files=BATCH_FILES, max_bytes=BATCH_BYTES, limit=0)` | Does one batch under the lock: downloads files, hands each to Splunk once, waits and deletes the raw files. A file of which it is not known whether Splunk took it is marked unsure, never sent again. Stops for pause, licence, disk or time, and returns the saved state. |
+| 464 | `_batch.left` | function | `left = lambda` | Returns the seconds left of this batch's time allowance. |
+| 467 | `_batch.heed` | function | `heed(cur)` | Takes a Pause that was pressed meanwhile over from the saved record into this run's state, so that writing the state does not undo it. |
+| 471 | `_batch.keep` | function | `keep()` | Saves the progress so far, with a Pause that was pressed meanwhile, and renews the lease, so no second batch starts. |
+| 476 | `_batch.paused` | function | `paused()` | Reads the saved state again and returns True when an admin has switched the install off; copies that and the note into this run's state. |
+| 481 | `_batch.handed_today` | function | `handed_today()` | Returns the bytes this install has handed to Splunk today, or 0 when the stored day is not today. |
+| 611 | `main` | function | `main()` | Defines the `aethdata` search command and hands control to Splunk's command protocol. |
+| 615 | `main.AethData` | class | `AethData(GeneratingCommand)` | The `aethdata` search command behind the test data card in Setup, with the actions status, start, pause, run and mark_installed and options for index, limit and time. |
+| 621 | `main.AethData.generate` | method | `generate(self)` | Checks for an admin or the scheduler, runs the action and yields one status row with progress, licence and disk figures. Start is refused when the index already holds data from an earlier install, and a first start removes the notes of an earlier one from the spool folder. |
 
 
 ### aeternae_threat_hunting/bin/aeth_detections.py
@@ -352,45 +356,67 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 
 ### aeternae_threat_hunting/bin/aeth_hold.py
 
-*The holding folder of the queue alert action: keeps the rows of runs that could not file in files, hands them to a later run, and holds the lock against doubles.*
+*The holding folder of the queue alert action: keeps the rows of runs that could not file in files, hands them to a later run, and holds the lock against doubles and the guard for changes in the folder.*
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 56 | `Full` | class | `Full(Exception)` | Is raised when the holding folder has no room for another held run. |
-| 60 | `folder` | function | `folder()` | Returns the path of the holding folder, `var/aeternae_held` under Splunk's home. Raises `OSError` when there is no Splunk home. |
-| 68 | `private` | function | `private(path, mode)` | Sets the rights of a file or folder to the owner only; a failure is passed over, as on Windows. |
-| 76 | `made` | function | `made(*below)` | Returns the holding folder, or a folder below it, and makes it for the owner only when it is not there yet. |
-| 85 | `names` | function | `names(*below)` | Returns the sorted names in the holding folder or a folder below it; an empty list when it is not there. |
-| 93 | `waits` | function | `waits()` | Tells whether the holding folder has a held file, a claim or the lock, so that a run knows with one look whether it has to mind anything. |
-| 98 | `waiting` | function | `waiting()` | Returns the held files that nobody works on, the longest untouched first. A file that could not be filed was touched on its release and so stands behind the others. |
-| 101 | `waiting.touched` | function | `touched(name)` | Returns when a held file was last touched, or 0 when somebody has just taken it. |
-| 109 | `when` | function | `when(name)` | Returns when a held file was made, in seconds, from the date in its name; the present time when the name holds no valid date. |
-| 117 | `create` | function | `create(path, data)` | Creates a new file with these bytes for the owner only and flushes it to the disk. Raises `FileExistsError` when the name is taken and removes a half-written file. |
-| 130 | `write` | function | `write(data, path)` | Writes a file whole or not at all, through a temporary file that is renamed. On Windows the rename is tried up to five times. |
-| 148 | `remove` | function | `remove(path)` | Deletes a file and returns True when it is gone; on Windows it tries five times. |
-| 163 | `packed` | function | `packed(note)` | Returns a held run as compressed JSON. |
-| 167 | `size` | function | `size(path)` | Returns the size of a file, or 0 when it cannot be read. |
-| 174 | `room_for` | function | `room_for(n)` | Tells whether so many more bytes fit under the limit `HOLD_BYTES`. Deletes the oldest files of `bad/` to make room, and never a run that waits. |
-| 187 | `put` | function | `put(note)` | Writes one run into the holding folder and returns the file's name. Raises `Full` when the limit of files or bytes is reached and `OSError` when it cannot be written. |
-| 199 | `is_text` | function | `is_text(value)` | Tells whether a value is a text or None. |
-| 203 | `is_count` | function | `is_count(value)` | Tells whether a value is a whole number of 0 or more; True and False do not count. |
-| 207 | `flat` | function | `flat(value)` | Tells whether a value is a dict whose keys are texts and whose values are texts or None. |
-| 211 | `checked` | function | `checked(note)` | Checks the shape of a held run read from a file: version, rows, options, counts, clients and the list of alerts tried. Returns it, or raises `ValueError` with what is wrong. |
-| 231 | `read` | function | `read(path)` | Reads and checks a held file. Raises `ValueError` when it is damaged or not one of ours, and `OSError` when the disk did not give it. |
-| 241 | `claim` | function | `claim(name)` | Takes a held file for this run by renaming it to a claim with time and process number. Returns the new path, or an empty string when another run was quicker. |
-| 252 | `renew` | function | `renew(path)` | Renames a claim so that it carries the present time. Returns the new path, or an empty string when the claim is not ours any more. |
-| 262 | `rewrite` | function | `rewrite(path, note)` | Renews a claim and writes the changed run into it. Returns its path and whether it was written; writes nothing when the claim was lost, so that no second file with the same rows comes into being. |
-| 276 | `release` | function | `release(path, behind=False)` | Gives a claimed file its old name back, so that a later run finds it. With `behind` it is touched and goes behind the other waiting files. |
-| 288 | `spoil` | function | `spoil(path)` | Moves a claimed file into the folder `bad`, where it is kept for a person to look at. Returns True when it is there. |
-| 297 | `tidy` | function | `tidy()` | Releases the claims of runs that died and deletes unfinished files, both when their time is more than `CLAIM_STALE` seconds away from now. |
-| 309 | `Lock` | class | `Lock(object)` | Is a lock file that lets one run at a time read the open alerts and save, so that two runs do not both open the same alert. It holds for one machine only, and a run that cannot get it goes on without it. |
-| 313 | `Lock.__init__` | method | `__init__(self)` | Starts without a lock: no mark, and not lost. |
-| 316 | `Lock.path` | method | `path(self)` | Returns the path of the lock file in the holding folder. |
-| 319 | `Lock.look` | method | `look(self, path)` | Reads the mark in a lock file; empty bytes when it cannot be read. |
-| 326 | `Lock.take` | method | `take(self)` | Tries to get the lock for up to `LOCK_WAIT` seconds. Returns `MINE`, `BUSY` when another run had it all the time, or `NONE` when no lock can be made here. |
-| 351 | `Lock.take_over` | method | `take_over(self)` | Puts aside a lock whose holder has not touched it for `LOCK_STALE` seconds, and returns True when it is gone. When the moved file turns out to be a new lock, it is put back. |
-| 371 | `Lock.alive` | method | `alive(self)` | Touches the lock file before each request, so that nobody takes the lock for left over. Notes in `lost` when another run has taken it. |
-| 385 | `Lock.release` | method | `release(self)` | Deletes the lock file when it is still this run's own. |
+| 70 | `Full` | class | `Full(Exception)` | Is raised when the holding folder has no room for another held run. |
+| 74 | `TooLarge` | class | `TooLarge(Exception)` | Is raised when the rows of one run, unpacked, are more than one held file may have (`HOLD_OPEN`, 500 MB). |
+| 78 | `folder` | function | `folder()` | Returns the path of the holding folder, `var/aeternae_held` under Splunk's home. Raises `OSError` when there is no Splunk home. |
+| 86 | `private` | function | `private(path, mode)` | Sets the rights of a file or folder to the owner only; a failure is passed over, as on Windows. |
+| 94 | `made` | function | `made(*below)` | Returns the holding folder, or a folder below it, and makes it for the owner only when it is not there yet. |
+| 103 | `names` | function | `names(*below)` | Returns the sorted names in the holding folder or a folder below it; an empty list when it is not there. |
+| 111 | `waits` | function | `waits()` | Tells whether the holding folder has a held file, a claim or the lock, so that a run knows with one look whether it has to mind anything. |
+| 116 | `waiting` | function | `waiting()` | Returns the held files that nobody works on, the longest untouched first. A file that could not be filed was touched on its release and so stands behind the others. |
+| 119 | `waiting.touched` | function | `touched(name)` | Returns when a held file was last touched, or 0 when somebody has just taken it. |
+| 127 | `when` | function | `when(name)` | Returns when a held file was made, in seconds, from the date in its name; the present time when the name holds no valid date. |
+| 135 | `Guard` | class | `Guard(object)` | Is a lock of the operating system on the empty file `guard`: what a run looks at in the holding folder and then does there is one step. The system lets go of it when the process ends, and the file is never deleted. Held for moments only. |
+| 141 | `Guard.__init__` | method | `__init__(self)` | Starts without an open file, so without the lock. |
+| 144 | `Guard.take` | method | `take(self, wait)` | Opens the file `guard` and tries for up to `wait` seconds to lock it. Returns an empty string when it is ours, `BUSY` when another run kept it, else the text of the error. |
+| 159 | `Guard.locked` | method | `locked(self)` | Makes one try to lock the open file, with `msvcrt` on Windows and `fcntl` elsewhere, without waiting. Returns False when another process has it and raises any other `OSError`. |
+| 174 | `Guard.close` | method | `close(self)` | Closes the file when it is open; an error while closing is passed over. Closing lets go of the lock too. |
+| 182 | `Guard.give_back` | method | `give_back(self)` | Unlocks the file and closes it. Does nothing when the lock was never had. |
+| 199 | `without_guard` | function | `without_guard(why)` | Tells whether to go on without the guard: yes when the system gives no such lock at all, on Linux and macOS only; no when another run has it, and never on Windows. |
+| 206 | `guarded` | function | `guarded(instead, wait=60)` | Makes a decorator for functions that change something in the folder: they run under the guard. `instead` is the answer when another run keeps it, or when Windows cannot give it; `wait` can shorten the 5 seconds of `GUARD_WAIT`. |
+| 209 | `guarded.around` | function | `around(function)` | Wraps one function so that it runs under the guard. |
+| 211 | `guarded.around.under` | function | `under(*args, **more)` | Takes the guard, runs the function and gives the guard back. When the guard was not to be had it notes why in `missed` and returns `instead`, or goes on when `without_guard` allows it. |
+| 226 | `create` | function | `create(path, data)` | Creates a new file with these bytes for the owner only and flushes it to the disk. Raises `FileExistsError` when the name is taken and removes a half-written file. |
+| 239 | `write` | function | `write(data, path)` | Writes a file whole or not at all: under a temporary name first, which `publish` then renames. |
+| 246 | `publish` | function | `publish(temp, path)` | Gives a finished temporary file its final name; on Windows it tries up to five times. When that fails the temporary file is deleted and the error raised. |
+| 262 | `remove` | function | `remove(path)` | Deletes a file and returns True when it is gone; on Windows it tries five times. |
+| 277 | `packed` | function | `packed(note)` | Returns a held run as compressed JSON. Raises `TooLarge` when the JSON is over `HOLD_OPEN` bytes before it is compressed. |
+| 284 | `size` | function | `size(path)` | Returns the size of a file, or 0 when it cannot be read. |
+| 291 | `room_for` | function | `room_for(n)` | Tells whether so many more bytes fit under `HOLD_BYTES`, room that others have taken included. Deletes the oldest files of `bad/` only when that makes the room, and notes each in `dropped`. Never deletes a run that waits. |
+| 308 | `promised` | function | `promised(name)` | Returns the bytes a run has taken room for by the name of its `new-` file, or 0 for any other file and for one older than `CLAIM_STALE` seconds. |
+| 314 | `take_room` | function | `take_room(n)` | Takes the room for one more file by making an empty file with the size in its name, and returns its path. Looks and takes under the guard, or without it after 5 seconds. Raises `Full` at the limit of files or bytes. |
+| 332 | `put` | function | `put(note)` | Holds one run: packs it, takes the room, writes the file and gives it its final name, which it returns. Raises `Full` or `TooLarge` when there is no room and `OSError` when it cannot be written. |
+| 350 | `set_aside` | function | `set_aside(name, note)` | Writes some rows of a held run into a file of their own in `bad/`, without the guard, and returns its name. The name is made from the held file's, so doing it again after a crash writes the same file. Raises `OSError`. |
+| 358 | `is_text` | function | `is_text(value)` | Tells whether a value is a text or None. |
+| 362 | `is_count` | function | `is_count(value)` | Tells whether a value is a whole number from 0 to below 10 to the power of 15; True and False do not count. |
+| 366 | `flat` | function | `flat(value)` | Tells whether a value is a dict whose keys are texts and whose values are texts or None. |
+| 370 | `checked` | function | `checked(note)` | Checks a held run read from a file: version, rows, options, counts, the time it was held (not before 2020, not over a day ahead), clients and the alerts tried. Returns it, or raises `ValueError` with what is wrong. |
+| 392 | `at_most` | function | `at_most(fh, most)` | Reads an open file in pieces and returns its bytes. Raises `ValueError` when there are more than the number given, so that no more than that is read or unpacked. |
+| 404 | `read` | function | `read(path)` | Reads and checks a held file, at most `HOLD_BYTES` packed and `HOLD_OPEN` unpacked. Raises `ValueError` when it is damaged, too large or not one of ours, and `OSError` when the disk did not give it. |
+| 417 | `claim` | function | `claim(name)` | Takes a held file for this run by renaming it, under the guard, to a claim with time and process number. Returns the new path, or an empty string when another run was quicker or it cannot be had just now. |
+| 424 | `renew` | function | `renew(path)` | Renames a claim, under the guard, so that it carries the present time. Returns the new path, or an empty string when the claim is not ours any more or could not be renamed. |
+| 429 | `renewed` | function | `renewed(path)` | Does the work of `renew` for a caller that already has the guard. |
+| 434 | `moved` | function | `moved(path, mine)` | Renames a file and returns the new path only when a file is there under that name afterwards; else an empty string. For use under the guard, because Windows can tell two runs that the same rename worked. |
+| 444 | `rewrite` | function | `rewrite(path, note)` | Writes the changed run into a claimed file: the new content goes into a temporary file first, then `swap` puts it in place. Returns the path and whether it was written; a lost claim or a full disk leaves the old content. |
+| 460 | `swap` | function | `swap(temp, path)` | Renews the claim and puts the new content under it, both in one turn of the guard. Returns the path and whether it was written, or None when the guard was not to be had. |
+| 473 | `release` | function | `release(path, behind=False)` | Gives a claimed file its old name back, so that a later run finds it. With `behind` it is touched and goes behind the other waiting files. |
+| 486 | `finish` | function | `finish(path)` | Deletes a claimed file whose rows are filed or given up. Returns False when it is still there, was not ours any more, or the guard was not to be had. |
+| 492 | `spoil` | function | `spoil(path)` | Moves a claimed file into the folder `bad`, where it is kept for a person to look at. Returns True when it is there. |
+| 501 | `tidy` | function | `tidy()` | Releases the claims of runs that died and deletes unfinished files, both when their time is more than `CLAIM_STALE` seconds away from now. |
+| 513 | `Lock` | class | `Lock(object)` | Is a lock file that lets one run at a time read the open alerts and save, so that two runs do not both open the same alert. It holds for one machine only, and a fresh run that cannot get it goes on without it. Changes to it are made under the guard. |
+| 519 | `Lock.__init__` | method | `__init__(self)` | Starts without a lock: no mark, not lost, and no pause before the next try to renew it. |
+| 523 | `Lock.path` | method | `path(self)` | Returns the path of the lock file in the holding folder. |
+| 526 | `Lock.look` | method | `look(self, path)` | Reads the mark in a lock file; empty bytes when it cannot be read. |
+| 533 | `Lock.take` | method | `take(self)` | Tries to get the lock for up to `LOCK_WAIT` seconds. Returns `MINE`, `BUSY` when another run had it all the time, or `NONE` when no lock can be made here. |
+| 559 | `Lock.take_over` | method | `take_over(self)` | Puts aside a lock whose holder has not touched it for `LOCK_STALE` seconds, and returns True when it is gone. When the moved file turns out to be a new lock, it is put back. |
+| 579 | `Lock.alive` | method | `alive(self)` | Renews the lock before a request, so that nobody takes it for left over. When the guard was not to be had it does not try again for `TOUCH_PAUSE` seconds. |
+| 585 | `Lock.touch` | method | `touch(self)` | Sets the time of the lock file to now when it is still ours, waiting at most a second for the guard. Sets `lost` when another run has taken it or it is gone. Returns False only when the guard was not to be had. |
+| 597 | `Lock.release` | method | `release(self)` | Gives the lock back through `drop` when this run has it. |
+| 602 | `Lock.drop` | method | `drop(self)` | Deletes the lock file under the guard when it still carries this run's mark. Without the guard the file stays and is taken over when it is stale. |
 
 
 ### aeternae_threat_hunting/bin/aeth_hudson.py
@@ -678,113 +704,130 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 68 | `log` | function | `log(msg, level='INFO')` | Writes one message to stderr with its level (INFO, WARN or ERROR) and the prefix `aeth_queue:`, which Splunk puts in its alert-action log. |
-| 72 | `oneline` | function | `oneline(text)` | Replaces every control character in a text, line breaks and tabs included, by a space, so that a log line or a search stays on one line. |
-| 77 | `quoted` | function | `quoted(text)` | Escapes a value for use between double quotes in a search, on one line. |
-| 82 | `new_id` | function | `new_id(prefix)` | Returns a new id made of the prefix, today's UTC date and eight random hex digits. |
-| 87 | `Splunkd` | class | `Splunkd(object)` | Is a small client for Splunk's REST API, used by the alert action. Holds the server address and session key, a time after which no request is begun, and a function called before each request; offers calls for KV records, searches and events. |
-| 91 | `Splunkd.__init__` | method | `__init__(self, server_uri, session_key)` | Checks and stores the splunkd address and session key. Accepts https to any host and http only to this machine, skips the certificate check for this machine, and raises `ValueError` for any other address. |
-| 106 | `Splunkd.__init__.NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | Is the URL handler that keeps the opener built at start-up from following redirects with the session key. |
-| 107 | `Splunkd.__init__.NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None for a redirect answer, so the opener stored in the object does not follow it. |
-| 111 | `Splunkd.call` | method | `call(self, method, path, body=None, ctype='application/json', query=None)` | Sends one HTTP request to splunkd with the session key and a timeout of 30 seconds, or what is left of the run's reading time. Returns parsed JSON, or raw bytes when the answer is not JSON; raises `HTTPError` on a failure status and `OSError` when the time is used up. |
-| 116 | `Splunkd.call.NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | Is the URL handler that makes each single request refuse redirects, so the session key goes to splunkd only. |
-| 117 | `Splunkd.call.NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None for a redirect answer, so the request ends there and is not sent to the new address. |
-| 130 | `Splunkd.kv` | method | `kv(self, collection)` | Returns the REST path of a KV collection of this app. |
-| 133 | `Splunkd.find` | method | `find(self, collection, query, limit=1, skip=0, sort='')` | Queries a KV collection with a limit and an optional skip and sort order, and returns the matching records. |
-| 141 | `Splunkd.insert` | method | `insert(self, collection, doc)` | Adds one record to a KV collection and returns splunkd's answer. |
-| 144 | `Splunkd.update` | method | `update(self, collection, key, doc)` | Replaces the KV record that is stored under a key with the given document. |
-| 147 | `Splunkd.batch_save` | method | `batch_save(self, collection, docs)` | Inserts or replaces many KV records in one request. Each document replaces the whole record under its `_key`; returns the list of saved keys. |
-| 152 | `Splunkd.oneshot` | method | `oneshot(self, spl, max_time=10)` | Runs a short search over the last minute in this app, waits for it, and returns at most five result rows. |
-| 158 | `Splunkd.events` | method | `events(self, sourcetype, rows, host, index='')` | Writes events to an index through Splunk's simple receiver, 500 per request. An empty index name means the shared `aeth_audit` index. |
-| 198 | `passing` | function | `passing(exc)` | Tells whether a failure means "not right now": HTTP 5xx, no answer, or an answer that is not what it should be. A refusal does not. |
-| 204 | `refused` | function | `refused(exc)` | Tells whether Splunk refused a request (401 or 403). |
-| 208 | `patient` | function | `patient(read, until)` | Runs a read and asks again every few seconds until the given time while the store does not answer. For reads only; raises a refusal at once and the last failure at the end. |
-| 225 | `records` | function | `records(read)` | Returns the list of records a read gives; an empty list only when the collection does not exist (404). Any other failure, and an answer that is not a list, is raised. |
-| 239 | `scope_of` | function | `scope_of(rec)` | Reads whom a tuning or mute is for. Returns True for every client, a client id for one client (empty text for the default client), and None for a scope it does not understand, which applies to nobody. |
-| 257 | `read_all` | function | `read_all(sd, collection, query)` | Returns every matching record of a KV collection. Makes one request for up to 5,000 records and reads page by page only when that answer comes back full. |
-| 264 | `load_tunings` | function | `load_tunings(sd, now)` | Reads the active tunings from `aeth_tuning`, leaves out expired ones, and returns them by rule id with parsed conditions and scope. A record that makes no sense is left out alone. Raises when the tunings cannot be read. |
-| 295 | `tuned_out` | function | `tuned_out(row, tunings, client_id='')` | Returns the first exclusion for this client whose conditions all match a result row, or None. Values compare without regard to case, `*` is a wildcard, and each line of a field with several values counts. |
-| 314 | `suppressed` | function | `suppressed(sd, now)` | Reads the mutes that have not expired from `aeth_suppress` and returns them as a set of rule and entity, with the client id added for a mute that is for one client. Raises when they cannot be read. |
-| 334 | `is_muted` | function | `is_muted(muted, rule_id, entity, client_id='')` | Tells whether a rule is muted for an entity of a client, by a mute for all clients or for that client, on that entity or on every entity. |
-| 339 | `find_all` | function | `find_all(sd, collection, query=None)` | Reads every matching record of a KV collection in pages of 1,000 sorted by key, without repeats. Raises `ValueError` when an answer is not a list. |
-| 354 | `rules_off` | function | `rules_off(sd)` | Reads from `aeth_client_rules` which detections are switched off for which client and returns pairs of client and rule id. Raises when they cannot be read. |
-| 370 | `slug` | function | `slug(name, taken=())` | Makes a client id from a client name: lower case, other characters become a dash, at most 40 long. Adds -2, -3 and so on when the id is taken. |
-| 386 | `_items` | function | `_items(text)` | Splits a comma-separated list from a client record into lower-case items with all white space removed. |
-| 392 | `client_rules` | function | `client_rules(records, both=False, first=())` | Builds the rules that map index, host, sourcetype and server patterns to clients, most specific first, in the same order as the saved search that builds the client map. A pattern used by two clients goes to a client in `first`, else to the lower client id. |
-| 423 | `index_name` | function | `index_name(value)` | Returns a client's own evidence index in lower case, or empty text when the field is empty, names the shared index, or is not a valid index name. |
-| 430 | `make_clients` | function | `make_clients(rules=(), names=None, default='', disabled=(), evidence=None)` | Builds the lookup table that `client_of` needs: ordered rules, names, the default client's name, rules by exact index, wildcard rules, switched-off clients and evidence indexes. |
-| 446 | `removed_since` | function | `removed_since(rec, then)` | Tells whether a client was removed after the given time or shortly before it. Rows held before the removal still belong to that client. |
-| 454 | `load_clients` | function | `load_clients(sd, then=0)` | Reads the client registry from `aeth_clients`, or the older list in `aeth_settings` when there is none, and returns the table for `client_of`. For held rows (`then`) a client removed since still counts. Raises when the registry cannot be read. |
-| 465 | `load_clients.setting` | function | `setting = lambda key` | Reads one record of `aeth_settings` for the client table; an empty dict when there is none. |
-| 501 | `_like` | function | `_like(pattern, value)` | Tells whether a value fits a Splunk wildcard pattern in which `*` stands for any run of characters. Keeps split patterns in a cache. |
-| 524 | `client_of` | function | `client_of(row, clients)` | Returns the client id and name for a result row: from `aeth_client` when a pack has set it, otherwise by matching index, host, sourcetype and server. Rows that nobody claims go to the default client. |
-| 532 | `client_of.val` | function | `val = lambda k` | Returns the first line of a field of the row as trimmed text, or empty text when the row does not have the field. |
-| 541 | `client_of.ok` | function | `ok = lambda r` | Tells whether a client rule's four patterns fit the row's index, host, sourcetype and server. |
-| 561 | `governor_limit` | function | `governor_limit(sd)` | Reads the noise governor's limit (alerts per rule and client in 24 hours) from the `queue` setting. Returns 0, which means off, for a missing or unusable value; raises when the setting cannot be read. |
-| 574 | `recent_alerts` | function | `recent_alerts(sd, rule_id, client_id, since, limit)` | Counts the alerts a rule has opened for a client since a given time, and stops just above the limit. For the default client it also counts older alerts that carry no client id. Raises when they cannot be read. |
-| 577 | `recent_alerts.found` | function | `found(query, most)` | Asks for the alerts that match a query and raises `ValueError` when the answer is not a list of records. |
-| 592 | `title_of` | function | `title_of(name, rule)` | Builds an alert title from the client name and the rule name, or returns the rule name alone when there is no client name. |
-| 598 | `govern` | function | `govern(sd, rule_id, rule, now, client_id='', client='', limit=0, counts=None, made=0)` | Switches a detection off for one client when it has reached the governor's limit in 24 hours, and opens a low-severity notice alert if none is open. Returns True when the rule is silenced. When the count cannot be read it logs a WARN line and does nothing for that rule in the run. |
-| 642 | `govern.notice` | function | `notice = lambda` | Inserts the alert that says a noisy detection was switched off automatically for this client and how to switch it on again. |
-| 660 | `open_query` | function | `open_query(keys, since)` | Builds the KV query for open alerts with any of the given dedupe keys that were last seen since a given time. |
-| 665 | `key_chunks` | function | `key_chunks(keys, since)` | Splits dedupe keys into groups that each fit one lookup request: at most 200 keys and about 6,000 characters once written in the URL. |
-| 669 | `key_chunks.size` | function | `size = lambda obj` | Returns how many characters an object takes as JSON text encoded for a URL. |
-| 683 | `open_alerts` | function | `open_alerts(sd, keys, since)` | Looks up in bulk which dedupe keys already have an open alert and returns those alerts by key. Raises when the lookup fails even for a single key, so the action does not create doubles. |
-| 691 | `open_alerts.ask` | function | `ask(part)` | Asks for one group of keys and stores the alerts it finds. Splits the group in two after an HTTP error other than 503, and asks for missing keys one by one when the answer was cut off. |
-| 715 | `save_alerts` | function | `save_alerts(sd, docs, fresh, later=None)` | Saves new and updated alerts to `aeth_alerts` in batches, and those a batch did not take one at a time. Gives up on a client after 10 failures in a row. Returns the keys not saved and puts into `later` those the store could not take right now. |
-| 727 | `save_alerts.who` | function | `who = lambda doc` | Returns the client id of an alert as text; failures are counted per client. |
-| 729 | `save_alerts.one` | function | `one(doc)` | Saves a single alert by insert or update, and tries the other way when the first fails. Counts failures in a row per client and marks the client as given up after 10. |
-| 759 | `save_alerts.flush` | function | `flush(part)` | Sends one batch of alerts, checks which keys the KV store confirms, saves the others one at a time and records those that are lost. |
-| 794 | `send_events` | function | `send_events(sd, sourcetype, rows, host, failed)` | Writes evidence or audit events to each client's index in batches of 500 and falls back to the shared index when a client's index refuses them. Never raises; returns how many events could not be stored. |
-| 825 | `read_results` | function | `read_results(path)` | Reads the search results file, a CSV that may be gzipped, and returns its rows without the `__mv_` columns. A missing file gives no rows. |
-| 836 | `first` | function | `first(row, names)` | Returns the first real value among the named fields of a row, one line and at most 256 characters. Skips empty values and placeholders such as `-` or NOT_TRANSLATED. |
-| 848 | `public_ip` | function | `public_ip(ip)` | Tells whether a text is a public IP address; anything that is not an address gives False. |
-| 860 | `osint_local` | function | `osint_local(sd, ip)` | Looks up a public IP address with the app's local enrichment macro and returns blocklist hits, network and country as short text. Returns empty text for other addresses or when the search fails. |
-| 881 | `shortened` | function | `shortened(text, n)` | Cuts a text to n characters and ends it with an ellipsis when something was cut. |
-| 886 | `summarise` | function | `summarise(row, limit=6)` | Builds an alert summary from the first six filled fields of a result row, as name=value pairs of at most 600 characters in all. |
-| 892 | `dedupe_key` | function | `dedupe_key(rule_id, client_id, entity)` | Builds the key that ties hits to one alert from the rule id, the client id and the entity. Separator characters inside the parts are escaped, so two different alerts cannot share a key. |
-| 899 | `dedupe_key.bar` | function | `bar = lambda text` | Escapes the separator bar inside one part of the key, and the broken bar that is used as the escape character. |
-| 903 | `row_time` | function | `row_time(row, default=None)` | Returns a result row's `_time` in whole seconds, or the default when it is missing or not a plain number. Never raises. |
-| 915 | `hits_of` | function | `hits_of(rows)` | Adds up how often something happened: a row that sums up several events says so in `aeth_events`, any other row counts as one. |
-| 924 | `window_of` | function | `window_of(value)` | Reads the dedupe window setting in seconds. Returns 86,400 when it is missing or not a number, and never less than 0. |
-| 933 | `Unread` | class | `Unread(Exception)` | Is raised when a replay of held rows could not read something it needs; carries what it was and the error. |
-| 935 | `Unread.__init__` | method | `__init__(self, what, why)` | Keeps what could not be read and why, and makes the sentence of both. |
-| 940 | `NotNow` | class | `NotNow(Exception)` | Is raised to leave a held file to a later run, because another run has the lock or took the file. |
-| 944 | `options_of` | function | `options_of(cfg, search_name)` | Works out the options of an alert run from its configuration: rule, severity, entity fields, techniques, dedupe window and `max_alerts`. Also returns the `sendalert` command that sends rows with the same options again. |
-| 965 | `may_file` | function | `may_file(sd)` | Returns the user this run works for when that is Splunk's system user or a holder of `admin_all_objects`, else an empty string. Only their rows are held, and only they file held rows. |
-| 982 | `hold` | function | `hold(sd, payload, rows, what, exc, owners=None, tried=None)` | Puts the rows of a run that cannot file into the holding folder, with the options and reasons but no session key. Returns the file's name, or why there was no room, or two empty strings. Never raises. |
-| 1002 | `tried_before` | function | `tried_before(doc, mark, sid)` | Tells whether a stored alert already has the hits of the held rows it was tried with, so that a lost answer does not count them twice. |
-| 1010 | `alerts_by_key` | function | `alerts_by_key(sd, keys)` | Reads the alerts with these keys, open or closed, in groups, and returns them by key. Raises `ValueError` when an answer is not a list of records. |
-| 1022 | `Held` | class | `Held(object)` | Is one held run while it is being filed: the claimed file, what is in it, and what has become of its rows so far. |
-| 1024 | `Held.__init__` | method | `__init__(self, name, path, note)` | Keeps the file's name, path and content, and starts with nothing settled. |
-| 1030 | `Held.line` | method | `line(self)` | Returns the words for the log that say which rows these are: how many, of which rule and search. |
-| 1035 | `Held.waited` | method | `waited(self)` | Returns since when the rows wait, as text in UTC. |
-| 1038 | `Held.alive` | method | `alive(self)` | Renews the claim on the file when a third of its time has passed. Called before every request, so that no other run takes the file for left over. |
-| 1043 | `Held.write` | method | `write(self)` | Writes the present state of the run into its file. Returns False when the file is not ours any more or the disk did not take it. |
-| 1048 | `Held.must_write` | method | `must_write(self)` | Writes the state or stops: when it cannot be written, the file is left for a later run with `NotNow`, because a file that does not know what was saved from it would be filed twice. |
-| 1055 | `Held.owners` | method | `owners(self, clients)` | Returns the client id of each held row: as it was found when the rows were held, else worked out once from the registry and kept in the file. |
-| 1062 | `Held.cut` | method | `cut(self, rows, tried)` | Leaves only the given rows, with their clients and the alerts they were tried in, in the held run. |
-| 1067 | `Held.saving` | method | `saving(self, tried)` | Notes in the file, right before saving, which alerts the rows go into; stops when that cannot be written. |
-| 1072 | `Held.saved` | method | `saved(self, rows, tried, away, own)` | Settles the file after saving: deletes it when every row is in the queue, else keeps the rows that were not saved and puts it back. |
-| 1084 | `Held.back` | method | `back(self, own)` | Counts one more try and gives the file back behind the others with a `HELD:` line. After `REPLAY_TRIES` failures of its own it goes to `bad`. |
-| 1096 | `Held.bad` | method | `bad(self, why)` | Moves the file to the folder `bad` and logs `NOTHING FILED:` with the reason and how to send the rows again. |
-| 1102 | `Held.by_hand` | method | `by_hand(self)` | Returns the sentence that says how to send the rows again by hand, with the `sendalert` command. |
-| 1106 | `replay_one` | function | `replay_one(sd, name, end)` | Files one held file: claims, reads and checks it, files its rows and logs what came of it. Gives up rows older than `HOLD_DAYS` and damaged files. Returns whether to go on, whether an error was logged, and whether the file was filed or is stuck. |
-| 1172 | `count_against` | function | `count_against(name)` | Counts one more failure against a held file that is stuck while others are filed. Returns True when that was the last one and the file went to `bad`. |
-| 1191 | `replay` | function | `replay(sd, end, only)` | Files what waits in the holding folder for about `REPLAY_SECONDS`, the longest untouched file first, and stops when the store is away. Does nothing for a user whose rows are not held. Returns 2 when rows were given up or events were lost. |
-| 1217 | `main` | function | `main()` | Runs the alert action. With `replay` it only files held rows; otherwise it files the rows of this run through `file_rows` and then, when all alerts were saved, what waits in the holding folder. Returns the exit code. |
-| 1239 | `file_rows` | function | `file_rows(sd, payload, rows, started, held=None)` | Files the rows of one run, a fresh or a held one, through `file_with`, and always releases the lock. Returns the exit code, whether alerts could not be saved, whether something waits in the holding folder (None: nobody looked), and the number of alerts created or updated. |
-| 1244 | `file_rows.sd.alive` | function | `sd.alive = lambda` | Is called before each request while held rows are filed: renews the claim on the held file and the lock. |
-| 1252 | `file_with` | function | `file_with(sd, payload, rows, started, held, lock)` | Does the work of the alert action: groups rows by rule, entity and client, applies switches, mutes, tunings and governor, creates or updates alerts, and writes evidence and audit events. Rows that cannot be filed because the store is away are held. Returns what `file_rows` returns. |
-| 1262 | `file_with.need` | function | `need(what, read, name=rule)` | Reads something without which nothing may be filed, waiting for the store up to `STORE_WAIT`. When it still cannot be read, a fresh run holds its rows (`HELD:`) or logs `NOTHING FILED:`, and the error is raised; a held run raises `Unread`. |
-| 1267 | `file_with.need.ask` | function | `ask()` | Notes that the thing was asked for, so that the run knows whether it had to wait, and reads it. |
-| 1289 | `file_with.whose` | function | `whose(row)` | Returns the client id and name of a row: worked out now for a fresh run, taken from the held file for a held one. |
-| 1296 | `file_with.told` | function | `told(action, alert_id, rule, severity, entity, rs, c_name, cid)` | Makes the audit event of an alert that was created or updated; for held rows it also says in `held_s` how many seconds they waited. |
-| 1304 | `file_with.proof` | function | `proof(r, alert_id, rule, c_name, cid)` | Makes the evidence event of one row, without the internal fields and the search text. |
-| 1309 | `file_with.left` | function | `left(keys, some=None)` | Returns the rows of the given alerts, and for each alert what the rows were tried in: its time, its hits and the numbers of its rows. A held file keeps this. |
-| 1315 | `file_with.entity_of` | function | `entity_of(row)` | Returns the entity of a row from the chosen entity fields, or from host, user and source when they are `auto`; "(none)" when all are empty. |
-| 1468 | `file_with.new_alert` | function | `new_alert(doc, into)` | Gives a new alert its id, unique within the run, and its key, marks it as fresh and puts it into the list to be saved. |
-| 1572 | `file_with.tag` | function | `tag = lambda cid` | Returns the client id as keys spell it: "-" for the default client. |
+| 69 | `log` | function | `log(msg, level='INFO')` | Writes one message to stderr with its level (INFO, WARN or ERROR) and the prefix `aeth_queue:`, which Splunk puts in its alert-action log. |
+| 73 | `oneline` | function | `oneline(text)` | Replaces every control character in a text, line breaks and tabs included, by a space, so that a log line or a search stays on one line. |
+| 78 | `quoted` | function | `quoted(text)` | Escapes a value for use between double quotes in a search, on one line. |
+| 83 | `new_id` | function | `new_id(prefix)` | Returns a new id made of the prefix, today's UTC date and eight random hex digits. |
+| 91 | `in_time` | function | `in_time(answer, limit)` | Reads an HTTP answer piece by piece and gives up with `OSError` once the given time has passed, so that an answer that comes drop by drop has an end. Raises `IncompleteRead` when it is shorter than announced. Headers are not covered. |
+| 110 | `Splunkd` | class | `Splunkd(object)` | Is a small client for Splunk's REST API, used by the alert action. Holds the server address and session key, a time after which no request is begun and no answer read on, and a function called before each request; offers calls for KV records, searches and events. |
+| 116 | `Splunkd.__init__` | method | `__init__(self, server_uri, session_key)` | Checks and stores the splunkd address and session key. Accepts https to any host and http only to this machine, skips the certificate check for this machine, and raises `ValueError` for any other address. |
+| 131 | `Splunkd.__init__.NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | Is the URL handler that keeps the opener built at start-up from following redirects with the session key. |
+| 132 | `Splunkd.__init__.NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None for a redirect answer, so the opener stored in the object does not follow it. |
+| 136 | `Splunkd.call` | method | `call(self, method, path, body=None, ctype='application/json', query=None)` | Sends one HTTP request to splunkd with the session key and a timeout of 30 seconds, or what is left of `limit`. Returns parsed JSON or raw bytes; raises `HTTPError` on a failure status and `OSError` when the time is used up, also in the middle of an answer. |
+| 141 | `Splunkd.call.NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | Is the URL handler that makes each single request refuse redirects, so the session key goes to splunkd only. |
+| 142 | `Splunkd.call.NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None for a redirect answer, so the request ends there and is not sent to the new address. |
+| 155 | `Splunkd.kv` | method | `kv(self, collection)` | Returns the REST path of a KV collection of this app. |
+| 158 | `Splunkd.find` | method | `find(self, collection, query, limit=1, skip=0, sort='')` | Queries a KV collection with a limit and an optional skip and sort order, and returns the matching records. |
+| 166 | `Splunkd.insert` | method | `insert(self, collection, doc)` | Adds one record to a KV collection and returns splunkd's answer. |
+| 169 | `Splunkd.update` | method | `update(self, collection, key, doc)` | Replaces the KV record that is stored under a key with the given document. |
+| 172 | `Splunkd.batch_save` | method | `batch_save(self, collection, docs)` | Inserts or replaces many KV records in one request. Each document replaces the whole record under its `_key`; returns the list of saved keys. |
+| 177 | `Splunkd.oneshot` | method | `oneshot(self, spl, max_time=10)` | Runs a short search over the last minute in this app, waits for it, and returns at most five result rows. |
+| 183 | `Splunkd.events` | method | `events(self, sourcetype, rows, host, index='')` | Writes events to an index through Splunk's simple receiver, 500 per request. An empty index name means the shared `aeth_audit` index. |
+| 232 | `passing` | function | `passing(exc)` | Tells whether a failure means "not right now": HTTP 5xx, no answer, or an answer that is not what it should be. A refusal does not. |
+| 238 | `refused` | function | `refused(exc)` | Tells whether Splunk refused a request (401 or 403). |
+| 242 | `patient` | function | `patient(read, until)` | Runs a read and asks again every few seconds until the given time while the store does not answer. For reads only; raises a refusal at once and the last failure at the end. |
+| 259 | `records` | function | `records(read)` | Returns the list of records a read gives; an empty list only when the collection does not exist (404). Any other failure, and an answer that is not a list, is raised. |
+| 273 | `scope_of` | function | `scope_of(rec)` | Reads whom a tuning or mute is for. Returns True for every client, a client id for one client (empty text for the default client), and None for a scope it does not understand, which applies to nobody. |
+| 291 | `read_all` | function | `read_all(sd, collection, query)` | Returns every matching record of a KV collection. Makes one request for up to 5,000 records and reads page by page only when that answer comes back full. |
+| 298 | `load_tunings` | function | `load_tunings(sd, now)` | Reads the active tunings from `aeth_tuning`, leaves out expired ones, and returns them by rule id with parsed conditions and scope. A record that makes no sense is left out alone. Raises when the tunings cannot be read. |
+| 329 | `tuned_out` | function | `tuned_out(row, tunings, client_id='')` | Returns the first exclusion for this client whose conditions all match a result row, or None. Values compare without regard to case, `*` is a wildcard, and each line of a field with several values counts. |
+| 348 | `suppressed` | function | `suppressed(sd, now)` | Reads the mutes that have not expired from `aeth_suppress` and returns them as a set of rule and entity, with the client id added for a mute that is for one client. Raises when they cannot be read. |
+| 368 | `is_muted` | function | `is_muted(muted, rule_id, entity, client_id='')` | Tells whether a rule is muted for an entity of a client, by a mute for all clients or for that client, on that entity or on every entity. |
+| 373 | `find_all` | function | `find_all(sd, collection, query=None)` | Reads every matching record of a KV collection in pages of 1,000 sorted by key, without repeats. Raises `ValueError` when an answer is not a list. |
+| 388 | `rules_off` | function | `rules_off(sd)` | Reads from `aeth_client_rules` which detections are switched off for which client and returns pairs of client and rule id. Raises when they cannot be read. |
+| 404 | `slug` | function | `slug(name, taken=())` | Makes a client id from a client name: lower case, other characters become a dash, at most 40 long. Adds -2, -3 and so on when the id is taken. |
+| 420 | `_items` | function | `_items(text)` | Splits a comma-separated list from a client record into lower-case items with all white space removed. |
+| 426 | `client_rules` | function | `client_rules(records, both=False)` | Builds the rules that map index, host, sourcetype and server patterns to clients, in the order of the saved search that builds the client map: a client's own evidence index first, then most specific first. A pattern of two clients goes to the lower client id. |
+| 456 | `index_name` | function | `index_name(value)` | Returns a client's own evidence index in lower case, or empty text when the field is empty, names the shared index, or is not a valid index name. |
+| 463 | `make_clients` | function | `make_clients(rules=(), names=None, default='', disabled=(), evidence=None, changed=False)` | Builds the table that `client_of` needs: ordered rules, names, the default client's name, rules by exact index, wildcard rules, switched-off clients, evidence indexes, and whether the clients were changed since the rows were held. |
+| 480 | `map_time` | function | `map_time()` | Returns when Setup last wrote the file of the client map, or None when there is no such file. Raises `OSError` when the system does not say. |
+| 489 | `clients_changed` | function | `clients_changed(records, then)` | Tells whether the clients were or may have been changed since a time, by the time of the map file and the times in the client records. What cannot be known counts as changed; a site without clients and without a map file has not changed. |
+| 515 | `load_clients` | function | `load_clients(sd, then=0)` | Reads the client registry from `aeth_clients`, or the older list in `aeth_settings`, and returns the table for `client_of`. For held rows (`then`) it also notes whether the clients were changed since. Raises when they cannot be read. |
+| 526 | `load_clients.setting` | function | `setting = lambda key` | Reads one record of `aeth_settings` for the client table; an empty dict when there is none. |
+| 562 | `_like` | function | `_like(pattern, value)` | Tells whether a value fits a Splunk wildcard pattern in which `*` stands for any run of characters. Keeps split patterns in a cache. |
+| 585 | `client_of` | function | `client_of(row, clients)` | Returns the client id and name for a result row: from `aeth_client` when a pack has set it, otherwise by matching index, host, sourcetype and server. Rows that nobody claims go to the default client. |
+| 593 | `client_of.val` | function | `val = lambda k` | Returns the first line of a field of the row as trimmed text, or empty text when the row does not have the field. |
+| 602 | `client_of.ok` | function | `ok = lambda r` | Tells whether a client rule's four patterns fit the row's index, host, sourcetype and server. |
+| 622 | `owner_known` | function | `owner_known(row)` | Tells whether a row has the same client whatever the registry says: it carries a client id in `aeth_client`, or it has no index to match. |
+| 624 | `owner_known.val` | function | `val = lambda k` | Returns the first line of a field as text without white space around it. |
+| 628 | `governor_limit` | function | `governor_limit(sd)` | Reads the noise governor's limit (alerts per rule and client in 24 hours) from the `queue` setting. Returns 0, which means off, for a missing or unusable value; raises when the setting cannot be read. |
+| 641 | `recent_alerts` | function | `recent_alerts(sd, rule_id, client_id, since, limit)` | Counts the alerts a rule has opened for a client since a given time, and stops just above the limit. For the default client it also counts older alerts that carry no client id. Raises when they cannot be read. |
+| 644 | `recent_alerts.found` | function | `found(query, most)` | Asks for the alerts that match a query and raises `ValueError` when the answer is not a list of records. |
+| 659 | `title_of` | function | `title_of(name, rule)` | Builds an alert title from the client name and the rule name, or returns the rule name alone when there is no client name. |
+| 665 | `govern` | function | `govern(sd, rule_id, rule, now, client_id='', client='', limit=0, counts=None, made=0)` | Switches a detection off for one client when it has reached the governor's limit in 24 hours, and opens a low-severity notice alert if none is open. Returns True when the rule is silenced. When the count cannot be read it logs a WARN line and does nothing for that rule in the run. |
+| 709 | `govern.notice` | function | `notice = lambda` | Inserts the alert that says a noisy detection was switched off automatically for this client and how to switch it on again. |
+| 727 | `open_query` | function | `open_query(keys, since)` | Builds the KV query for open alerts with any of the given dedupe keys that were last seen since a given time. |
+| 732 | `key_chunks` | function | `key_chunks(keys, since)` | Splits dedupe keys into groups that each fit one lookup request: at most 200 keys and about 6,000 characters once written in the URL. |
+| 736 | `key_chunks.size` | function | `size = lambda obj` | Returns how many characters an object takes as JSON text encoded for a URL. |
+| 750 | `open_alerts` | function | `open_alerts(sd, keys, since)` | Looks up in bulk which dedupe keys already have an open alert and returns those alerts by key. Raises when the lookup fails even for a single key, so the action does not create doubles. |
+| 758 | `open_alerts.ask` | function | `ask(part)` | Asks for one group of keys and stores the alerts it finds. Splits the group in two after an HTTP error other than 503, and asks for missing keys one by one when the answer was cut off. |
+| 782 | `save_alerts` | function | `save_alerts(sd, docs, fresh, later=None)` | Saves new and updated alerts to `aeth_alerts` in batches, and those a batch did not take one at a time. Gives up on a client after 10 failures in a row. Returns the keys not saved and puts into `later` those the store could not take right now. |
+| 794 | `save_alerts.who` | function | `who = lambda doc` | Returns the client id of an alert as text; failures are counted per client. |
+| 796 | `save_alerts.one` | function | `one(doc)` | Saves a single alert by insert or update, and tries the other way when the first fails. Counts failures in a row per client and marks the client as given up after 10. |
+| 826 | `save_alerts.flush` | function | `flush(part)` | Sends one batch of alerts, checks which keys the KV store confirms, saves the others one at a time and records those that are lost. |
+| 861 | `send_events` | function | `send_events(sd, sourcetype, rows, host, failed)` | Writes evidence or audit events to each client's index in batches of 500 and falls back to the shared index when a client's index refuses them. Never raises; returns how many events could not be stored. |
+| 892 | `read_results` | function | `read_results(path, broken=None)` | Reads the search results file, a CSV that may be gzipped, without the `__mv_` columns; long fields and NUL bytes do not stop it. A missing file gives no rows. A damaged one gives the rows before the damage and puts the error into `broken`, or raises when that is not given. |
+| 913 | `first` | function | `first(row, names)` | Returns the first real value among the named fields of a row, one line and at most 256 characters. Skips empty values and placeholders such as `-` or NOT_TRANSLATED. |
+| 925 | `public_ip` | function | `public_ip(ip)` | Tells whether a text is a public IP address; anything that is not an address gives False. |
+| 937 | `osint_local` | function | `osint_local(sd, ip)` | Looks up a public IP address with the app's local enrichment macro and returns blocklist hits, network and country as short text. Returns empty text for other addresses or when the search fails. |
+| 958 | `shortened` | function | `shortened(text, n)` | Cuts a text to n characters and ends it with an ellipsis when something was cut. |
+| 963 | `summarise` | function | `summarise(row, limit=6)` | Builds an alert summary from the first six filled fields of a result row, as name=value pairs of at most 600 characters in all. |
+| 969 | `dedupe_key` | function | `dedupe_key(rule_id, client_id, entity)` | Builds the key that ties hits to one alert from the rule id, the client id and the entity. Separator characters inside the parts are escaped, so two different alerts cannot share a key. |
+| 976 | `dedupe_key.bar` | function | `bar = lambda text` | Escapes the separator bar inside one part of the key, and the broken bar that is used as the escape character. |
+| 980 | `row_time` | function | `row_time(row, default=None)` | Returns a result row's `_time` in whole seconds, or the default when it is missing or not a plain number. Never raises. |
+| 992 | `hits_of` | function | `hits_of(rows)` | Adds up how often something happened: a row that sums up several events says so in `aeth_events`, any other row counts as one. |
+| 1001 | `number` | function | `number(doc, field, instead=0, damaged=None)` | Returns a whole number from a field of a stored alert, or `instead` when it is empty. A damaged value counts as `damaged` and is logged with the alert's id, so that one bad record does not stop the run. |
+| 1015 | `window_of` | function | `window_of(value)` | Reads the dedupe window setting in seconds. Returns 86,400 when it is missing or not a number, and never less than 0. |
+| 1027 | `Unread` | class | `Unread(Exception)` | Is raised when a replay of held rows could not read something it needs; carries what it was and the error. |
+| 1029 | `Unread.__init__` | method | `__init__(self, what, why)` | Keeps what could not be read and why, and makes the sentence of both. |
+| 1034 | `NotNow` | class | `NotNow(Exception)` | Is raised to leave a held file to a later run, because another run has the lock or took the file. |
+| 1038 | `options_of` | function | `options_of(cfg, search_name)` | Works out the options of an alert run from its configuration: rule, severity, entity fields, techniques, dedupe window and `max_alerts`. Also returns the `sendalert` command that sends rows with the same options again. |
+| 1059 | `may_file` | function | `may_file(sd)` | Asks splunkd who this run works for, within 30 seconds of its own. Returns the user when that is Splunk's system user or a holder of `admin_all_objects`, else an empty string. Only their rows are held, and only they file held rows. |
+| 1076 | `hold` | function | `hold(sd, payload, rows, what, exc, owners=None, tried=None)` | Puts the rows of a run into the holding folder, with options and reason but no session key. Returns the file's name, or why there was no room, or two empty strings. Logs each file of `bad/` that was deleted to make room. Never raises. |
+| 1103 | `tried_before` | function | `tried_before(doc, mark, sid)` | Tells whether a stored alert already has the hits of the held rows it was tried with, so that a lost answer does not count them twice. |
+| 1111 | `alerts_by_key` | function | `alerts_by_key(sd, keys)` | Reads the alerts with these keys, open or closed, in groups, and returns them by key. Raises `ValueError` when an answer is not a list of records. |
+| 1123 | `Held` | class | `Held(object)` | Is one held run while it is being filed: the claimed file, what is in it, and what has become of its rows so far: filed, still waiting, set aside, or saved with the events still to write. |
+| 1125 | `Held.__init__` | method | `__init__(self, name, path, note)` | Keeps the file's name, path and content, and starts with nothing settled, nothing given up and no events owed. |
+| 1134 | `Held.line` | method | `line(self)` | Returns the words for the log that say which rows these are: how many, of which rule and search. |
+| 1139 | `Held.waited` | method | `waited(self)` | Returns since when the rows wait, as text in UTC. |
+| 1142 | `Held.alive` | method | `alive(self)` | Renews the claim on the file when a third of its time has passed. Called before every request, so that no other run takes the file for left over. |
+| 1147 | `Held.write` | method | `write(self)` | Writes the present state of the run into its file. Returns False when the file is not ours any more or the disk did not take it. |
+| 1152 | `Held.must_write` | method | `must_write(self)` | Writes the state or stops: when it cannot be written, the file is left for a later run with `NotNow`, because a file that does not know what was saved from it would be filed twice. |
+| 1159 | `Held.owners` | method | `owners(self, clients)` | Returns the client id of each held row: as it was found when the rows were held, else worked out once from the registry. The answer goes into the note, so it is not worked out again. |
+| 1166 | `Held.unknown` | method | `unknown(self, clients)` | When the clients were changed since, takes out the rows whose client was not found and that do not carry one, puts them into `bad/` in a file of their own and logs `NOTHING FILED:`. Returns False when no row is left; raises `NotNow` when they cannot be set aside. |
+| 1197 | `Held.cut` | method | `cut(self, rows, tried)` | Leaves only the given rows, with their clients and the alerts they were tried in, in the held run. |
+| 1202 | `Held.saving` | method | `saving(self, tried)` | Notes in the file, right before saving, which alerts the rows go into; stops when that cannot be written. |
+| 1207 | `Held.saved` | method | `saved(self, rows, tried, away, own)` | Settles the file after saving: deletes it when every row is in the queue, and sets `owed` when that fails, so that a later run writes the events. Otherwise it keeps the rows that were not saved and puts the file back. |
+| 1218 | `Held.back` | method | `back(self, own, some=False)` | Counts one more try and gives the file back behind the others with a `HELD:` line. After `REPLAY_TRIES` failures of its own it goes to `bad`, but not while the file still has rows whose alerts were saved. |
+| 1231 | `Held.bad` | method | `bad(self, why, more='')` | Moves the file to the folder `bad`, unless it is there already, and logs `NOTHING FILED:` with the reason, how to send the rows again, and a warning when some of the alerts may be saved. |
+| 1239 | `Held.maybe_saved` | method | `maybe_saved(self)` | Returns the warning that some of the alerts may be saved already, when an earlier try is on record and was not settled; else an empty string. |
+| 1243 | `Held.all_saved` | method | `all_saved(self, sd, end)` | Asks the store whether every row of the file is in an alert that was saved, so that only the events are missing. Returns False when the store does not say. |
+| 1254 | `Held.by_hand` | method | `by_hand(self)` | Returns the sentence that says how to send the rows again by hand, with the `sendalert` command. |
+| 1258 | `replay_one` | function | `replay_one(sd, name, end)` | Files one held file: claims, reads and checks it, files its rows and logs what came of it. Gives up damaged files and, unless all their alerts are saved, rows older than `HOLD_DAYS`. Returns whether to go on, whether an error was logged, and `FILED`, `STUCK` or nothing. |
+| 1336 | `count_against` | function | `count_against(name)` | Counts one more failure against a held file that is stuck while others are filed. Returns True when that was the last one and the file went to `bad`. A file whose alerts may be saved already is not counted. |
+| 1358 | `replay` | function | `replay(sd, end, only)` | Files what waits in the holding folder for about `REPLAY_SECONDS`, the longest untouched file first, and stops when the store is away. Does nothing for a user whose rows are not held. Without the guard it only logs what waits, or goes on where that is allowed. Returns 0 or 2. |
+| 1404 | `Fate` | class | `Fate(object)` | Keeps for `main` what became of the rows of a fresh run: what was read, whether the log has named them, whether saving has begun or ended, and how to find their clients and the alerts they were tried in. |
+| 1406 | `Fate.__init__` | method | `__init__(self)` | Starts with nothing read, nothing said and nothing saved. |
+| 1410 | `Fate.__init__.self.owners` | function | `self.owners = lambda` | Returns None until the clients of the rows are known; `tried` starts as the same function. |
+| 1413 | `again_of` | function | `again_of(payload)` | Returns the name and id of the search for a log line, and the `sendalert` that sends its rows again. Works with a damaged payload too: then it is a search that is not known. |
+| 1422 | `fair` | function | `fair(payload)` | Checks that the payload is an object with options and a results file as Splunk gives them, turns the options into text and returns it. Raises `ValueError` when it is something else. |
+| 1431 | `unread` | function | `unread(payload, why, rows=0)` | Logs `NOTHING FILED:` for rows that are in the results file and cannot be read from it, with the way to send them again; when some rows could be read, it says how many of them are filed. |
+| 1438 | `give_up` | function | `give_up(sd, fate, exc)` | Decides about the rows when a fresh run ends with an error nobody foresaw: it holds them and logs `HELD:`, or logs `NOTHING FILED:`. After the alerts were saved it only says that evidence may be missing. Does nothing when the rows were already named. |
+| 1472 | `main` | function | `main()` | Runs the alert action. With `replay` it only files held rows; otherwise it reads the results, files them through `file_rows` and then, when all alerts were saved, files what waits. On an error it calls `give_up` and raises again. Returns the exit code. |
+| 1516 | `guard_said` | function | `guard_said()` | Logs once, as a warning, that this run went on without the guard of the holding folder, and why. |
+| 1525 | `file_rows` | function | `file_rows(sd, payload, rows, started, held=None, fate=None)` | Files the rows of one run, a fresh or a held one, through `file_with`, and always releases the lock. Returns the exit code, whether alerts could not be saved, whether something waits in the holding folder (None: nobody looked), and the number of alerts created or updated. |
+| 1530 | `file_rows.sd.alive` | function | `sd.alive = lambda` | Is called before each request while held rows are filed: renews the claim on the held file and the lock. |
+| 1540 | `file_with` | function | `file_with(sd, payload, rows, started, held, lock, fate)` | Does the work of the alert action: groups rows by rule, entity and client, applies switches, mutes, tunings and governor, saves alerts, then writes evidence and audit events. Rows the store cannot take now are held; alerts Splunk refuses are named in the log. Returns what `file_rows` returns. |
+| 1550 | `file_with.need` | function | `need(what, read, name=rule)` | Reads something without which nothing may be filed, waiting for the store up to `STORE_WAIT`. When it still cannot be read, a fresh run holds its rows (`HELD:`) or logs `NOTHING FILED:`, and the error is raised; a held run raises `Unread`. |
+| 1555 | `file_with.need.ask` | function | `ask()` | Notes that the thing was asked for, so that the run knows whether it had to wait, and reads it. |
+| 1578 | `file_with.whose` | function | `whose(row)` | Returns the client id and name of a row: worked out now for a fresh run, taken from the held file for a held one. |
+| 1585 | `file_with.told` | function | `told(action, alert_id, rule, severity, entity, rs, c_name, cid)` | Makes the audit event of an alert that was created or updated; for held rows it also says in `held_s` how many seconds they waited. |
+| 1593 | `file_with.proof` | function | `proof(r, alert_id, rule, c_name, cid)` | Makes the evidence event of one row, without the internal fields and the search text. |
+| 1598 | `file_with.left` | function | `left(keys, some=None)` | Returns the rows of the given alerts, and for each alert what the rows were tried in: its time, its hits and the numbers of its rows. A held file keeps this. |
+| 1604 | `file_with.entity_of` | function | `entity_of(row)` | Returns the entity of a row from the chosen entity fields, or from host, user and source when they are `auto`; "(none)" when all are empty. |
+| 1619 | `file_with.fate.owners` | function | `fate.owners = lambda` | Returns the client id of each row of the run, for `give_up`. |
+| 1766 | `file_with.new_alert` | function | `new_alert(doc, into)` | Gives a new alert its id, unique within the run, and its key, marks it as fresh and puts it into the list to be saved. |
+| 1881 | `file_with.tag` | function | `tag = lambda cid` | Returns the client id as keys spell it: "-" for the default client. |
 
 
 ### aeternae_threat_hunting/bin/aeth_replay.py

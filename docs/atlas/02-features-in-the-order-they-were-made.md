@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-219 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-28 15:25:28 UTC** (December 28, 2026, 10:25:28 AM EST). This book was made from the source as it stood on **2026-12-28 15:56:08 UTC** (December 28, 2026, 10:56:08 AM EST).
+227 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-28 18:41:42 UTC** (December 28, 2026, 1:41:42 PM EST). This book was made from the source as it stood on **2026-12-28 19:26:01 UTC** (December 28, 2026, 2:26:01 PM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -225,8 +225,16 @@
 | 215 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **Alert runs that cannot file keep their rows** | Triage | When the store still does not answer, the rows of the system's and the admins' searches go into a file and are filed later, by the rules of that moment and for the client they were found for. At most 500 files, 200 MB and 7 days. |
 | 216 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **Held rows are filed every five minutes** | Triage | The search "AETH Queue - File held rows" and every later run of the system or an admin file what waits. Engine health counts it, and the search "SOC engine problem" speaks up after ten minutes. |
 | 217 | 2026-12-28 14:37:40 | 0.11.0 build 183 | **One run at a time where doubles could arise** | Triage | Runs that had to wait, and runs that file held rows, take turns between reading the open alerts and saving, so that two of them rarely open the same alert. The lock holds on one server. |
-| 218 | 2026-12-28 14:46:25 | 0.11.0 build 183 | **The purge says what stayed** | Backup and audit | Deleting old closed alerts goes on past one that cannot be deleted, takes the notes page by page and the alert last, and says how many stayed and why. |
+| 218 | 2026-12-28 14:46:25 | 0.11.0 build 183 | **The purge says what stayed** | Backup and audit | Deleting old closed alerts goes on past one that cannot be deleted, takes the notes page by page and the alert last, keeps an alert that got a new note meanwhile, and says how many stayed and why. |
 | 219 | 2026-12-28 15:25:28 | 0.11.0 build 183 | **Test data: files that may be missing** | Test data and replay | A file of which Splunk did not say whether it took it is not handed over a second time. It is counted and named as one that may be missing. |
+| 220 | 2026-12-28 16:45:11 | 0.11.0 build 183 | **One batch of test data at a time** | Setup | The operating system keeps two batches of one machine apart, and a note beside each file says whether Splunk took it. A file of which that is not known is counted as may be missing. |
+| 221 | 2026-12-28 16:46:44 | 0.11.0 build 183 | **A client's evidence index comes first** | Clients and access | No other client's pattern takes in a client's own evidence index, whatever host, sourcetype or server it names. The map, the search macros and the alert action keep the same order. |
+| 222 | 2026-12-28 16:59:06 | 0.11.0 build 183 | **Rows whose client is not known any more are not guessed** | Triage | When the clients were changed while rows waited, rows that carry no client are set aside in the folder bad and named in the log; the other rows are filed. |
+| 223 | 2026-12-28 17:18:12 | 0.11.0 build 183 | **A guard for the folder of held rows** | Triage | What a run looks at in the folder of held rows and then acts on is one step under a lock of the operating system, so that two runs cannot take one held file. The lock holds on one server. |
+| 224 | 2026-12-28 17:56:21 | 0.11.0 build 183 | **A damaged list of ticket systems is shown for repair** | Setup | A saved list of your own ticket systems that is damaged is not taken for none. Setup says what is wrong, shows the text in its box, and saves no ticketing settings until it is right. |
+| 225 | 2026-12-28 17:56:21 | 0.11.0 build 183 | **Setup asks for the client map to be written again** | Setup | After an update that changes how the client map is written, Setup tells a site with clients to press Save clients once. |
+| 226 | 2026-12-28 18:19:23 | 0.11.0 build 183 | **Every row is filed, held or named** | Triage | A row that a search found becomes part of an alert, waits in a file, or is named in a log line that says how to send it again, also when a run ends with an error or its results file is damaged. |
+| 227 | 2026-12-28 18:41:42 | 0.11.0 build 183 | **Finish setup waits for the Command center** | Setup | After setup is finished the page waits until Splunk shows the Command center, because Splunk 10 shows a page of its own for about ten seconds. After 45 seconds it opens it in any case. |
 
 
 ## Versions

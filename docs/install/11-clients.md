@@ -172,16 +172,19 @@ Lines copied from a spreadsheet, with tabs, work too. Press **Add these clients*
  [1] Does the row carry a client id already (aeth_client)?  ---- yes --> that client
       | no, or "-"
       v
- [2] Does a rule with a server, host or source type fit?    ---- yes --> its client
+ [2] Is the index a client's own evidence index?            ---- yes --> that client
+      | no              (the shared aeth_audit is nobody's own)
+      v
+ [3] Does a rule with a server, host or source type fit?    ---- yes --> its client
       |     if several fit, the most exact one wins:
       |       points:  server 8,  host 4,  source type 2,  exact index name 1
       |       a tie:   the longer index pattern, then the lower client id
       | no
       v
- [3] Does a client name this index exactly?                 ---- yes --> that client
+ [4] Does a client name this index exactly?                 ---- yes --> that client
       | no
       v
- [4] Does an index pattern with * fit? (the longest wins)   ---- yes --> its client
+ [5] Does an index pattern with * fit? (the longest wins)   ---- yes --> its client
       | no
       v
      "-"  the default client: this site
@@ -190,17 +193,20 @@ Lines copied from a spreadsheet, with tabs, work too. Press **Add these clients*
      is this client switched off?  ---- yes --> no alert
 ```
 
-Capital and small letters make no difference. `*` stands for any number of any characters.
+Capital and small letters make no difference. `*` stands for any number of any characters. When two clients have the same pattern, or two patterns are equal in everything, the lower client id gets the event.
+
+This is the order since build 183. Before, another client's pattern with a host, source type or server could take in evidence, and packs gave equal patterns to the higher id. The packs go by the tables that **Save clients** writes, so press it once after the
+upgrade; until then they label rows in the old order, while the queue already uses the new one for rows that carry no client.
 
 **Examples.** Four clients: *ACME* has the pattern `acme_*`. *ACME Fund* has the index `acme_fund`. *Gamma* has `shared_fw` with the hosts `gamma-*`.
 *Delta* has the pattern `shared_*`.
 
 | Event | Client | Why |
 |---|---|---|
-| index `acme_win` | ACME | the pattern fits [4] |
-| index `acme_fund` | ACME Fund | an exact name wins over a pattern [3] |
-| index `shared_fw`, host `gamma-fw1` | Gamma | a rule with a host wins [2] |
-| index `shared_fw`, host `other` | Delta | Gamma's rule does not fit; the pattern does [4] |
+| index `acme_win` | ACME | the pattern fits [5] |
+| index `acme_fund` | ACME Fund | an exact name wins over a pattern [4] |
+| index `shared_fw`, host `gamma-fw1` | Gamma | a rule with a host wins [3] |
+| index `shared_fw`, host `other` | Delta | Gamma's rule does not fit; the pattern does [5] |
 | index `main` | this site | nobody claims it |
 
 **Look it up yourself.** This shows which client each index of the last day belongs to. Rows with `-` belong to nobody:
@@ -523,6 +529,7 @@ So **Off** is right for a pause: a contract on hold, a client in the middle of a
 | Change | What to know |
 |---|---|
 | **The name** | Change it in the row, save. Lists show the new name for old alerts too, because they know the client by its id. |
+| **Anything, after an outage** | First look whether rows wait to be filed (**Runs held / filed later** on Engine health). Saving the clients then can keep rows out of the queue: "Rows that wait to be filed" in 5.3. |
 | **A new index** | Add it to **Indexes**, save, then **Setup > Data**: **Scan again**, **Add new index**. If the client has a role: **Setup > Access**, **Create or update the role** again, or its users cannot search the new index. |
 | **From a shared index to one of its own** | Create the index, point the senders to it, add it to the client. The host patterns must go, but as long as the old index is still in the list they are needed. So wait until the old index has no more new events; then change both in one save. |
 | **Two clients become one** | Add the indexes of the second to the first and remove the second in the same save. Alerts of the second keep its name. |
@@ -722,7 +729,7 @@ still in Splunk.
 | ... the index "..." cannot be created: ... | Small letters, digits, `_` and `-`, first a letter or a digit, at most 80 characters; not `main`, `summary`, `history`, and nothing that begins with `_`. |
 | ... the evidence index ... is one of this client's own log indexes. / ... is a log index of client "...". | Evidence needs an index without logs. |
 | ... have the same evidence index (...) | One for each, or leave both empty. |
-| The pattern ... of client "A" covers ..., the evidence index of client "B". | Make the pattern narrower. Otherwise A would read B's evidence as logs. |
+| The pattern ... of client "A" covers ..., the evidence index of client "B". | Make the pattern of A narrower, or give B's evidence index a name it does not cover. |
 | ... there is no index ... on this Splunk, so this client's evidence would be lost. | Create it first, or empty the field. |
 | ... the evidence index ... already takes in logs (...). | Name another index. |
 | ... the Jira project key "..." is not a project key / "..." is not a domain name / AI alerts per run must be a whole number from 1 to 500 / "..." is not a Splunk role name | Correct the field under **More**. |
@@ -747,6 +754,8 @@ still in Splunk.
 |---|---|
 | The clients were saved, but the client map could not be rebuilt (...). | Alerts still get their client from the old map. Press **Save clients** again. |
 | The client map has not been built from this list yet: press Save clients. | The same, seen when the page opens. |
+| The client map was written by an earlier version of the app: press Save clients to write it again. | Seen once after an upgrade to build 183. Press it (C.4). |
+| ... That the map is new could not be noted, so Save clients writes it once more next time. | The clients are saved and the map is right. The page may ask once more. |
 | 2 search macros are not written yet or out of date: press Save clients to write them. | Normal after an upgrade. |
 | Could not read the client registry (...). ... looks again by itself… | The KV store does not answer, mostly because Splunk was just started. Wait: the list comes by itself. |
 | Could not read the client registry (...), so clients cannot be saved from this page right now. | It did not answer for about three minutes, or Splunk refused it. The button **Read again** stands below: press it later, after a refusal once you are signed in as admin. What you typed into the list stays. |
@@ -756,8 +765,9 @@ still in Splunk.
 ### C.14 Behind the curtain
 
 The client list is the KV collection `aeth_clients`. From it the saved search `AETH Clients - Rebuild map` writes the two tables that detections look
-clients up in: `aeth_client_index` for exact index names, and the lookup `aeth_client_map` for everything with a pattern. **Save clients** starts it.
-Do not edit these by hand: Setup checks what it writes, a search does not. The design in full is in `TENANCY.md` in the source.
+clients up in: `aeth_client_index` for exact index names, and the lookup `aeth_client_map` for everything with a pattern. In the first one the key of an evidence index begins with `ev:`,
+that of any other index with `ix:`; so the detections know which one comes before every pattern. **Save clients** starts the search.
+Do not edit these by hand: Setup checks what it writes, a search does not. A client record written by something else can be read in different ways by the search, by Setup and by the queue, for example a mode in capitals or a list like `*,pc1`. The design in full is in `TENANCY.md` in the source.
 
 ---
 

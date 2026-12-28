@@ -158,7 +158,7 @@ sequenceDiagram
 
 A pack looks at the hour that ended five minutes ago, so late events still count. The rows of all its rules arrive at the alert action together;
 the action sorts them into groups and decides for each group whether it is a new alert or another hit on an open one. When the KV store does not answer, the action waits up to three minutes and then puts the rows into a file
-under `$SPLUNK_HOME/var/aeternae_held`; a later run files them by the rules of that moment. A person, a client user or
+under `$SPLUNK_HOME/var/aeternae_held`; a later run files them by the rules of that moment. Every row a search found is filed, held, or named in the log with the way to send it again. A person, a client user or
 the AI then works the alert. Every step leaves an audit event with the alert's id, so the whole history can be searched later.
 
 
@@ -307,7 +307,7 @@ flowchart TD
 ```
 
 A client record says which data is the client's: index patterns, and if needed host, source type and server patterns. One save writes the lookup tables, a search
-macro for that client and, on request, a Splunk role that can search only the client's indexes. The most specific pattern wins; a row that no client
+macro for that client and, on request, a Splunk role that can search only the client's indexes. A client's own evidence index comes before every pattern; then the most specific pattern wins; a row that no client
 claims belongs to the site itself. From then on the id travels with the row into the alert, the evidence, the tasks, the tuning and the ticket. One client's
 exclusion or mute is never applied to another client's rows.
 

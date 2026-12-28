@@ -117,13 +117,14 @@ Do not guess from the client list. Look at one wrong alert, because the row behi
 Then go through it in the order of the code (`client_of()` in `bin/aeth_queue.py`). The first that applies decides:
 
 1. **The row carries an id in `aeth_client`** (not empty, not `-`): taken as it is. The detection worked it out from the map
-   by the rules in 3 and 4, so look there for the pattern that won. If the `aeth_client_tstats` search from (b) already gives the right client, the map was old when the detection ran.
+   by the rules in 3 to 5, so look there for the pattern that won. If the `aeth_client_tstats` search from (b) already gives the right client, the map was old when the detection ran.
 2. **The row has no `index`**: this site. The detection counted the index away (`stats ... by user`). It needs `` `aeth_client` `` before the count and `aeth_client` in the `by`. This is the usual reason in own alerts and
    packs, and no change under Setup > Clients cures it.
-3. **Rules with a server, host or sourcetype pattern**: server 8 points, host 4, sourcetype 2, exact index name 1; the most points win, then the longer index pattern, then the lower client id. So `shared_*` with host `gamma-*`
+3. **A client's own evidence index** comes before every pattern (not the shared `aeth_audit`). Packs go by the map: one written before build 183 has the old order until **Save clients** is pressed once.
+4. **Rules with a server, host or sourcetype pattern**: server 8 points, host 4, sourcetype 2, exact index name 1; the most points win, then the longer index pattern, then the lower client id. So `shared_*` with host `gamma-*`
    beats another client's exact `shared_fw`. A missing host counts as `-`.
-4. **An exact index name** (evidence indexes count too), then **an index pattern with `*`**, the longest first.
-5. **Nothing fits**: this site. A typing error, a new host outside its pattern, a removed client, or an index nobody claimed.
+5. **An exact index name**, then **an index pattern with `*`**, the longest first.
+6. **Nothing fits**: this site. A typing error, a new host outside its pattern, a removed client, or an index nobody claimed.
 
 Afterwards: **a client that is off** keeps its rules, so its rows open *no alert at all*; they do not fall to this site. Three more causes:
 

@@ -44,7 +44,10 @@ From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the 
 
 ```text
 state = aeth_settings/attackdata (or attackdata:<index>); leave if it is off
-leave if another batch holds the lease (900 s)
+leave if another batch holds the lease (900 s)              # for a batch on another search head
+lock <folder of the index>.lock, by the operating system     # one batch at a time on this machine
+    another batch has it: leave. It cannot be made: say so in the state, leave
+read the state again; leave if one of the first two holds now
 repeat until time, licence, disk, limit or the end of the list:
     delete raw files that Splunk has finished reading
     batch = next files of lookups/aeth_attack_manifest.csv: 25 files, 300 MB at most
@@ -52,8 +55,10 @@ repeat until time, licence, disk, limit or the end of the list:
     for file in batch:
         stop if somebody pressed Pause, or less than file + 2 GB is free
         download to $SPLUNK_HOME/var/spool/aeternae_attackdata/<index>/, compare the size
-        write a note beside it, hand it to Splunk as a oneshot input, once
+        write the note "unsure" beside it, hand it to Splunk as a oneshot input, once
+        Splunk took it: the note says "taken". Refused, or no connection: failed, tried again later
         no answer from Splunk, and not in its list: marked unsure, never handed over again
+        a file with a note from an earlier run is not handed over again; only "taken" counts as taken
         save the state (a Pause pressed meanwhile stays) before the next file
     files that failed are tried again, in 2 more rounds
 ```
@@ -79,6 +84,8 @@ say whether it took them), `pending`, `last_error`, `index`,
 | `the install state could not be read (<Type>)` | an unreadable state, or an answer that is not that record, is never taken for an empty one |
 | `the install state could not be saved: Splunk's store does not answer. ...`, `the install state could not be saved (<Type>)` | a write is sent once and not repeated |
 | `stopped: Splunk did not say how much of today's licence is used` (in `note`) | the licence pages did not answer |
+| `<path>.lock could not be locked (<Type>), so no batch was started` (with `stopped: ` before it in `note`) | the lock file could not be made or locked |
+| `another batch is running` (in `note` of the row that `run` returns) | the lock or the lease is held |
 | `the test data command failed: <Type>` | anything else |
 
 **Example**
@@ -130,7 +137,7 @@ say whether it took them), `pending`, `last_error`, `index`,
 
 **Operation.** `run` reads each collection by key in pages of 2,000, drops `_user`, writes to a temporary file and swaps it in. `restore` writes 500
 records at a time with `batch_save`. `purge` looks at `closed_at`; an alert without a readable time stays. It deletes the notes of an alert
-page by page and the alert last, so no note is left behind without its alert. An answer that is not a list of records ends a backup: a file without a collection would push out an older one that has it.
+page by page and the alert last. When it has deleted notes, it looks for new ones once more before that: a new one keeps its alert, while the older notes are gone. Only a note written after that look is left behind without its alert. An answer that is not a list of records ends a backup: a file without a collection would push out an older one that has it.
 
 **State changed.** `$SPLUNK_HOME/var/aeternae_backup/` (folder 0700, files 0600 where the system knows that). `restore`: the collection. `purge`:
 `aeth_alerts`, `aeth_notes`. Audit: `restore`, `purge`. `aeth_audit_outbox` and `aeth_enrich_cache` are left out of a backup. Keys are not in the KV
@@ -149,7 +156,7 @@ store, so they are not in a backup either.
 | `<name> is not a backup of this app`, `<name> holds no collection <c>` | the content of the file |
 | `that is not a collection of this app` | `collection` has another form or is skipped |
 | `closed alerts are kept for 90 days at least` | `purge` with less than 90 |
-| `<n> alerts could not be purged and stayed. <reason>: <ids>` | `purge`: notes that could not be read or deleted, or an alert that could not be deleted |
+| `<n> alerts could not be purged and stayed. <reason>: <ids>` | `purge`: notes that could not be read or deleted, a note that somebody wrote meanwhile, or an alert that could not be deleted |
 | `Splunk's store answered with something that is not a list of records, ...`, `Splunk named no collection of this app, ...` | nothing was written or deleted |
 | `the backup command failed: <Type>` | anything else, for example a full disk |
 

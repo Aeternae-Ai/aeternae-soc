@@ -71,14 +71,14 @@ listed networks) use the same alert action as the packs.
 | F4 | `PACK_TAIL`; `TAIL` in `static/aeth_packs.js` | Installed packs read `aeth_pack_rules` instead of the catalogue. |
 | F5 | macro `aeth_client_tail` in `default/macros.conf` | Rows that a rule labelled itself keep their label. |
 | F6 | `action.aeth_queue = 1` on the saved search | Trigger: number of events greater than 0. No throttling: `alert.suppress = 0`. |
-| Q1 | `read_results()`, `load_clients()`, `rules_off()` | No results file means no rows, and the action ends with code 0. What Q1, Q5 and Q6 read is waited for, 180 seconds in all; when it cannot be read the run files nothing and holds its rows for a later run (`need()`, `hold()`; section 3.12). |
-| Q2 | `client_of()` | Same order as the lookup: server, host, sourcetype, exact index, longer pattern, lower id. |
+| Q1 | `read_results()`, `load_clients()`, `rules_off()` | No results file and no first result in the payload mean no rows, and the action ends with code 0; a file that is missing or damaged although there were results is named in `NOTHING FILED`, and the rows before the damage are filed. What Q1, Q5 and Q6 read is waited for, 180 seconds in all; when it cannot be read the run files nothing and holds its rows for a later run (`need()`, `hold()`; section 3.12). |
+| Q2 | `client_of()` | Same order as the lookup: a client's own evidence index, then server, host, sourcetype, exact index, longer pattern, lower id. |
 | Q3 | `file_with()` | The switch for one client is applied here, before grouping. |
 | Q4 | `entity_of()` | `auto` joins host, user and source address with ` / `; nothing found gives `(none)`. |
 | Q5 | `is_muted()`, `tuned_out()` | Exclusions drop single rows; a group with no row left opens nothing. A severity set for the client wins over one set for all. |
 | Q6 | `dedupe_key()`, `open_alerts()` | Only alerts with an open status, last seen inside the dedupe window, count as a match. A run that had to wait, or that finds held rows or a lock, takes `aeth_hold.Lock` before this and gives it back after Q9. |
 | Q7 | `osint_local()` | Public source addresses only, at most 120 seconds for the whole run, no outside call. |
-| Q8 | `save_alerts()` | 500 documents or 4 MB a request; what a batch did not save is tried one at a time. Rows of alerts that the store could not take right now are held. |
+| Q8 | `save_alerts()` | 500 documents or 4 MB a request; what a batch did not save is tried one at a time. A fresh run saves until 1,560 seconds after its start. Rows of alerts that the store could not take right now are held; those of alerts Splunk refused are named in `NOTHING FILED`. |
 | Q9 | `file_with()` | 500 or more new alerts of one rule for one client open one notice. Nothing is dropped. |
 | Q10 | `send_events()` | Events go to the client's own evidence index when it has one, else to `aeth_audit`. Events of an alert that was not saved are not written. |
 

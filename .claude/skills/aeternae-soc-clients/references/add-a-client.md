@@ -169,16 +169,19 @@ Lines copied from a spreadsheet, with tabs, work too. Press **Add these clients*
  [1] Does the row carry a client id already (aeth_client)?  ---- yes --> that client
       | no, or "-"
       v
- [2] Does a rule with a server, host or source type fit?    ---- yes --> its client
+ [2] Is the index a client's own evidence index?            ---- yes --> that client
+      | no              (the shared aeth_audit is nobody's own)
+      v
+ [3] Does a rule with a server, host or source type fit?    ---- yes --> its client
       |     if several fit, the most exact one wins:
       |       points:  server 8,  host 4,  source type 2,  exact index name 1
       |       a tie:   the longer index pattern, then the lower client id
       | no
       v
- [3] Does a client name this index exactly?                 ---- yes --> that client
+ [4] Does a client name this index exactly?                 ---- yes --> that client
       | no
       v
- [4] Does an index pattern with * fit? (the longest wins)   ---- yes --> its client
+ [5] Does an index pattern with * fit? (the longest wins)   ---- yes --> its client
       | no
       v
      "-"  the default client: this site
@@ -187,17 +190,20 @@ Lines copied from a spreadsheet, with tabs, work too. Press **Add these clients*
      is this client switched off?  ---- yes --> no alert
 ```
 
-Capital and small letters make no difference. `*` stands for any number of any characters.
+Capital and small letters make no difference. `*` stands for any number of any characters. When two clients have the same pattern, or two patterns are equal in everything, the lower client id gets the event.
+
+This is the order since build 183. Before, another client's pattern with a host, source type or server could take in evidence, and packs gave equal patterns to the higher id. The packs go by the tables that **Save clients** writes, so press it once after the
+upgrade; until then they label rows in the old order, while the queue already uses the new one for rows that carry no client.
 
 **Examples.** Four clients: *ACME* has the pattern `acme_*`. *ACME Fund* has the index `acme_fund`. *Gamma* has `shared_fw` with the hosts `gamma-*`.
 *Delta* has the pattern `shared_*`.
 
 | Event | Client | Why |
 |---|---|---|
-| index `acme_win` | ACME | the pattern fits [4] |
-| index `acme_fund` | ACME Fund | an exact name wins over a pattern [3] |
-| index `shared_fw`, host `gamma-fw1` | Gamma | a rule with a host wins [2] |
-| index `shared_fw`, host `other` | Delta | Gamma's rule does not fit; the pattern does [4] |
+| index `acme_win` | ACME | the pattern fits [5] |
+| index `acme_fund` | ACME Fund | an exact name wins over a pattern [4] |
+| index `shared_fw`, host `gamma-fw1` | Gamma | a rule with a host wins [3] |
+| index `shared_fw`, host `other` | Delta | Gamma's rule does not fit; the pattern does [5] |
 | index `main` | this site | nobody claims it |
 
 **Look it up yourself.** This shows which client each index of the last day belongs to. Rows with `-` belong to nobody:

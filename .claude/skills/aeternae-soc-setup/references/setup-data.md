@@ -59,6 +59,8 @@ Test data         install, pause
    Splunk's store is still starting: wait a minute, this page looks again by itself…". It does so for about three minutes. Then it says "Saving is off until they are read:
    press Read again.", and the button **Read again** stands under the line. It reads once more and then goes on as when the page is opened; you need not reload the page. If it fails again, the KV store is not
    running (part 5). After "Splunk refused it: sign in again, or ask for the admin role." do that first, then press **Read again**. The fields of a form are shut until its settings are read.
+   The same line and button come when the answer cannot be used: a list of keys, users or roles with an incomplete entry, or a saved value that is not text or a number. Such a value is damaged in the
+   store, so reading again helps only after it was mended there.
 
 "Could not save (HTTP 403). You need the admin role." means just that: you are signed in with a user that may not.
 
@@ -120,7 +122,7 @@ open the Command center**.
 | **Set everything up and check it** | See 2.5. |
 | **Scan again** | Saves the fields above and unsaved clients, counts all events by index and source type, compares them with the list of known log sources, and takes new samples for the field check. |
 | **Switch on everything found** | Points every source that has data at that data. Also updates sources whose logs turned up in one more index. Test data is left out. |
-| **Finish setup and open the Command center** | Saves, marks the app as set up, opens the Command center. |
+| **Finish setup and open the Command center** | Saves, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that, 45 seconds at most. |
 
 The line under the buttons tells the result:
 

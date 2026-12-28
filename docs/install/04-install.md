@@ -153,7 +153,7 @@ At the end the line next to the button says one of these:
 |---|---|---|
 | Type your organisation's name | Setup > Data, **Name of this site**, then **Scan again** (it saves the field) | It stands in the top bar and on every alert. |
 | Say who works the queue | Setup > Access, **SOC roles**, **Save access** | As shipped: `admin` and `power`. |
-| Press **Finish setup and open the Command center** | Setup > Data | Tells Splunk that the app is set up, so it opens on the Command center from now on. |
+| Press **Finish setup and open the Command center** | Setup > Data | Tells Splunk that the app is set up, so it opens on the Command center from now on. On Splunk 10 the Command center comes about ten seconds later (3.1). |
 | Look at **Detect > Engine health** after an hour | | "Failed or skipped runs" should be 0. |
 
 Everything else in Setup can wait: tickets, AI, keys, clients.
@@ -183,7 +183,9 @@ Everything else in Setup can wait: tickets, AI, keys, clients.
    also fetches the detections of the new version: the upgrade took the old ones out. Sources that you switched off by hand stay off.
 8. **Setup > Access**: press **Save access** once. Splunk keeps old permission lists over an upgrade; this writes today's.
 9. If you use the AI: **Setup > AI**, **Test the models**.
-10. If you have clients: **Setup > Clients**, **Save clients** when the page says that macros are not written yet.
+10. If you have clients: **Setup > Clients**, press **Save clients** once. An upgrade from a build before 183 needs it: the table that says whose log is whose is then written in the corrected order
+    (C.4). Setup says so under the list: "The client map was written by an earlier version of the app: press Save clients to write it again." **Scan again** and **Finish setup** save the clients too.
+    If the page names a problem in the list, put that right first; until then all three buttons stop on it. Do it when no rows wait to be filed (5.3).
 
 **To go back**, install the older package the same way, with "Upgrade app" ticked, and restart. If the records themselves were damaged, bring them back
 from the backup (3.13).

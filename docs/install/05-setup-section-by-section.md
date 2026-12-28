@@ -58,6 +58,8 @@ Test data         install, pause
    Splunk's store is still starting: wait a minute, this page looks again by itself…". It does so for about three minutes. Then it says "Saving is off until they are read:
    press Read again.", and the button **Read again** stands under the line. It reads once more and then goes on as when the page is opened; you need not reload the page. If it fails again, the KV store is not
    running (part 5). After "Splunk refused it: sign in again, or ask for the admin role." do that first, then press **Read again**. The fields of a form are shut until its settings are read.
+   The same line and button come when the answer cannot be used: a list of keys, users or roles with an incomplete entry, or a saved value that is not text or a number. Such a value is damaged in the
+   store, so reading again helps only after it was mended there.
 
 "Could not save (HTTP 403). You need the admin role." means just that: you are signed in with a user that may not.
 
@@ -121,7 +123,7 @@ open the Command center**.
 | **Set everything up and check it** | See 2.5. |
 | **Scan again** | Saves the fields above and unsaved clients, counts all events by index and source type, compares them with the list of known log sources, and takes new samples for the field check. |
 | **Switch on everything found** | Points every source that has data at that data. Also updates sources whose logs turned up in one more index. Test data is left out. |
-| **Finish setup and open the Command center** | Saves, marks the app as set up, opens the Command center. |
+| **Finish setup and open the Command center** | Saves, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that, 45 seconds at most. |
 
 The line under the buttons tells the result:
 
@@ -669,6 +671,8 @@ request opens a ticket; the format with an example is in `TICKETS.md`. A descrip
 | "That is not valid JSON: ..." | A comma or a quote is missing; the message says where. |
 | "Paste a JSON list: [ { ... }, { ... } ]." | Put square brackets around it. |
 | "Not saved. mydesk: create needs a method (GET, POST, PUT, PATCH) and a url that starts with {url}/" | Every request must begin with the address you type in Setup. |
+| "The saved list of ticket systems is damaged and cannot be used (...). Correct the text in the box and press Save my ticket systems, ..." | The app does not take a damaged list for "none", or the next save would drop the settings of your systems. Correct the text in the box and press **Save my ticket systems**; or empty the box and press it, to have none of your own. |
+| "Not saved: your saved list of ticket systems is damaged, and a save now would drop what is saved for them. ..." | Said by **Save ticketing**. The same cure. |
 
 
 #### General ticket messages
@@ -994,7 +998,8 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 | "the disk is nearly full: ..." | Make room. |
 | "Paused at file 340 of 2049." | You paused it. |
 | "Installed (2049 files, 9.06 GB)." | Done. "N could not be fetched" may follow: they were tried three times. |
-| "3 may be missing (Splunk did not say whether it took them; they were not handed over again)" | The answer got lost when these files were handed to Splunk. They may be in the index or not. The app does not send them twice, and no button fetches them again; the last one is named. A few missing recordings do no harm. |
+| "3 may be missing (Splunk did not say whether it took them; they were not handed over again)" | It is not known whether Splunk took these files: the answer got lost, or the run was killed at that moment. They may be in the index or not. The app does not send them again, and no button fetches them again; the last one is named. A few missing recordings do no harm. |
+| "stopped: ... could not be locked (...), so no batch was started" | One batch runs at a time on one machine, and the server's operating system keeps the lock on an empty file, `aeth_attackdata.lock` in `$SPLUNK_HOME/var/spool/aeternae_attackdata`. It could not be made: check the rights of that folder and the disk. The next batch starts by itself when it can. |
 | "the install state could not be saved: Splunk's store does not answer. ..." | Wait a minute, then try again. |
 | "index aeth_attackdata already holds ... events from an earlier install." | Was it complete? **It is already installed**. If not, delete the index and start again. |
 | "only an admin can install the test data" | Sign in as admin. |
@@ -1005,6 +1010,8 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 1. **Setup > Data**: **Look back** "All time", **Scan again**. At `windows_process_creation` press **Add new index**. Now the source also reads the test data.
 2. **Detect > Detections**: type a name in the search field, for example `mimikatz`, and click a row. Press **Run its search over the last 7 days** and change the time to "All time".
 3. When you are done: **Look back** "7 days", **Scan again**, at that source **Switch off** and then **Switch on**. It reads your own logs only again.
+
+**On two search heads that share one KV store** the lock does not help, because it holds for one machine: in rare cases both take the same file, and it is indexed twice.
 
 **To remove it:** Settings > Indexes, delete `aeth_attackdata`.
 
@@ -1017,7 +1024,7 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 | **Overdue alerts** | On Triage an alert without an owner counts as overdue after: critical 15 minutes, high 1 hour, medium 4 hours, low 1 day | As admin, with your own minutes: the command below this table |
 | **Repeats** | The same detection for the same entity within 24 hours adds to the open alert. After it was closed, a new hit opens a new alert | Not meant to be changed |
 | **How long evidence is kept** | Index `aeth_audit`: two years | Settings > Indexes, or `frozenTimePeriodInSecs` in `local/indexes.conf` |
-| **Old closed alerts** | Are kept for ever | Switch on the saved search "AETH Backup - Delete old closed alerts": once a week it deletes alerts closed more than 365 days ago, with their notes, after a backup. One that cannot be deleted stays, and the others go on: "2 alerts could not be purged and stayed. ..." names them, with the reason, in the answer and in the log |
+| **Old closed alerts** | Are kept for ever | Switch on the saved search "AETH Backup - Delete old closed alerts": once a week it deletes alerts closed more than 365 days ago, with their notes, after a backup. One that cannot be deleted stays, and the others go on: "2 alerts could not be purged and stayed. ..." names them, with the reason, in the answer and in the log. An alert to which somebody writes a note while its older notes are being deleted stays as well; those are then only in the backup |
 | **Optimizer** | Looks every hour and tells you ("Tell me") | On its own page: **Off**, **Tell me**, **Fix the safe ones** |
 | **Threat lists** | Come by themselves (1.7) | Settings > Data inputs > AETH OSINT lists: disable what you do not want |
 | **Colours and logo** | The app is dark and carries the Aeternae mark. Your site's name stands next to it | **Name of this site** in Setup > Data. The mark stays: see `BRANDING.md` |

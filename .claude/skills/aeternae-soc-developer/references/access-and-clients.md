@@ -70,7 +70,7 @@ flowchart TD
 ```
 
 A client record says which data is the client's: index patterns, and if needed host, source type and server patterns. One save writes the lookup tables, a search
-macro for that client and, on request, a Splunk role that can search only the client's indexes. The most specific pattern wins; a row that no client
+macro for that client and, on request, a Splunk role that can search only the client's indexes. A client's own evidence index comes before every pattern; then the most specific pattern wins; a row that no client
 claims belongs to the site itself. From then on the id travels with the row into the alert, the evidence, the tasks, the tuning and the ticket. One client's
 exclusion or mute is never applied to another client's rows.
 

@@ -132,6 +132,8 @@ request opens a ticket; the format with an example is in `TICKETS.md`. A descrip
 | "That is not valid JSON: ..." | A comma or a quote is missing; the message says where. |
 | "Paste a JSON list: [ { ... }, { ... } ]." | Put square brackets around it. |
 | "Not saved. mydesk: create needs a method (GET, POST, PUT, PATCH) and a url that starts with {url}/" | Every request must begin with the address you type in Setup. |
+| "The saved list of ticket systems is damaged and cannot be used (...). Correct the text in the box and press Save my ticket systems, ..." | The app does not take a damaged list for "none", or the next save would drop the settings of your systems. Correct the text in the box and press **Save my ticket systems**; or empty the box and press it, to have none of your own. |
+| "Not saved: your saved list of ticket systems is damaged, and a save now would drop what is saved for them. ..." | Said by **Save ticketing**. The same cure. |
 
 #### General ticket messages
 

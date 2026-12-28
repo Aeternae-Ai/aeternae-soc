@@ -26,7 +26,7 @@ An update replaces the whole document. A writer therefore reads the record, chan
 | `aeth_rule_state` | a rule that is off for everybody | every role | page, ai, setup |
 | `aeth_client_rules` | a rule that is off for one client | SOC, gate | queue, page, ai |
 | `aeth_clients` | a client | SOC, gate (own record) | setup |
-| `aeth_client_index` | one exact index name of a client | SOC | AETH Clients - Rebuild map |
+| `aeth_client_index` | one exact index name of a client; the key is `ix:<index>`, or `ev:<index>` for a client's own evidence index | SOC | AETH Clients - Rebuild map |
 | `aeth_groups` | a group of users | SOC | setup |
 | `aeth_settings` | one settings record | every role | setup, admin commands |
 | `aeth_packs` | an installed pack | SOC | setup |
@@ -297,6 +297,7 @@ hides nothing, and a mute with an unreadable end is not applied.
 | `addons` | `alongside` (b): the Windows sources also select by log name; and at | Setup |
 | `first_run` | `when`, `rows` (j), `manifest` (j): the last first-run report | Setup |
 | `clients` | `list` (j), `migrated`: the client list from before the registry | queue, Setup |
+| `client_map` | `format` (n), `at` (t): which form of the client map Setup wrote last, `MAP_FORMAT` in `setup_token.js`. Missing or lower: Setup asks for Save clients | Setup |
 
 Secrets in Splunk's password store:
 

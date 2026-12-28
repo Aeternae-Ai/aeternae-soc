@@ -124,10 +124,10 @@ What the app's configuration files define.
 
 | Line | Name | What it is for |
 |---|---|---|
-| 23 | `aeth_client` | Adds `aeth_client` to each event: the id of the client it belongs to, or - for this site. Looks up server, host and sourcetype rules first, then the exact index. Used inside detection packs before grouping, and by built-in alerts. |
+| 23 | `aeth_client` | Adds `aeth_client` to each event: the id of the client it belongs to, or - for this site. A client's own evidence index comes first, then server, host and sourcetype rules, then an exact index, then a wildcard index. Used inside detection packs before grouping, and by built-in alerts. |
 | 27 | `aeth_client_tstats` | Does the same as `aeth_client` for rows that come from `tstats`, which may carry only the index. Written into tstats detections by the pipeline's `tenancy.py`. |
 | 33 | `aeth_client_cap` | Stands for `aeth_client` and nothing more. No pack uses it since 0.10.0; it stays so that a pack of the release before still runs in the middle of an upgrade. |
-| 38 | `aeth_client_tail` | Ends every detection pack, shipped or installed: rows that a rule has not labelled get their client from their own index, host and sourcetype; a label already set is kept. |
+| 38 | `aeth_client_tail` | Ends every detection pack, shipped or installed: rows that a rule has not labelled get their client from their own index, host and sourcetype, by the order of `aeth_client`; a label already set is kept. |
 | 43 | `aeternae_win_security` | Says where the Windows Security log is. Used by the app's own searches on logons, privileges, groups and process starts; an admin edits it when the index has another name. The detections use `aeth_ls_windows_security`. |
 | 47 | `aeternae_win_system` | Says where the Windows System log is. Used by the app's own searches on new services, service start types and cleared logs; edited by an admin when the index differs. |
 | 51 | `aeternae_win_powershell` | Says where the log of Windows PowerShell 5 is (Operational channel). Used by the app's own search for suspicious script blocks, event 4104. |
@@ -251,7 +251,7 @@ What the app's configuration files define.
 | 28 | `AETH - Audit coverage` | Counts the Windows events that matter most, such as 4688, 4625 and 4104, plus Sysmon and Defender, and says for each: collecting, none seen or missing. Used by the Telemetry page. |
 | 48 | `AETH Alert - Outbound connection to a listed network` | Opens a high alert per host and address when a Windows program connected out to an address on a free threat list in the last hour. Private and reserved ranges are left out. Runs hourly. |
 | 67 | `AETH Alert - Listed network reached a sign-in or admin page` | Opens a medium alert per address when one on a botnet or hijacked-network list got a successful answer from a sign-in, owner or admin page of the web server. Runs hourly. |
-| 86 | `AETH Clients - Rebuild map` | Builds the two tables that tell which client an event belongs to from the client registry: exact indexes and patterns, most specific first. Has no schedule; Setup runs it whenever clients are saved. |
+| 86 | `AETH Clients - Rebuild map` | Builds the two tables that tell which client an event belongs to from the client registry: exact indexes, where a client's evidence index is marked with a key that begins with `ev:`, and patterns, most specific first. Has no schedule; Setup runs it whenever clients are saved. |
 | 105 | `AETH Alert - SOC engine problem` | Opens a high alert when the app itself fails: no detection pack finished in 70 minutes, over 20 pack runs were skipped, audit events are stuck in the outbox, rows were not filed and are not tried again, or held rows have waited more than 10 minutes. Runs every 30 minutes. |
 | 132 | `AETH Backup - Nightly copy of the queue` | Runs `aethbackup` every night at 03:17, which writes the app's KV collections to one compressed file on the server and keeps the last 14. For the admin, who restores from it by hand. |
 | 143 | `AETH Backup - Delete old closed alerts` | Deletes alerts closed more than 365 days ago, with their notes, after writing a backup. Ships switched off; once an admin turns it on it runs every Sunday. |

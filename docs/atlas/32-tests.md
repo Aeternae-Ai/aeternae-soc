@@ -2,7 +2,7 @@
 
 ## Tests
 
-What the tests define: checks, and stand-ins for Splunk and outside services. 1,412 entries in 37 files.
+What the tests define: checks, and stand-ins for Splunk and outside services. 1,510 entries in 37 files.
 
 
 ### tests/test_0106.py
@@ -197,17 +197,18 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 40 | `service` | function | `service(**colls)` | Builds a fake service whose KV store holds the given collections and rows. |
 | 85 | `many` | function | `many = lambda` | Makes a fake store with one alert closed long ago that has seven notes, and one note of another alert, for the purge that goes page by page. |
 | 88 | `p.kvstore['aeth_notes'].data.delete_by_id` | function | `p.kvstore['aeth_notes'].data.delete_by_id = lambda key` | Pretends to delete a note and does nothing, so that the purge finds the same notes again. |
-| 93 | `Http` | class | `Http(Exception)` | An error that carries an HTTP status. |
-| 94 | `Http.__init__` | method | `__init__(self, status)` | Keeps the status. |
-| 95 | `three` | function | `three()` | Makes a fake store with three alerts closed long ago and one note for each. |
-| 96 | `fault` | function | `fault(data, name, when, how)` | Makes one method of a fake collection fail, or answer with a given value, when its arguments contain a text. |
-| 98 | `fault.method` | function | `method(*args, **kw)` | Raises or returns the fault when the text is among the arguments; otherwise calls the real method. |
-| 104 | `left` | function | `left = lambda p` | Returns the keys of the alerts and of the notes that are still in the fake store. |
-| 114 | `p.kvstore['aeth_alerts'].data.query` | function | `p.kvstore['aeth_alerts'].data.query = lambda **kw` | Answers the query for alerts with something that is not a list of records. |
-| 123 | `sc.Configuration` | function | `sc.Configuration = lambda **k` | Stand-in for the decorator that configures a search command: returns the class unchanged. |
-| 123 | `sc.Option` | function | `sc.Option = lambda require=False, default='', validate=None` | Stand-in for a command option: returns its default value. |
-| 124 | `sc.dispatch` | function | `sc.dispatch = lambda cls, *a` | Keeps the command class by its name in place of running it. |
-| 145 | `conf` | function | `conf = lambda f` | Returns the text of one shipped configuration file for the backup checks. |
+| 94 | `and_a_new_one` | function | `and_a_new_one(key)` | Deletes a note and, when it was the last one of the alert, adds a new note to that alert, as if somebody wrote it meanwhile. |
+| 102 | `Http` | class | `Http(Exception)` | An error that carries an HTTP status. |
+| 103 | `Http.__init__` | method | `__init__(self, status)` | Keeps the status. |
+| 104 | `three` | function | `three()` | Makes a fake store with three alerts closed long ago and one note for each. |
+| 105 | `fault` | function | `fault(data, name, when, how)` | Makes one method of a fake collection fail, or answer with a given value, when its arguments contain a text. |
+| 107 | `fault.method` | function | `method(*args, **kw)` | Raises or returns the fault when the text is among the arguments; otherwise calls the real method. |
+| 113 | `left` | function | `left = lambda p` | Returns the keys of the alerts and of the notes that are still in the fake store. |
+| 123 | `p.kvstore['aeth_alerts'].data.query` | function | `p.kvstore['aeth_alerts'].data.query = lambda **kw` | Answers the query for alerts with something that is not a list of records. |
+| 132 | `sc.Configuration` | function | `sc.Configuration = lambda **k` | Stand-in for the decorator that configures a search command: returns the class unchanged. |
+| 132 | `sc.Option` | function | `sc.Option = lambda require=False, default='', validate=None` | Stand-in for a command option: returns its default value. |
+| 133 | `sc.dispatch` | function | `sc.dispatch = lambda cls, *a` | Keeps the command class by its name in place of running it. |
+| 154 | `conf` | function | `conf = lambda f` | Returns the text of one shipped configuration file for the backup checks. |
 
 
 ### tests/test_check_app.py
@@ -227,7 +228,7 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 ### tests/test_data.py
 
-*Tests the attack_data test bed installer and its limits.*
+*Tests the attack_data test bed installer: its limits, the notes beside the files, and one batch at a time.*
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
@@ -292,32 +293,50 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 356 | `once` | function | `once(key, doc)` | Fails to save the state once, after a file was handed over. |
 | 362 | `no_note` | function | `no_note(path, text='')` | Cannot write the note beside the second file. |
 | 371 | `half_note` | function | `half_note(path, text='')` | Writes the note beside the second file and then fails once, as on a full disk. |
-| 383 | `sc.Configuration` | function | `sc.Configuration = lambda **k` | Stand-in for the decorator that configures a search command: returns the class unchanged. |
-| 383 | `sc.Option` | function | `sc.Option = lambda require=False, default='', validate=None` | Stand-in for a command option: returns its default value. |
-| 384 | `sc.dispatch` | function | `sc.dispatch = lambda cls, *a` | Keeps the command class by its name in place of running it. |
-| 392 | `D.aeth_access.caller` | function | `D.aeth_access.caller = lambda service` | Says that the caller is an admin. |
-| 393 | `press_start` | function | `press_start(state, events, index='aeth_attackdata_test')` | Runs `aethdata action=start` on a given state and number of events in the index. Returns `ok`, the error text and the state after it. |
-| 394 | `press_start.sp.events` | function | `sp.events = lambda name` | Gives the number of events that the index holds. |
-| 394 | `press_start.D.Splunk` | function | `D.Splunk = lambda service` | Gives the command the prepared fake Splunk. |
-| 401 | `lay` | function | `lay()` | Lays out spool folders with notes, a folder and a link whose names look like notes, to see that only the right ones are removed. |
-| 413 | `stuck` | function | `stuck(path)` | Cannot delete the file: permission denied. |
-| 419 | `sp.events` | function | `sp.events = lambda name` | Says that the index holds seven events. |
-| 419 | `D.Splunk` | function | `D.Splunk = lambda service` | Gives the command the fake Splunk with a half-done install. |
-| 429 | `broken_open` | function | `broken_open(req, timeout=0)` | Stands in for opening a URL and fails with a connection reset at once. |
-| 433 | `Half` | class |  | Stands in for a download that sends two bytes and then breaks. |
-| 434 | `Half.__init__` | method | `__init__(self)` | Starts the read counter of the breaking download. |
-| 435 | `Half.read` | method | `read(self, k)` | Returns two bytes on the first read and raises a connection reset on the next. |
-| 439 | `Half.__enter__` | method | `__enter__(self)` | Returns the breaking download itself for use in a with block. |
-| 440 | `Half.__exit__` | method | `__exit__(self, *a)` | Lets any error from the breaking download pass on. |
-| 446 | `Resp` | class |  | Stands in for a successful download: serves the given bytes in chunks. |
-| 447 | `Resp.__init__` | method | `__init__(self, data)` | Keeps the bytes the fake download will serve. |
-| 448 | `Resp.read` | method | `read(self, n)` | Returns the next n bytes of the fake download and drops them from the remainder. |
-| 449 | `Resp.__enter__` | method | `__enter__(self)` | Returns the fake download response itself for a with block. |
-| 450 | `Resp.__exit__` | method | `__exit__(self, *a)` | Lets errors raised inside the with block of the fake download pass on. |
-| 452 | `opener` | function | `opener(data)` | Returns a fake URL opener that records the address asked and serves the given bytes. |
-| 469 | `conf` | function | `conf = lambda f` | Returns the text of one shipped configuration file for the installer checks. |
-| 481 | `_Sp` | class |  | Minimal fake Splunk for `clear_pending`: no file is still being read. |
-| 482 | `_Sp.reading` | method | `reading(self, f)` | Answers False for every file. |
+| 379 | `Killed` | class | `Killed(BaseException)` | Stands for the end of a run that is killed while it writes; no `except Exception` catches it. |
+| 380 | `killed_writing` | function | `killed_writing(word)` | Runs a batch that is killed while it writes a given word into the note of one file, then runs the next batch. Returns what the note held and what was handed over, and checks that no file is handed over twice. |
+| 381 | `killed_writing.Dies` | class |  | Is a file that raises `Killed` when the given word is written into the note of file 1. |
+| 382 | `killed_writing.Dies.__init__` | method | `__init__(self, path, *a, **kw)` | Opens the real file. |
+| 383 | `killed_writing.Dies.__enter__` | method | `__enter__(self)` | Returns itself for a `with` block. |
+| 384 | `killed_writing.Dies.__exit__` | method | `__exit__(self, *a)` | Closes the real file at the end of the `with` block. |
+| 385 | `killed_writing.Dies.write` | method | `write(self, text)` | Writes to the real file, or raises `Killed` for the given word in the note of file 1. |
+| 388 | `killed_writing.Dies.read` | method | `read(self)` | Reads the real file. |
+| 408 | `together` | function | `together(key)` | Reads the state and, at a thread's first read, waits until the other batch has read it too. |
+| 413 | `meanwhile` | function | `meanwhile(path)` | Stands in for the look at Splunk's list: waits until the other batch has given up, then says that the file is read. |
+| 414 | `one_of_two` | function | `one_of_two()` | Runs one of two batches that start together, keeps its result and signals that it has ended. |
+| 424 | `and_another` | function | `and_another(path, index, st_, so)` | Starts a second batch while the first one hands over a file, keeps its note, and then hands the file over. |
+| 428 | `late_lock` | function | `late_lock(where)` | Runs a whole other batch just before the first one takes its lock. |
+| 444 | `sp.save` | function | `sp.save = lambda key, doc` | Fails every save of the state with a `DataError`. |
+| 453 | `no_lock` | function | `no_lock(sp)` | Runs a batch that must fail because the lock cannot be made, and returns the text of the error. |
+| 462 | `changed` | function | `changed(where)` | Changes the state between the first look and the lock, as a Pause or another search head would. |
+| 470 | `second` | function | `second(key)` | Reads the state, but at the second read fails or finds nothing, as the case asks. |
+| 474 | `unsaved` | function | `unsaved(key, doc)` | Notes what was to be saved and fails with a `DataError`. |
+| 484 | `sc.Configuration` | function | `sc.Configuration = lambda **k` | Stand-in for the decorator that configures a search command: returns the class unchanged. |
+| 484 | `sc.Option` | function | `sc.Option = lambda require=False, default='', validate=None` | Stand-in for a command option: returns its default value. |
+| 485 | `sc.dispatch` | function | `sc.dispatch = lambda cls, *a` | Keeps the command class by its name in place of running it. |
+| 493 | `D.aeth_access.caller` | function | `D.aeth_access.caller = lambda service` | Says that the caller is an admin. |
+| 494 | `press_start` | function | `press_start(state, events, index='aeth_attackdata_test')` | Runs `aethdata action=start` on a given state and number of events in the index. Returns `ok`, the error text and the state after it. |
+| 495 | `press_start.sp.events` | function | `sp.events = lambda name` | Gives the number of events that the index holds. |
+| 495 | `press_start.D.Splunk` | function | `D.Splunk = lambda service` | Gives the command the prepared fake Splunk. |
+| 502 | `lay` | function | `lay()` | Lays out spool folders with notes, a folder and a link whose names look like notes, to see that only the right ones are removed. |
+| 514 | `stuck` | function | `stuck(path)` | Cannot delete the file: permission denied. |
+| 520 | `sp.events` | function | `sp.events = lambda name` | Says that the index holds seven events. |
+| 520 | `D.Splunk` | function | `D.Splunk = lambda service` | Gives the command the fake Splunk with a half-done install. |
+| 530 | `broken_open` | function | `broken_open(req, timeout=0)` | Stands in for opening a URL and fails with a connection reset at once. |
+| 534 | `Half` | class |  | Stands in for a download that sends two bytes and then breaks. |
+| 535 | `Half.__init__` | method | `__init__(self)` | Starts the read counter of the breaking download. |
+| 536 | `Half.read` | method | `read(self, k)` | Returns two bytes on the first read and raises a connection reset on the next. |
+| 540 | `Half.__enter__` | method | `__enter__(self)` | Returns the breaking download itself for use in a with block. |
+| 541 | `Half.__exit__` | method | `__exit__(self, *a)` | Lets any error from the breaking download pass on. |
+| 547 | `Resp` | class |  | Stands in for a successful download: serves the given bytes in chunks. |
+| 548 | `Resp.__init__` | method | `__init__(self, data)` | Keeps the bytes the fake download will serve. |
+| 549 | `Resp.read` | method | `read(self, n)` | Returns the next n bytes of the fake download and drops them from the remainder. |
+| 550 | `Resp.__enter__` | method | `__enter__(self)` | Returns the fake download response itself for a with block. |
+| 551 | `Resp.__exit__` | method | `__exit__(self, *a)` | Lets errors raised inside the with block of the fake download pass on. |
+| 553 | `opener` | function | `opener(data)` | Returns a fake URL opener that records the address asked and serves the given bytes. |
+| 570 | `conf` | function | `conf = lambda f` | Returns the text of one shipped configuration file for the installer checks. |
+| 582 | `_Sp` | class |  | Minimal fake Splunk for `clear_pending`: no file is still being read. |
+| 583 | `_Sp.reading` | method | `reading(self, f)` | Answers False for every file. |
 
 
 ### tests/test_detections.py
@@ -326,37 +345,39 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 28 | `D.aeth_access.caller` | function | `D.aeth_access.caller = lambda service` | Gives the user the test has chosen as the caller. |
-| 29 | `D.aeth_access.audit` | function | `D.aeth_access.audit = lambda service, event, **kw` | Keeps the audit event in a list in place of writing it. |
-| 34 | `tree` | function | `tree(root)` | Returns the names and contents of an app folder without `local/`, to compare before and after. |
-| 44 | `local` | function | `local(root)` | Lists the names in the folder `local` of an app folder. |
-| 48 | `unpacked` | function | `unpacked(path, name)` | Unpacks a package into a new folder and returns the app folder in it. |
-| 58 | `Answer` | class | `Answer(io.BytesIO)` | Stands in for the answer of a web server, with status and headers. |
-| 59 | `Answer.__init__` | method | `__init__(self, data=b'', status=200, to=None)` | Sets the body, the status and, for a redirect, the new address. |
-| 62 | `net` | function | `net(*answers)` | Replaces the installer's network by a list of prepared answers and returns the list of addresses that are asked for. |
-| 65 | `net.ask` | function | `ask(url, timeout)` | Notes the address and gives, or raises, the next prepared answer. |
-| 72 | `install` | function | `install(root, force=False)` | Runs the install on an app folder and returns the answer row. |
-| 73 | `status` | function | `status(root)` | Asks for the state of the detections in an app folder and returns the answer row. |
-| 113 | `fresh` | function | `fresh = lambda name='run'` | Unpacks the package without detections into a new folder. |
-| 162 | `refused` | function | `refused(code, words, root=None, before=None, **kw)` | Runs an install that has to end with a given code and words, and checks that every file is as before and no lock, record, temporary file or audit event stays. |
-| 172 | `big.close` | function | `big.close = lambda` | Does nothing, so that the test can still see how far the answer was read. |
-| 184 | `slow.read1` | function | `slow.read1 = lambda n` | Gives one byte and moves the clock on by 50 seconds, as a very slow sender would. |
-| 190 | `sent_on` | function | `sent_on(url, timeout)` | Sends every request on to another address and moves the clock on by 55 seconds. |
-| 197 | `opener` | function | `opener(*handlers)` | Notes the handlers, the address and the time limit, and raises the redirect that a handler without redirects lets through. |
-| 206 | `packed` | function | `packed(files, *more)` | Makes a detections archive out of given files and raw members, for hostile and damaged packages. |
-| 214 | `pinned` | function | `pinned(blob, name='run')` | Makes an app without detections that names a given archive as its own, and lets the network deliver it. |
-| 218 | `member` | function | `member(name, kind=tarfile.REGTYPE, link='', pax=None)` | Makes a member of an archive with a chosen name, kind and link target. |
-| 244 | `block` | function | `block = lambda b, own=OWN, after=AFTER` | Makes a searches file with a given block between the two marks and the app's own parts around it. |
-| 259 | `os.replace` | function | `os.replace = lambda a, b` | Notes the order in which files are put in place and does the real swap. |
-| 262 | `fail` | function | `fail(a, b, count=[0], n=n)` | Refuses one chosen swap with a permission error and does the others. |
-| 268 | `full` | function | `full(fd)` | Fails the third flush to the disk with "No space left on device". |
-| 283 | `Killed` | class | `Killed(BaseException)` | Stands for the end of the process in the middle of an install; no `except Exception` catches it. |
-| 285 | `killed` | function | `killed(a, b)` | Ends the process at the third swap and does the ones before. |
-| 293 | `tmp` | function | `tmp = lambda` | Lists the temporary files left in the app folder. |
-| 322 | `D.aeth_access.caller` | function | `D.aeth_access.caller = lambda s` | Raises an error whose text must not reach the user. |
-| 322 | `D.aeth_access.caller` | function | `D.aeth_access.caller = lambda s` | Gives the chosen user again. |
-| 341 | `conf` | function | `conf = lambda f` | Reads a file of the app as text. |
-| 344 | `chunk` | function | `chunk = lambda meta` | Packs one message of Splunk's command protocol without a body. |
+| 25 | `link_to` | function | `link_to(target, name)` | Makes a symbolic link and returns True, or False where this account may not make one; the case that needs it is then left out. |
+| 31 | `starts` | function | `starts(python)` | Tells whether a Python interpreter can be started at all. |
+| 40 | `D.aeth_access.caller` | function | `D.aeth_access.caller = lambda service` | Gives the user the test has chosen as the caller. |
+| 41 | `D.aeth_access.audit` | function | `D.aeth_access.audit = lambda service, event, **kw` | Keeps the audit event in a list in place of writing it. |
+| 46 | `tree` | function | `tree(root)` | Returns the names and contents of an app folder without `local/`, to compare before and after. |
+| 56 | `local` | function | `local(root)` | Lists the names in the folder `local` of an app folder. |
+| 60 | `unpacked` | function | `unpacked(path, name)` | Unpacks a package into a new folder and returns the app folder in it. |
+| 70 | `Answer` | class | `Answer(io.BytesIO)` | Stands in for the answer of a web server, with status and headers. |
+| 71 | `Answer.__init__` | method | `__init__(self, data=b'', status=200, to=None)` | Sets the body, the status and, for a redirect, the new address. |
+| 74 | `net` | function | `net(*answers)` | Replaces the installer's network by a list of prepared answers and returns the list of addresses that are asked for. |
+| 77 | `net.ask` | function | `ask(url, timeout)` | Notes the address and gives, or raises, the next prepared answer. |
+| 84 | `install` | function | `install(root, force=False)` | Runs the install on an app folder and returns the answer row. |
+| 85 | `status` | function | `status(root)` | Asks for the state of the detections in an app folder and returns the answer row. |
+| 125 | `fresh` | function | `fresh = lambda name='run'` | Unpacks the package without detections into a new folder. |
+| 174 | `refused` | function | `refused(code, words, root=None, before=None, **kw)` | Runs an install that has to end with a given code and words, and checks that every file is as before and no lock, record, temporary file or audit event stays. |
+| 184 | `big.close` | function | `big.close = lambda` | Does nothing, so that the test can still see how far the answer was read. |
+| 196 | `slow.read1` | function | `slow.read1 = lambda n` | Gives one byte and moves the clock on by 50 seconds, as a very slow sender would. |
+| 202 | `sent_on` | function | `sent_on(url, timeout)` | Sends every request on to another address and moves the clock on by 55 seconds. |
+| 209 | `opener` | function | `opener(*handlers)` | Notes the handlers, the address and the time limit, and raises the redirect that a handler without redirects lets through. |
+| 218 | `packed` | function | `packed(files, *more)` | Makes a detections archive out of given files and raw members, for hostile and damaged packages. |
+| 226 | `pinned` | function | `pinned(blob, name='run')` | Makes an app without detections that names a given archive as its own, and lets the network deliver it. |
+| 230 | `member` | function | `member(name, kind=tarfile.REGTYPE, link='', pax=None)` | Makes a member of an archive with a chosen name, kind and link target. |
+| 256 | `block` | function | `block = lambda b, own=OWN, after=AFTER` | Makes a searches file with a given block between the two marks and the app's own parts around it. |
+| 271 | `os.replace` | function | `os.replace = lambda a, b` | Notes the order in which files are put in place and does the real swap. |
+| 274 | `fail` | function | `fail(a, b, count=[0], n=n)` | Refuses one chosen swap with a permission error and does the others; on Windows it refuses all four tries of that swap. |
+| 280 | `full` | function | `full(fd)` | Fails the third flush to the disk with "No space left on device". |
+| 296 | `Killed` | class | `Killed(BaseException)` | Stands for the end of the process in the middle of an install; no `except Exception` catches it. |
+| 298 | `killed` | function | `killed(a, b)` | Ends the process at the third swap and does the ones before. |
+| 306 | `tmp` | function | `tmp = lambda` | Lists the temporary files left in the app folder. |
+| 335 | `D.aeth_access.caller` | function | `D.aeth_access.caller = lambda s` | Raises an error whose text must not reach the user. |
+| 335 | `D.aeth_access.caller` | function | `D.aeth_access.caller = lambda s` | Gives the chosen user again. |
+| 354 | `conf` | function | `conf = lambda f` | Reads a file of the app as text. |
+| 357 | `chunk` | function | `chunk = lambda meta` | Packs one message of Splunk's command protocol without a body. |
 
 
 ### tests/test_discover.js
@@ -400,79 +421,84 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 818 | `mk` | function | `mk = function (o)` | Returns a sample client record with an index of `*`, changed by the given fields. |
 | 832 | `mk` | function | `mk = function (id, o)` | Returns a client record with the given id and empty data fields, changed by the given fields, for the macro overlap checks. |
 | 860 | `mk` | function | `mk = function (id, o)` | Returns a client record with the given id for the evidence index checks, changed by the given fields. |
-| 870 | `pad` | function | `pad = function (n)` | Pads a number with zeros to four digits so that row keys sort in order. |
-| 874 | `get` | function | `get = function (path)` | Stands in for the KV REST read with sort by key, skip or `$gt`; it changes the queue after early pages and can fail on a chosen call. |
-| 885 | `mkList` | function | `mkList = function (withSweep)` | Builds a paged list over the fake store, with or without the read by key for Load all. |
-| 885 | `mkList.passes` | function | `passes = function ()` | Gives the single read pass of the test list: a path by skip and, when asked, a path that continues after a key. |
-| 885 | `mkList.order` | function | `order = function (a, b)` | Orders two rows of the fake queue by `_key`. |
-| 885 | `mkList.passes.path` | function | `path = function (skip, size)` | Builds the request path for a page by position in the queue-change test. |
-| 886 | `mkList.passes.sweep` | function | `sweep = function (after, size)` | Builds the request path for the next rows after a given key in the queue-change test. |
-| 948 | `make` | function | `make = function ()` | Loads a fresh copy of the shared client helpers from the Triage script, so each has its own scope. |
-| 964 | `ids` | function | `ids = function (s)` | Turns a client scope from the page script into ALL or its comma-separated ids. |
-| 1091 | `get` | function | `get = function (path)` | Stands in for the KV read of the queue: records the path and returns rows whose client matches the query. |
-| 1092 | `mk` | function | `mk = function ()` | Builds a paged list that reads the fake queue through the passes for all clients. |
-| 1092 | `mk.passes` | function | `passes = function ()` | Turns the client read passes into list passes with their request paths. |
-| 1092 | `mk.passes.path` | function | `path = function (skip, size)` | Builds a request path carrying the client condition of one pass. |
-| 1324 | `own` | function | `own = function more` | Makes the smallest valid description of a ticket system, with changes on top, for `systemProblem`. |
-| 1359 | `good` | function | `good = function ()` | Returns a valid sample detection pack with three detections, one per kind of source. |
-| 1367 | `breakIt` | function | `breakIt = function (f)` | Applies one change to a good sample pack and returns what the pack check says. |
-| 1377 | `one` | function | `one = function (f)` | Applies one change to the first detection of a good pack, expects no pack problem and returns that rule's problem. |
-| 1421 | `withTests` | function | `withTests = function (f)` | Gives the first detection a test event, applies one change and returns that rule's problem. |
-| 1437 | `ph` | function | `ph = function q` | Returns what the pack check says about one search, to test the rule for blanks. |
-| 1477 | `st` | function | `st = function (o)` | Returns the health page's state per check for a changed set of facts. |
-| 1501 | `stc` | function | `stc = function (o)` | Returns the health page's rows by check name for a manifest that has data-model detections. |
-| 1574 | `vals` | function | `vals = function r` | Returns the option values of the model list rows. |
-| 1584 | `name` | function | `name = function p` | Returns the provider's name in capitals, as a stand-in for the names Setup shows. |
-| 1596 | `provs` | function | `provs = function t` | Returns the provider ids of a `<select>`, to compare the two provider lists in Setup. |
-| 1615 | `part` | function | `part = function (src, a, b)` | Cuts the text between two named markers out of a script. |
-| 1673 | `no` | function | `no = function (code, error)` | Makes the answer row of a failed detections install with a code and an error text. |
-| 1691 | `packFile` | function | `packFile = function id` | Makes a small valid pack file with one detection. |
-| 1695 | `page` | function | `page(w)` | Loads the real packs script into a fake page with a small DOM, a Splunk of prepared answers and a clock of its own. Returns handles to press buttons, let time pass and read texts. |
-| 1696 | `page.job` | function | `job = function ()` | Answers nothing special for a look at a job, unless a test gives its own. |
-| 1698 | `page.Node` | class |  | A small stand-in for a page element. |
-| 1698 | `page.Node.constructor` | method | `constructor(t)` | Sets the tag and empty children, attributes, styles and handlers. |
-| 1699 | `page.Node.className` | method | `className()` | Returns the class of the element. |
-| 1699 | `page.Node.className` | method | `className(v)` | Sets the class of the element. |
-| 1699 | `page.Node.firstChild` | method | `firstChild()` | Returns the first child, or null. |
-| 1699 | `page.Node.nextSibling` | method | `nextSibling()` | Returns the element after this one in its parent, or null. |
-| 1700 | `page.Node.textContent` | method | `textContent(v)` | Replaces the children by a text. |
-| 1700 | `page.Node.textContent` | method | `textContent()` | Returns the text of the element and all its children. |
-| 1701 | `page.Node.setAttribute` | method | `setAttribute(k, v)` | Sets an attribute as text. |
-| 1701 | `page.Node.getAttribute` | method | `getAttribute(k)` | Returns an attribute, or null. |
-| 1701 | `page.Node.take` | method | `take(c)` | Takes a child away from its old parent and makes this element its parent. |
-| 1702 | `page.Node.appendChild` | method | `appendChild(c)` | Adds a child at the end. |
-| 1702 | `page.Node.insertBefore` | method | `insertBefore(c, b)` | Puts a child before another one, or at the end when that one is not there. |
-| 1703 | `page.Node.addEventListener` | method | `addEventListener(e, fn)` | Keeps one handler for each event. |
-| 1703 | `page.Node.click` | method | `click()` | Runs the click handler unless the element is disabled. |
-| 1703 | `page.Node.click.preventDefault` | method | `preventDefault()` | Does nothing in place of stopping the browser's default action. |
-| 1703 | `page.Node.all` | method | `all()` | Returns all elements below this one. |
-| 1704 | `page.Node.querySelector` | method | `querySelector(q)` | Finds the first element below with a class. |
-| 1706 | `page.by` | function | `by = function id` | Finds an element of the fake page by its id. |
-| 1707 | `page.createElement` | function | `createElement = function t` | Makes a fake element. |
-| 1707 | `page.createTextNode` | function | `createTextNode = function t` | Makes a fake text node. |
-| 1707 | `page.querySelectorAll` | function | `querySelectorAll = function ()` | Finds nothing. |
-| 1707 | `page.dispatchEvent` | function | `dispatchEvent = function e` | Notes the name of an event sent to the page. |
-| 1708 | `page.answer` | function | `answer = function (u, method, b)` | Plays Splunk for the packs script: manifest, shelf, pack files, search jobs, installed packs, saved searches and server facts, with what the test wants to fail. |
-| 1728 | `page.fetch` | function | `fetch = function (u, o)` | Fake `fetch`: checks that no address carries `output_mode` twice or a search in a GET, and gives the answer of `answer`. |
-| 1732 | `page.fetch.text` | function | `text = function ()` | Gives the answer as text. |
-| 1732 | `page.fetch.json` | function | `json = function ()` | Gives the answer as parsed JSON. |
-| 1734 | `page.later` | function | `later = function (fn, ms)` | Fake `setTimeout`: notes when the function is due on the test's clock. |
-| 1734 | `page.now` | method | `now()` | Gives the time of the test's clock. |
-| 1735 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
-| 1736 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run. |
-| 1738 | `page.run` | function | `run = function (ms, until)` | Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds. |
-| 1739 | `page.button` | function | `button = function t` | Finds a visible button by its text. |
-| 1739 | `page.text` | function | `text = function id` | Returns the text of the element with an id. |
-| 1740 | `page.now` | function | `now = function ()` | Returns the time of the test's clock. |
-| 1740 | `page.press` | function | `press = function t` | Presses a button by its text; fails when it is missing or switched off. |
-| 1741 | `page.p.idle` | function | `p.idle = function ()` | Lets time pass until the button of the first run can be pressed again. |
-| 1742 | `page.p.report` | function | `p.report = function ()` | Returns the table of the first-run report as an object, state and text by the name of the check. |
-| 1764 | `job` | function | `job = function (q, n)` | Loses the first looks at the install job, then answers 503, then "not done", and in the end lets it finish. |
-| 1765 | `job` | function | `job = function q` | Loses every look at the install job, so that the page has to say that it may still be running. |
-| 1766 | `job` | function | `job = function q` | Says for ever that the install job is not done, so that the page gives up after four minutes. |
-| 1767 | `job` | function | `job = function q` | Says that the install job failed for want of memory. |
-| 1775 | `job` | function | `job = function q` | Loses every look at the install job during "Install all packs". |
-| 1779 | `rec` | function | `rec = function (id, version)` | Makes the record of an installed pack with a given version. |
+| 871 | `mk` | function | `mk = function (id, o)` | Makes a client record with an id, empty patterns and the given values. |
+| 873 | `tables` | function | `tables = function recs` | Builds the two client tables, map and exact index names, from the rule groups of the page, as the saved search "AETH Clients - Rebuild map" would. |
+| 882 | `fits` | function | `fits = function (p, v)` | Tells whether a value matches a pattern with `*`, in capital or small letters. |
+| 883 | `label` | function | `label = function (t, ev)` | Works out the client of an event from the two tables in the order of the search macro. |
+| 902 | `said` | function | `said = function (recs, was)` | Returns the ids of the clients whose search macro would be written again, given the macros as they were. |
+| 922 | `pad` | function | `pad = function (n)` | Pads a number with zeros to four digits so that row keys sort in order. |
+| 926 | `get` | function | `get = function (path)` | Stands in for the KV REST read with sort by key, skip or `$gt`; it changes the queue after early pages and can fail on a chosen call. |
+| 937 | `mkList` | function | `mkList = function (withSweep)` | Builds a paged list over the fake store, with or without the read by key for Load all. |
+| 937 | `mkList.passes` | function | `passes = function ()` | Gives the single read pass of the test list: a path by skip and, when asked, a path that continues after a key. |
+| 937 | `mkList.order` | function | `order = function (a, b)` | Orders two rows of the fake queue by `_key`. |
+| 937 | `mkList.passes.path` | function | `path = function (skip, size)` | Builds the request path for a page by position in the queue-change test. |
+| 938 | `mkList.passes.sweep` | function | `sweep = function (after, size)` | Builds the request path for the next rows after a given key in the queue-change test. |
+| 1000 | `make` | function | `make = function ()` | Loads a fresh copy of the shared client helpers from the Triage script, so each has its own scope. |
+| 1016 | `ids` | function | `ids = function (s)` | Turns a client scope from the page script into ALL or its comma-separated ids. |
+| 1143 | `get` | function | `get = function (path)` | Stands in for the KV read of the queue: records the path and returns rows whose client matches the query. |
+| 1144 | `mk` | function | `mk = function ()` | Builds a paged list that reads the fake queue through the passes for all clients. |
+| 1144 | `mk.passes` | function | `passes = function ()` | Turns the client read passes into list passes with their request paths. |
+| 1144 | `mk.passes.path` | function | `path = function (skip, size)` | Builds a request path carrying the client condition of one pass. |
+| 1376 | `own` | function | `own = function more` | Makes the smallest valid description of a ticket system, with changes on top, for `systemProblem`. |
+| 1411 | `good` | function | `good = function ()` | Returns a valid sample detection pack with three detections, one per kind of source. |
+| 1419 | `breakIt` | function | `breakIt = function (f)` | Applies one change to a good sample pack and returns what the pack check says. |
+| 1429 | `one` | function | `one = function (f)` | Applies one change to the first detection of a good pack, expects no pack problem and returns that rule's problem. |
+| 1473 | `withTests` | function | `withTests = function (f)` | Gives the first detection a test event, applies one change and returns that rule's problem. |
+| 1489 | `ph` | function | `ph = function q` | Returns what the pack check says about one search, to test the rule for blanks. |
+| 1529 | `st` | function | `st = function (o)` | Returns the health page's state per check for a changed set of facts. |
+| 1553 | `stc` | function | `stc = function (o)` | Returns the health page's rows by check name for a manifest that has data-model detections. |
+| 1626 | `vals` | function | `vals = function r` | Returns the option values of the model list rows. |
+| 1636 | `name` | function | `name = function p` | Returns the provider's name in capitals, as a stand-in for the names Setup shows. |
+| 1648 | `provs` | function | `provs = function t` | Returns the provider ids of a `<select>`, to compare the two provider lists in Setup. |
+| 1667 | `part` | function | `part = function (src, a, b)` | Cuts the text between two named markers out of a script. |
+| 1725 | `no` | function | `no = function (code, error)` | Makes the answer row of a failed detections install with a code and an error text. |
+| 1743 | `packFile` | function | `packFile = function id` | Makes a small valid pack file with one detection. |
+| 1747 | `page` | function | `page(w)` | Loads the real packs script into a fake page with a small DOM, a Splunk of prepared answers and a clock of its own. Returns handles to press buttons, let time pass and read texts. |
+| 1748 | `page.job` | function | `job = function ()` | Answers nothing special for a look at a job, unless a test gives its own. |
+| 1750 | `page.Node` | class |  | A small stand-in for a page element. |
+| 1750 | `page.Node.constructor` | method | `constructor(t)` | Sets the tag and empty children, attributes, styles and handlers. |
+| 1751 | `page.Node.className` | method | `className()` | Returns the class of the element. |
+| 1751 | `page.Node.className` | method | `className(v)` | Sets the class of the element. |
+| 1751 | `page.Node.firstChild` | method | `firstChild()` | Returns the first child, or null. |
+| 1751 | `page.Node.nextSibling` | method | `nextSibling()` | Returns the element after this one in its parent, or null. |
+| 1752 | `page.Node.textContent` | method | `textContent(v)` | Replaces the children by a text. |
+| 1752 | `page.Node.textContent` | method | `textContent()` | Returns the text of the element and all its children. |
+| 1753 | `page.Node.setAttribute` | method | `setAttribute(k, v)` | Sets an attribute as text. |
+| 1753 | `page.Node.getAttribute` | method | `getAttribute(k)` | Returns an attribute, or null. |
+| 1753 | `page.Node.take` | method | `take(c)` | Takes a child away from its old parent and makes this element its parent. |
+| 1754 | `page.Node.appendChild` | method | `appendChild(c)` | Adds a child at the end. |
+| 1754 | `page.Node.insertBefore` | method | `insertBefore(c, b)` | Puts a child before another one, or at the end when that one is not there. |
+| 1755 | `page.Node.addEventListener` | method | `addEventListener(e, fn)` | Keeps one handler for each event. |
+| 1755 | `page.Node.click` | method | `click()` | Runs the click handler unless the element is disabled. |
+| 1755 | `page.Node.click.preventDefault` | method | `preventDefault()` | Does nothing in place of stopping the browser's default action. |
+| 1755 | `page.Node.all` | method | `all()` | Returns all elements below this one. |
+| 1756 | `page.Node.querySelector` | method | `querySelector(q)` | Finds the first element below with a class. |
+| 1758 | `page.by` | function | `by = function id` | Finds an element of the fake page by its id. |
+| 1759 | `page.createElement` | function | `createElement = function t` | Makes a fake element. |
+| 1759 | `page.createTextNode` | function | `createTextNode = function t` | Makes a fake text node. |
+| 1759 | `page.querySelectorAll` | function | `querySelectorAll = function ()` | Finds nothing. |
+| 1759 | `page.dispatchEvent` | function | `dispatchEvent = function e` | Notes the name of an event sent to the page. |
+| 1760 | `page.answer` | function | `answer = function (u, method, b)` | Plays Splunk for the packs script: manifest, shelf, pack files, search jobs, installed packs, saved searches and server facts, with what the test wants to fail. |
+| 1780 | `page.fetch` | function | `fetch = function (u, o)` | Fake `fetch`: checks that no address carries `output_mode` twice or a search in a GET, and gives the answer of `answer`. |
+| 1784 | `page.fetch.text` | function | `text = function ()` | Gives the answer as text. |
+| 1784 | `page.fetch.json` | function | `json = function ()` | Gives the answer as parsed JSON. |
+| 1786 | `page.later` | function | `later = function (fn, ms)` | Fake `setTimeout`: notes when the function is due on the test's clock. |
+| 1786 | `page.now` | method | `now()` | Gives the time of the test's clock. |
+| 1787 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
+| 1788 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run. |
+| 1790 | `page.run` | function | `run = function (ms, until)` | Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds. |
+| 1791 | `page.button` | function | `button = function t` | Finds a visible button by its text. |
+| 1791 | `page.text` | function | `text = function id` | Returns the text of the element with an id. |
+| 1792 | `page.now` | function | `now = function ()` | Returns the time of the test's clock. |
+| 1792 | `page.press` | function | `press = function t` | Presses a button by its text; fails when it is missing or switched off. |
+| 1793 | `page.p.idle` | function | `p.idle = function ()` | Lets time pass until the button of the first run can be pressed again. |
+| 1794 | `page.p.report` | function | `p.report = function ()` | Returns the table of the first-run report as an object, state and text by the name of the check. |
+| 1816 | `job` | function | `job = function (q, n)` | Loses the first looks at the install job, then answers 503, then "not done", and in the end lets it finish. |
+| 1817 | `job` | function | `job = function q` | Loses every look at the install job, so that the page has to say that it may still be running. |
+| 1818 | `job` | function | `job = function q` | Says for ever that the install job is not done, so that the page gives up after four minutes. |
+| 1819 | `job` | function | `job = function q` | Says that the install job failed for want of memory. |
+| 1827 | `job` | function | `job = function q` | Loses every look at the install job during "Install all packs". |
+| 1831 | `rec` | function | `rec = function (id, version)` | Makes the record of an installed pack with a given version. |
 
 
 ### tests/test_fixpass.py
@@ -1043,16 +1069,19 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 186 | `ask` | function | `ask = function (q, t)` | Types a question into the AI box and presses "Ask". |
 | 200 | `logOf` | function | `logOf = function ()` | Returns the text of the conversation in the AI box. |
 | 205 | `reads` | function | `reads = function ()` | Counts the reads of the stored conversation. |
-| 227 | `siteAt` | function | `siteAt = function a` | Answers the reading of the site's own name with a chosen answer. |
-| 230 | `settingAt` | function | `settingAt = function (key, a, rows)` | Answers every request about one settings record with a chosen answer, and everything else as a healthy Splunk. |
-| 237 | `cfgAt` | function | `cfgAt = function (m, u)` | Answers reads of the AI settings with what `cfg` holds and writes with what `saved` holds. |
-| 237 | `title` | function | `title = function ()` | Returns the title of the AI box. |
-| 245 | `hunt` | function | `hunt = function (job, sid)` | Sends a hunt to the queue while its search job ends in a given way, and returns what the page says. |
-| 248 | `job` | function | `job = function o` | Makes the state of a search job that is done, with other values on top. |
-| 256 | `seen` | function | `seen = function ()` | Returns the text of the open alert. |
-| 257 | `pick` | function | `pick = function ()` | Opens the triage page with one alert and selects it, while its switch and the alert itself answer with what the test has set. |
-| 274 | `res` | function | `res = function o` | Makes the result row of `aethoptimize` with a small report and other values on top. |
-| 276 | `opt` | function | `opt = function (m, u, b)` | Plays the check of the Optimizer: starts the job, gives the prepared looks at it one by one and then its result, which fails once when the test asks for it. |
+| 216 | `work` | function | `work = function x` | Makes a stored conversation with one question and one entry of searches with the given content. |
+| 216 | `looked` | function | `looked = function l` | Makes a stored conversation whose entry of searches holds the given list. |
+| 226 | `told` | function | `told = function at` | Answers a question to the AI with an empty text and a list of searches, and leaves every other request to the given function. |
+| 236 | `siteAt` | function | `siteAt = function a` | Answers the reading of the site's own name with a chosen answer. |
+| 239 | `settingAt` | function | `settingAt = function (key, a, rows)` | Answers every request about one settings record with a chosen answer, and everything else as a healthy Splunk. |
+| 246 | `cfgAt` | function | `cfgAt = function (m, u)` | Answers reads of the AI settings with what `cfg` holds and writes with what `saved` holds. |
+| 246 | `title` | function | `title = function ()` | Returns the title of the AI box. |
+| 254 | `hunt` | function | `hunt = function (job, sid)` | Sends a hunt to the queue while its search job ends in a given way, and returns what the page says. |
+| 257 | `job` | function | `job = function o` | Makes the state of a search job that is done, with other values on top. |
+| 265 | `seen` | function | `seen = function ()` | Returns the text of the open alert. |
+| 266 | `pick` | function | `pick = function ()` | Opens the triage page with one alert and selects it, while its switch and the alert itself answer with what the test has set. |
+| 283 | `res` | function | `res = function o` | Makes the result row of `aethoptimize` with a small report and other values on top. |
+| 285 | `opt` | function | `opt = function (m, u, b)` | Plays the check of the Optimizer: starts the job, gives the prepared looks at it one by one and then its result, which fails once when the test asks for it. |
 
 
 ### tests/test_pipeline.py
@@ -1100,7 +1129,7 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 ### tests/test_queue_hold.py
 
-*Tests the alert action's holding of rows: a store that is away, comes back, loses an answer or dies half way, two runs at once, the lock and the limits.*
+*Tests the alert action's holding of rows: a store that is away, comes back, loses an answer or dies half way, clients that were changed, damaged results, two runs at once, the locks and the limits.*
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
@@ -1116,62 +1145,106 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 97 | `Quick.monotonic` | method | `monotonic(s)` | Returns the real clock plus what was slept. |
 | 98 | `Quick.sleep` | method | `sleep(s, n)` | Moves the clock on by that many seconds. |
 | 99 | `Quick.__getattr__` | method | `__getattr__(s, name)` | Passes everything else on to the real time module. |
-| 104 | `reset` | function | `reset(keep=False, **cols)` | Sets the collections, clears events, requests and failures, makes the caller the system user, and empties the holding folder unless it is to be kept. |
-| 111 | `run` | function | `run(rows=None, code=0, search='AETH Alert - Test', sid='sid1', **cfg)` | Runs the alert action once over the given rows, checks its exit code and returns its log. In a thread it goes one level below `main`, because a process has one stdin. |
-| 131 | `replay` | function | `replay(code=0)` | Runs the action as the search that only files held rows, and returns its log. |
-| 132 | `here` | function | `here = lambda *b` | Lists the names in the holding folder or a folder below it. |
-| 133 | `note` | function | `note = lambda name` | Reads a held file. |
-| 134 | `change` | function | `change(name, new=None, **more)` | Rewrites a held file with changed values, under another name when one is given. |
-| 138 | `alerts` | function | `alerts = lambda` | Returns the stored alerts in the order of their entities. |
-| 139 | `events` | function | `events = lambda st` | Returns the events of one source type that were sent. |
-| 141 | `row` | function | `row = lambda host, rid='sigma:t', ago=600, **more` | Makes a result row of a detection for a host, with quotes, umlauts and a line break in it. |
-| 144 | `held` | function | `held(rows=ROWS, away='*', **k)` | Holds one run by a store that does not answer, gives its file a fixed name and time, and returns that name. |
-| 153 | `H.names` | function | `H.names = lambda *b` | Counts the looks at the holding folder. |
-| 176 | `held_for` | function | `held_for(who)` | Runs the action with the store away as a given user, and returns whether the rows were held. |
-| 181 | `person` | function | `person = lambda roles, can=()` | Makes the context of the user alice with roles and capabilities. |
-| 198 | `plain` | function | `plain()` | Runs the action with the store away and returns its log without the seconds. |
-| 200 | `none` | function | `none()` | Fails as on a machine without a Splunk home. |
-| 203 | `no_disk` | function | `no_disk(*a)` | Fails as on a full disk. |
-| 214 | `filed` | function | `filed()` | Returns the alerts, events and tuning counts in the store without what differs from run to run, to compare a held run with a fresh one. |
-| 217 | `filed.clean` | function | `clean = lambda d, *drop` | Writes a record as text without its keys, times and other named fields, and with the dedupe key in place of the alert id. |
-| 219 | `time.time` | function | `time.time = lambda` | Gives a fixed time, so that two runs can be compared. |
-| 254 | `poison` | function | `poison = lambda q` | Answers 500 to every request that names the host BAD. |
-| 269 | `gone` | function | `gone = lambda at` | Makes the record of client A as removed at a given time. |
-| 269 | `clients` | function | `clients = lambda *cs` | Puts these client records into the store. |
-| 270 | `who` | function | `who = lambda` | Returns whose the alerts are and into which indexes the events went. |
-| 294 | `at_once` | function | `at_once(*jobs)` | Runs several jobs in threads that start together and returns their logs; fails when one raises. |
-| 296 | `at_once.work` | function | `work(job)` | Waits for the others, runs one job and keeps its log and its error. |
-| 306 | `H.claim` | function | `H.claim = lambda name` | Notes every claim a run got, to see that no file is taken twice. |
-| 316 | `Http.after` | function | `Http.after = lambda` | Gives the claimed file its old name back while it is being filed, as if another run had taken it for left over. |
-| 318 | `Died` | class | `Died(BaseException)` | Stands for a run that is killed: no `except Exception` catches it. |
-| 319 | `dies` | function | `dies(*a, **k)` | Ends the run at this point. |
-| 329 | `slowly` | function | `slowly(body)` | Notes the claims there are, lets half of the claim's time pass, and refuses writes in batches with 503. |
-| 332 | `taken_away` | function | `taken_away(body)` | Gives the claimed file its old name back and answers 503. |
-| 335 | `os.replace` | function | `os.replace = lambda *x` | Fails to rename as on a full disk. |
-| 339 | `scanned` | function | `scanned(x, y)` | Fails the first two renames, as when a virus scanner has the file open on Windows. |
-| 355 | `odd` | function | `odd(r, clients)` | Raises an error for the row of the host ODD, as a fault in the code would. |
-| 368 | `picky` | function | `picky(how, bad=('PC2', 'PC3'))` | Makes a store that takes no alert of certain hosts and answers in a given way. |
-| 385 | `silent` | function | `silent(body)` | Takes the alerts and then gives no answer, so that the action does not know that they were saved. |
-| 394 | `closed` | function | `closed()` | Closes every alert in the store, as an analyst would meanwhile. |
-| 409 | `one_silent` | function | `one_silent(body)` | Saves the alert of PC1 without an answer and refuses all others with 503. |
-| 423 | `H.Lock.take` | function | `H.Lock.take = lambda s` | Counts how often the lock is taken. |
-| 426 | `waits_once` | function | `waits_once(what)` | Makes one collection answer 503 for its first read. |
-| 428 | `waits_once.how` | function | `how(body)` | Answers 503 once and then as usual. |
-| 435 | `both` | function | `both()` | Lets two runs that both had to wait for the store file the same rows at the same time, and returns their logs. |
-| 437 | `both.once` | function | `once(q)` | Answers 503 once to each of the two threads. |
-| 439 | `both.Http.after` | function | `Http.after = lambda` | Holds each run up between reading the open alerts and saving, so that the two overlap. |
-| 448 | `no_lock` | function | `no_lock(path, data)` | Cannot make the lock file, as on a full disk; makes other files. |
-| 453 | `LOCK_AT` | function | `LOCK_AT = lambda` | Returns the age of the lock file in seconds. |
-| 454 | `Http.after` | function | `Http.after = lambda` | Makes the lock look older than the time after which it counts as left over. |
-| 455 | `look` | function | `look(body)` | Notes the age of the lock at the time of a request. |
-| 457 | `Http.after` | function | `Http.after = lambda` | Puts the mark of another run into the lock file. |
-| 461 | `swapped` | function | `swapped(x, y)` | Puts a new lock in place just before the old one is moved aside. |
-| 466 | `Answers` | class | `Answers(http.server.BaseHTTPRequestHandler)` | A web server that answers every GET with an empty list. |
-| 467 | `Answers.do_GET` | method | `do_GET(s)` | Answers with status 200 and an empty JSON list. |
-| 468 | `Answers.log_message` | method | `log_message(s, *a)` | Keeps the web server from writing a log. |
-| 472 | `sd.alive` | function | `sd.alive = lambda` | Counts how often the client says that the run works. |
-| 477 | `slow` | function | `slow(self, method, path, body=None, ctype='', query=None, real=Http.call)` | Makes every read of the store take a given time on the test's clock and fail when the reading time is used up. |
-| 503 | `found` | function | `found = lambda text` | Returns the names of rules in log lines by the pattern that the app's own search uses. |
+| 102 | `saved_at` | function | `saved_at(when=None)` | Sets the time at which Setup saved the clients, by making the map file with that time; None removes the file. |
+| 109 | `reset` | function | `reset(keep=False, **cols)` | Sets the collections, clears events, requests and failures, makes the caller the system user, gives the map file yesterday's time, and empties the holding folder unless it is to be kept. |
+| 117 | `run` | function | `run(rows=None, code=0, search='AETH Alert - Test', sid='sid1', **cfg)` | Runs the alert action once over the given rows, checks its exit code and returns its log. In a thread it goes one level below `main`, because a process has one stdin. |
+| 137 | `replay` | function | `replay(code=0)` | Runs the action as the search that only files held rows, and returns its log. |
+| 138 | `here` | function | `here = lambda *b` | Lists the names in the holding folder or a folder below it, without the file `guard`. |
+| 139 | `note` | function | `note = lambda name` | Reads a held file. |
+| 140 | `change` | function | `change(name, new=None, **more)` | Rewrites a held file with changed values, under another name when one is given. |
+| 144 | `alerts` | function | `alerts = lambda` | Returns the stored alerts in the order of their entities. |
+| 145 | `events` | function | `events = lambda st` | Returns the events of one source type that were sent. |
+| 147 | `row` | function | `row = lambda host, rid='sigma:t', ago=600, **more` | Makes a result row of a detection for a host, with quotes, umlauts and a line break in it. |
+| 150 | `held` | function | `held(rows=ROWS, away='*', **k)` | Holds one run by a store that does not answer, gives its file a fixed name and time, and returns that name. |
+| 159 | `H.names` | function | `H.names = lambda *b` | Counts the looks at the holding folder. |
+| 182 | `held_for` | function | `held_for(who)` | Runs the action with the store away as a given user, and returns whether the rows were held. |
+| 187 | `person` | function | `person = lambda roles, can=()` | Makes the context of the user alice with roles and capabilities. |
+| 205 | `crowd` | function | `crowd(n)` | Lets a number of runs hold at the same moment and returns how many found the folder full. |
+| 208 | `crowd.together` | function | `together(x)` | Packs a run and waits until all the others have done so too. |
+| 209 | `crowd.one` | function | `one()` | Holds one run and notes its file name, or that the folder is full. |
+| 230 | `plain` | function | `plain()` | Runs the action with the store away and returns its log without the seconds. |
+| 232 | `none` | function | `none()` | Fails as on a machine without a Splunk home. |
+| 235 | `no_disk` | function | `no_disk(*a)` | Fails as on a full disk. |
+| 246 | `filed` | function | `filed()` | Returns the alerts, events and tuning counts in the store without what differs from run to run, to compare a held run with a fresh one. |
+| 249 | `filed.clean` | function | `clean = lambda d, *drop` | Writes a record as text without its keys, times and other named fields, and with the dedupe key in place of the alert id. |
+| 251 | `time.time` | function | `time.time = lambda` | Gives a fixed time, so that two runs can be compared. |
+| 286 | `poison` | function | `poison = lambda q` | Answers 500 to every request that names the host BAD. |
+| 301 | `gone` | function | `gone = lambda at` | Makes the record of client A as removed at a given time. |
+| 301 | `clients` | function | `clients = lambda *cs` | Puts these client records into the store. |
+| 302 | `who` | function | `who = lambda` | Returns whose the alerts are and into which indexes the events went. |
+| 309 | `nobody` | function | `nobody(out, name)` | Checks that no alert and no event was written, that the held file is in `bad` with its rows, and that the log says so. |
+| 320 | `no_time` | function | `no_time(p, *a, **k)` | Refuses to say the time of the map file and passes every other question on. |
+| 331 | `split` | function | `split(out, name)` | Checks that the two rows without a known client are in `bad` in a file of their own and named in the log, and returns what is left in the folder. |
+| 342 | `killed` | function | `killed(*a)` | Raises `KeyboardInterrupt`, as if the run were killed there. |
+| 351 | `H.set_aside` | function | `H.set_aside = lambda *a` | Fails by opening a file in a folder that does not exist. |
+| 383 | `at_once` | function | `at_once(*jobs)` | Runs several jobs in threads that start together and returns their logs; fails when one raises. |
+| 385 | `at_once.work` | function | `work(job)` | Waits for the others, runs one job and keeps its log and its error. |
+| 395 | `H.claim` | function | `H.claim = lambda name` | Notes every claim a run got, to see that no file is taken twice. |
+| 420 | `Other` | class | `Other(object)` | Is another process that uses the same holding folder, to test locks between processes. |
+| 422 | `Other.__init__` | method | `__init__(s)` | Starts the process with pipes for questions and answers. |
+| 423 | `Other.ask` | method | `ask(s, *what)` | Sends the process one order as a line of JSON. |
+| 424 | `Other.answer` | method | `answer(s)` | Reads the process's next answer. |
+| 425 | `Other.kill` | method | `kill(s)` | Kills the process, waits for its end and closes the pipes. |
+| 436 | `state` | function | `state = lambda` | Returns name, time and content of every file in the holding folder but `bad`, to compare before and after. |
+| 445 | `H.Guard.take` | function | `H.Guard.take = lambda s, w` | Counts the tries to take the guard and then does the real one. |
+| 451 | `no_locks` | function | `no_locks(s)` | Fails as a file system without locks does. |
+| 456 | `not_ours` | function | `not_ours(p, *r, **k)` | Refuses to open the file `guard`, as if it belonged to another user, and opens every other file. |
+| 472 | `beside` | function | `beside(job, wait=0.4)` | Runs a job in another thread as a second run, waits a moment for it and returns the thread. |
+| 474 | `beside.work` | function | `work()` | Gives the thread a log of its own and does the job. |
+| 477 | `look_then` | function | `look_then(s, path)` | Reads the lock and, the first time the second run does so, lets the holder renew it at that moment. |
+| 485 | `remove_then` | function | `remove_then(path)` | Lets another run take the lock at the moment its old holder deletes it, once. |
+| 493 | `publish_then` | function | `publish_then(temp, path)` | Lets another run release the claimed file at the moment it gets its new content. |
+| 498 | `windows` | function | `windows(x, y)` | Plays a rename on Windows, where two runs that rename one held file at the same moment are both told that it worked. |
+| 512 | `robbed` | function | `robbed(x, y)` | Renames a file and then moves it on, so that it is not there under the name that was asked for. |
+| 518 | `then_gone` | function | `then_gone(name)` | Claims a held file and, for one of them, deletes it at once, as if another run had taken it. |
+| 531 | `Http.after` | function | `Http.after = lambda` | Gives the claimed file its old name back while it is being filed, as if another run had taken it for left over. |
+| 533 | `Died` | class | `Died(BaseException)` | Stands for a run that is killed: no `except Exception` catches it. |
+| 534 | `dies` | function | `dies(*a, **k)` | Ends the run at this point. |
+| 544 | `slowly` | function | `slowly(body)` | Notes the claims there are, lets half of the claim's time pass, and refuses writes in batches with 503. |
+| 547 | `taken_away` | function | `taken_away(body)` | Gives the claimed file its old name back and answers 503. |
+| 550 | `os.replace` | function | `os.replace = lambda *x` | Fails to rename as on a full disk. |
+| 554 | `scanned` | function | `scanned(x, y)` | Fails the first two renames, as when a virus scanner has the file open on Windows. |
+| 561 | `counted` | function | `counted = lambda` | Returns the number of evidence events and audit events and the hits of the alerts. |
+| 563 | `stuck` | function | `stuck(path)` | Refuses to delete a claimed file, as when another program has it open. |
+| 580 | `taken_then` | function | `taken_then(body)` | Gives claimed files their old name back while the alerts are being saved, as a run would that takes the claim for left over. |
+| 587 | `only_once` | function | `only_once(x, y)` | Does the first rename and lets the later ones fail as on a full disk. |
+| 604 | `Endless` | class | `Endless(object)` | Is a file without an end, to check that reading stops at the limit. |
+| 606 | `Endless.read` | method | `read(s, n)` | Returns as many bytes as were asked for and counts them. |
+| 612 | `odd` | function | `odd(r, clients)` | Raises an error for the row of the host ODD, as a fault in the code would. |
+| 625 | `picky` | function | `picky(how, bad=('PC2', 'PC3'))` | Makes a store that takes no alert of certain hosts and answers in a given way. |
+| 641 | `both_ways` | function | `both_ways(body)` | Refuses the alert of one computer (403) and answers for another that the store is away (503). |
+| 653 | `silent` | function | `silent(body)` | Takes the alerts and then gives no answer, so that the action does not know that they were saved. |
+| 662 | `closed` | function | `closed()` | Closes every alert in the store, as an analyst would meanwhile. |
+| 677 | `one_silent` | function | `one_silent(body)` | Saves the alert of PC1 without an answer and refuses all others with 503. |
+| 690 | `odd_run` | function | `odd_run(raw=None, rows=ROWS, code=2, gone=False, text=None, **payload)` | Runs the real `main` with a given results file and payload, checks the exit code and returns the log. |
+| 704 | `named` | function | `named(out, *has)` | Checks that the log has exactly one line `NOTHING FILED:` with the given texts, and that nothing is held. |
+| 725 | `no_tls` | function | `no_tls(*a, **k)` | Fails with an error about certificates. |
+| 728 | `broken` | function | `broken(*a, **k)` | Fails with an error that nobody foresaw. |
+| 735 | `halfway` | function | `halfway(sd, docs, fresh, later=None)` | Saves the first two alerts and then fails with an error that nobody foresaw. |
+| 747 | `damaged` | function | `damaged(s, *a)` | Reads the open alerts and puts a damaged value into one field of the old one. |
+| 755 | `hangs` | function | `hangs(self, method, path, body=None, ctype='', query=None, real=Http.call)` | Plays a store that hangs while alerts are saved: every such request uses up 30 seconds of the test's clock and fails. |
+| 763 | `H.put` | function | `H.put = lambda x` | Notes how long after the start the rows are held, and holds them. |
+| 770 | `H.Lock.take` | function | `H.Lock.take = lambda s` | Counts how often the lock is taken. |
+| 773 | `waits_once` | function | `waits_once(what)` | Makes one collection answer 503 for its first read. |
+| 775 | `waits_once.how` | function | `how(body)` | Answers 503 once and then as usual. |
+| 782 | `both` | function | `both()` | Lets two runs that both had to wait for the store file the same rows at the same time, and returns their logs. |
+| 784 | `both.once` | function | `once(q)` | Answers 503 once to each of the two threads. |
+| 786 | `both.Http.after` | function | `Http.after = lambda` | Holds each run up between reading the open alerts and saving, so that the two overlap. |
+| 795 | `no_lock` | function | `no_lock(path, data)` | Cannot make the lock file, as on a full disk; makes other files. |
+| 800 | `LOCK_AT` | function | `LOCK_AT = lambda` | Returns the age of the lock file in seconds. |
+| 801 | `Http.after` | function | `Http.after = lambda` | Makes the lock look older than the time after which it counts as left over. |
+| 802 | `look` | function | `look(body)` | Notes the age of the lock at the time of a request. |
+| 804 | `Http.after` | function | `Http.after = lambda` | Puts the mark of another run into the lock file. |
+| 808 | `swapped` | function | `swapped(x, y)` | Puts a new lock in place just before the old one is moved aside. |
+| 813 | `Answers` | class | `Answers(http.server.BaseHTTPRequestHandler)` | A web server that answers every GET with an empty list. |
+| 814 | `Answers.do_GET` | method | `do_GET(s)` | Answers with status 200 and an empty JSON list. |
+| 815 | `Answers.log_message` | method | `log_message(s, *a)` | Keeps the web server from writing a log. |
+| 819 | `sd.alive` | function | `sd.alive = lambda` | Counts how often the client says that the run works. |
+| 825 | `Trickle` | class | `Trickle(http.server.BaseHTTPRequestHandler)` | Is a web server that sends its answers one byte at a time. |
+| 826 | `Trickle.do_GET` | method | `do_GET(s)` | Answers with a list sent byte by byte: without a length, with one, in chunks, or cut short. |
+| 834 | `Trickle.log_message` | method | `log_message(s, *a)` | Writes no log. |
+| 847 | `slow` | function | `slow(self, method, path, body=None, ctype='', query=None, real=Http.call)` | Makes every read of the store take a given time on the test's clock and fail when the reading time is used up. |
+| 873 | `found` | function | `found = lambda text` | Returns the names of rules in log lines by the pattern that the app's own search uses. |
 
 
 ### tests/test_replay.py
@@ -1200,148 +1273,173 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 24 | `matches` | function | `matches(n, one)` | Tells whether an element matches one simple selector with tag, classes, id and attributes. |
-| 34 | `Node` | class |  | A small stand-in for a page element, with form values and selectors. |
-| 35 | `Node.constructor` | method | `constructor(tag)` | Sets the tag and empty children, attributes, styles, handlers and form state. |
-| 36 | `Node.className` | method | `className()` | Returns the class of the element. |
-| 36 | `Node.className` | method | `className(v)` | Sets the class of the element. |
-| 36 | `Node.id` | method | `id()` | Returns the id of the element. |
-| 36 | `Node.type` | method | `type()` | Returns the type of the element. |
-| 36 | `Node.type` | method | `type(v)` | Sets the type of the element. |
-| 37 | `Node.placeholder` | method | `placeholder(v)` | Sets the placeholder of the field. |
-| 37 | `Node.placeholder` | method | `placeholder()` | Returns the placeholder of the field. |
-| 37 | `Node.href` | method | `href(v)` | Sets the address of the link. |
-| 38 | `Node.textContent` | method | `textContent()` | Returns the text of the element and all its children. |
-| 38 | `Node.textContent` | method | `textContent(v)` | Replaces the children by a text. |
-| 39 | `Node.setAttribute` | method | `setAttribute(k, v)` | Sets an attribute as text, and with it the value of an input field. |
-| 39 | `Node.getAttribute` | method | `getAttribute(k)` | Returns an attribute, or null. |
-| 39 | `Node.removeAttribute` | method | `removeAttribute(k)` | Takes an attribute away. |
-| 40 | `Node.put` | method | `put(c, i)` | Takes a child from its old parent and puts it at a place among the children, or at the end. |
-| 41 | `Node.appendChild` | method | `appendChild(c)` | Adds a child at the end. |
-| 41 | `Node.insertBefore` | method | `insertBefore(c, b)` | Puts a child before another one, or at the end when that one is not there. |
-| 41 | `Node.removeChild` | method | `removeChild(c)` | Takes a child out. |
-| 42 | `Node.replaceChild` | method | `replaceChild(n, o)` | Puts one child in the place of another. |
-| 43 | `Node.remove` | method | `remove(i)` | Removes an option of a list by its number. |
-| 43 | `Node.children` | method | `children()` | Returns the children that are elements. |
-| 43 | `Node.nextSibling` | method | `nextSibling()` | Returns the element after this one in its parent, or null. |
-| 43 | `Node.tagName` | method | `tagName()` | Returns the tag in capitals. |
-| 43 | `Node.lastChild` | method | `lastChild()` | Returns the last child. |
-| 43 | `Node.options` | method | `options()` | Returns the options below this element. |
-| 44 | `Node.value` | method | `value()` | Returns the value as a browser would: of an option its value or text, of a list only what it offers, of a field what was typed. |
-| 49 | `Node.value` | method | `value(v)` | Sets the value; a list that does not offer it becomes empty. |
-| 50 | `Node.all` | method | `all()` | Returns all elements below this one. |
-| 51 | `Node.contains` | method | `contains(n)` | Tells whether an element is this one or lies in it. |
-| 52 | `Node.querySelectorAll` | method | `querySelectorAll(q)` | Finds the elements below that match a selector whose parts may be nested. |
-| 53 | `Node.querySelector` | method | `querySelector(q)` | Finds the first element below that matches a selector. |
-| 53 | `Node.closest` | method | `closest(q)` | Goes up from this element to the first one that matches a selector. |
-| 54 | `Node.addEventListener` | method | `addEventListener(e, fn)` | Adds a handler for an event; several may stand side by side. |
-| 54 | `Node.fire` | method | `fire(e)` | Runs the handlers of an event with this element as the target. |
-| 54 | `Node.fire.preventDefault` | method | `preventDefault()` | Does nothing in place of stopping the browser's default action. |
-| 55 | `Node.click` | method | `click()` | Fires a click unless the element is disabled. |
-| 55 | `Node.focus` | method | `focus()` | Does nothing. |
-| 55 | `Node.select` | method | `select()` | Does nothing. |
-| 57 | `markup` | function | `markup(text)` | Reads the markup of the Setup page into the fake elements and checks that every tag is closed. |
-| 58 | `markup.plain` | function | `plain = function t` | Turns the four entities of the markup back into characters. |
-| 70 | `splunk` | function | `splunk(w)` | Plays Splunk for the Setup page: KV store, password store, permissions, conf files, searches, roles, users and the gate, all in memory. |
-| 71 | `splunk.form` | function | `form = function b` | Reads the body of a form into an object. |
-| 71 | `splunk.list` | function | `list = function e` | Makes a REST answer out of a list of entries. |
-| 100 | `splunk.rows` | function | `rows = function r` | Makes the answer to a search out of result rows. |
-| 118 | `FULL` | function | `FULL = function ()` | Makes a site with everything saved: settings, clients, a group, keys, macros and roles. |
-| 123 | `FULL.fail` | function | `fail = function ()` | Lets nothing fail, unless a test puts its own function here. |
-| 125 | `page` | function | `page(change)` | Loads the real Setup script into the real markup with a fake Splunk and a clock of its own. Returns handles to press buttons, fill in fields, let time pass and read what was sent. |
-| 129 | `page.by` | function | `by = function id` | Finds an element of the fake page by its id. |
-| 130 | `page.createElement` | function | `createElement = function t` | Makes a fake element. |
-| 130 | `page.createTextNode` | function | `createTextNode = function t` | Makes a fake text node. |
-| 130 | `page.querySelectorAll` | function | `querySelectorAll = function q` | Finds all elements of the page for a selector. |
-| 130 | `page.querySelector` | function | `querySelector = function q` | Finds the first element of the page for a selector. |
-| 131 | `page.addEventListener` | function | `addEventListener = function (e, fn)` | Adds a handler for an event of the page. |
-| 131 | `page.dispatchEvent` | function | `dispatchEvent = function e` | Runs the handlers of an event of the page. |
-| 132 | `page.setT` | function | `setT = function (fn, ms)` | Fake `setTimeout`: notes when the function is due on the test's clock. |
-| 132 | `page.clearT` | function | `clearT = function id` | Takes a timer off the list. |
-| 133 | `page.setInterval` | function | `setInterval = function ()` | Does nothing: repeated functions are not run here. |
-| 134 | `page.getItem` | function | `getItem = function ()` | Finds nothing stored in the browser. |
-| 134 | `page.setItem` | method | `setItem()` | Stores nothing. |
-| 134 | `page.removeItem` | method | `removeItem()` | Removes nothing. |
-| 134 | `page.replaceState` | method | `replaceState()` | Does nothing in place of changing the address. |
-| 134 | `page.addEventListener` | method | `addEventListener()` | Does nothing: window events are not needed. |
-| 134 | `page.dispatchEvent` | method | `dispatchEvent()` | Does nothing. |
-| 135 | `page.fetch` | function | `fetch = function (u, o)` | Fake `fetch`: asks the test's `fail` first and then the fake Splunk, notes every request, and can lose, delay or garble an answer. |
-| 139 | `page.fetch.json` | function | `json = function ()` | Gives the answer as parsed JSON; fails for a web page. |
-| 142 | `page.FakeDate` | class |  | A Date that goes by the test's clock. |
-| 142 | `page.FakeDate.now` | method | `now()` | Returns the time of the test's clock. |
-| 143 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
-| 143 | `page.constructor` | method | `constructor(t)` | Stand-in for `Event`: keeps the name. |
-| 144 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run, twelve rounds deep. |
-| 145 | `page.run` | function | `run = function ms` | Moves the test's clock on by so many milliseconds and runs each timer when it is due. |
-| 146 | `page.text` | function | `text = function id` | Returns the text of the element with an id. |
-| 146 | `page.buttons` | function | `buttons = function (t, inside)` | Finds all buttons with a text, on the page or in one section. |
-| 146 | `page.button` | function | `button = function (t, inside)` | Finds the first button with a text and fails when there is none. |
-| 147 | `page.field` | function | `field = function (box, k)` | Finds the field of a form by its section and its name. |
-| 149 | `page.writes` | function | `writes = function re` | Returns the requests that change something, without searches, by address when a pattern is given. |
-| 150 | `page.forget` | function | `forget = function ()` | Forgets the requests made until now. |
-| 150 | `page.set` | function | `set = function (box, k, v)` | Fills in a field and fires its change event. |
-| 152 | `rec` | function | `rec = function (p, k)` | Returns a stored settings record. |
-| 152 | `is503` | function | `is503 = function re` | Makes a function that answers 503 to reads of the addresses that match. |
-| 163 | `allOn` | function | `allOn = function (q, say)` | Checks that every Save button is on and that nothing on the page is still marked as shut. |
-| 164 | `allOff` | function | `allOff = function (q, say)` | Checks that every Save button is off. |
-| 171 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the whole KV store while `down` is set. |
-| 184 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the AI settings with 403: the page must ask once and keep Save off. |
-| 187 | `FIELDS` | function | `FIELDS = function q` | Lists the fields of all forms that show what is saved. |
-| 188 | `again` | function | `again = function q` | Finds all buttons "Read again". |
-| 190 | `w.fail` | function | `w.fail = function (m, u)` | Makes the store and the password store unreadable in one way after another until `bad` is cleared. |
-| 203 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the client registry away while an old client list, already moved, can be read: its rows are shown once, not twice. |
-| 207 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the settings 20 seconds late, so that all fields have to be shut from the start. |
-| 210 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the ticketing settings to two reads at different speeds: the first answer must not open the form. |
-| 213 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the site's own ticket systems away until something was typed into the form. |
-| 216 | `w.fail` | function | `w.fail = function (m, u)` | Makes the moving of an old webhook URL into the password store take five seconds; the form stays shut until then. |
-| 220 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of saved keys with an error beside it, which is a failed read. |
-| 223 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of saved keys with a mere note beside it, which means that none is saved. |
-| 224 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the saved keys with a message beside them, which does not spoil them. |
-| 228 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable during the first run. |
-| 235 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 when the Data settings are saved. |
-| 241 | `w.fail` | function | `w.fail = function (m, u)` | Makes the list of saved ticket tokens unreadable. |
-| 246 | `HOOK` | function | `HOOK = function w` | Sets up a site with an old webhook URL in the settings and a newer one in the password store. |
-| 248 | `w.fail` | function | `w.fail = function (m, u)` | Gives a list of keys that lacks the webhook URL, so that the attempt to create it finds the newer one. |
-| 255 | `w.fail` | function | `w.fail = function (m, u)` | Says that the app's list of ticket systems is missing (404). |
-| 258 | `w.fail` | function | `w.fail = function (m, u)` | Makes all settings unreadable in one way after another, presses every Save, and checks that nothing changed. |
-| 261 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the password store with 403. |
-| 266 | `OLD` | function | `OLD = function w` | Sets up a site from before the client registry, with the old client list only. |
-| 267 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 twice for the old client list, which is moved once it can be read. |
-| 268 | `w.fail` | function | `w.fail = function (m, u)` | Gives an object where the client registry should be a list. |
-| 275 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the list of search peers, or says that an evidence index is not there, to see when the client may be saved. |
-| 288 | `w.fail` | function | `w.fail = function (m, u)` | Gives permissions or indexes without their content while access is saved. |
-| 295 | `w.fail` | function | `w.fail = function (m, u)` | Lets the gate answer in a given way, to see what Setup says about it. |
-| 299 | `wizard` | function | `wizard = function (fail, more)` | Goes through the "add a source" form up to Apply, with a given fault, and returns the page with what it said. |
-| 305 | `macro` | function | `macro = function q` | Returns the definition of the firewall macro. |
-| 307 | `HAD` | function | `HAD = function w` | Sets up a site that already has a field mapping for the source type. |
-| 310 | `HIST` | function | `HIST = function w` | Sets up a site with one earlier entry in the history of added sources. |
-| 315 | `scanSays` | function | `scanSays = function s` | Opens Setup for the first time with prepared answers to its searches. |
-| 320 | `tryIt` | function | `tryIt = function a` | Writes an own alert with a prepared answer to its search, presses "Try it" and returns what the page says. |
-| 327 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable while "switch all on" is pressed. |
-| 333 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the settings and the client registry with 403. |
-| 336 | `w.fail` | function | `w.fail = function (m, u)` | Answers for the password store with a given status. |
-| 343 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the store and the app's own list of ticket systems away, for a site that uses a described ticket system. |
-| 344 | `lists` | function | `lists = function ()` | Counts the reads of the lists of ticket systems. |
-| 354 | `w.fail` | function | `w.fail = function (m, u)` | Keeps one of the things the scan waits for away until `off` is cleared. |
-| 361 | `aiShut` | function | `aiShut = function q` | Returns, as a row of 0 and 1, which model fields of the AI form are shut. |
-| 363 | `set` | function | `set = function w` | Sets the saved AI settings, or none, and lets their read fail later. |
-| 363 | `set.w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the AI settings while `off` is set. |
-| 370 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the AI settings after the first read, while they are being saved. |
-| 372 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the AI settings with 403 after the first read, while a key is being saved. |
-| 378 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the first three reads of the client registry, while a client is being typed in. |
-| 382 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the client registry away on a site that has only the old client list. |
-| 388 | `aNote` | function | `aNote = function q` | Returns the status line of the Access section. |
-| 388 | `mNote` | function | `mNote = function q` | Returns the note about the held detections. |
-| 388 | `HOLD` | function | `HOLD = function q` | Finds the choice "hold or run" for detections that cannot be split. |
-| 391 | `w.fail` | function | `w.fail = function (m, u, b)` | Refuses the access settings, and keeps the held detections away or gives them late. |
-| 398 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the access settings with 403, so that two buttons "Read again" have to appear. |
-| 400 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the access settings with 403 and gives one user with a SOC role of the site's own. |
-| 401 | `bob` | function | `bob = function ()` | Returns the text of the list of users. |
-| 403 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the client registry with 403 until `locked` is cleared, to see that the role check runs again after it. |
-| 405 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of roles or users with an error beside it. |
-| 411 | `w.fail` | function | `w.fail = function (m, u)` | Gives something that is not the record when one switched-off detection is read. |
-| 415 | `w.fail` | function | `w.fail = function (m, u)` | Gives client records without keys on a site with an old client list, which must not be moved over them. |
-| 417 | `w.fail` | function | `w.fail = function (m, u)` | Gives a list of saved tokens with an empty entry until `torn` is cleared. |
+| 27 | `matches` | function | `matches(n, one)` | Tells whether an element matches one simple selector with tag, classes, id and attributes. |
+| 37 | `Node` | class |  | A small stand-in for a page element, with form values and selectors. |
+| 38 | `Node.constructor` | method | `constructor(tag)` | Sets the tag and empty children, attributes, styles, handlers and form state. |
+| 39 | `Node.className` | method | `className()` | Returns the class of the element. |
+| 39 | `Node.className` | method | `className(v)` | Sets the class of the element. |
+| 39 | `Node.id` | method | `id()` | Returns the id of the element. |
+| 39 | `Node.type` | method | `type()` | Returns the type of the element. |
+| 39 | `Node.type` | method | `type(v)` | Sets the type of the element. |
+| 40 | `Node.placeholder` | method | `placeholder(v)` | Sets the placeholder of the field. |
+| 40 | `Node.placeholder` | method | `placeholder()` | Returns the placeholder of the field. |
+| 40 | `Node.href` | method | `href(v)` | Sets the address of the link. |
+| 41 | `Node.textContent` | method | `textContent()` | Returns the text of the element and all its children. |
+| 41 | `Node.textContent` | method | `textContent(v)` | Replaces the children by a text. |
+| 42 | `Node.setAttribute` | method | `setAttribute(k, v)` | Sets an attribute as text, and with it the value of an input field. |
+| 42 | `Node.getAttribute` | method | `getAttribute(k)` | Returns an attribute, or null. |
+| 42 | `Node.removeAttribute` | method | `removeAttribute(k)` | Takes an attribute away. |
+| 43 | `Node.put` | method | `put(c, i)` | Takes a child from its old parent and puts it at a place among the children, or at the end. |
+| 44 | `Node.appendChild` | method | `appendChild(c)` | Adds a child at the end. |
+| 44 | `Node.insertBefore` | method | `insertBefore(c, b)` | Puts a child before another one, or at the end when that one is not there. |
+| 44 | `Node.removeChild` | method | `removeChild(c)` | Takes a child out. |
+| 45 | `Node.replaceChild` | method | `replaceChild(n, o)` | Puts one child in the place of another. |
+| 46 | `Node.remove` | method | `remove(i)` | Removes an option of a list by its number. |
+| 46 | `Node.children` | method | `children()` | Returns the children that are elements. |
+| 46 | `Node.nextSibling` | method | `nextSibling()` | Returns the element after this one in its parent, or null. |
+| 46 | `Node.tagName` | method | `tagName()` | Returns the tag in capitals. |
+| 46 | `Node.lastChild` | method | `lastChild()` | Returns the last child. |
+| 46 | `Node.options` | method | `options()` | Returns the options below this element. |
+| 47 | `Node.value` | method | `value()` | Returns the value as a browser would: of an option its value or text, of a list only what it offers, of a field what was typed. |
+| 52 | `Node.value` | method | `value(v)` | Sets the value; a list that does not offer it becomes empty. |
+| 53 | `Node.all` | method | `all()` | Returns all elements below this one. |
+| 54 | `Node.contains` | method | `contains(n)` | Tells whether an element is this one or lies in it. |
+| 55 | `Node.querySelectorAll` | method | `querySelectorAll(q)` | Finds the elements below that match a selector whose parts may be nested. |
+| 56 | `Node.querySelector` | method | `querySelector(q)` | Finds the first element below that matches a selector. |
+| 56 | `Node.closest` | method | `closest(q)` | Goes up from this element to the first one that matches a selector. |
+| 57 | `Node.addEventListener` | method | `addEventListener(e, fn)` | Adds a handler for an event; several may stand side by side. |
+| 57 | `Node.fire` | method | `fire(e)` | Runs the handlers of an event with this element as the target. |
+| 57 | `Node.fire.preventDefault` | method | `preventDefault()` | Does nothing in place of stopping the browser's default action. |
+| 58 | `Node.click` | method | `click()` | Fires a click unless the element is disabled. |
+| 58 | `Node.focus` | method | `focus()` | Does nothing. |
+| 58 | `Node.select` | method | `select()` | Does nothing. |
+| 60 | `markup` | function | `markup(text)` | Reads the markup of the Setup page into the fake elements and checks that every tag is closed. |
+| 61 | `markup.plain` | function | `plain = function t` | Turns the four entities of the markup back into characters. |
+| 73 | `splunk` | function | `splunk(w)` | Plays Splunk for the Setup page: KV store, password store, permissions, conf files, searches, roles, users and the gate, all in memory. |
+| 74 | `splunk.form` | function | `form = function b` | Reads the body of a form into an object. |
+| 74 | `splunk.list` | function | `list = function e` | Makes a REST answer out of a list of entries. |
+| 74 | `splunk.key` | function | `key = function (realm, user)` | Makes an entry of the password store as Splunk sends it. |
+| 103 | `splunk.rows` | function | `rows = function r` | Makes the answer to a search out of result rows. |
+| 122 | `FULL` | function | `FULL = function ()` | Makes a site with everything saved: settings, the mark of the client map, clients, a group, keys, macros and roles. |
+| 127 | `FULL.fail` | function | `fail = function ()` | Lets nothing fail, unless a test puts its own function here. |
+| 129 | `page` | function | `page(change)` | Loads the real Setup script into the real markup with a fake Splunk and a clock of its own. Returns handles to press buttons, fill in fields, let time pass and read what was sent. |
+| 133 | `page.by` | function | `by = function id` | Finds an element of the fake page by its id. |
+| 134 | `page.createElement` | function | `createElement = function t` | Makes a fake element. |
+| 134 | `page.createTextNode` | function | `createTextNode = function t` | Makes a fake text node. |
+| 134 | `page.querySelectorAll` | function | `querySelectorAll = function q` | Finds all elements of the page for a selector. |
+| 134 | `page.querySelector` | function | `querySelector = function q` | Finds the first element of the page for a selector. |
+| 135 | `page.addEventListener` | function | `addEventListener = function (e, fn)` | Adds a handler for an event of the page. |
+| 135 | `page.dispatchEvent` | function | `dispatchEvent = function e` | Runs the handlers of an event of the page. |
+| 136 | `page.setT` | function | `setT = function (fn, ms)` | Fake `setTimeout`: notes when the function is due on the test's clock. |
+| 136 | `page.clearT` | function | `clearT = function id` | Takes a timer off the list. |
+| 137 | `page.setInterval` | function | `setInterval = function ()` | Does nothing: repeated functions are not run here. |
+| 138 | `page.getItem` | function | `getItem = function ()` | Finds nothing stored in the browser. |
+| 138 | `page.setItem` | method | `setItem()` | Stores nothing. |
+| 138 | `page.removeItem` | method | `removeItem()` | Removes nothing. |
+| 138 | `page.replaceState` | method | `replaceState()` | Does nothing in place of changing the address. |
+| 138 | `page.addEventListener` | method | `addEventListener()` | Does nothing: window events are not needed. |
+| 138 | `page.dispatchEvent` | method | `dispatchEvent()` | Does nothing. |
+| 139 | `page.fetch` | function | `fetch = function (u, o)` | Fake `fetch`: asks the test's `fail` first and then the fake Splunk, notes every request, and can lose, delay or garble an answer. |
+| 143 | `page.fetch.text` | function | `text = function ()` | Returns the body of a fake answer as text, or fails as a broken connection does. |
+| 143 | `page.fetch.json` | function | `json = function ()` | Gives the answer as parsed JSON; fails for a web page. |
+| 146 | `page.FakeDate` | class |  | A Date that goes by the test's clock. |
+| 146 | `page.FakeDate.now` | method | `now()` | Returns the time of the test's clock. |
+| 147 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
+| 147 | `page.constructor` | method | `constructor(t)` | Stand-in for `Event`: keeps the name. |
+| 148 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run, twelve rounds deep. |
+| 149 | `page.run` | function | `run = function ms` | Moves the test's clock on by so many milliseconds and runs each timer when it is due. |
+| 150 | `page.text` | function | `text = function id` | Returns the text of the element with an id. |
+| 150 | `page.buttons` | function | `buttons = function (t, inside)` | Finds all buttons with a text, on the page or in one section. |
+| 150 | `page.button` | function | `button = function (t, inside)` | Finds the first button with a text and fails when there is none. |
+| 151 | `page.field` | function | `field = function (box, k)` | Finds the field of a form by its section and its name. |
+| 153 | `page.writes` | function | `writes = function re` | Returns the requests that change something, without searches, by address when a pattern is given. |
+| 154 | `page.forget` | function | `forget = function ()` | Forgets the requests made until now. |
+| 154 | `page.set` | function | `set = function (box, k, v)` | Fills in a field and fires its change event. |
+| 156 | `rec` | function | `rec = function (p, k)` | Returns a stored settings record. |
+| 156 | `is503` | function | `is503 = function re` | Makes a function that answers 503 to reads of the addresses that match. |
+| 167 | `allOn` | function | `allOn = function (q, say)` | Checks that every Save button is on and that nothing on the page is still marked as shut. |
+| 168 | `allOff` | function | `allOff = function (q, say)` | Checks that every Save button is off. |
+| 175 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the whole KV store while `down` is set. |
+| 188 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the AI settings with 403: the page must ask once and keep Save off. |
+| 191 | `FIELDS` | function | `FIELDS = function q` | Lists the fields of all forms that show what is saved. |
+| 192 | `again` | function | `again = function q` | Finds all buttons "Read again". |
+| 194 | `w.fail` | function | `w.fail = function (m, u)` | Makes the store and the password store unreadable in one way after another until `bad` is cleared. |
+| 207 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the client registry away while an old client list, already moved, can be read: its rows are shown once, not twice. |
+| 211 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the settings 20 seconds late, so that all fields have to be shut from the start. |
+| 214 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the ticketing settings to two reads at different speeds: the first answer must not open the form. |
+| 217 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the site's own ticket systems away until something was typed into the form. |
+| 220 | `w.fail` | function | `w.fail = function (m, u)` | Makes the moving of an old webhook URL into the password store take five seconds; the form stays shut until then. |
+| 224 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of saved keys with an error beside it, which is a failed read. |
+| 227 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of saved keys with a mere note beside it, which means that none is saved. |
+| 228 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the saved keys with a message beside them, which does not spoil them. |
+| 232 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable during the first run. |
+| 239 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 when the Data settings are saved. |
+| 245 | `w.fail` | function | `w.fail = function (m, u)` | Makes the list of saved ticket tokens unreadable. |
+| 250 | `HOOK` | function | `HOOK = function w` | Sets up a site with an old webhook URL in the settings and a newer one in the password store. |
+| 252 | `w.fail` | function | `w.fail = function (m, u)` | Gives a list of keys that lacks the webhook URL, so that the attempt to create it finds the newer one. |
+| 259 | `w.fail` | function | `w.fail = function (m, u)` | Says that the app's list of ticket systems is missing (404). |
+| 262 | `w.fail` | function | `w.fail = function (m, u)` | Makes all settings unreadable in one way after another, presses every Save, and checks that nothing changed. |
+| 265 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the password store with 403. |
+| 270 | `OLD` | function | `OLD = function w` | Sets up a site from before the client registry, with the old client list only. |
+| 271 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 twice for the old client list, which is moved once it can be read. |
+| 272 | `w.fail` | function | `w.fail = function (m, u)` | Gives an object where the client registry should be a list. |
+| 279 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the list of search peers, or says that an evidence index is not there, to see when the client may be saved. |
+| 292 | `w.fail` | function | `w.fail = function (m, u)` | Gives permissions or indexes without their content while access is saved. |
+| 299 | `w.fail` | function | `w.fail = function (m, u)` | Lets the gate answer in a given way, to see what Setup says about it. |
+| 303 | `wizard` | function | `wizard = function (fail, more)` | Goes through the "add a source" form up to Apply, with a given fault, and returns the page with what it said. |
+| 309 | `macro` | function | `macro = function q` | Returns the definition of the firewall macro. |
+| 311 | `HAD` | function | `HAD = function w` | Sets up a site that already has a field mapping for the source type. |
+| 314 | `HIST` | function | `HIST = function w` | Sets up a site with one earlier entry in the history of added sources. |
+| 319 | `scanSays` | function | `scanSays = function s` | Opens Setup for the first time with prepared answers to its searches. |
+| 324 | `tryIt` | function | `tryIt = function a` | Writes an own alert with a prepared answer to its search, presses "Try it" and returns what the page says. |
+| 331 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable while "switch all on" is pressed. |
+| 337 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the settings and the client registry with 403. |
+| 340 | `w.fail` | function | `w.fail = function (m, u)` | Answers for the password store with a given status. |
+| 347 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the store and the app's own list of ticket systems away, for a site that uses a described ticket system. |
+| 348 | `lists` | function | `lists = function ()` | Counts the reads of the lists of ticket systems. |
+| 358 | `w.fail` | function | `w.fail = function (m, u)` | Keeps one of the things the scan waits for away until `off` is cleared. |
+| 365 | `aiShut` | function | `aiShut = function q` | Returns, as a row of 0 and 1, which model fields of the AI form are shut. |
+| 367 | `set` | function | `set = function w` | Sets the saved AI settings, or none, and lets their read fail later. |
+| 367 | `set.w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the AI settings while `off` is set. |
+| 374 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the AI settings after the first read, while they are being saved. |
+| 376 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the AI settings with 403 after the first read, while a key is being saved. |
+| 382 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the first three reads of the client registry, while a client is being typed in. |
+| 386 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the client registry away on a site that has only the old client list. |
+| 392 | `aNote` | function | `aNote = function q` | Returns the status line of the Access section. |
+| 392 | `mNote` | function | `mNote = function q` | Returns the note about the held detections. |
+| 392 | `HOLD` | function | `HOLD = function q` | Finds the choice "hold or run" for detections that cannot be split. |
+| 395 | `w.fail` | function | `w.fail = function (m, u, b)` | Refuses the access settings, and keeps the held detections away or gives them late. |
+| 402 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the access settings with 403, so that two buttons "Read again" have to appear. |
+| 404 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the access settings with 403 and gives one user with a SOC role of the site's own. |
+| 405 | `bob` | function | `bob = function ()` | Returns the text of the list of users. |
+| 407 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the client registry with 403 until `locked` is cleared, to see that the role check runs again after it. |
+| 409 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of roles or users with an error beside it. |
+| 415 | `w.fail` | function | `w.fail = function (m, u)` | Gives something that is not the record when one switched-off detection is read. |
+| 419 | `w.fail` | function | `w.fail = function (m, u)` | Gives client records without keys on a site with an old client list, which must not be moved over them. |
+| 423 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of saved keys with a damaged entry until `torn` is cleared. |
+| 435 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of saved keys as Splunk does for a key without a realm. |
+| 439 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of roles or users with a damaged entry until `torn` is cleared. |
+| 447 | `w.fail` | function | `w.fail = function (m, u, b)` | Puts an object in place of one value of a settings record until `odd` is cleared. |
+| 448 | `press` | function | `press = function ()` | Presses every button of the form that writes. |
+| 449 | `shut` | function | `shut = function say` | Checks that the Save buttons and the fields of a form are shut. |
+| 456 | `w.fail` | function | `w.fail = function (m, u)` | Gives a user whose roles are text and not a list, until `odd` is cleared. |
+| 457 | `w.fail` | function | `w.fail = function (m, u)` | Gives a client whose name is not text, until `odd` is cleared. |
+| 470 | `OWN` | function | `OWN = function list` | Makes a change for a site that uses a ticket system of its own, with the given saved list. |
+| 471 | `line` | function | `line = function q` | Returns the line under the list of own ticket systems. |
+| 471 | `tbox` | function | `tbox = function q` | Returns the box with the list of own ticket systems. |
+| 471 | `mend` | function | `mend = function q` | Returns the button that saves the list of own ticket systems. |
+| 471 | `lists` | function | `lists = function q` | Counts how often the saved list of ticket systems was read. |
+| 490 | `clientLine` | function | `clientLine = function q` | Returns the line under the client list. |
+| 490 | `marks` | function | `marks = function q` | Returns the requests for the mark of the client map. |
+| 492 | `site` | function | `site = function more` | Makes a change for a site whose clients, map and macros are written, plus the given one. |
+| 493 | `rebuilds` | function | `rebuilds = function q` | Counts how often the client map was rebuilt. |
+| 505 | `w.fail` | function | `w.fail = function (m, u)` | Makes the read of the mark of the client map fail. |
+| 512 | `w.fail` | function | `w.fail = function (m, u)` | Makes the write of the mark of the client map fail until `off` is cleared. |
+| 520 | `w.fail` | function | `w.fail = function (m, u)` | Says only after five seconds that there is no mark of the client map. |
+| 525 | `looks` | function | `looks = function q` | Returns the requests for the page of the Command center. |
+| 526 | `finish` | function | `finish = function answer` | Loads Setup with the given answers for the Command center and presses Finish. |
+| 526 | `finish.w.fail` | function | `w.fail = function (m, u)` | Gives the next answer for the Command center and leaves every other request alone. |
+| 541 | `w.fail` | function | `w.fail = function (m, u)` | Refuses to mark the app as configured (403) until `refuse` is cleared. |
 
 
 ### tests/test_tenancy.py
