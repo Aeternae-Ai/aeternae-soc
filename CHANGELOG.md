@@ -2,7 +2,7 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
-## 0.11.0 build 183: what a Splunk 10 showed, and "cannot be read" is no longer "empty" (28 December 2026)
+## 0.11.0 build 183: what a Splunk 10 showed, and "cannot be read" is no longer "empty" (27 December 2026)
 
 Install it over the version you have. **Do once, on Splunk 10 only, if you installed a pack there with build 182:** Setup > Detection packs, remove
 the pack and install it again. Its detections were all parked.
