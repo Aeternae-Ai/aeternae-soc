@@ -49,7 +49,8 @@ why.
 | **Test events** | How many detections bring tests. This line is missing when none does. |
 | **Will be parked** | Detections with a mistake in the file. Click to see which and why. |
 
-If you close the page too early, open it again and look into the list. Is the pack there? Press **Remove** and install it again. Is it not there? See
+While the line says "Checking ...", nothing is changed yet. If you close the page later than that, open it again and look into the list. Is the pack
+there? Press **Remove** and install it again. Is it not there? See
 "could not schedule a search" in A.9.
 
 #### What is checked
@@ -72,8 +73,11 @@ If you close the page too early, open it again and look into the list. Is the pa
     LIVE
 ```
 
-Check 2 takes at most 30 seconds, check 3 at most 45, check 4 at most 30. A search that is slower is stopped, and judged by what it had found until
-then.
+Splunk stops check 2 after 30 seconds, check 3 after 45 and check 4 after 30. But Splunk Web waits only about 30 seconds for an answer: when a try has
+given none by then, this one detection is parked as "Too slow here: ...".
+
+A Splunk that is busy, starting or silent gives no verdict, and nothing is parked for it. The page asks three times. Then the pack stops: "Not installed:
+Splunk could not check "...": ... Nothing was changed. Try again in a minute."
 
 Check 3 has one weak side. A detection that counts, such as "30 failed logons", is run over a whole day here, but later over one hour at a time. In a
 day it reaches 30 much more easily. So such a detection can be called noisy although it would be quiet. If that happens, count per hour in the search:
@@ -96,7 +100,7 @@ EventCode=4625 | `aeth_client` | bin _time span=1h
 | Too noisy here: more than 10 results in the last 24 hours. ... | On your logs it would bury the queue. | Run it, look at what it finds, and add exceptions for what is normal here (A.8). Or try again on a quieter day. |
 | Fails its own test: ... | The search does not find what its author says it finds. | Is the test wrong, or the search? Correct one of them. In somebody else's pack: tell the author. |
 | Its own test could not be run: ... | Splunk returned an error for the test. | Shorter test events; check the first part of the search. |
-| Could not be checked: ... | The connection to Splunk broke, or you were signed out. | Try the parked ones again. |
+| Too slow here: after ... seconds its try had given no result (...). ... | Splunk Web gave up waiting for the search. | Try the parked ones again when Splunk has less to do, or narrow its search in the pack file, then update the pack. |
 
 #### Trying the parked ones again
 
@@ -137,7 +141,10 @@ index=_internal sourcetype=scheduler savedsearch_name="AETHP*" earliest=-24h
 #### Updating
 
 A file with the same `id` updates the pack. The button says **Update from 1.0.0 to 1.1.0**; with the same version,
-**Install 1.0.0 again and try every detection**. The page does not know which version is newer: with an old file you go back to the old version.
+**Install 1.0.0 again and try every detection**. For a file the page does not ask which version is newer: with an old file you go back to the old version.
+
+Every detection of the new file is tried first. Then the installed version is taken out, and then the new one is written. When Splunk stops answering
+during the tries, the installed version stays as it is.
 
 ```text
  kept                                      made anew
@@ -149,12 +156,12 @@ A file with the same `id` updates the pack. The button says **Update from 1.0.0 
 ```
 
 * A detection that is not in the new file is gone. Its open alerts stay.
-* When one of the app's own packs has a new version after an upgrade, the shelf shows **Look at the update**.
+* When one of the app's own packs has a new version after an upgrade, the shelf shows **Look at the update**. When the installed one is newer, it shows **Look at this older version**.
 
 #### Your own version of a pack that came with the app
 
 You may want to change a threshold in one of them. Do not keep the pack's `id` for that: the button "Set everything up and check it" in
-**Setup > Data** installs the app's own version of some packs, and would replace yours. Instead:
+**Setup > Data** installs the app's own version of some packs, and would replace yours as soon as its version is the higher one. Instead:
 
 1. Copy the file. The packs of the app lie in `appserver/static/packs/` inside the app's folder.
 2. Give the copy a new `id` and `name`, change what you want, and write your change into `description`.
@@ -187,6 +194,7 @@ stateDiagram-v2
 #### Packs that come with the app
 
 They lie on the shelf and do nothing until they are installed. "Set everything up and check it" installs the two marked with a star.
+**Install all packs** installs every one that is missing or installed in an older version. A newer installed one stays: "Left as they are, because the installed version is newer: ...".
 
 | Pack | What it finds | Needs | Good to know |
 |---|---|---|---|

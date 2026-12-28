@@ -15,6 +15,7 @@ index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" ea
 ```
 
 A line reads: "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opened: 0 group(s) muted, 4 row(s) removed by tuning ...". It says what became an alert and what your own mutes and exclusions held back.
+A line with **NOTHING FILED** says that a run found something and put none of it into the queue (5.3).
 
 
 ### 5.2 No alerts, or too few
@@ -44,14 +45,17 @@ A line reads: "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opene
 
 | You see | Likely reason | How to check | What to do |
 |---|---|---|---|
-| "Could not read the ... settings (HTTP 503). Saving is off..." in several sections | The KV store is down | `splunk show kvstore-status`; the file `$SPLUNK_HOME/var/log/splunk/mongod.log` | Restart Splunk. Then disk full? Certificate of Splunk ended? Port 8191 taken? |
-| Report: "Missing KV collections: ..." | The same, or no restart after the installation | | Restart once. If they stay missing: KV store. |
-| Triage: "The queue could not be read." | KV store down, or no right to read it | Open Setup > Access as admin: "The alert queue is locked to ..." | Restart, or give the user a SOC role. |
+| "Could not read the ... settings (HTTP 503). ..." in several sections | Splunk was started a moment ago: its KV store needs about a minute. If it stays, the KV store is down | `splunk show kvstore-status`; the file `$SPLUNK_HOME/var/log/splunk/mongod.log` | Wait: the page looks again by itself for about three minutes. If it stays, restart Splunk. Then disk full? Certificate of Splunk ended? Port 8191 taken? |
+| "Splunk refused it: sign in again, or ask for the admin role." | You were signed out, or your user may not read it | Your name, top right > Preferences | Sign in again, as admin. |
+| Report: "Missing KV collections: ..." | No restart after the installation | | Restart once. If they stay missing: KV store. |
+| Triage: "The queue could not be read yet: ... This page looks again by itself." | "Splunk's store is still starting": the first minute after a start. "GET 403": no right to read it | Open Setup > Access as admin: "The alert queue is locked to ..." | Wait a minute, or give the user a SOC role. If the first one stays: KV store. |
 | Alert "SOC engine problem": "No detection pack finished in the last 70 minutes" | Splunk was off, the app was disabled, or the scheduler hangs | Engine health, **Runs** | After a restart it is over by itself: close it. Else restart Splunk. |
 | The same alert: "... detection pack runs were skipped in the last 70 minutes: Splunk cannot keep up." | Too many searches for this machine | Engine health, "failing and slowest first" | See the next line. |
 | **Failed or skipped runs** is red | Too little CPU, or one search takes very long | `index=_internal sourcetype=scheduler status=skipped app=aeternae_threat_hunting \| stats count by reason` | Optimizer first. Then switch off sources you do not need. Then more cores. |
 | **Longest run** over 120 seconds | One log is very large | The table below it names the log | Thin out that log (Optimizer). |
-| **Queue errors** is not 0 | The alert action failed | The search in 5.1, with `log_level=ERROR` | "failed: ..." names it. Usually the KV store at that moment. |
+| The same alert, of the kind "alerts not filed": "... filed nothing in the queue, because the app's settings or lists could not be read. ..." | See the line NOTHING FILED below | The same | The same. |
+| **Queue errors** is not 0 | The alert action failed | The search in 5.1 | NOTHING FILED or "failed: ..." names it. Usually the KV store at that moment. |
+| **NOTHING FILED** in that log, an ERROR line | The run could not read the clients, the switches per client, the mutes, the tunings, the governor's limit or the open alerts. It waits up to three minutes for them; a refusal ends it at once. Without them it files nothing | The search in 5.1, with `"NOTHING FILED"` at its end. The line names what could not be read, the search and the number of rows | The rows are not kept. Run that search again over the same time, with the `\| sendalert aeth_queue ...` from the line at its end, or with the macro `aeth_to_queue` (B.10). After "Splunk refused it" put the permissions right first. |
 | Alert text: "... ALERT(S) NOT SAVED" in that log | The KV store refused | The same | As above. The detection will find it again only if it happens again. |
 | Splunk shows a licence warning | More logs than the licence allows | Settings > Licensing | Optimizer: **What makes the noise**. Change something the same day. |
 | Alert "Engine: the logs are on course to use up the licence" | Today is a loud day | Optimizer, "Where the logs come from" | Find the source the alert names. |
@@ -72,6 +76,7 @@ A line reads: "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opene
 | You see | Likely reason | How to check | What to do |
 |---|---|---|---|
 | "AI assist is not set up yet: choose a provider and save a key on the Setup page" | Nothing chosen | Setup > AI | 3.9, step by step. |
+| "the AI settings could not be read: Splunk's store does not answer (...). ..." | Splunk was started a moment ago | `splunk show kvstore-status` | Wait a minute, ask again. |
 | "no API key saved for ...: add it in Setup > AI assistant" | The key of this provider is missing. It may be the second provider, for the job board | Setup > AI, both groups | Save its key. |
 | "no model chosen for ...: pick one in Setup > AI assistant" | The key is there, the model is not | The same | Choose, save, test. |
 | The chat works, but tasks wait | The job board has a model of its own, and that one fails | The line above the board names it. **Test the models** | Correct it in Setup. The tasks go on by themselves. |
@@ -105,12 +110,13 @@ A line reads: "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opene
 | You see | Likely reason | How to check | What to do |
 |---|---|---|---|
 | "This pack cannot be installed" | The file is not a pack, or something is missing in it | The list below that line | See "Making and installing packs". |
-| Many detections of a pack are parked | "Too noisy here", "Fails its own test", "Splunk does not accept the search" | Click "N parked" | Too noisy: **Try the parked ones again** on a quiet day, or tune the pack. |
+| Many detections of a pack are parked | "Too noisy here", "Too slow here", "Fails its own test", "Splunk does not accept the search" | Click "N parked" | Too noisy or too slow: **Try the parked ones again** on a quiet day, or tune the pack. |
+| "Not installed: ... Nothing was changed. Try again in a minute." | Splunk was busy, starting or did not answer while the detections were tried | The rest of the message | Try again. An installed version goes on running. |
 | "Not installed: could not schedule a search: ..." | Splunk refused one search | The rest of the message | Remove the half installed pack, try again. |
 | A pack is live but never finds anything | Its log is not there | "Reads: ..." on its line | Collect that log. |
 | A client user sees nothing | They hold neither the client's role nor a group | Setup > Users, column **Sees** | Put them into the client's group. |
 | A client user sees their alerts, but no logs | Their role may not search the index | Settings > Roles, the client's role, Indexes | Setup > Access, **Create or update the role**. |
-| "The queue could not be read." for a client user | The gate is not running | Setup > Access, **Check** | Restart Splunk once. |
+| "Splunk did not let this page see which clients are yours (HTTP 403). ...", or "This page could not find out which clients are yours: ..." for a client user | The gate is not running, or it does not answer | Setup > Access, **Check** | Do what the line there says. "The gate is not running": restart Splunk once. |
 | A client user sees other clients' logs in Search | They also hold `user` or `power` | Setup > Users, the warning | **Leave only the group roles**. |
 | All alerts carry the site's name, not the client's | The client's index is not on its line, or **Save clients** was not pressed | Setup > Clients | Correct, save. Old alerts keep their label. |
 | Test data: "stopped: this licence is too small for the test data" | The licence is 1 GB a day or less | The line "Licence today" | Not possible with this licence (3.12). |

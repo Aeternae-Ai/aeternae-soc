@@ -60,7 +60,7 @@ production system, and some buttons with harmless names write to other systems.
    version, licence kind, what was done just before (upgrade, restart, new machine, new key). Someone who writes "it's broken" has
    usually left out the one word that decides it. If the message is already there, look it up first and ask less.
 2. **A message:** search the reference files for its first words. Nearly all messages of Setup stand there with their cure.
-   503 while reading settings is the KV store. 403 is a missing admin role. Neither is a fault in the settings.
+   503 while reading settings is the KV store: normal for about a minute after a start, and the page looks again by itself. 403 is a missing admin role. Neither is a fault in the settings.
 3. **No alerts, or too few:** the four questions of 5.1, in this order, because each one makes the next one pointless:
    does the log arrive (search 1), does its source look there (search 2 or the list in **Setup > Data**), did the searches run (search 3),
    did the queue take the hits (search 4). Then the table in 5.2.
@@ -143,6 +143,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 Search 4, did the queue take the hits. "3 alert(s) from 7 row(s) for ...: 1 created, 2 updated; not opened: ..." also says what the
 user's own mutes held back. Empty although search 3 is good: nothing matched, or Splunk Free. `ALERT(S) NOT SAVED`: KV store.
+`NOTHING FILED`: the run could not read the clients, switches, mutes, tunings, the governor's limit or the open alerts; its rows are not kept, and the line says how to send them again (5.3).
 
 ```text
 index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" earliest=-24h

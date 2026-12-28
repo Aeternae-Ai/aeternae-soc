@@ -19,7 +19,8 @@ Install. Nothing restarts and the app is not rebuilt. What happens:
 1. The file is checked as a whole: `aeth_pack`, id, name, version, licence, sources, every detection. A pack without
    a licence is refused. A detection the file itself gets wrong is parked, it does not stop the pack.
 2. Every detection is tried on this Splunk: it must parse, it must find nothing in a second of 1970 (no data), and it
-   may find at most 10 results in the last 24 hours. What fails is parked with the reason (click "N parked").
+   may find at most 10 results in the last 24 hours. What fails, or takes too long, is parked with the reason (click "N parked").
+   A Splunk that is busy or does not answer stops the install instead, and nothing is changed. An installed version is taken out only after all were tried.
 3. A search that deletes, writes, sends or runs anything is refused: `delete`, `outputlookup`, `outputcsv`, `collect`,
    `sendemail`, `sendalert`, `script`, `run`, `dbxquery`, `rest`, `map`, `loadjob` and their relatives.
 4. The detections go into the KV collection `aeth_pack_rules`, the pack into `aeth_packs`.

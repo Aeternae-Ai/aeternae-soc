@@ -59,7 +59,7 @@ Both must be right. A client's user who also holds Splunk's role `user` or `powe
 | **Alert queue: Locked to the SOC roles** is ticked, and the line below says "The alert queue is locked to: admin, power." | **Setup > Access** |
 | Everybody on your own team has one of the **SOC roles**. | same place |
 | **Client logins may** has only the ticks you want. | same place |
-| "The gate is running." If not: restart Splunk once. | same place, "Check roles and users", **Check** |
+| "The gate is running." If it says "The gate is not running": restart Splunk once. If it says "Could not check whether the gate is running": do what the end of the line says. | same place, "Check roles and users", **Check** |
 
 #### Step by step
 

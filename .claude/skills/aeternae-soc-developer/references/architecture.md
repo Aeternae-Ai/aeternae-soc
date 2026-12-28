@@ -527,7 +527,7 @@ flowchart TD
   file["Pack file"]
   form{"File check"}
   no(["Refused, with the reasons"])
-  mac["Own sources become macros"]
+  mac["Installed version out, own sources become macros"]
   t1["Parses"]
   t2["Silent without data"]
   t3["At most 10 results in 24 hours"]
@@ -538,8 +538,7 @@ flowchart TD
   ss["Scheduled searches"]
   file --> form
   form --> no
-  form --> mac
-  mac --> t1
+  form --> t1
   t1 --> t2
   t2 --> t3
   t3 --> t4
@@ -548,11 +547,13 @@ flowchart TD
   t2 --> park
   t3 --> park
   t4 --> park
-  live --> kv
-  park --> kv
-  live --> ss
+  live --> mac
+  park --> mac
+  mac --> kv
+  kv --> ss
 ```
 
 A pack is one JSON file with detections, their sources and its licence. The file is checked as a whole first; a wrong header stops the install. Then every detection is
-tried on this Splunk, one test after the other. What fails is parked and says why; the rest is grouped by log source into hourly searches. A search that would delete,
+tried on this Splunk, one test after the other. What fails is parked and says why; the rest is grouped by log source into hourly searches. Nothing is changed before every detection was tried: a Splunk that does not
+answer stops the install, and an installed version stays. A search that would delete,
 write, send or run anything is refused before it is ever run. Removing the pack takes its searches, detections and macros away; the alerts it opened stay.

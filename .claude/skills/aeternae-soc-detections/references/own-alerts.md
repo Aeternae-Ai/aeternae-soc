@@ -368,6 +368,7 @@ The line reads like this:
 | `detections that are off for their client` | Somebody, or the noise governor, switched the rule off for this client. |
 | `clients that are off` | The client is switched off in **Setup > Clients**: its data opens no alerts. |
 | `ALERT(S) NOT SAVED` | The KV store did not take them. Look at Splunk's messages. |
+| `NOTHING FILED` | An ERROR line in place of this one. The clients, the switches per client, the mutes, the tunings, the governor's limit or the open alerts could not be read, for up to three minutes, or Splunk refused it. Nothing of this run is in the queue. Send the rows again: run the search over the same time, with the `\| sendalert aeth_queue ...` from the line at its end, or with `` `aeth_to_queue("title", severity)` `` (B.10). |
 | `EVIDENCE OR AUDIT EVENT(S) NOT STORED` | The alert is there, its evidence is not. The owner of the alert may not write to the index (B.10). |
 | `failed: ...` | The action stopped. The reason stands behind it. |
 
@@ -389,7 +390,7 @@ index=main sourcetype=sshd "Failed password" | stats count by host, src | where 
 ```
 
 This macro calls the alert action with the title and the severity you give, and takes the entity from the computer, user and address in each row. It
-is useful after a hunt: what you found becomes work for the queue.
+is useful after a hunt: what you found becomes work for the queue. It also sends the rows of a run that filed nothing (B.9).
 
 #### Save as > Alert
 
@@ -445,7 +446,7 @@ An alert that you save in Splunk runs with *your* rights, and so does the alert 
 |---|---|
 | is an admin | everything works |
 | has another SOC role (**Setup > Access**), such as `power` | The alert opens. Its evidence may be missing, because writing to an index over Splunk's interface needs the right `edit_tcp`, which only admins have as a rule. Splunk then shows the action as failed. |
-| has neither | The queue is closed to this user: no alert. |
+| has neither | The queue is closed to this user: no alert. The log says `NOTHING FILED` (B.9). |
 | was deleted | Splunk no longer runs the search as this user: give it to another owner. |
 
 So let an admin own such alerts, or add them in Setup.

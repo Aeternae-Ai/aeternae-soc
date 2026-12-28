@@ -40,7 +40,8 @@ emit each record with the fields_list of the lookup of the same name (transforms
 **Result.** One row per record. The columns are the `fields_list` of the lookup with the collection's name, so a dashboard sees what
 `| inputlookup` would give. Lists and objects come as JSON text; a missing field comes as an empty text.
 
-**Exceptions.** Only those of section 1.8. A caller without a client gets an empty result, not an error.
+**Exceptions.** Those of section 1.8. While the KV store does not answer the command asks again for 50 seconds; then the search ends with the error
+`Splunk's KV store cannot be read right now: it is still starting, or it does not answer. Wait a minute and try again.` A caller without a client gets an empty result, not an error.
 
 **Example**
 
@@ -93,7 +94,7 @@ use, and a search that ends in `stats count` would arrive without the id.
 
 **Result.** The incoming rows, some dropped, with the extra columns.
 
-**Exceptions.** Only those of section 1.8.
+**Exceptions.** Those of section 1.8, and the error of `aethq` when the KV store does not answer.
 
 **Example**
 
@@ -167,6 +168,7 @@ something failed, `osint_errors`.
 |---|---|
 | `<provider>: rate limit reached` | the provider answered HTTP 429 earlier in this search |
 | `<provider>: limit reached` | more new values than `limit` |
+| `<provider>: not looked up, Splunk's store cannot be read right now (wait a minute after a start)` | the cache could not be read, so no paid lookup is made |
 | `<provider>: HTTPError HTTP <n>` | the provider refused the request, for example 401 for a wrong key |
 | `<provider>: <Type>` | no connection, a timeout, an answer that is not JSON |
 
