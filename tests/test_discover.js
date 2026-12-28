@@ -901,6 +901,10 @@ console.log('several-clients tests passed');
   assert.deepStrictEqual(said([one, nosy], { one: '(index="zz_one" NOT (index="zz_*" host="db*"))', nosy: '(index="zz_*" host="db*")' }), ['nosy']);
   // and what the checks say of a list is what they said before
   assert.deepStrictEqual(f.check([one, wide]).errors.length, 1); assert.deepStrictEqual(f.check([one, two]), { errors: [], warnings: ['Client "two": this client shares an index; its data is separated by rule, not by storage.'] });
+  // the search that writes the two tables is the one modelled above: the evidence rows get 16 (a malformed name and the shared index do not), stay in the map and go to the exact table too
+  const conf = fs.readFileSync(path.join(app, 'default', 'savedsearches.conf'), 'utf8'), at = conf.indexOf('[AETH Clients - Rebuild map]'), build = conf.slice(at, conf.indexOf('\n[', at + 1));
+  for (const piece of ['index=lower(trim(evidence_index)), host="*", sourcetype="*", server="*", client_id=_key, client=name, spec=if(match(index,"^[a-z0-9]") AND NOT match(index,"[^a-z0-9_-]") AND index!="aeth_audit",16,1), plen=len(index)',
+    '| sort 0 - spec - plen str(client_id) | dedup index host sourcetype server \\\n| appendpipe [ where spec=1 OR spec=16 | table index client_id client | outputlookup aeth_client_index | where false() ] \\\n| where spec!=1 \\\n']) assert.ok(at > 0 && build.indexOf(piece) > 0, piece);
   console.log('evidence index before every pattern: tests passed');
 })();
 
