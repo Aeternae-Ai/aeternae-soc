@@ -231,6 +231,29 @@ A mapping is promoted into the shipped app only after it has been checked on rea
 - **Switch rule off** (triage): the rule stops for everyone (KV `aeth_rule_state`); Engine health lists what is off and "Switch that rule back on" undoes it.
 - **Noise governor** (off until you switch it on in Setup > Clients): a pack rule that opens as many alerts for one client in 24 hours as you typed there is switched off for that client only and leaves one `engine:silenced` alert saying so; other clients keep the rule. It is listed on the Tuning page with a Restore button. Nothing floods the queue on day one of a new source.
 
+### When the queue cannot be written: rows are held and filed later
+
+The queue lives in Splunk's KV store. When a search finds something and the store does not answer, the alert action asks again for up to three
+minutes. If it still does not answer, the rows are kept in a file and filed later, by the rules as they are then: a mute or a tuning you add in the
+meantime counts. The same happens to rows whose alerts could not be saved. An open alert for the same thing gets the hits added; otherwise a new
+one opens, with the times of the rows. Its audit event says in `held_s` how many seconds the rows waited.
+
+- **When they are filed:** after the next run that can file its own rows, and every 5 minutes by the search **AETH Queue - File held rows**. You do nothing.
+- **Where they wait:** `$SPLUNK_HOME/var/aeternae_held`, one file for each run (`aeth-<date>-<time>-....json.gz`). The files hold rows of your logs, so of
+  your clients too; on Linux and macOS only Splunk's own account can read them, on Windows the rights of Splunk's `var` folder apply. They hold no key and no password of the app.
+- **How to see what waits:** list that folder, or look at **Runs held / filed later** on Engine health. In the log:
+  `index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" ("HELD:" OR "FILED FROM HOLD:" OR "NOTHING FILED:")`.
+  After 10 minutes the search **AETH Alert - SOC engine problem** says so as well (kind "alerts waiting"). Check the KV store then: `splunk show kvstore-status`.
+- **Limits:** 500 files, 200 MB, 7 days. When there is no room, or the rows are older, they are not filed, and an ERROR line with `NOTHING FILED` says how to
+  send them again.
+- **Whose rows are held:** those of searches that run as Splunk's system user (all of the app's own), as an admin, or as a user with a role that may write the queue.
+  Held rows are filed with the system's rights, so nobody else's are kept. When Splunk *refuses* a read (no right to it), nothing is held either: the line
+  `NOTHING FILED` says what to put right.
+- **What cannot be used:** a damaged file, or one that failed 5 times for a reason of its own, goes to the folder `bad` in there, with an ERROR line. It
+  stays until you delete it or its room is needed.
+- **Search head cluster:** every member holds and files its own rows. The lock (a file named `lock`) that keeps two runs from opening one alert twice after
+  an outage works on one member, not between them. A run that cannot have it files all the same and says so in its last line.
+
 ### AI assist and burnout mode
 
 The AI button (bottom right of every page) opens a box you can drag anywhere. It answers questions and, on the

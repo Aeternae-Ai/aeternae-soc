@@ -23,6 +23,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote_plus, unquote, urlencode
 BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'bin')
 sys.path.insert(0, BIN)
+os.environ['SPLUNK_HOME'] = tempfile.mkdtemp()             # a run that waited for the store makes the holding folder there (test_queue_hold.py)
 import aeth_queue as Q
 
 KV = '/servicesNS/nobody/%s/storage/collections/data/' % Q.APP
@@ -494,7 +495,7 @@ odd = {'rule': 'A "b" \\ c\nd\te\r\x01', 'severity': 'high', 'entity_fields': 'h
 assert again(**odd)[0] == {'rule': 'A "b" \\ c d e  ', 'severity': 'high', 'entity_fields': 'host,my "f"', 'mitre': 'T1059,T1003', 'summary': 'one two "x" \\', 'dedupe_window': '0', 'max_alerts': '7'}
 # every option of the action is in that line or has its default here: a new one in alert_actions.conf has to be thought of
 conf = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'default', 'alert_actions.conf'), encoding='utf-8').read()
-assert dict(re.findall(r'(?m)^param\.(\w+) *= *(.*?) *$', conf)) == {'rule': '', 'severity': 'medium', 'entity_fields': 'host', 'mitre': '', 'summary': '', 'dedupe_window': '86400', 'max_alerts': '0'}
+assert dict(re.findall(r'(?m)^param\.(\w+) *= *(.*?) *$', conf)) == {'rule': '', 'severity': 'medium', 'entity_fields': 'host', 'mitre': '', 'summary': '', 'dedupe_window': '86400', 'max_alerts': '0', 'replay': '0'}
 # "AETH Alert - SOC engine problem" looks for that line and opens an alert of its own kind
 ss = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'default', 'savedsearches.conf'), encoding='utf-8').read()
 spl = ss.split('[AETH Alert - SOC engine problem]')[1].split('\nsearch = ')[1].split('\nenableSched')[0].replace('\\\n', '\n')
@@ -502,7 +503,7 @@ assert '[search index=_internal sourcetype=splunkd component=sendmodalert action
 texts = dict(re.findall(r'if\((\w+)[=>]\d+,(?:\w+\.)?"([^"]*)",null\(\)\)', spl))
 cases = re.findall(r'like\(problem,"([^"]*)"\),"([^"]*)"', spl); last = re.search(r'true\(\),"([^"]*)"\)', spl).group(1)
 kind = lambda text: next((k for p, k in cases if re.fullmatch('.*'.join(re.escape(x) for x in p.split('%')), text)), last)
-assert {k: kind(v if k == 'ok' else '3' + v) for k, v in texts.items()} == {'ok': 'detections stopped', 'skipped': 'detections skipped', 'stuck': 'audit stuck', 'unfiled': 'alerts not filed'}, texts
+assert {k: kind(v if k == 'ok' else '3' + v) for k, v in texts.items()} == {'ok': 'detections stopped', 'skipped': 'detections skipped', 'stuck': 'audit stuck', 'unfiled': 'alerts not filed', 'waiting': 'alerts waiting'}, texts
 Q.time, Http.call = time, real_call
 print('starting store tests passed: waited for, never taken for empty; what still cannot be read files nothing and says so')
 

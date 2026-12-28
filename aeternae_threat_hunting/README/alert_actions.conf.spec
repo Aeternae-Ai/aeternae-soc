@@ -20,6 +20,7 @@ param.summary = <string>
 param.rule = <string>
 param.dedupe_window = <integer>
 param.max_alerts = <integer>
+param.replay = <0|1>
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,
