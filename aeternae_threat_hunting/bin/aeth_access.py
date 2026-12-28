@@ -171,9 +171,16 @@ def _nobody(unread):
     return dict(NOBODY, unread=UNREAD) if unread else dict(NOBODY)
 
 
+def is_record(got):
+    """Whether an answer of the KV store is a record. A list, nothing, a text are not; neither is Splunk's own error message, which
+    comes as {"messages": [...]} and has no _key: a record of the store always has one, and may have a field of that name beside it."""
+    return isinstance(got, dict) and not (isinstance(got.get("messages"), list) and "_key" not in got)
+
+
 def _record(got):
-    """A record that was read, or ValueError: an answer that is no record ([], null) does not say that nothing was ever saved."""
-    if not isinstance(got, dict):
+    """A record that was read, or ValueError: an answer that is no record ([], null, Splunk's error message) does not say that
+    nothing was ever saved."""
+    if not is_record(got):
         raise ValueError("unexpected answer from the KV store")
     return got
 

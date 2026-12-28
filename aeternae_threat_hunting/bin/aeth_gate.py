@@ -224,14 +224,21 @@ class Core(object):
         return name, self.expand(roles)
 
     def access(self):
-        return self.cached("access", lambda: self.sys_json(DATA + "aeth_settings/access", missing={}))
+        """The access settings; {} when nothing was ever saved (404). An answer that is no record refuses the request, for every
+        caller of this: taken for "nothing saved" it would give the site's defaults, which may be more than what was saved."""
+        def read():
+            got = self.sys_json(DATA + "aeth_settings/access", missing={})
+            if not aeth_access.is_record(got):
+                raise Refuse(503, "the gate could not read the access settings")
+            return got
+        return self.cached("access", read)
 
     def clients(self):
         return self.cached("clients", lambda: self.kv_all("aeth_clients", fields="_key,roles,removed"))
 
     def scope_of(self, roles):
         access = self.access()
-        if not isinstance(access, dict):
+        if not aeth_access.is_record(access):                 # [], null, Splunk's own error message: that is not "nothing was saved"
             raise Refuse(503, "the gate could not read the access settings")
         first = aeth_access.scope(roles, access.get("soc_roles") or "", [{"_key": "x", "roles": ""}])
         return first if first["all"] or not roles else aeth_access.scope(roles, access.get("soc_roles") or "", self.clients())

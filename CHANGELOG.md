@@ -48,10 +48,10 @@ the pack and install it again. Its detections were all parked.
 For about a minute after a start Splunk's KV store answers 503 (on our test copy it was ready about a minute after the start command). Until now pages and commands took that
 answer, and a refusal, a timeout or an answer that was not what it should be, for "there is nothing": an admin saw an empty queue, saved settings
 looked empty and could be written over with a form's defaults, a muted detection opened alerts. Reviews by two different models, which read every request the app sends, found
-this in every part of the app. This build repairs the places they named, which are listed here. The
-rule in each of them: four answers are told apart, there, not there (404: the only one that may mean "empty"), refused (401, 403), and not readable
-right now; from the last two nothing is concluded and nothing is written; a read may be asked again, a write is not sent a second time on a guess.
-What is still open is under "Known and not changed".
+this in every part of the app. This build repairs the places listed here; what they named and is still
+open is under "Known and not changed". The rule of the repairs: four answers are told apart, there, not there (404: the only one that may mean
+"empty"), refused (401, 403), and not readable right now; from the last two nothing is concluded and nothing is written; a read may be asked
+again, a write is not sent a second time on a guess (the test-data loader alone sends its own state record again after a 503).
 
 * **Alerts.** The alert action reads the clients, the mutes, the tunings and the open alerts before it files anything, and for rows of a detection
   (rows with a rule id) also the detections switched off per client and the governor's limit. When one of them cannot be read it asks again for up
@@ -67,8 +67,9 @@ What is still open is under "Known and not changed".
   tunings after it.
 * **Who may see what.** The gate answers 503 with a sentence when it cannot read the access settings, the groups or the clients; it does not fall
   back to the site's default, which may be more than the caller has. In the gate, in the access rules of the commands and in the pages' own
-  working out of your scope, an access record that is not a record (an empty list, nothing, Splunk's error message) is not "no settings", and only
-  a 404 means that there is no gate. `| aethq` and `| aethmine` ask again ten times, five seconds apart, and then end with an error that says
+  working out of your scope, an access record that is not a record (an empty list, nothing, Splunk's error message) is not "no settings". For the
+  commands only a 404 means that there is no gate; the pages still take a gate that refuses them for no gate, and then work out the scope
+  themselves, by the same rule. `| aethq` and `| aethmine` ask again ten times, five seconds apart, and then end with an error that says
   so, not with an empty table. Tickets, the AI's "apply" and the Optimizer say "Splunk's KV store cannot be read right now" when the caller's scope
   could not be read, where they said "client users may not ..." or "not for you".
 * **Triage, job board, Tuning.** A first look at who you are that failed because Splunk did not answer is not kept as "you work no client": the
@@ -76,25 +77,26 @@ What is still open is under "Known and not changed".
   nothing was read. The AI box saves the conversation only after it asked for the stored one and got it, or was told that there is none; the
   burnout switch does not save from settings it could not read. Tuning's "Restore" is offered to the SOC roles only (the gate refused it for
   everybody else already). A hunt sent to the queue says how its search ended.
-* **Setup.** Every form reads what is saved first, and Save is off until that read succeeded; when it fails, the fields are shut as well. While
+* **Setup.** Every form reads what is saved first, and Save is off until Splunk answered with the record or said that there is none; when
+  the read fails, the fields are shut as well. While
   Splunk is starting the page looks again by itself for about three minutes; after a refusal it says what to do. "Saved", "No key saved" and
   "Restart Splunk" are no longer said after a read that failed. "Scan again" and "Finish setup" read the Data settings first and write nothing when
-  that read fails. A role, a field stanza, a macro or a group is created only after Splunk said that it is not there (404). Save ticketing needs
+  that read fails or is refused. A role, a field stanza, a macro or a group is created only after Splunk said that it is not there (404). Save ticketing needs
   the settings and the list of saved tokens.
 * **Detection packs.** A detection is parked when Splunk refuses its search, when it fails one of the tries, or when a try fails after 25 seconds
-  or more ("Too slow here"). A Splunk that is busy, starting or does not answer gives no verdict: the question is asked three times, then the
-  pack stops with "Nothing was changed". When more than a few detections of a pack come out as too slow (more than 2, and more than one in
-  twenty), that says more about this Splunk than about them, and the pack stops in the same way. **The order changed:** every detection is tried
+  or more ("Too slow here"). A Splunk that says at once that it is busy or starting, or does not answer, gives no verdict: the question is
+  asked three times, then the pack stops with "Nothing was changed". When more than a few detections of a pack come out as too slow (more than
+  2, and more than a twentieth of the pack, rounded up), that says more about this Splunk than about them, and the pack stops in the same way. **The order changed:** every detection is tried
   first, then the installed version is taken out, then the new one is written; before, the old version went first. "Install all packs" and the
   first run no longer put an older version from the shelf over a newer installed one, also when the newer one arrived while they were checking.
   The list of installed packs is read again before every install, and nothing is installed when it cannot be read. The Okta form reads what is
   saved before it lets you save.
-* **Scripts.** The test-data loader no longer counts a file as taken when the call that hands it to Splunk got no answer. The AI says that its
+* **Scripts.** The test-data loader no longer notes a file as handed over when the call that hands it to Splunk got no answer. The AI says that its
   settings could not be read, or that your role may not read them, where it said "not set up yet", and it picks no alert when it cannot read the
   clients, whose own limits it would overrun. A search that answers with an error and no rows is a failed search, not "no rows" (the AI, the Optimizer,
-  Setup, Detections). The Hudson Rock pull ends when the list of clients cannot be read; before, it went on with the site's own domains.
+  Setup, Detections). The Hudson Rock pull ends when the read of the clients fails; before, it went on with the site's own domains.
   Enrichment makes no paid lookup while its cache does not answer. The backup's purge deletes the notes of an alert page by page and the alert
-  last. The Okta input writes UTF-8 on every platform and talks to splunkd without a proxy; a token that cannot be read is not "no token saved".
+  last. The Okta input writes UTF-8 on every platform and talks to splunkd without a proxy; a token whose read fails, or does not come as JSON, is not "no token saved".
 * **The installer of the detections.** A second independent review ran it, as first built, on Windows against 55 files: the real one, and 54
   damaged or hostile ones, which were all refused; a third ran the released file again. Changed after them: detections of another build count as
   not installed, by the build in their own manifest; a file that is not on GitHub yet says so, and no longer "this Splunk cannot reach GitHub"
@@ -109,8 +111,8 @@ Known and not changed in this build:
 * The rule above is not kept everywhere yet. Known places where an answer that is no answer still passes: the test-data loader (a file that
   Splunk refused can still count as taken when the look that follows fails too; a Pause pressed during a batch can be overwritten), enrichment
   when its cache is refused and not just silent (it then looks up without a cache), the AI box when the stored conversation is there and cannot
-  be parsed (the next message replaces it), the Optimizer and a few reads in the commands when Splunk answers 200 with something that is not a
-  result, and a pack's Remove, which does not read the list again first.
+  be parsed (the next message replaces it), the Optimizer, the Hudson Rock pull, the Okta input and a few forms of Setup when Splunk answers 200 with something that has the
+  shape of another answer, and a pack's Remove, which does not read the list again first.
 * A store that stays unreadable for more than about three minutes: most Setup forms stay shut until the page is loaded again (Data and Tickets
   read again when you press their buttons).
 * The rows of an alert run that filed nothing are not kept for a later run. Two runs of one search that waited for the store together can file

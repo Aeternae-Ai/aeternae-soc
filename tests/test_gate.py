@@ -234,7 +234,7 @@ assert A.UNREAD not in say(through("t-acme", failing("authorization/roles", (500
 kept = S.kv["aeth_settings"]["access"]
 S.kv["aeth_settings"]["access"] = {"_key": "access", "soc_roles": "admin", "external_may": "notes"}
 assert through("t-soc", S.http, c="aeth_alerts")[0] == 403 and through("t-acme", S.http, op="whoami")[1]["may"] == ["notes"]
-for how in ((200, "[]"), (200, "null"), (200, "[1]"), (200, '"x"')):
+for how in ((200, "[]"), (200, "null"), (200, "[1]"), (200, '"x"'), (200, '{"messages": [{"type": "ERROR", "text": "KV Store is initializing"}]}'), (200, '{"messages": []}')):
     http = failing("aeth_settings/access", how)
     for who in ("t-soc", "t-acme"):
         st, got = through(who, http, op="whoami"); assert st == 503 and "all" not in got and "may" not in got, (who, how, st, got)
