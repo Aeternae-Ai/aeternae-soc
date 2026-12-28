@@ -179,10 +179,12 @@ for c in COLLECTIONS:
         assert not os.path.exists(PLACE) and 'ERROR aeth_queue: NOTHING FILED: ' in out and 'HELD' not in out, (c, how, out)
 
 # ---- who is held: the system user and who has admin_all_objects. Nobody else (a role that may write the queue cannot write the evidence), and nobody Splunk does not name ------
+NOT_YOURS = " They could not be kept for later: that is done only for searches that belong to nobody (Splunk's system user) and for users with the capability admin_all_objects, and this run is of neither, or Splunk did not say whose it is."
+NOT_WRITTEN = " They could not be kept for later: the file for them could not be written in the holding folder, var/aeternae_held in Splunk's home folder."
 def held_for(who):
     global me
     reset(); me = who; down[('GET', 'aeth_clients')] = 503
-    out = run(ROWS, code=2); assert (len(here()) == 1) == ('HELD: ' in out) == ('NOTHING FILED' not in out), out
+    out = run(ROWS, code=2); assert (len(here()) == 1) == ('HELD: ' in out) == ('NOTHING FILED' not in out) and out.split('\n')[0].endswith(NOT_YOURS) != bool(here()) and out.count('could not be kept') == (not here()), out      # and why not
     return bool(here())
 person = lambda roles, can=(): {'username': 'alice', 'roles': list(roles), 'capabilities': list(can)}
 assert held_for({'username': 'splunk-system-user', 'roles': [], 'capabilities': []}) and held_for(person(['x'], ['admin_all_objects']))
@@ -230,7 +232,7 @@ assert here('bad') == olds[2:] and 'HELD: ' in out and [l.split()[4] for l in li
 def plain(): reset(); down[('GET', 'aeth_clients')] = 503; return re.sub(r'\d\.\ds', '', run(ROWS, code=2))
 real = H.folder
 def none(): raise OSError('no home')
-H.folder = none; want = plain(); H.folder = real; assert want.startswith('ERROR aeth_queue: NOTHING FILED: the client registry could not be read') and want.count('\n') == 1 and 'holding' not in want, want
+H.folder = none; want = plain(); H.folder = real; assert want.startswith('ERROR aeth_queue: NOTHING FILED: the client registry could not be read') and want.count('\n') == 1 and want.split('\n')[0].endswith(NOT_WRITTEN), want
 real = os.replace
 def no_disk(*a): raise OSError(28, 'No space left on device')
 os.replace = no_disk; assert plain() == want and here() == []; os.replace = real                    # nothing half written is left either
@@ -678,6 +680,9 @@ def one_silent(body): return silent(body) if not isinstance(body, list) and body
 reset(); down[('POST', 'aeth_alerts')] = one_silent; run(ROWS, code=2, dedupe_window='0'); down.clear(); assert len(alerts()) == 1
 down[('GET', 'aeth_suppress')] = 503; replay(); down.clear(); assert len(note(here()[0])['rows']) == 2 and len(events('aeth:evidence')) == 2         # what is done is out of the file at once
 replay(); assert [x['hits'] for x in alerts()] == [2, 1, 1] and here() == [] and len(events('aeth:evidence')) == 4 and len(events('aeth:audit')) == 3
+# the caller is not one whose rows are held, or the file cannot be written: said with them too
+reset(); me = person(['power']); down[('POST', 'aeth_alerts')] = picky(503); out = run(ROWS, code=2); assert [l.endswith(NOT_YOURS) for l in out.split('\n') if 'NOTHING FILED: 2 alert(s) could not be saved' in l] == [True] and here() == [], out
+reset(); down[('POST', 'aeth_alerts')] = picky(503); real = os.replace; os.replace = no_disk; out = run(ROWS, code=2); os.replace = real; assert [l.endswith(NOT_WRITTEN) for l in out.split('\n') if 'NOTHING FILED: 2 alert(s) could not be saved' in l] == [True] and here() == [], out
 # there is no room for them: said
 reset(); down[('POST', 'aeth_alerts')] = picky(503); keep = H.HOLD_FILES; H.HOLD_FILES = 0; out = run(ROWS, code=2); H.HOLD_FILES = keep
 assert 'ERROR aeth_queue: NOTHING FILED: 2 alert(s) could not be saved, so their 2 row(s)' in out and 'is full (0 files' in out and '| sendalert aeth_queue param.rule=' in out and 'HELD' not in out, out
@@ -755,6 +760,15 @@ for how in (dict(gone=True), dict(results_file=None), dict(results_file=''), dic
 zst = os.path.join(HOME, 'results.srs.zst'); open(zst, 'wb').write(b'\x28\xb5\x2f\xfd host,x\nPC1,1\nPC2,2\n')
 reset(); assert odd_run(code=0, result=None, results_file=zst) == '' and not asked; named(odd_run(results_file=zst), 'the search found something', ODD); assert not alerts()
 assert 'WARN aeth_queue: RESULTS NOT KNOWN: ' in odd_run(code=0, result={}, results_file=zst) and not alerts()
+up = os.path.join(HOME, 'RESULTS.SRS.ZST'); shutil.copy(zst, up); reset(); assert odd_run(code=0, result=None, results_file=up) == '' and not alerts()        # whatever the case of its letters
+real, looks = os.stat, []                                                                             # and by its name alone: also when the system does not let us look at it, but would open it
+def no_look(p, *a, **k):
+    if str(p).lower().endswith('.zst'): looks.append(p); raise PermissionError(13, 'Permission denied')
+    return real(p, *a, **k)
+os.stat = no_look
+try:
+    for f in (zst, up): reset(); assert odd_run(code=0, result=None, results_file=f) == '' and not alerts() and not looks; missing = []; assert Q.read_results(f) == [] == Q.read_results(f, [], missing) and missing == [f]
+finally: os.stat = real
 # a file that may be there and cannot be looked at is not one that is not there
 real = os.stat
 def shut(p, *a, **k):
@@ -770,13 +784,12 @@ named(out, 'could be read only in part', 'the rows after the first %d of "Odd"' 
 # the payload, the server, the TLS context
 for text in ('{"server_uri": ', '[]', '"x"', 'null', '', '{}', '{"configuration": ["x"]}', '{"results_file": 5}'): reset(); named(odd_run(text=text), 'what Splunk gave the alert action could not be read', '| sendalert aeth_queue')
 # one that is not right is not a run that found nothing: said before anything is looked at, also when there are no rows, and with the search when it is known
-for wrong in ({'server_uri': None}, {'server_uri': ''}, {'server_uri': '  '}, {'server_uri': 5}, {'session_key': None}, {'session_key': ''}, {'session_key': {}}, {'configuration': None}, {'configuration': ['x']}, {'configuration': 'x'}, {'results_file': 5}):
-    for how in ({}, dict(gone=True, result=None)):
-        if 'results_file' in wrong and how: continue
+for wrong in ({'server_uri': None}, {'server_uri': ''}, {'server_uri': '  '}, {'server_uri': 5}, {'session_key': None}, {'session_key': ''}, {'session_key': {}}, {'configuration': None}, {'configuration': ['x']}, {'configuration': 'x'}) + tuple({'results_file': x} for x in (5, 0, 0.0, False, True, [], {}, ['x'], {'x': 1})):
+    for how in ({}, dict(gone=True, result=None), dict(gone=True, result={})):
         reset(); out = odd_run(**dict(wrong, **how)); named(out, 'what Splunk gave the alert action could not be read (it', '"Odd" (search o1)', '| sendalert aeth_queue param.rule="Odd"'); assert not asked and not alerts(), (wrong, how, out)
-    if 'configuration' not in wrong and 'results_file' not in wrong:
+    if 'configuration' not in wrong:
         reset(); a = held(); del asked[:]; out = odd_run(configuration={'replay': '1'}, **wrong)            # a run for the held rows needs the same; it has no rows of its own to send again
-        assert here() == [a] and not asked and out.split('\n')[0].startswith('ERROR aeth_queue: NOTHING FILED: what Splunk gave the alert action could not be read (it has no ') and 'this run could not file held rows' in out and 'sendalert' not in out, out
+        assert here() == [a] and not asked and out.split('\n')[0].startswith('ERROR aeth_queue: NOTHING FILED: what Splunk gave the alert action could not be read (it') and 'this run could not file held rows' in out and 'sendalert' not in out, out
 Q.Splunkd = Real
 for uri in ('http://sh1:8089', 'nonsense'): reset(); named(odd_run(server_uri=uri), 'the run ended with an error', 'so the 4 row(s) of "Odd" (search o1) are not in the queue', ODD)
 real = Q.ssl.create_default_context
@@ -787,14 +800,17 @@ def broken(*a, **k): raise KeyError('nobody foresaw this')
 for what in ('dedupe_key', 'summarise', 'client_of'):
     real = getattr(Q, what); setattr(Q, what, broken); reset(); out = odd_run(); assert len(here()) == 1 and 'WARN aeth_queue: HELD: the run ended with an error (KeyError' in out and 'the 4 row(s) of "Odd" (search o1)' in out and here()[0] in out and 'NOTHING FILED' not in out and not alerts(), out
     out = odd_run(); setattr(Q, what, real); store['aeth_alerts'].clear(); [os.remove(os.path.join(PLACE, n)) for n in here()[1:]]; replay(); assert [x['hits'] for x in alerts()] == [2, 1, 1] and here() == [] and len(events('aeth:evidence')) == 4
-    setattr(Q, what, broken); reset(); me = person(['power']); named(odd_run(), 'the run ended with an error', 'the 4 row(s)', ODD); setattr(Q, what, real)
+    setattr(Q, what, broken); reset(); me = person(['power']); named(odd_run(), 'the run ended with an error', 'the 4 row(s)', ODD + '.' + NOT_YOURS); me = dict(SYSTEM); keep_replace = os.replace; os.replace = no_disk
+    try: named(odd_run(), 'the run ended with an error', ODD + '.' + NOT_WRITTEN)
+    finally: os.replace = keep_replace
+    setattr(Q, what, real)
 # in the middle of the save: some are in the store. Held with their marks, so nothing is filed twice; and a caller whose rows are not held is told
 real = Q.save_alerts
 def halfway(sd, docs, fresh, later=None): real(sd, docs[:2], fresh, later); raise KeyError('nobody foresaw this')
 for old in ([], OLD):
     reset(aeth_alerts=old); Q.save_alerts = halfway; out = odd_run(); Q.save_alerts = real; assert len(here()) == 1 and 'or not all of them' in out and 'NOTHING FILED' not in out and not events('aeth:audit'), out
     replay(); assert [x['hits'] for x in alerts()] == [2, 1, 8 if old else 1] and here() == [] and len(events('aeth:evidence')) == 4 and len(events('aeth:audit')) == 3, alerts()
-reset(); me = person(['power']); Q.save_alerts = halfway; out = odd_run(); Q.save_alerts = real; named(out, 'Some of their alerts may be saved already', ODD)
+reset(); me = person(['power']); Q.save_alerts = halfway; out = odd_run(); Q.save_alerts = real; named(out, NOT_YOURS + ' Some of their alerts may be saved already', ODD)
 # after it: the alerts are there, nothing is held, and the log says what may be missing
 real = Q.send_events; Q.send_events = broken; reset(); out = odd_run(); Q.send_events = real; assert len(alerts()) == 3 and here() == [] and 'NOTHING FILED' not in out and 'HELD' not in out and 'ERROR aeth_queue: the run ended with an error after its alerts were saved' in out, out
 # said once: a read that failed has had its line

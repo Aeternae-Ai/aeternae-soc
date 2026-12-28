@@ -254,7 +254,7 @@ one opens, with the times of the rows. Its audit event says in `held_s` how many
   send them again.
 - **Whose rows are held:** those of searches that run as Splunk's system user (all of the app's own; a scheduled search that belongs to nobody) or as a user
   with the right `admin_all_objects`, so an admin. The app asks Splunk for this; when Splunk does not answer or does not name the right, nothing is held. A search owned by
-  somebody who is neither (a `power` user too) is not held: its run says `NOTHING FILED` as before. Give such a detection to an admin or to nobody. Held rows are
+  somebody who is neither (a `power` user too) is not held: its run says `NOTHING FILED` as before, and the line says when the rows were not kept for that reason. Give such a detection to an admin or to nobody. Held rows are
   filed with the system's rights, evidence and audit events included, which a `power` user cannot write himself. For the same reason only runs of the system or an admin file what waits.
 - **When Splunk refuses** (no right to read something or to save an alert, or an alert it cannot store), nothing is held: the line `NOTHING FILED` says how many alerts and rows it is about, what to
   put right, and how to send them again.
