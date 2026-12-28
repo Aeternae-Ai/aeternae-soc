@@ -758,7 +758,7 @@ buildClientMap	aeternae_threat_hunting/appserver/static/setup_token.js	1245	buil
 evidenceTrouble	aeternae_threat_hunting/appserver/static/setup_token.js	1267	evidenceTrouble(list)	Checks new or changed evidence indexes of the clients to be saved: whether they exist, and whether other logs went into them in the last 30 days. A list of search peers that cannot be read counts as "there are peers". Resolves to a list of errors.
 saveClients	aeternae_threat_hunting/appserver/static/setup_token.js	1283	saveClients(opt)	Saves all client changes: checks them, writes the records and indexes, updates the search macros and the audit macro, rebuilds the client map and marks its version. Rejects with an error that carries `clients` when something failed, also when the saved clients are unread.
 saveClients.stop	aeternae_threat_hunting/appserver/static/setup_token.js	1294	stop(text)	Makes an error with the given text and the mark `clients`, which says that the message is already shown in the Clients section.
-readDeployment	aeternae_threat_hunting/appserver/static/setup_token.js	1343	readDeployment()	Reads the saved Data settings into the form, once; an answer that cannot be put into the form is a failed read. An answer after they were read changes nothing.
+readDeployment	aeternae_threat_hunting/appserver/static/setup_token.js	1343	readDeployment()	Reads the saved Data settings into the form, once. A record with an object or a list in one of the fields is a failed read, and nothing is filled in. An answer after they were read changes nothing.
 tellData	aeternae_threat_hunting/appserver/static/setup_token.js	1352	tellData(t, cls)	Writes a text into the Data status line, but only while the Data settings are still unread.
 asIs	aeternae_threat_hunting/appserver/static/setup_token.js	1353	asIs(text)	Makes an error whose text is shown as it stands, without the hint about the admin role.
 saveSettings	aeternae_threat_hunting/appserver/static/setup_token.js	1354	saveSettings()	Saves the clients first and then the deployment settings. Reads the Data settings before that when they were not read yet, and writes nothing when this read fails.
@@ -889,10 +889,10 @@ one	aeternae_threat_hunting/appserver/static/setup_token.js	2514	one()	Runs the 
 pending	aeternae_threat_hunting/appserver/static/setup_token.js	2565	pending()	Returns the log sources that have data but are off or miss an index. A source that was switched off by hand, or with any of its data in a test index such as BOTS, is left out.
 enableAll	aeternae_threat_hunting/appserver/static/setup_token.js	2566	enableAll(auto)	Writes the proposed macro for every pending log source, one after the other, and scans again. When nothing is pending it says so, and how many stay off because they were switched off by hand; when nothing was scanned it leaves the line alone.
 firstRun	aeternae_threat_hunting/appserver/static/setup_token.js	2576	firstRun()	Switches on all found log sources by itself, once, when the app is not yet marked as configured in Splunk.
-openWhenServed	aeternae_threat_hunting/appserver/static/setup_token.js	2584	openWhenServed(target, view)	Opens a page once Splunk Web serves it: looks every 1.5 seconds, because Splunk 10 shows its own page for a while after the app is marked as configured. Opens it after 45 seconds in any case.
+openWhenServed	aeternae_threat_hunting/appserver/static/setup_token.js	2584	openWhenServed(target)	Opens a page once Splunk Web serves it: looks every 1.5 seconds, because Splunk 10 shows its own page for a while after the app is marked as configured. Opens it after 45 seconds in any case.
 openWhenServed.go	aeternae_threat_hunting/appserver/static/setup_token.js	2587	go()	Opens the page, once, and stops the clock.
 openWhenServed.path	aeternae_threat_hunting/appserver/static/setup_token.js	2588	path(u)	Returns the path of an address, without server, query, anchor and slashes at its end.
-openWhenServed.look	aeternae_threat_hunting/appserver/static/setup_token.js	2589	look()	Asks for the page once and opens it, unless the answer is a server error, Splunk's own page or a redirect to another page, or cannot be read; then it looks again after 1.5 seconds.
+openWhenServed.look	aeternae_threat_hunting/appserver/static/setup_token.js	2589	look()	Asks for the page once and opens it when the answer is good, was not sent on to another page and is not Splunk's own page (its words, or a title that begins with Manager). Otherwise it looks again after 1.5 seconds.
 told	aeternae_threat_hunting/appserver/static/setup_token.js	2615	told(v)	Says in words what the noise limit does: a detection is silenced for a client after that many alerts in 24 hours, or it is off.
 fill	aeternae_threat_hunting/appserver/static/setup_token.js	2619	fill = function (d)	Puts the governor's saved limit into its field, 0 when there is none, says what it means and opens Save. Throws when the value is an object or a list.
 liveClients	aeternae_threat_hunting/appserver/static/setup_token.js	2647	liveClients()	Returns the stored records of the clients in the list, without edits that are not saved yet, for the Access and Users sections.
@@ -951,74 +951,74 @@ readMode	aeternae_threat_hunting/appserver/static/setup_token.js	3142	readMode()
 readMode.go	aeternae_threat_hunting/appserver/static/setup_token.js	3145	go = function ()	Reads the held detections again after "Read again", and the access settings above first when those are unread too.
 setMode	aeternae_threat_hunting/appserver/static/setup_token.js	3158	setMode(holding, automatic)	Holds or releases the detections that cannot be split per client by writing or deleting their `aeth_rule_state` records, and saves the choice. Leaves alone what an analyst switched off and stops at a record that cannot be read.
 setMode.del	aeternae_threat_hunting/appserver/static/setup_token.js	3180	del()	Deletes the switch-off record of the next held detection after checking that it is still Setup's own, until all are done. Stops when a record cannot be read.
-key	aeternae_threat_hunting/appserver/static/setup_token.js	3235	key()	Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the AI profile block.
-call	aeternae_threat_hunting/appserver/static/setup_token.js	3241	call(method, url, body)	Sends a JSON REST request with the CSRF header for the AI profile block and returns the fetch promise.
-say	aeternae_threat_hunting/appserver/static/setup_token.js	3244	say(t, cls)	Shows a message in the status line of the AI profile block.
-fill	aeternae_threat_hunting/appserver/static/setup_token.js	3245	fill = function (c)	Puts the saved AI profile settings into the form; throws when a value is an object or a list.
-key	aeternae_threat_hunting/appserver/static/setup_token.js	3267	key()	Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the Hudson Rock block.
-call	aeternae_threat_hunting/appserver/static/setup_token.js	3273	call(method, url, body, type)	Sends a REST request with the CSRF header for the Hudson Rock block. The body is JSON unless another content type is given.
-say	aeternae_threat_hunting/appserver/static/setup_token.js	3276	say(t, cls)	Shows a message in the status line of the Hudson Rock block.
-domainsProblem	aeternae_threat_hunting/appserver/static/setup_token.js	3279	domainsProblem(text)	Checks that every entry of a typed list is a plain domain name. Returns a sentence that names the wrong ones, or an empty string.
-when	aeternae_threat_hunting/appserver/static/setup_token.js	3284	when(t)	Writes a time in epoch seconds as date and time in UTC, or "never" when there is none.
-fill	aeternae_threat_hunting/appserver/static/setup_token.js	3285	fill = function (c)	Puts the saved Hudson Rock settings into the form and keeps them for the next save; throws when a value is an object or a list.
-save	aeternae_threat_hunting/appserver/static/setup_token.js	3291	save()	Checks the domains and stores the Hudson Rock settings in the `aeth_settings` record `hudson`, with fields it does not show kept. Rejects when a domain is wrong or missing.
-key	aeternae_threat_hunting/appserver/static/setup_token.js	3319	key()	Returns the form key of this Splunk Web from its cookie, by port, for the requests of the test data block.
-el	aeternae_threat_hunting/appserver/static/setup_token.js	3320	el(tag, attrs, kids)	Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the test data block.
-run	aeternae_threat_hunting/appserver/static/setup_token.js	3326	run(action, seconds)	Runs the search command `aethdata` with an action such as status, start, run or pause, and resolves to its result row. Throws the error the command or Splunk reports.
-big	aeternae_threat_hunting/appserver/static/setup_token.js	3343	big(n)	Writes a number with commas between the thousands; a missing value becomes 0.
-dataSays	aeternae_threat_hunting/appserver/static/setup_token.js	3344	dataSays(r)	Turns the status row of the test data install into a headline, a list of facts (files, those not fetched, those that may be missing, index, licence, disk) and whether it is running or done.
-show	aeternae_threat_hunting/appserver/static/setup_token.js	3355	show(r)	Shows the state of the test data install, sets which buttons can be used, and asks again after 20 seconds while the install runs.
-fail	aeternae_threat_hunting/appserver/static/setup_token.js	3364	fail(e)	Shows an error of the test data block in its status line.
-refresh	aeternae_threat_hunting/appserver/static/setup_token.js	3366	refresh()	Asks for the state of the test data install and shows it. After an error it tries again, first after 20 seconds and then with a wait that doubles up to two minutes.
-tabOf	aeternae_threat_hunting/appserver/static/setup_token.js	3404	tabOf(id)	Returns the Setup section a dashboard row belongs to from its id `aeth_tab_NAME` or `aeth_tab_NAME_2`, or an empty string.
-pickTab	aeternae_threat_hunting/appserver/static/setup_token.js	3405	pickTab(want, names)	Returns the section to open: the wanted one if it exists or is "all", otherwise the first one.
-whenTrue	aeternae_threat_hunting/appserver/static/setup_token.js	3407	whenTrue(expr, values)	Tells whether a `data-when` condition holds for the values of a form: every `field=value` part joined by `&` must be true, and a part may allow several values.
-brief	aeternae_threat_hunting/appserver/static/setup_token.js	3415	brief(text)	Shortens a status line to its first sentence and at most about 60 characters, for the label of a section button.
-remember	aeternae_threat_hunting/appserver/static/setup_token.js	3425	remember(n)	Keeps the name of the open Setup section in the session storage of the browser tab.
-remembered	aeternae_threat_hunting/appserver/static/setup_token.js	3426	remembered()	Returns the Setup section last opened in this browser tab, or an empty string.
-show	aeternae_threat_hunting/appserver/static/setup_token.js	3427	show(n, quiet)	Shows the rows of one Setup section, or of all, and marks its button. Unless `quiet` is set it also keeps the choice in the address and the browser tab.
-button	aeternae_threat_hunting/appserver/static/setup_token.js	3439	button(key, label)	Adds a button for a Setup section to the navigation, with its name and a small line for its state, that opens the section.
-text	aeternae_threat_hunting/appserver/static/setup_token.js	3449	text(id)	Returns the text of the element with the given id, or an empty string when the page has no such element.
-tone	aeternae_threat_hunting/appserver/static/setup_token.js	3450	tone(id)	Returns `err` or `ok` when the status line with the given id carries that class, otherwise an empty string.
-sayData	aeternae_threat_hunting/appserver/static/setup_token.js	3453	sayData(t)	Shortens the result of the log source scan to "N on, M with data" for the button of the Data section.
-sayFeed	aeternae_threat_hunting/appserver/static/setup_token.js	3454	sayFeed(t)	Shortens the status line of the threat-lookup keys for the button of the Keys section; empty while it is still being checked.
-named	aeternae_threat_hunting/appserver/static/setup_token.js	3456	named(start, t)	Takes the name out of a status sentence such as "Provider: NAME.", up to the full stop and without text in brackets.
-sayTickets	aeternae_threat_hunting/appserver/static/setup_token.js	3457	sayTickets(t)	Returns the name of the ticket system in use, with "no token" when none is saved, for the button of the Tickets section.
-sayAi	aeternae_threat_hunting/appserver/static/setup_token.js	3458	sayAi(t)	Returns the name of the AI provider and the burnout mode when it is on, or "not set up", for the button of the AI section.
-sayTest	aeternae_threat_hunting/appserver/static/setup_token.js	3459	sayTest(t)	Returns "installed", the start of the status line or "optional" for the button of the Test data section.
-status	aeternae_threat_hunting/appserver/static/setup_token.js	3462	status(say, id)	Returns the three things a section button needs from a status line: the short words, the colour and the whole sentence for the tooltip.
-unread	aeternae_threat_hunting/appserver/static/setup_token.js	3464	unread(id)	Returns the button state "could not be read" when a section shows a read error, otherwise null, so that a failed read never looks like an empty list.
-data	aeternae_threat_hunting/appserver/static/setup_token.js	3466	data = function ()	Returns the button state of the Data section from the status line of the log source scan.
-clients	aeternae_threat_hunting/appserver/static/setup_token.js	3467	clients = function ()	Returns the button state of the Clients section: the number of clients, "none", or that the list could not be read.
-access	aeternae_threat_hunting/appserver/static/setup_token.js	3471	access = function ()	Returns the button state of the Access section: whether the alert queue is locked or open, or empty while that is not known.
-keys	aeternae_threat_hunting/appserver/static/setup_token.js	3475	keys = function ()	Returns the button state of the Keys section from the status line of the threat-lookup keys.
-tickets	aeternae_threat_hunting/appserver/static/setup_token.js	3476	tickets = function ()	Returns the button state of the Tickets section from the ticketing status line.
-ai	aeternae_threat_hunting/appserver/static/setup_token.js	3477	ai = function ()	Returns the button state of the AI section from the status line of the AI settings.
-users	aeternae_threat_hunting/appserver/static/setup_token.js	3478	users = function ()	Returns the button state of the Users section: the number of groups, "no groups", or that the lists could not be read.
-packs	aeternae_threat_hunting/appserver/static/setup_token.js	3479	packs = function ()	Returns the button state of the Detection packs section from the count that the catalogue table leaves in `data-says`.
-endpoints	aeternae_threat_hunting/appserver/static/setup_token.js	3480	endpoints = function ()	Returns the fixed words "Windows commands" for the button of the Endpoints section.
-test	aeternae_threat_hunting/appserver/static/setup_token.js	3481	test = function ()	Returns the button state of the Test data section from the status line of the test data install.
-fieldValues	aeternae_threat_hunting/appserver/static/setup_token.js	3483	fieldValues(formEl)	Collects the present values of all settings fields in a form; a ticked checkbox counts as "on".
-refresh	aeternae_threat_hunting/appserver/static/setup_token.js	3488	refresh()	Updates the state line on every section button and shows or hides the fields that carry a `data-when` condition. Runs twice a second and writes only what changed.
-key	aeternae_threat_hunting/appserver/static/setup_token.js	3524	key()	Returns the form key of this Splunk Web from its cookie, by port, for the requests of the Detection packs block.
-call	aeternae_threat_hunting/appserver/static/setup_token.js	3525	call(method, url, body)	Sends a form-encoded REST request with the CSRF header and `output_mode=json` for the Detection packs block, and returns the fetch promise.
-form	aeternae_threat_hunting/appserver/static/setup_token.js	3528	form(o)	Encodes an object as a URL-encoded form body for the saved searches of the user's own alerts.
-el	aeternae_threat_hunting/appserver/static/setup_token.js	3529	el(tag, attrs, kids)	Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the Detection packs block.
-search	aeternae_threat_hunting/appserver/static/setup_token.js	3535	search(spl)	Runs a one-shot search over the last minute, for at most 120 seconds, and resolves to its rows. Throws Splunk's message when the search failed without rows.
-ownId	aeternae_threat_hunting/appserver/static/setup_token.js	3546	ownId(name)	Makes the rule id of an own alert: `own:` and its name in small letters, with `_` for every other sign.
-ownEnd	aeternae_threat_hunting/appserver/static/setup_token.js	3547	ownEnd(name)	Returns the end that is added to the search of an own alert: its rule id, and the look into `aeth_rule_state`, so that Switch rule off works.
-alertProblem	aeternae_threat_hunting/appserver/static/setup_token.js	3549	alertProblem(a, taken)	Checks the form of an own alert: name (also one that gives the same rule id), search, severity, ATT&CK ids and entity fields. Returns the first fault as a sentence; searches that write or send are refused.
-alertBody	aeternae_threat_hunting/appserver/static/setup_token.js	3563	alertBody(a)	Builds the REST fields of the scheduled search for an own alert: the search with its rule id, schedule and time range, and the `aeth_queue` action with severity, name, entity fields and techniques.
-everyText	aeternae_threat_hunting/appserver/static/setup_token.js	3573	everyText(cron)	Returns in words how often a schedule runs, or the cron expression itself when it is not one of the five on offer.
-big	aeternae_threat_hunting/appserver/static/setup_token.js	3576	big(n)	Writes a number with commas between the thousands for the table of built-in packs.
-num	aeternae_threat_hunting/appserver/static/setup_token.js	3577	num(n)	Builds a right-aligned table cell with a number.
-ships	aeternae_threat_hunting/appserver/static/setup_token.js	3578	ships()	Draws the table of built-in packs from the detection catalogue: detections, live, waiting, parked and licence per rule source, with what those words mean. Runs again after the detections were installed.
-say	aeternae_threat_hunting/appserver/static/setup_token.js	3597	say(t, cls)	Shows a message in the status line of the user's own alerts.
-load	aeternae_threat_hunting/appserver/static/setup_token.js	3598	load()	Reads the saved searches named `AETH Custom - ...` from Splunk, takes the added end off for display, and redraws the list of the user's own alerts.
-draw	aeternae_threat_hunting/appserver/static/setup_token.js	3604	draw()	Draws the table of the user's own alerts with severity, schedule, state and search, and buttons to switch each on or off or, with a second click, delete it.
-field	aeternae_threat_hunting/appserver/static/setup_token.js	3623	field(label, control, hint, wide)	Wraps a control of the "Add an alert" form in a label with its name and an optional hint; `wide` makes it span the form.
-tell	aeternae_threat_hunting/appserver/static/setup_token.js	3630	tell(t, cls)	Shows a message at the foot of the "Add an alert" form.
-read	aeternae_threat_hunting/appserver/static/setup_token.js	3635	read()	Collects what is typed in the "Add an alert" form: name, search, severity, schedule, entity fields, techniques and description.
+key	aeternae_threat_hunting/appserver/static/setup_token.js	3239	key()	Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the AI profile block.
+call	aeternae_threat_hunting/appserver/static/setup_token.js	3245	call(method, url, body)	Sends a JSON REST request with the CSRF header for the AI profile block and returns the fetch promise.
+say	aeternae_threat_hunting/appserver/static/setup_token.js	3248	say(t, cls)	Shows a message in the status line of the AI profile block.
+fill	aeternae_threat_hunting/appserver/static/setup_token.js	3249	fill = function (c)	Puts the saved AI profile settings into the form; throws when a value is an object or a list.
+key	aeternae_threat_hunting/appserver/static/setup_token.js	3271	key()	Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the Hudson Rock block.
+call	aeternae_threat_hunting/appserver/static/setup_token.js	3277	call(method, url, body, type)	Sends a REST request with the CSRF header for the Hudson Rock block. The body is JSON unless another content type is given.
+say	aeternae_threat_hunting/appserver/static/setup_token.js	3280	say(t, cls)	Shows a message in the status line of the Hudson Rock block.
+domainsProblem	aeternae_threat_hunting/appserver/static/setup_token.js	3283	domainsProblem(text)	Checks that every entry of a typed list is a plain domain name. Returns a sentence that names the wrong ones, or an empty string.
+when	aeternae_threat_hunting/appserver/static/setup_token.js	3288	when(t)	Writes a time in epoch seconds as date and time in UTC, or "never" when there is none.
+fill	aeternae_threat_hunting/appserver/static/setup_token.js	3289	fill = function (c)	Puts the saved Hudson Rock settings into the form and keeps them for the next save; throws when a value is an object or a list.
+save	aeternae_threat_hunting/appserver/static/setup_token.js	3295	save()	Checks the domains and stores the Hudson Rock settings in the `aeth_settings` record `hudson`, with fields it does not show kept. Rejects when a domain is wrong or missing.
+key	aeternae_threat_hunting/appserver/static/setup_token.js	3323	key()	Returns the form key of this Splunk Web from its cookie, by port, for the requests of the test data block.
+el	aeternae_threat_hunting/appserver/static/setup_token.js	3324	el(tag, attrs, kids)	Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the test data block.
+run	aeternae_threat_hunting/appserver/static/setup_token.js	3330	run(action, seconds)	Runs the search command `aethdata` with an action such as status, start, run or pause, and resolves to its result row. Throws the error the command or Splunk reports.
+big	aeternae_threat_hunting/appserver/static/setup_token.js	3347	big(n)	Writes a number with commas between the thousands; a missing value becomes 0.
+dataSays	aeternae_threat_hunting/appserver/static/setup_token.js	3348	dataSays(r)	Turns the status row of the test data install into a headline, a list of facts (files, those not fetched, those that may be missing, index, licence, disk) and whether it is running or done.
+show	aeternae_threat_hunting/appserver/static/setup_token.js	3359	show(r)	Shows the state of the test data install, sets which buttons can be used, and asks again after 20 seconds while the install runs.
+fail	aeternae_threat_hunting/appserver/static/setup_token.js	3368	fail(e)	Shows an error of the test data block in its status line.
+refresh	aeternae_threat_hunting/appserver/static/setup_token.js	3370	refresh()	Asks for the state of the test data install and shows it. After an error it tries again, first after 20 seconds and then with a wait that doubles up to two minutes.
+tabOf	aeternae_threat_hunting/appserver/static/setup_token.js	3408	tabOf(id)	Returns the Setup section a dashboard row belongs to from its id `aeth_tab_NAME` or `aeth_tab_NAME_2`, or an empty string.
+pickTab	aeternae_threat_hunting/appserver/static/setup_token.js	3409	pickTab(want, names)	Returns the section to open: the wanted one if it exists or is "all", otherwise the first one.
+whenTrue	aeternae_threat_hunting/appserver/static/setup_token.js	3411	whenTrue(expr, values)	Tells whether a `data-when` condition holds for the values of a form: every `field=value` part joined by `&` must be true, and a part may allow several values.
+brief	aeternae_threat_hunting/appserver/static/setup_token.js	3419	brief(text)	Shortens a status line to its first sentence and at most about 60 characters, for the label of a section button.
+remember	aeternae_threat_hunting/appserver/static/setup_token.js	3429	remember(n)	Keeps the name of the open Setup section in the session storage of the browser tab.
+remembered	aeternae_threat_hunting/appserver/static/setup_token.js	3430	remembered()	Returns the Setup section last opened in this browser tab, or an empty string.
+show	aeternae_threat_hunting/appserver/static/setup_token.js	3431	show(n, quiet)	Shows the rows of one Setup section, or of all, and marks its button. Unless `quiet` is set it also keeps the choice in the address and the browser tab.
+button	aeternae_threat_hunting/appserver/static/setup_token.js	3443	button(key, label)	Adds a button for a Setup section to the navigation, with its name and a small line for its state, that opens the section.
+text	aeternae_threat_hunting/appserver/static/setup_token.js	3453	text(id)	Returns the text of the element with the given id, or an empty string when the page has no such element.
+tone	aeternae_threat_hunting/appserver/static/setup_token.js	3454	tone(id)	Returns `err` or `ok` when the status line with the given id carries that class, otherwise an empty string.
+sayData	aeternae_threat_hunting/appserver/static/setup_token.js	3457	sayData(t)	Shortens the result of the log source scan to "N on, M with data" for the button of the Data section.
+sayFeed	aeternae_threat_hunting/appserver/static/setup_token.js	3458	sayFeed(t)	Shortens the status line of the threat-lookup keys for the button of the Keys section; empty while it is still being checked.
+named	aeternae_threat_hunting/appserver/static/setup_token.js	3460	named(start, t)	Takes the name out of a status sentence such as "Provider: NAME.", up to the full stop and without text in brackets.
+sayTickets	aeternae_threat_hunting/appserver/static/setup_token.js	3461	sayTickets(t)	Returns the name of the ticket system in use, with "no token" when none is saved, for the button of the Tickets section.
+sayAi	aeternae_threat_hunting/appserver/static/setup_token.js	3462	sayAi(t)	Returns the name of the AI provider and the burnout mode when it is on, or "not set up", for the button of the AI section.
+sayTest	aeternae_threat_hunting/appserver/static/setup_token.js	3463	sayTest(t)	Returns "installed", the start of the status line or "optional" for the button of the Test data section.
+status	aeternae_threat_hunting/appserver/static/setup_token.js	3466	status(say, id)	Returns the three things a section button needs from a status line: the short words, the colour and the whole sentence for the tooltip.
+unread	aeternae_threat_hunting/appserver/static/setup_token.js	3468	unread(id)	Returns the button state "could not be read" when a section shows a read error, otherwise null, so that a failed read never looks like an empty list.
+data	aeternae_threat_hunting/appserver/static/setup_token.js	3470	data = function ()	Returns the button state of the Data section from the status line of the log source scan.
+clients	aeternae_threat_hunting/appserver/static/setup_token.js	3471	clients = function ()	Returns the button state of the Clients section: the number of clients, "none", or that the list could not be read.
+access	aeternae_threat_hunting/appserver/static/setup_token.js	3475	access = function ()	Returns the button state of the Access section: whether the alert queue is locked or open, or empty while that is not known.
+keys	aeternae_threat_hunting/appserver/static/setup_token.js	3479	keys = function ()	Returns the button state of the Keys section from the status line of the threat-lookup keys.
+tickets	aeternae_threat_hunting/appserver/static/setup_token.js	3480	tickets = function ()	Returns the button state of the Tickets section from the ticketing status line.
+ai	aeternae_threat_hunting/appserver/static/setup_token.js	3481	ai = function ()	Returns the button state of the AI section from the status line of the AI settings.
+users	aeternae_threat_hunting/appserver/static/setup_token.js	3482	users = function ()	Returns the button state of the Users section: the number of groups, "no groups", or that the lists could not be read.
+packs	aeternae_threat_hunting/appserver/static/setup_token.js	3483	packs = function ()	Returns the button state of the Detection packs section from the count that the catalogue table leaves in `data-says`.
+endpoints	aeternae_threat_hunting/appserver/static/setup_token.js	3484	endpoints = function ()	Returns the fixed words "Windows commands" for the button of the Endpoints section.
+test	aeternae_threat_hunting/appserver/static/setup_token.js	3485	test = function ()	Returns the button state of the Test data section from the status line of the test data install.
+fieldValues	aeternae_threat_hunting/appserver/static/setup_token.js	3487	fieldValues(formEl)	Collects the present values of all settings fields in a form; a ticked checkbox counts as "on".
+refresh	aeternae_threat_hunting/appserver/static/setup_token.js	3492	refresh()	Updates the state line on every section button and shows or hides the fields that carry a `data-when` condition. Runs twice a second and writes only what changed.
+key	aeternae_threat_hunting/appserver/static/setup_token.js	3528	key()	Returns the form key of this Splunk Web from its cookie, by port, for the requests of the Detection packs block.
+call	aeternae_threat_hunting/appserver/static/setup_token.js	3529	call(method, url, body)	Sends a form-encoded REST request with the CSRF header and `output_mode=json` for the Detection packs block, and returns the fetch promise.
+form	aeternae_threat_hunting/appserver/static/setup_token.js	3532	form(o)	Encodes an object as a URL-encoded form body for the saved searches of the user's own alerts.
+el	aeternae_threat_hunting/appserver/static/setup_token.js	3533	el(tag, attrs, kids)	Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the Detection packs block.
+search	aeternae_threat_hunting/appserver/static/setup_token.js	3539	search(spl)	Runs a one-shot search over the last minute, for at most 120 seconds, and resolves to its rows. Throws Splunk's message when the search failed without rows.
+ownId	aeternae_threat_hunting/appserver/static/setup_token.js	3550	ownId(name)	Makes the rule id of an own alert: `own:` and its name in small letters, with `_` for every other sign.
+ownEnd	aeternae_threat_hunting/appserver/static/setup_token.js	3551	ownEnd(name)	Returns the end that is added to the search of an own alert: its rule id, and the look into `aeth_rule_state`, so that Switch rule off works.
+alertProblem	aeternae_threat_hunting/appserver/static/setup_token.js	3553	alertProblem(a, taken)	Checks the form of an own alert: name (also one that gives the same rule id), search, severity, ATT&CK ids and entity fields. Returns the first fault as a sentence; searches that write or send are refused.
+alertBody	aeternae_threat_hunting/appserver/static/setup_token.js	3567	alertBody(a)	Builds the REST fields of the scheduled search for an own alert: the search with its rule id, schedule and time range, and the `aeth_queue` action with severity, name, entity fields and techniques.
+everyText	aeternae_threat_hunting/appserver/static/setup_token.js	3577	everyText(cron)	Returns in words how often a schedule runs, or the cron expression itself when it is not one of the five on offer.
+big	aeternae_threat_hunting/appserver/static/setup_token.js	3580	big(n)	Writes a number with commas between the thousands for the table of built-in packs.
+num	aeternae_threat_hunting/appserver/static/setup_token.js	3581	num(n)	Builds a right-aligned table cell with a number.
+ships	aeternae_threat_hunting/appserver/static/setup_token.js	3582	ships()	Draws the table of built-in packs from the detection catalogue: detections, live, waiting, parked and licence per rule source, with what those words mean. Runs again after the detections were installed.
+say	aeternae_threat_hunting/appserver/static/setup_token.js	3601	say(t, cls)	Shows a message in the status line of the user's own alerts.
+load	aeternae_threat_hunting/appserver/static/setup_token.js	3602	load()	Reads the saved searches named `AETH Custom - ...` from Splunk, takes the added end off for display, and redraws the list of the user's own alerts.
+draw	aeternae_threat_hunting/appserver/static/setup_token.js	3608	draw()	Draws the table of the user's own alerts with severity, schedule, state and search, and buttons to switch each on or off or, with a second click, delete it.
+field	aeternae_threat_hunting/appserver/static/setup_token.js	3627	field(label, control, hint, wide)	Wraps a control of the "Add an alert" form in a label with its name and an optional hint; `wide` makes it span the form.
+tell	aeternae_threat_hunting/appserver/static/setup_token.js	3634	tell(t, cls)	Shows a message at the foot of the "Add an alert" form.
+read	aeternae_threat_hunting/appserver/static/setup_token.js	3639	read()	Collects what is typed in the "Add an alert" form: name, search, severity, schedule, entity fields, techniques and description.
 AccessError	aeternae_threat_hunting/bin/aeth_access.py	65	AccessError(Exception)	Is raised when the caller may not do or use something, such as a key while working no client. Its text is written to be safe to show to the user.
 role_names	aeternae_threat_hunting/bin/aeth_access.py	71	role_names(value)	Turns a role list, or text separated by spaces, commas or semicolons, into a list of lower-case role names. Empty input gives an empty list.
 client_role	aeternae_threat_hunting/bin/aeth_access.py	77	client_role(client_id)	Returns the name of a client's own Splunk role: `aeth_client_` plus the client id in lower case, with every character outside a-z, 0-9 and _ replaced by _.
@@ -1662,68 +1662,70 @@ save_alerts.who	aeternae_threat_hunting/bin/aeth_queue.py	794	who = lambda doc	R
 save_alerts.one	aeternae_threat_hunting/bin/aeth_queue.py	796	one(doc)	Saves a single alert by insert or update, and tries the other way when the first fails. Counts failures in a row per client and marks the client as given up after 10.
 save_alerts.flush	aeternae_threat_hunting/bin/aeth_queue.py	826	flush(part)	Sends one batch of alerts, checks which keys the KV store confirms, saves the others one at a time and records those that are lost.
 send_events	aeternae_threat_hunting/bin/aeth_queue.py	861	send_events(sd, sourcetype, rows, host, failed)	Writes evidence or audit events to each client's index in batches of 500 and falls back to the shared index when a client's index refuses them. Never raises; returns how many events could not be stored.
-read_results	aeternae_threat_hunting/bin/aeth_queue.py	892	read_results(path, broken=None)	Reads the search results file, a CSV that may be gzipped, without the `__mv_` columns; long fields and NUL bytes do not stop it. A missing file gives no rows. A damaged one gives the rows before the damage and puts the error into `broken`, or raises when that is not given.
-first	aeternae_threat_hunting/bin/aeth_queue.py	913	first(row, names)	Returns the first real value among the named fields of a row, one line and at most 256 characters. Skips empty values and placeholders such as `-` or NOT_TRANSLATED.
-public_ip	aeternae_threat_hunting/bin/aeth_queue.py	925	public_ip(ip)	Tells whether a text is a public IP address; anything that is not an address gives False.
-osint_local	aeternae_threat_hunting/bin/aeth_queue.py	937	osint_local(sd, ip)	Looks up a public IP address with the app's local enrichment macro and returns blocklist hits, network and country as short text. Returns empty text for other addresses or when the search fails.
-shortened	aeternae_threat_hunting/bin/aeth_queue.py	958	shortened(text, n)	Cuts a text to n characters and ends it with an ellipsis when something was cut.
-summarise	aeternae_threat_hunting/bin/aeth_queue.py	963	summarise(row, limit=6)	Builds an alert summary from the first six filled fields of a result row, as name=value pairs of at most 600 characters in all.
-dedupe_key	aeternae_threat_hunting/bin/aeth_queue.py	969	dedupe_key(rule_id, client_id, entity)	Builds the key that ties hits to one alert from the rule id, the client id and the entity. Separator characters inside the parts are escaped, so two different alerts cannot share a key.
-dedupe_key.bar	aeternae_threat_hunting/bin/aeth_queue.py	976	bar = lambda text	Escapes the separator bar inside one part of the key, and the broken bar that is used as the escape character.
-row_time	aeternae_threat_hunting/bin/aeth_queue.py	980	row_time(row, default=None)	Returns a result row's `_time` in whole seconds, or the default when it is missing or not a plain number. Never raises.
-hits_of	aeternae_threat_hunting/bin/aeth_queue.py	992	hits_of(rows)	Adds up how often something happened: a row that sums up several events says so in `aeth_events`, any other row counts as one.
-number	aeternae_threat_hunting/bin/aeth_queue.py	1001	number(doc, field, instead=0, damaged=None)	Returns a whole number from a field of a stored alert, or `instead` when it is empty. A damaged value counts as `damaged` and is logged with the alert's id, so that one bad record does not stop the run.
-window_of	aeternae_threat_hunting/bin/aeth_queue.py	1015	window_of(value)	Reads the dedupe window setting in seconds. Returns 86,400 when it is missing or not a number, and never less than 0.
-Unread	aeternae_threat_hunting/bin/aeth_queue.py	1027	Unread(Exception)	Is raised when a replay of held rows could not read something it needs; carries what it was and the error.
-Unread.__init__	aeternae_threat_hunting/bin/aeth_queue.py	1029	__init__(self, what, why)	Keeps what could not be read and why, and makes the sentence of both.
-NotNow	aeternae_threat_hunting/bin/aeth_queue.py	1034	NotNow(Exception)	Is raised to leave a held file to a later run, because another run has the lock or took the file.
-options_of	aeternae_threat_hunting/bin/aeth_queue.py	1038	options_of(cfg, search_name)	Works out the options of an alert run from its configuration: rule, severity, entity fields, techniques, dedupe window and `max_alerts`. Also returns the `sendalert` command that sends rows with the same options again.
-may_file	aeternae_threat_hunting/bin/aeth_queue.py	1059	may_file(sd)	Asks splunkd who this run works for, within 30 seconds of its own. Returns the user when that is Splunk's system user or a holder of `admin_all_objects`, else an empty string. Only their rows are held, and only they file held rows.
-hold	aeternae_threat_hunting/bin/aeth_queue.py	1076	hold(sd, payload, rows, what, exc, owners=None, tried=None)	Puts the rows of a run into the holding folder, with options and reason but no session key. Returns the file's name, or why there was no room, or two empty strings. Logs each file of `bad/` that was deleted to make room. Never raises.
-tried_before	aeternae_threat_hunting/bin/aeth_queue.py	1103	tried_before(doc, mark, sid)	Tells whether a stored alert already has the hits of the held rows it was tried with, so that a lost answer does not count them twice.
-alerts_by_key	aeternae_threat_hunting/bin/aeth_queue.py	1111	alerts_by_key(sd, keys)	Reads the alerts with these keys, open or closed, in groups, and returns them by key. Raises `ValueError` when an answer is not a list of records.
-Held	aeternae_threat_hunting/bin/aeth_queue.py	1123	Held(object)	Is one held run while it is being filed: the claimed file, what is in it, and what has become of its rows so far: filed, still waiting, set aside, or saved with the events still to write.
-Held.__init__	aeternae_threat_hunting/bin/aeth_queue.py	1125	__init__(self, name, path, note)	Keeps the file's name, path and content, and starts with nothing settled, nothing given up and no events owed.
-Held.line	aeternae_threat_hunting/bin/aeth_queue.py	1134	line(self)	Returns the words for the log that say which rows these are: how many, of which rule and search.
-Held.waited	aeternae_threat_hunting/bin/aeth_queue.py	1139	waited(self)	Returns since when the rows wait, as text in UTC.
-Held.alive	aeternae_threat_hunting/bin/aeth_queue.py	1142	alive(self)	Renews the claim on the file when a third of its time has passed. Called before every request, so that no other run takes the file for left over.
-Held.write	aeternae_threat_hunting/bin/aeth_queue.py	1147	write(self)	Writes the present state of the run into its file. Returns False when the file is not ours any more or the disk did not take it.
-Held.must_write	aeternae_threat_hunting/bin/aeth_queue.py	1152	must_write(self)	Writes the state or stops: when it cannot be written, the file is left for a later run with `NotNow`, because a file that does not know what was saved from it would be filed twice.
-Held.owners	aeternae_threat_hunting/bin/aeth_queue.py	1159	owners(self, clients)	Returns the client id of each held row: as it was found when the rows were held, else worked out once from the registry. The answer goes into the note, so it is not worked out again.
-Held.unknown	aeternae_threat_hunting/bin/aeth_queue.py	1166	unknown(self, clients)	When the clients were changed since, takes out the rows whose client was not found and that do not carry one, puts them into `bad/` in a file of their own and logs `NOTHING FILED:`. Returns False when no row is left; raises `NotNow` when they cannot be set aside.
-Held.cut	aeternae_threat_hunting/bin/aeth_queue.py	1197	cut(self, rows, tried)	Leaves only the given rows, with their clients and the alerts they were tried in, in the held run.
-Held.saving	aeternae_threat_hunting/bin/aeth_queue.py	1202	saving(self, tried)	Notes in the file, right before saving, which alerts the rows go into; stops when that cannot be written.
-Held.saved	aeternae_threat_hunting/bin/aeth_queue.py	1207	saved(self, rows, tried, away, own)	Settles the file after saving: deletes it when every row is in the queue, and sets `owed` when that fails, so that a later run writes the events. Otherwise it keeps the rows that were not saved and puts the file back.
-Held.back	aeternae_threat_hunting/bin/aeth_queue.py	1218	back(self, own, some=False)	Counts one more try and gives the file back behind the others with a `HELD:` line. After `REPLAY_TRIES` failures of its own it goes to `bad`, but not while the file still has rows whose alerts were saved.
-Held.bad	aeternae_threat_hunting/bin/aeth_queue.py	1231	bad(self, why, more='')	Moves the file to the folder `bad`, unless it is there already, and logs `NOTHING FILED:` with the reason, how to send the rows again, and a warning when some of the alerts may be saved.
-Held.maybe_saved	aeternae_threat_hunting/bin/aeth_queue.py	1239	maybe_saved(self)	Returns the warning that some of the alerts may be saved already, when an earlier try is on record and was not settled; else an empty string.
-Held.all_saved	aeternae_threat_hunting/bin/aeth_queue.py	1243	all_saved(self, sd, end)	Asks the store whether every row of the file is in an alert that was saved, so that only the events are missing. Returns False when the store does not say.
-Held.by_hand	aeternae_threat_hunting/bin/aeth_queue.py	1254	by_hand(self)	Returns the sentence that says how to send the rows again by hand, with the `sendalert` command.
-replay_one	aeternae_threat_hunting/bin/aeth_queue.py	1258	replay_one(sd, name, end)	Files one held file: claims, reads and checks it, files its rows and logs what came of it. Gives up damaged files and, unless all their alerts are saved, rows older than `HOLD_DAYS`. Returns whether to go on, whether an error was logged, and `FILED`, `STUCK` or nothing.
-count_against	aeternae_threat_hunting/bin/aeth_queue.py	1336	count_against(name)	Counts one more failure against a held file that is stuck while others are filed. Returns True when that was the last one and the file went to `bad`. A file whose alerts may be saved already is not counted.
-replay	aeternae_threat_hunting/bin/aeth_queue.py	1358	replay(sd, end, only)	Files what waits in the holding folder for about `REPLAY_SECONDS`, the longest untouched file first, and stops when the store is away. Does nothing for a user whose rows are not held. Without the guard it only logs what waits, or goes on where that is allowed. Returns 0 or 2.
-Fate	aeternae_threat_hunting/bin/aeth_queue.py	1404	Fate(object)	Keeps for `main` what became of the rows of a fresh run: what was read, whether the log has named them, whether saving has begun or ended, and how to find their clients and the alerts they were tried in.
-Fate.__init__	aeternae_threat_hunting/bin/aeth_queue.py	1406	__init__(self)	Starts with nothing read, nothing said and nothing saved.
-Fate.__init__.self.owners	aeternae_threat_hunting/bin/aeth_queue.py	1410	self.owners = lambda	Returns None until the clients of the rows are known; `tried` starts as the same function.
-again_of	aeternae_threat_hunting/bin/aeth_queue.py	1413	again_of(payload)	Returns the name and id of the search for a log line, and the `sendalert` that sends its rows again. Works with a damaged payload too: then it is a search that is not known.
-fair	aeternae_threat_hunting/bin/aeth_queue.py	1422	fair(payload)	Checks that the payload is an object with options and a results file as Splunk gives them, turns the options into text and returns it. Raises `ValueError` when it is something else.
-unread	aeternae_threat_hunting/bin/aeth_queue.py	1431	unread(payload, why, rows=0)	Logs `NOTHING FILED:` for rows that are in the results file and cannot be read from it, with the way to send them again; when some rows could be read, it says how many of them are filed.
-give_up	aeternae_threat_hunting/bin/aeth_queue.py	1438	give_up(sd, fate, exc)	Decides about the rows when a fresh run ends with an error nobody foresaw: it holds them and logs `HELD:`, or logs `NOTHING FILED:`. After the alerts were saved it only says that evidence may be missing. Does nothing when the rows were already named.
-main	aeternae_threat_hunting/bin/aeth_queue.py	1472	main()	Runs the alert action. With `replay` it only files held rows; otherwise it reads the results, files them through `file_rows` and then, when all alerts were saved, files what waits. On an error it calls `give_up` and raises again. Returns the exit code.
-guard_said	aeternae_threat_hunting/bin/aeth_queue.py	1516	guard_said()	Logs once, as a warning, that this run went on without the guard of the holding folder, and why.
-file_rows	aeternae_threat_hunting/bin/aeth_queue.py	1525	file_rows(sd, payload, rows, started, held=None, fate=None)	Files the rows of one run, a fresh or a held one, through `file_with`, and always releases the lock. Returns the exit code, whether alerts could not be saved, whether something waits in the holding folder (None: nobody looked), and the number of alerts created or updated.
-file_rows.sd.alive	aeternae_threat_hunting/bin/aeth_queue.py	1530	sd.alive = lambda	Is called before each request while held rows are filed: renews the claim on the held file and the lock.
-file_with	aeternae_threat_hunting/bin/aeth_queue.py	1540	file_with(sd, payload, rows, started, held, lock, fate)	Does the work of the alert action: groups rows by rule, entity and client, applies switches, mutes, tunings and governor, saves alerts, then writes evidence and audit events. Rows the store cannot take now are held; alerts Splunk refuses are named in the log. Returns what `file_rows` returns.
-file_with.need	aeternae_threat_hunting/bin/aeth_queue.py	1550	need(what, read, name=rule)	Reads something without which nothing may be filed, waiting for the store up to `STORE_WAIT`. When it still cannot be read, a fresh run holds its rows (`HELD:`) or logs `NOTHING FILED:`, and the error is raised; a held run raises `Unread`.
-file_with.need.ask	aeternae_threat_hunting/bin/aeth_queue.py	1555	ask()	Notes that the thing was asked for, so that the run knows whether it had to wait, and reads it.
-file_with.whose	aeternae_threat_hunting/bin/aeth_queue.py	1578	whose(row)	Returns the client id and name of a row: worked out now for a fresh run, taken from the held file for a held one.
-file_with.told	aeternae_threat_hunting/bin/aeth_queue.py	1585	told(action, alert_id, rule, severity, entity, rs, c_name, cid)	Makes the audit event of an alert that was created or updated; for held rows it also says in `held_s` how many seconds they waited.
-file_with.proof	aeternae_threat_hunting/bin/aeth_queue.py	1593	proof(r, alert_id, rule, c_name, cid)	Makes the evidence event of one row, without the internal fields and the search text.
-file_with.left	aeternae_threat_hunting/bin/aeth_queue.py	1598	left(keys, some=None)	Returns the rows of the given alerts, and for each alert what the rows were tried in: its time, its hits and the numbers of its rows. A held file keeps this.
-file_with.entity_of	aeternae_threat_hunting/bin/aeth_queue.py	1604	entity_of(row)	Returns the entity of a row from the chosen entity fields, or from host, user and source when they are `auto`; "(none)" when all are empty.
-file_with.fate.owners	aeternae_threat_hunting/bin/aeth_queue.py	1619	fate.owners = lambda	Returns the client id of each row of the run, for `give_up`.
-file_with.new_alert	aeternae_threat_hunting/bin/aeth_queue.py	1766	new_alert(doc, into)	Gives a new alert its id, unique within the run, and its key, marks it as fresh and puts it into the list to be saved.
-file_with.tag	aeternae_threat_hunting/bin/aeth_queue.py	1881	tag = lambda cid	Returns the client id as keys spell it: "-" for the default client.
+read_results	aeternae_threat_hunting/bin/aeth_queue.py	892	read_results(path, broken=None, missing=None)	Reads the results file, a CSV that may be gzipped, without the `__mv_` columns. A missing or `.zst` file gives no rows and its path in `missing`. A damaged one gives the rows before the damage and the error in `broken`, or raises when that is not given.
+first	aeternae_threat_hunting/bin/aeth_queue.py	924	first(row, names)	Returns the first real value among the named fields of a row, one line and at most 256 characters. Skips empty values and placeholders such as `-` or NOT_TRANSLATED.
+public_ip	aeternae_threat_hunting/bin/aeth_queue.py	936	public_ip(ip)	Tells whether a text is a public IP address; anything that is not an address gives False.
+osint_local	aeternae_threat_hunting/bin/aeth_queue.py	948	osint_local(sd, ip)	Looks up a public IP address with the app's local enrichment macro and returns blocklist hits, network and country as short text. Returns empty text for other addresses or when the search fails.
+shortened	aeternae_threat_hunting/bin/aeth_queue.py	969	shortened(text, n)	Cuts a text to n characters and ends it with an ellipsis when something was cut.
+summarise	aeternae_threat_hunting/bin/aeth_queue.py	974	summarise(row, limit=6)	Builds an alert summary from the first six filled fields of a result row, as name=value pairs of at most 600 characters in all.
+dedupe_key	aeternae_threat_hunting/bin/aeth_queue.py	980	dedupe_key(rule_id, client_id, entity)	Builds the key that ties hits to one alert from the rule id, the client id and the entity. Separator characters inside the parts are escaped, so two different alerts cannot share a key.
+dedupe_key.bar	aeternae_threat_hunting/bin/aeth_queue.py	987	bar = lambda text	Escapes the separator bar inside one part of the key, and the broken bar that is used as the escape character.
+row_time	aeternae_threat_hunting/bin/aeth_queue.py	991	row_time(row, default=None)	Returns a result row's `_time` in whole seconds, or the default when it is missing or not a plain number. Never raises.
+hits_of	aeternae_threat_hunting/bin/aeth_queue.py	1003	hits_of(rows)	Adds up how often something happened: a row that sums up several events says so in `aeth_events`, any other row counts as one.
+number	aeternae_threat_hunting/bin/aeth_queue.py	1012	number(doc, field, instead=0, damaged=None)	Returns a whole number from a field of a stored alert, or `instead` when it is empty. A damaged value counts as `damaged` and is logged with the alert's id, so that one bad record does not stop the run.
+window_of	aeternae_threat_hunting/bin/aeth_queue.py	1026	window_of(value)	Reads the dedupe window setting in seconds. Returns 86,400 when it is missing or not a number, and never less than 0.
+Unread	aeternae_threat_hunting/bin/aeth_queue.py	1038	Unread(Exception)	Is raised when a replay of held rows could not read something it needs; carries what it was and the error.
+Unread.__init__	aeternae_threat_hunting/bin/aeth_queue.py	1040	__init__(self, what, why)	Keeps what could not be read and why, and makes the sentence of both.
+NotNow	aeternae_threat_hunting/bin/aeth_queue.py	1045	NotNow(Exception)	Is raised to leave a held file to a later run, because another run has the lock or took the file.
+options_of	aeternae_threat_hunting/bin/aeth_queue.py	1049	options_of(cfg, search_name)	Works out the options of an alert run from its configuration: rule, severity, entity fields, techniques, dedupe window and `max_alerts`. Also returns the `sendalert` command that sends rows with the same options again.
+may_file	aeternae_threat_hunting/bin/aeth_queue.py	1070	may_file(sd)	Asks splunkd who this run works for, within 30 seconds of its own. Returns the user when that is Splunk's system user or a holder of `admin_all_objects`, else an empty string. Only their rows are held, and only they file held rows.
+hold	aeternae_threat_hunting/bin/aeth_queue.py	1087	hold(sd, payload, rows, what, exc, owners=None, tried=None)	Puts the rows of a run into the holding folder, with options and reason but no session key. Returns the file's name, or why there was no room, or two empty strings. Logs each file of `bad/` that was deleted to make room. Never raises.
+tried_before	aeternae_threat_hunting/bin/aeth_queue.py	1114	tried_before(doc, mark, sid)	Tells whether a stored alert already has the hits of the held rows it was tried with, so that a lost answer does not count them twice.
+alerts_by_key	aeternae_threat_hunting/bin/aeth_queue.py	1122	alerts_by_key(sd, keys)	Reads the alerts with these keys, open or closed, in groups, and returns them by key. Raises `ValueError` when an answer is not a list of records.
+Held	aeternae_threat_hunting/bin/aeth_queue.py	1134	Held(object)	Is one held run while it is being filed: the claimed file, what is in it, and what has become of its rows so far: filed, still waiting, set aside, or saved with the events still to write.
+Held.__init__	aeternae_threat_hunting/bin/aeth_queue.py	1136	__init__(self, name, path, note)	Keeps the file's name, path and content, and starts with nothing settled, nothing given up and no events owed.
+Held.line	aeternae_threat_hunting/bin/aeth_queue.py	1145	line(self)	Returns the words for the log that say which rows these are: how many, of which rule and search.
+Held.waited	aeternae_threat_hunting/bin/aeth_queue.py	1150	waited(self)	Returns since when the rows wait, as text in UTC.
+Held.alive	aeternae_threat_hunting/bin/aeth_queue.py	1153	alive(self)	Renews the claim on the file when a third of its time has passed. Called before every request, so that no other run takes the file for left over.
+Held.write	aeternae_threat_hunting/bin/aeth_queue.py	1158	write(self)	Writes the present state of the run into its file. Returns False when the file is not ours any more or the disk did not take it.
+Held.must_write	aeternae_threat_hunting/bin/aeth_queue.py	1163	must_write(self)	Writes the state or stops: when it cannot be written, the file is left for a later run with `NotNow`, because a file that does not know what was saved from it would be filed twice.
+Held.owners	aeternae_threat_hunting/bin/aeth_queue.py	1170	owners(self, clients)	Returns the client id of each held row: as it was found when the rows were held, else worked out once from the registry. The answer goes into the note, so it is not worked out again.
+Held.unknown	aeternae_threat_hunting/bin/aeth_queue.py	1177	unknown(self, clients)	When the clients were changed since, takes out the rows whose client was not found and that do not carry one, puts them into `bad/` in a file of their own and logs `NOTHING FILED:`. Returns False when no row is left; raises `NotNow` when they cannot be set aside.
+Held.cut	aeternae_threat_hunting/bin/aeth_queue.py	1208	cut(self, rows, tried)	Leaves only the given rows, with their clients and the alerts they were tried in, in the held run.
+Held.saving	aeternae_threat_hunting/bin/aeth_queue.py	1213	saving(self, tried)	Notes in the file, right before saving, which alerts the rows go into; stops when that cannot be written.
+Held.saved	aeternae_threat_hunting/bin/aeth_queue.py	1218	saved(self, rows, tried, away, own)	Settles the file after saving: deletes it when every row is in the queue, and sets `owed` when that fails, so that a later run writes the events. Otherwise it keeps the rows that were not saved and puts the file back.
+Held.back	aeternae_threat_hunting/bin/aeth_queue.py	1229	back(self, own, some=False)	Counts one more try and gives the file back behind the others with a `HELD:` line. After `REPLAY_TRIES` failures of its own it goes to `bad`, but not while the file still has rows whose alerts were saved.
+Held.bad	aeternae_threat_hunting/bin/aeth_queue.py	1242	bad(self, why, more='')	Moves the file to the folder `bad`, unless it is there already, and logs `NOTHING FILED:` with the reason, how to send the rows again, and a warning when some of the alerts may be saved.
+Held.maybe_saved	aeternae_threat_hunting/bin/aeth_queue.py	1250	maybe_saved(self)	Returns the warning that some of the alerts may be saved already, when an earlier try is on record and was not settled; else an empty string.
+Held.all_saved	aeternae_threat_hunting/bin/aeth_queue.py	1254	all_saved(self, sd, end)	Asks the store whether every row of the file is in an alert that was saved, so that only the events are missing. Returns False when the store does not say.
+Held.by_hand	aeternae_threat_hunting/bin/aeth_queue.py	1265	by_hand(self)	Returns the sentence that says how to send the rows again by hand, with the `sendalert` command.
+replay_one	aeternae_threat_hunting/bin/aeth_queue.py	1269	replay_one(sd, name, end)	Files one held file: claims, reads and checks it, files its rows and logs what came of it. Gives up damaged files and, unless all their alerts are saved, rows older than `HOLD_DAYS`. Returns whether to go on, whether an error was logged, and `FILED`, `STUCK` or nothing.
+count_against	aeternae_threat_hunting/bin/aeth_queue.py	1347	count_against(name)	Counts one more failure against a held file that is stuck while others are filed. Returns True when that was the last one and the file went to `bad`. A file whose alerts may be saved already is not counted.
+replay	aeternae_threat_hunting/bin/aeth_queue.py	1369	replay(sd, end, only)	Files what waits in the holding folder for about `REPLAY_SECONDS`, the longest untouched file first, and stops when the store is away. Does nothing for a user whose rows are not held. Without the guard it only logs what waits, or goes on where that is allowed. Returns 0 or 2.
+Fate	aeternae_threat_hunting/bin/aeth_queue.py	1415	Fate(object)	Keeps for `main` what became of the rows of a fresh run: whether the payload was a right one, what was read, whether the log has named the rows, whether saving has begun or ended, and how to find their clients and the alerts they were tried in.
+Fate.__init__	aeternae_threat_hunting/bin/aeth_queue.py	1417	__init__(self)	Starts with nothing read, no payload checked, nothing said and nothing saved.
+Fate.__init__.self.owners	aeternae_threat_hunting/bin/aeth_queue.py	1422	self.owners = lambda	Returns None until the clients of the rows are known; `tried` starts as the same function.
+again_of	aeternae_threat_hunting/bin/aeth_queue.py	1425	again_of(payload)	Returns the name and id of the search for a log line, and the `sendalert` that sends its rows again. When the payload names no search and has no options, it is a search that is not known.
+replays	aeternae_threat_hunting/bin/aeth_queue.py	1438	replays(payload)	Tells whether this run is there for the held rows only (`param.replay` = 1). Any payload may be asked, a damaged one too.
+fair	aeternae_threat_hunting/bin/aeth_queue.py	1444	fair(payload)	Checks that the payload is an object with the server's address, a session key, an object of options and, when it names one, a results file as text. Turns the options into text and returns it. Raises `ValueError` with what is wrong.
+unread	aeternae_threat_hunting/bin/aeth_queue.py	1461	unread(payload, why, rows=0)	Logs `NOTHING FILED:` for rows that are in the results file and cannot be read from it, with the way to send them again; when some rows could be read, it says how many of them are filed.
+none_found	aeternae_threat_hunting/bin/aeth_queue.py	1468	none_found(payload, there)	Decides about a run without rows and returns its exit code. A first result without rows: `NOTHING FILED:` and 2. No results file, and the payload does not say that there was no first result: `RESULTS NOT KNOWN:` and 0. Otherwise the search found nothing: no line, and 0.
+give_up	aeternae_threat_hunting/bin/aeth_queue.py	1489	give_up(sd, fate, exc)	Decides about the rows when a fresh run ends with an error: it holds them and logs `HELD:`, or logs `NOTHING FILED:`, also when the payload or the results could not be read. After the alerts were saved it only says that evidence may be missing. Silent when the rows were already named.
+main	aeternae_threat_hunting/bin/aeth_queue.py	1527	main()	Runs the alert action: checks the payload, then with `replay` only files held rows; otherwise it reads the results, files them through `file_rows` and, when all alerts were saved, files what waits. A run without rows goes to `none_found`. On an error it calls `give_up` and raises again.
+guard_said	aeternae_threat_hunting/bin/aeth_queue.py	1568	guard_said()	Logs once, as a warning, that this run went on without the guard of the holding folder, and why.
+file_rows	aeternae_threat_hunting/bin/aeth_queue.py	1577	file_rows(sd, payload, rows, started, held=None, fate=None)	Files the rows of one run, a fresh or a held one, through `file_with`, and always releases the lock. Returns the exit code, whether alerts could not be saved, whether something waits in the holding folder (None: nobody looked), and the number of alerts created or updated.
+file_rows.sd.alive	aeternae_threat_hunting/bin/aeth_queue.py	1582	sd.alive = lambda	Is called before each request while held rows are filed: renews the claim on the held file and the lock.
+file_with	aeternae_threat_hunting/bin/aeth_queue.py	1592	file_with(sd, payload, rows, started, held, lock, fate)	Does the work of the alert action: groups rows by rule, entity and client, applies switches, mutes, tunings and governor, saves alerts, then writes evidence and audit events. Rows the store cannot take now are held; alerts Splunk refuses are named in the log. Returns what `file_rows` returns.
+file_with.need	aeternae_threat_hunting/bin/aeth_queue.py	1602	need(what, read, name=rule)	Reads something without which nothing may be filed, waiting for the store up to `STORE_WAIT`. When it still cannot be read, a fresh run holds its rows (`HELD:`) or logs `NOTHING FILED:`, and the error is raised; a held run raises `Unread`.
+file_with.need.ask	aeternae_threat_hunting/bin/aeth_queue.py	1607	ask()	Notes that the thing was asked for, so that the run knows whether it had to wait, and reads it.
+file_with.whose	aeternae_threat_hunting/bin/aeth_queue.py	1630	whose(row)	Returns the client id and name of a row: worked out now for a fresh run, taken from the held file for a held one.
+file_with.told	aeternae_threat_hunting/bin/aeth_queue.py	1637	told(action, alert_id, rule, severity, entity, rs, c_name, cid)	Makes the audit event of an alert that was created or updated; for held rows it also says in `held_s` how many seconds they waited.
+file_with.proof	aeternae_threat_hunting/bin/aeth_queue.py	1645	proof(r, alert_id, rule, c_name, cid)	Makes the evidence event of one row, without the internal fields and the search text.
+file_with.left	aeternae_threat_hunting/bin/aeth_queue.py	1650	left(keys, some=None)	Returns the rows of the given alerts, and for each alert what the rows were tried in: its time, its hits and the numbers of its rows. A held file keeps this.
+file_with.entity_of	aeternae_threat_hunting/bin/aeth_queue.py	1656	entity_of(row)	Returns the entity of a row from the chosen entity fields, or from host, user and source when they are `auto`; "(none)" when all are empty.
+file_with.fate.owners	aeternae_threat_hunting/bin/aeth_queue.py	1671	fate.owners = lambda	Returns the client id of each row of the run, for `give_up`.
+file_with.new_alert	aeternae_threat_hunting/bin/aeth_queue.py	1818	new_alert(doc, into)	Gives a new alert its id, unique within the run, and its key, marks it as fresh and puts it into the list to be saved.
+file_with.tag	aeternae_threat_hunting/bin/aeth_queue.py	1933	tag = lambda cid	Returns the client id as keys spell it: "-" for the default client.
 ReplayError	aeternae_threat_hunting/bin/aeth_replay.py	52	ReplayError(Exception)	Error of the replay command whose text is shown in the result row.
 load_jobs	aeternae_threat_hunting/bin/aeth_replay.py	56	load_jobs(path=JOBS)	Reads the before and after searches from `lookups/aeth_replay_jobs.json`. Raises `ReplayError` when the file is missing, is not JSON or has the wrong shape.
 runnable	aeternae_threat_hunting/bin/aeth_replay.py	68	runnable(spl)	Returns a search in the form the jobs endpoint takes. Raises `ReplayError` for an empty search or one with a command that writes, sends or calls out.
@@ -3088,33 +3090,39 @@ closed	tests/test_queue_hold.py	662	closed()	Closes every alert in the store, as
 one_silent	tests/test_queue_hold.py	677	one_silent(body)	Saves the alert of PC1 without an answer and refuses all others with 503.
 odd_run	tests/test_queue_hold.py	690	odd_run(raw=None, rows=ROWS, code=2, gone=False, text=None, **payload)	Runs the real `main` with a given results file and payload, checks the exit code and returns the log.
 named	tests/test_queue_hold.py	704	named(out, *has)	Checks that the log has exactly one line `NOTHING FILED:` with the given texts, and that nothing is held.
-no_tls	tests/test_queue_hold.py	725	no_tls(*a, **k)	Fails with an error about certificates.
-broken	tests/test_queue_hold.py	728	broken(*a, **k)	Fails with an error that nobody foresaw.
-halfway	tests/test_queue_hold.py	735	halfway(sd, docs, fresh, later=None)	Saves the first two alerts and then fails with an error that nobody foresaw.
-damaged	tests/test_queue_hold.py	747	damaged(s, *a)	Reads the open alerts and puts a damaged value into one field of the old one.
-hangs	tests/test_queue_hold.py	755	hangs(self, method, path, body=None, ctype='', query=None, real=Http.call)	Plays a store that hangs while alerts are saved: every such request uses up 30 seconds of the test's clock and fails.
-H.put	tests/test_queue_hold.py	763	H.put = lambda x	Notes how long after the start the rows are held, and holds them.
-H.Lock.take	tests/test_queue_hold.py	770	H.Lock.take = lambda s	Counts how often the lock is taken.
-waits_once	tests/test_queue_hold.py	773	waits_once(what)	Makes one collection answer 503 for its first read.
-waits_once.how	tests/test_queue_hold.py	775	how(body)	Answers 503 once and then as usual.
-both	tests/test_queue_hold.py	782	both()	Lets two runs that both had to wait for the store file the same rows at the same time, and returns their logs.
-both.once	tests/test_queue_hold.py	784	once(q)	Answers 503 once to each of the two threads.
-both.Http.after	tests/test_queue_hold.py	786	Http.after = lambda	Holds each run up between reading the open alerts and saving, so that the two overlap.
-no_lock	tests/test_queue_hold.py	795	no_lock(path, data)	Cannot make the lock file, as on a full disk; makes other files.
-LOCK_AT	tests/test_queue_hold.py	800	LOCK_AT = lambda	Returns the age of the lock file in seconds.
-Http.after	tests/test_queue_hold.py	801	Http.after = lambda	Makes the lock look older than the time after which it counts as left over.
-look	tests/test_queue_hold.py	802	look(body)	Notes the age of the lock at the time of a request.
-Http.after	tests/test_queue_hold.py	804	Http.after = lambda	Puts the mark of another run into the lock file.
-swapped	tests/test_queue_hold.py	808	swapped(x, y)	Puts a new lock in place just before the old one is moved aside.
-Answers	tests/test_queue_hold.py	813	Answers(http.server.BaseHTTPRequestHandler)	A web server that answers every GET with an empty list.
-Answers.do_GET	tests/test_queue_hold.py	814	do_GET(s)	Answers with status 200 and an empty JSON list.
-Answers.log_message	tests/test_queue_hold.py	815	log_message(s, *a)	Keeps the web server from writing a log.
-sd.alive	tests/test_queue_hold.py	819	sd.alive = lambda	Counts how often the client says that the run works.
-Trickle	tests/test_queue_hold.py	825	Trickle(http.server.BaseHTTPRequestHandler)	Is a web server that sends its answers one byte at a time.
-Trickle.do_GET	tests/test_queue_hold.py	826	do_GET(s)	Answers with a list sent byte by byte: without a length, with one, in chunks, or cut short.
-Trickle.log_message	tests/test_queue_hold.py	834	log_message(s, *a)	Writes no log.
-slow	tests/test_queue_hold.py	847	slow(self, method, path, body=None, ctype='', query=None, real=Http.call)	Makes every read of the store take a given time on the test's clock and fail when the reading time is used up.
-found	tests/test_queue_hold.py	873	found = lambda text	Returns the names of rules in log lines by the pattern that the app's own search uses.
+captured	tests/test_queue_hold.py	719	captured(name, lines, result, **more)	Runs the real `main` with a payload as Splunk 10.9.0.3 gave it and, when there was one, its results file. Checks that it ends with 0 and returns the log.
+first_is	tests/test_queue_hold.py	725	first_is = lambda host	Makes the first result of a payload for the given host.
+without	tests/test_queue_hold.py	736	without(how, result)	Returns a function that does a run without rows whose payload has the given `result`, or no such key at all.
+without.dumps	tests/test_queue_hold.py	740	dumps(doc, *a, **k)	Writes JSON as usual, but leaves the key `result` out of the payload.
+without.go	tests/test_queue_hold.py	741	go(code)	Does the run with the changed JSON writer, checks its exit code and puts the real writer back.
+shut	tests/test_queue_hold.py	760	shut(p, *a, **k)	Refuses to look at the results file, as for a file without the right to it, and looks at every other one.
+no_tls	tests/test_queue_hold.py	783	no_tls(*a, **k)	Fails with an error about certificates.
+broken	tests/test_queue_hold.py	786	broken(*a, **k)	Fails with an error that nobody foresaw.
+halfway	tests/test_queue_hold.py	793	halfway(sd, docs, fresh, later=None)	Saves the first two alerts and then fails with an error that nobody foresaw.
+damaged	tests/test_queue_hold.py	805	damaged(s, *a)	Reads the open alerts and puts a damaged value into one field of the old one.
+hangs	tests/test_queue_hold.py	813	hangs(self, method, path, body=None, ctype='', query=None, real=Http.call)	Plays a store that hangs while alerts are saved: every such request uses up 30 seconds of the test's clock and fails.
+H.put	tests/test_queue_hold.py	821	H.put = lambda x	Notes how long after the start the rows are held, and holds them.
+H.Lock.take	tests/test_queue_hold.py	828	H.Lock.take = lambda s	Counts how often the lock is taken.
+waits_once	tests/test_queue_hold.py	831	waits_once(what)	Makes one collection answer 503 for its first read.
+waits_once.how	tests/test_queue_hold.py	833	how(body)	Answers 503 once and then as usual.
+both	tests/test_queue_hold.py	840	both()	Lets two runs that both had to wait for the store file the same rows at the same time, and returns their logs.
+both.once	tests/test_queue_hold.py	842	once(q)	Answers 503 once to each of the two threads.
+both.Http.after	tests/test_queue_hold.py	844	Http.after = lambda	Holds each run up between reading the open alerts and saving, so that the two overlap.
+no_lock	tests/test_queue_hold.py	853	no_lock(path, data)	Cannot make the lock file, as on a full disk; makes other files.
+LOCK_AT	tests/test_queue_hold.py	858	LOCK_AT = lambda	Returns the age of the lock file in seconds.
+Http.after	tests/test_queue_hold.py	859	Http.after = lambda	Makes the lock look older than the time after which it counts as left over.
+look	tests/test_queue_hold.py	860	look(body)	Notes the age of the lock at the time of a request.
+Http.after	tests/test_queue_hold.py	862	Http.after = lambda	Puts the mark of another run into the lock file.
+swapped	tests/test_queue_hold.py	866	swapped(x, y)	Puts a new lock in place just before the old one is moved aside.
+Answers	tests/test_queue_hold.py	871	Answers(http.server.BaseHTTPRequestHandler)	A web server that answers every GET with an empty list.
+Answers.do_GET	tests/test_queue_hold.py	872	do_GET(s)	Answers with status 200 and an empty JSON list.
+Answers.log_message	tests/test_queue_hold.py	873	log_message(s, *a)	Keeps the web server from writing a log.
+sd.alive	tests/test_queue_hold.py	877	sd.alive = lambda	Counts how often the client says that the run works.
+Trickle	tests/test_queue_hold.py	883	Trickle(http.server.BaseHTTPRequestHandler)	Is a web server that sends its answers one byte at a time.
+Trickle.do_GET	tests/test_queue_hold.py	884	do_GET(s)	Answers with a list sent byte by byte: without a length, with one, in chunks, or cut short.
+Trickle.log_message	tests/test_queue_hold.py	892	log_message(s, *a)	Writes no log.
+slow	tests/test_queue_hold.py	905	slow(self, method, path, body=None, ctype='', query=None, real=Http.call)	Makes every read of the store take a given time on the test's clock and fail when the reading time is used up.
+found	tests/test_queue_hold.py	931	found = lambda text	Returns the names of rules in log lines by the pattern that the app's own search uses.
 app	tests/test_replay.py	23	app(searches, macros, props='')	Creates a temporary app folder with the given searches, macros and props and a three-rule detection lookup.
 Job	tests/test_replay.py	62	Job(object)	Stands in for a splunklib search job with result rows, failed and finalized flags and cancel.
 Job.__init__	tests/test_replay.py	63	__init__(self, rows, failed=False, finalized=False)	Sets the rows and job state, with a fatal message when failed.
@@ -3214,39 +3222,39 @@ is503	tests/test_setup_failures.js	156	is503 = function re	Makes a function that
 allOn	tests/test_setup_failures.js	167	allOn = function (q, say)	Checks that every Save button is on and that nothing on the page is still marked as shut.
 allOff	tests/test_setup_failures.js	168	allOff = function (q, say)	Checks that every Save button is off.
 w.fail	tests/test_setup_failures.js	175	w.fail = function (m, u)	Answers 503 for the whole KV store while `down` is set.
-w.fail	tests/test_setup_failures.js	188	w.fail = function (m, u)	Refuses the AI settings with 403: the page must ask once and keep Save off.
-FIELDS	tests/test_setup_failures.js	191	FIELDS = function q	Lists the fields of all forms that show what is saved.
-again	tests/test_setup_failures.js	192	again = function q	Finds all buttons "Read again".
-w.fail	tests/test_setup_failures.js	194	w.fail = function (m, u)	Makes the store and the password store unreadable in one way after another until `bad` is cleared.
-w.fail	tests/test_setup_failures.js	207	w.fail = function (m, u)	Keeps the client registry away while an old client list, already moved, can be read: its rows are shown once, not twice.
-w.fail	tests/test_setup_failures.js	211	w.fail = function (m, u, b)	Gives the settings 20 seconds late, so that all fields have to be shut from the start.
-w.fail	tests/test_setup_failures.js	214	w.fail = function (m, u, b)	Gives the ticketing settings to two reads at different speeds: the first answer must not open the form.
-w.fail	tests/test_setup_failures.js	217	w.fail = function (m, u)	Keeps the site's own ticket systems away until something was typed into the form.
-w.fail	tests/test_setup_failures.js	220	w.fail = function (m, u)	Makes the moving of an old webhook URL into the password store take five seconds; the form stays shut until then.
-w.fail	tests/test_setup_failures.js	224	w.fail = function (m, u)	Gives an empty list of saved keys with an error beside it, which is a failed read.
-w.fail	tests/test_setup_failures.js	227	w.fail = function (m, u)	Gives an empty list of saved keys with a mere note beside it, which means that none is saved.
-w.fail	tests/test_setup_failures.js	228	w.fail = function (m, u, b)	Gives the saved keys with a message beside them, which does not spoil them.
-w.fail	tests/test_setup_failures.js	232	w.fail = function (m, u)	Makes the Data settings unreadable during the first run.
-w.fail	tests/test_setup_failures.js	239	w.fail = function (m, u)	Answers 503 when the Data settings are saved.
-w.fail	tests/test_setup_failures.js	245	w.fail = function (m, u)	Makes the list of saved ticket tokens unreadable.
-HOOK	tests/test_setup_failures.js	250	HOOK = function w	Sets up a site with an old webhook URL in the settings and a newer one in the password store.
-w.fail	tests/test_setup_failures.js	252	w.fail = function (m, u)	Gives a list of keys that lacks the webhook URL, so that the attempt to create it finds the newer one.
-w.fail	tests/test_setup_failures.js	259	w.fail = function (m, u)	Says that the app's list of ticket systems is missing (404).
-w.fail	tests/test_setup_failures.js	262	w.fail = function (m, u)	Makes all settings unreadable in one way after another, presses every Save, and checks that nothing changed.
-w.fail	tests/test_setup_failures.js	265	w.fail = function (m, u)	Refuses the password store with 403.
-OLD	tests/test_setup_failures.js	270	OLD = function w	Sets up a site from before the client registry, with the old client list only.
-w.fail	tests/test_setup_failures.js	271	w.fail = function (m, u)	Answers 503 twice for the old client list, which is moved once it can be read.
-w.fail	tests/test_setup_failures.js	272	w.fail = function (m, u)	Gives an object where the client registry should be a list.
-w.fail	tests/test_setup_failures.js	279	w.fail = function (m, u)	Refuses the list of search peers, or says that an evidence index is not there, to see when the client may be saved.
-w.fail	tests/test_setup_failures.js	292	w.fail = function (m, u)	Gives permissions or indexes without their content while access is saved.
-w.fail	tests/test_setup_failures.js	299	w.fail = function (m, u)	Lets the gate answer in a given way, to see what Setup says about it.
-wizard	tests/test_setup_failures.js	303	wizard = function (fail, more)	Goes through the "add a source" form up to Apply, with a given fault, and returns the page with what it said.
-macro	tests/test_setup_failures.js	309	macro = function q	Returns the definition of the firewall macro.
-HAD	tests/test_setup_failures.js	311	HAD = function w	Sets up a site that already has a field mapping for the source type.
-HIST	tests/test_setup_failures.js	314	HIST = function w	Sets up a site with one earlier entry in the history of added sources.
-scanSays	tests/test_setup_failures.js	319	scanSays = function s	Opens Setup for the first time with prepared answers to its searches.
-tryIt	tests/test_setup_failures.js	324	tryIt = function a	Writes an own alert with a prepared answer to its search, presses "Try it" and returns what the page says.
-w.fail	tests/test_setup_failures.js	331	w.fail = function (m, u)	Makes the Data settings unreadable while "switch all on" is pressed.
+w.fail	tests/test_setup_failures.js	187	w.fail = function (m, u)	Refuses the AI settings with 403: the page must ask once and keep Save off.
+FIELDS	tests/test_setup_failures.js	190	FIELDS = function q	Lists the fields of all forms that show what is saved.
+again	tests/test_setup_failures.js	191	again = function q	Finds all buttons "Read again".
+w.fail	tests/test_setup_failures.js	193	w.fail = function (m, u)	Makes the store and the password store unreadable in one way after another until `bad` is cleared.
+w.fail	tests/test_setup_failures.js	206	w.fail = function (m, u)	Keeps the client registry away while an old client list, already moved, can be read: its rows are shown once, not twice.
+w.fail	tests/test_setup_failures.js	210	w.fail = function (m, u, b)	Gives the settings 20 seconds late, so that all fields have to be shut from the start.
+w.fail	tests/test_setup_failures.js	213	w.fail = function (m, u, b)	Gives the ticketing settings to two reads at different speeds: the first answer must not open the form.
+w.fail	tests/test_setup_failures.js	216	w.fail = function (m, u)	Keeps the site's own ticket systems away until something was typed into the form.
+w.fail	tests/test_setup_failures.js	219	w.fail = function (m, u)	Makes the moving of an old webhook URL into the password store take five seconds; the form stays shut until then.
+w.fail	tests/test_setup_failures.js	223	w.fail = function (m, u)	Gives an empty list of saved keys with an error beside it, which is a failed read.
+w.fail	tests/test_setup_failures.js	226	w.fail = function (m, u)	Gives an empty list of saved keys with a mere note beside it, which means that none is saved.
+w.fail	tests/test_setup_failures.js	227	w.fail = function (m, u, b)	Gives the saved keys with a message beside them, which does not spoil them.
+w.fail	tests/test_setup_failures.js	231	w.fail = function (m, u)	Makes the Data settings unreadable during the first run.
+w.fail	tests/test_setup_failures.js	238	w.fail = function (m, u)	Answers 503 when the Data settings are saved.
+w.fail	tests/test_setup_failures.js	244	w.fail = function (m, u)	Makes the list of saved ticket tokens unreadable.
+HOOK	tests/test_setup_failures.js	249	HOOK = function w	Sets up a site with an old webhook URL in the settings and a newer one in the password store.
+w.fail	tests/test_setup_failures.js	251	w.fail = function (m, u)	Gives a list of keys that lacks the webhook URL, so that the attempt to create it finds the newer one.
+w.fail	tests/test_setup_failures.js	258	w.fail = function (m, u)	Says that the app's list of ticket systems is missing (404).
+w.fail	tests/test_setup_failures.js	261	w.fail = function (m, u)	Makes all settings unreadable in one way after another, presses every Save, and checks that nothing changed.
+w.fail	tests/test_setup_failures.js	264	w.fail = function (m, u)	Refuses the password store with 403.
+OLD	tests/test_setup_failures.js	269	OLD = function w	Sets up a site from before the client registry, with the old client list only.
+w.fail	tests/test_setup_failures.js	270	w.fail = function (m, u)	Answers 503 twice for the old client list, which is moved once it can be read.
+w.fail	tests/test_setup_failures.js	271	w.fail = function (m, u)	Gives an object where the client registry should be a list.
+w.fail	tests/test_setup_failures.js	278	w.fail = function (m, u)	Refuses the list of search peers, or says that an evidence index is not there, to see when the client may be saved.
+w.fail	tests/test_setup_failures.js	291	w.fail = function (m, u)	Gives permissions or indexes without their content while access is saved.
+w.fail	tests/test_setup_failures.js	298	w.fail = function (m, u)	Lets the gate answer in a given way, to see what Setup says about it.
+wizard	tests/test_setup_failures.js	302	wizard = function (fail, more)	Goes through the "add a source" form up to Apply, with a given fault, and returns the page with what it said.
+macro	tests/test_setup_failures.js	308	macro = function q	Returns the definition of the firewall macro.
+HAD	tests/test_setup_failures.js	310	HAD = function w	Sets up a site that already has a field mapping for the source type.
+HIST	tests/test_setup_failures.js	313	HIST = function w	Sets up a site with one earlier entry in the history of added sources.
+scanSays	tests/test_setup_failures.js	318	scanSays = function s	Opens Setup for the first time with prepared answers to its searches.
+tryIt	tests/test_setup_failures.js	323	tryIt = function a	Writes an own alert with a prepared answer to its search, presses "Try it" and returns what the page says.
+w.fail	tests/test_setup_failures.js	330	w.fail = function (m, u)	Makes the Data settings unreadable while "switch all on" is pressed.
 w.fail	tests/test_setup_failures.js	337	w.fail = function (m, u)	Refuses the settings and the client registry with 403.
 w.fail	tests/test_setup_failures.js	340	w.fail = function (m, u)	Answers for the password store with a given status.
 w.fail	tests/test_setup_failures.js	347	w.fail = function (m, u)	Keeps the store and the app's own list of ticket systems away, for a site that uses a described ticket system.
@@ -3293,7 +3301,11 @@ w.fail	tests/test_setup_failures.js	520	w.fail = function (m, u)	Says only after
 looks	tests/test_setup_failures.js	525	looks = function q	Returns the requests for the page of the Command center.
 finish	tests/test_setup_failures.js	526	finish = function answer	Loads Setup with the given answers for the Command center and presses Finish.
 finish.w.fail	tests/test_setup_failures.js	526	w.fail = function (m, u)	Gives the next answer for the Command center and leaves every other request alone.
-w.fail	tests/test_setup_failures.js	541	w.fail = function (m, u)	Refuses to mark the app as configured (403) until `refuse` is cleared.
+w.fail	tests/test_setup_failures.js	546	w.fail = function (m, u)	Refuses to mark the app as configured (403) until `refuse` is cleared.
+data	tests/test_setup_failures.js	550	data = function q	Returns the fields of the Data form.
+shown	tests/test_setup_failures.js	550	shown = function q	Returns what the fields of the Data form show.
+closed	tests/test_setup_failures.js	554	closed = function how	Checks that the Data form is shut and shows nothing of the damaged record, that nothing was written, that Setup was not left, and that there is one button "Read again".
+w.fail	tests/test_setup_failures.js	563	w.fail = function (m, u, b)	Lets the answers to the Data settings and to the scan's search take 20 seconds each.
 ac	tests/test_tenancy.py	91	ac(spl)	Runs `add_client` on one search with the test's macro table.
 same	tests/test_tenancy.py	95	same(spl, status)	Expects a search to come back unchanged with the given status.
 rw	tests/test_tenancy.py	101	rw(spl, want)	Expects a search to be rewritten to exactly the wanted text, and left alone on a second pass.

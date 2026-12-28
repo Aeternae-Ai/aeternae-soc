@@ -2,7 +2,7 @@
 
 ## Tests
 
-What the tests define: checks, and stand-ins for Splunk and outside services. 1,510 entries in 37 files.
+What the tests define: checks, and stand-ins for Splunk and outside services. 1,520 entries in 37 files.
 
 
 ### tests/test_0106.py
@@ -1218,33 +1218,39 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 677 | `one_silent` | function | `one_silent(body)` | Saves the alert of PC1 without an answer and refuses all others with 503. |
 | 690 | `odd_run` | function | `odd_run(raw=None, rows=ROWS, code=2, gone=False, text=None, **payload)` | Runs the real `main` with a given results file and payload, checks the exit code and returns the log. |
 | 704 | `named` | function | `named(out, *has)` | Checks that the log has exactly one line `NOTHING FILED:` with the given texts, and that nothing is held. |
-| 725 | `no_tls` | function | `no_tls(*a, **k)` | Fails with an error about certificates. |
-| 728 | `broken` | function | `broken(*a, **k)` | Fails with an error that nobody foresaw. |
-| 735 | `halfway` | function | `halfway(sd, docs, fresh, later=None)` | Saves the first two alerts and then fails with an error that nobody foresaw. |
-| 747 | `damaged` | function | `damaged(s, *a)` | Reads the open alerts and puts a damaged value into one field of the old one. |
-| 755 | `hangs` | function | `hangs(self, method, path, body=None, ctype='', query=None, real=Http.call)` | Plays a store that hangs while alerts are saved: every such request uses up 30 seconds of the test's clock and fails. |
-| 763 | `H.put` | function | `H.put = lambda x` | Notes how long after the start the rows are held, and holds them. |
-| 770 | `H.Lock.take` | function | `H.Lock.take = lambda s` | Counts how often the lock is taken. |
-| 773 | `waits_once` | function | `waits_once(what)` | Makes one collection answer 503 for its first read. |
-| 775 | `waits_once.how` | function | `how(body)` | Answers 503 once and then as usual. |
-| 782 | `both` | function | `both()` | Lets two runs that both had to wait for the store file the same rows at the same time, and returns their logs. |
-| 784 | `both.once` | function | `once(q)` | Answers 503 once to each of the two threads. |
-| 786 | `both.Http.after` | function | `Http.after = lambda` | Holds each run up between reading the open alerts and saving, so that the two overlap. |
-| 795 | `no_lock` | function | `no_lock(path, data)` | Cannot make the lock file, as on a full disk; makes other files. |
-| 800 | `LOCK_AT` | function | `LOCK_AT = lambda` | Returns the age of the lock file in seconds. |
-| 801 | `Http.after` | function | `Http.after = lambda` | Makes the lock look older than the time after which it counts as left over. |
-| 802 | `look` | function | `look(body)` | Notes the age of the lock at the time of a request. |
-| 804 | `Http.after` | function | `Http.after = lambda` | Puts the mark of another run into the lock file. |
-| 808 | `swapped` | function | `swapped(x, y)` | Puts a new lock in place just before the old one is moved aside. |
-| 813 | `Answers` | class | `Answers(http.server.BaseHTTPRequestHandler)` | A web server that answers every GET with an empty list. |
-| 814 | `Answers.do_GET` | method | `do_GET(s)` | Answers with status 200 and an empty JSON list. |
-| 815 | `Answers.log_message` | method | `log_message(s, *a)` | Keeps the web server from writing a log. |
-| 819 | `sd.alive` | function | `sd.alive = lambda` | Counts how often the client says that the run works. |
-| 825 | `Trickle` | class | `Trickle(http.server.BaseHTTPRequestHandler)` | Is a web server that sends its answers one byte at a time. |
-| 826 | `Trickle.do_GET` | method | `do_GET(s)` | Answers with a list sent byte by byte: without a length, with one, in chunks, or cut short. |
-| 834 | `Trickle.log_message` | method | `log_message(s, *a)` | Writes no log. |
-| 847 | `slow` | function | `slow(self, method, path, body=None, ctype='', query=None, real=Http.call)` | Makes every read of the store take a given time on the test's clock and fail when the reading time is used up. |
-| 873 | `found` | function | `found = lambda text` | Returns the names of rules in log lines by the pattern that the app's own search uses. |
+| 719 | `captured` | function | `captured(name, lines, result, **more)` | Runs the real `main` with a payload as Splunk 10.9.0.3 gave it and, when there was one, its results file. Checks that it ends with 0 and returns the log. |
+| 725 | `first_is` | function | `first_is = lambda host` | Makes the first result of a payload for the given host. |
+| 736 | `without` | function | `without(how, result)` | Returns a function that does a run without rows whose payload has the given `result`, or no such key at all. |
+| 740 | `without.dumps` | function | `dumps(doc, *a, **k)` | Writes JSON as usual, but leaves the key `result` out of the payload. |
+| 741 | `without.go` | function | `go(code)` | Does the run with the changed JSON writer, checks its exit code and puts the real writer back. |
+| 760 | `shut` | function | `shut(p, *a, **k)` | Refuses to look at the results file, as for a file without the right to it, and looks at every other one. |
+| 783 | `no_tls` | function | `no_tls(*a, **k)` | Fails with an error about certificates. |
+| 786 | `broken` | function | `broken(*a, **k)` | Fails with an error that nobody foresaw. |
+| 793 | `halfway` | function | `halfway(sd, docs, fresh, later=None)` | Saves the first two alerts and then fails with an error that nobody foresaw. |
+| 805 | `damaged` | function | `damaged(s, *a)` | Reads the open alerts and puts a damaged value into one field of the old one. |
+| 813 | `hangs` | function | `hangs(self, method, path, body=None, ctype='', query=None, real=Http.call)` | Plays a store that hangs while alerts are saved: every such request uses up 30 seconds of the test's clock and fails. |
+| 821 | `H.put` | function | `H.put = lambda x` | Notes how long after the start the rows are held, and holds them. |
+| 828 | `H.Lock.take` | function | `H.Lock.take = lambda s` | Counts how often the lock is taken. |
+| 831 | `waits_once` | function | `waits_once(what)` | Makes one collection answer 503 for its first read. |
+| 833 | `waits_once.how` | function | `how(body)` | Answers 503 once and then as usual. |
+| 840 | `both` | function | `both()` | Lets two runs that both had to wait for the store file the same rows at the same time, and returns their logs. |
+| 842 | `both.once` | function | `once(q)` | Answers 503 once to each of the two threads. |
+| 844 | `both.Http.after` | function | `Http.after = lambda` | Holds each run up between reading the open alerts and saving, so that the two overlap. |
+| 853 | `no_lock` | function | `no_lock(path, data)` | Cannot make the lock file, as on a full disk; makes other files. |
+| 858 | `LOCK_AT` | function | `LOCK_AT = lambda` | Returns the age of the lock file in seconds. |
+| 859 | `Http.after` | function | `Http.after = lambda` | Makes the lock look older than the time after which it counts as left over. |
+| 860 | `look` | function | `look(body)` | Notes the age of the lock at the time of a request. |
+| 862 | `Http.after` | function | `Http.after = lambda` | Puts the mark of another run into the lock file. |
+| 866 | `swapped` | function | `swapped(x, y)` | Puts a new lock in place just before the old one is moved aside. |
+| 871 | `Answers` | class | `Answers(http.server.BaseHTTPRequestHandler)` | A web server that answers every GET with an empty list. |
+| 872 | `Answers.do_GET` | method | `do_GET(s)` | Answers with status 200 and an empty JSON list. |
+| 873 | `Answers.log_message` | method | `log_message(s, *a)` | Keeps the web server from writing a log. |
+| 877 | `sd.alive` | function | `sd.alive = lambda` | Counts how often the client says that the run works. |
+| 883 | `Trickle` | class | `Trickle(http.server.BaseHTTPRequestHandler)` | Is a web server that sends its answers one byte at a time. |
+| 884 | `Trickle.do_GET` | method | `do_GET(s)` | Answers with a list sent byte by byte: without a length, with one, in chunks, or cut short. |
+| 892 | `Trickle.log_message` | method | `log_message(s, *a)` | Writes no log. |
+| 905 | `slow` | function | `slow(self, method, path, body=None, ctype='', query=None, real=Http.call)` | Makes every read of the store take a given time on the test's clock and fail when the reading time is used up. |
+| 931 | `found` | function | `found = lambda text` | Returns the names of rules in log lines by the pattern that the app's own search uses. |
 
 
 ### tests/test_replay.py
@@ -1360,39 +1366,39 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 167 | `allOn` | function | `allOn = function (q, say)` | Checks that every Save button is on and that nothing on the page is still marked as shut. |
 | 168 | `allOff` | function | `allOff = function (q, say)` | Checks that every Save button is off. |
 | 175 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the whole KV store while `down` is set. |
-| 188 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the AI settings with 403: the page must ask once and keep Save off. |
-| 191 | `FIELDS` | function | `FIELDS = function q` | Lists the fields of all forms that show what is saved. |
-| 192 | `again` | function | `again = function q` | Finds all buttons "Read again". |
-| 194 | `w.fail` | function | `w.fail = function (m, u)` | Makes the store and the password store unreadable in one way after another until `bad` is cleared. |
-| 207 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the client registry away while an old client list, already moved, can be read: its rows are shown once, not twice. |
-| 211 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the settings 20 seconds late, so that all fields have to be shut from the start. |
-| 214 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the ticketing settings to two reads at different speeds: the first answer must not open the form. |
-| 217 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the site's own ticket systems away until something was typed into the form. |
-| 220 | `w.fail` | function | `w.fail = function (m, u)` | Makes the moving of an old webhook URL into the password store take five seconds; the form stays shut until then. |
-| 224 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of saved keys with an error beside it, which is a failed read. |
-| 227 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of saved keys with a mere note beside it, which means that none is saved. |
-| 228 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the saved keys with a message beside them, which does not spoil them. |
-| 232 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable during the first run. |
-| 239 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 when the Data settings are saved. |
-| 245 | `w.fail` | function | `w.fail = function (m, u)` | Makes the list of saved ticket tokens unreadable. |
-| 250 | `HOOK` | function | `HOOK = function w` | Sets up a site with an old webhook URL in the settings and a newer one in the password store. |
-| 252 | `w.fail` | function | `w.fail = function (m, u)` | Gives a list of keys that lacks the webhook URL, so that the attempt to create it finds the newer one. |
-| 259 | `w.fail` | function | `w.fail = function (m, u)` | Says that the app's list of ticket systems is missing (404). |
-| 262 | `w.fail` | function | `w.fail = function (m, u)` | Makes all settings unreadable in one way after another, presses every Save, and checks that nothing changed. |
-| 265 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the password store with 403. |
-| 270 | `OLD` | function | `OLD = function w` | Sets up a site from before the client registry, with the old client list only. |
-| 271 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 twice for the old client list, which is moved once it can be read. |
-| 272 | `w.fail` | function | `w.fail = function (m, u)` | Gives an object where the client registry should be a list. |
-| 279 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the list of search peers, or says that an evidence index is not there, to see when the client may be saved. |
-| 292 | `w.fail` | function | `w.fail = function (m, u)` | Gives permissions or indexes without their content while access is saved. |
-| 299 | `w.fail` | function | `w.fail = function (m, u)` | Lets the gate answer in a given way, to see what Setup says about it. |
-| 303 | `wizard` | function | `wizard = function (fail, more)` | Goes through the "add a source" form up to Apply, with a given fault, and returns the page with what it said. |
-| 309 | `macro` | function | `macro = function q` | Returns the definition of the firewall macro. |
-| 311 | `HAD` | function | `HAD = function w` | Sets up a site that already has a field mapping for the source type. |
-| 314 | `HIST` | function | `HIST = function w` | Sets up a site with one earlier entry in the history of added sources. |
-| 319 | `scanSays` | function | `scanSays = function s` | Opens Setup for the first time with prepared answers to its searches. |
-| 324 | `tryIt` | function | `tryIt = function a` | Writes an own alert with a prepared answer to its search, presses "Try it" and returns what the page says. |
-| 331 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable while "switch all on" is pressed. |
+| 187 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the AI settings with 403: the page must ask once and keep Save off. |
+| 190 | `FIELDS` | function | `FIELDS = function q` | Lists the fields of all forms that show what is saved. |
+| 191 | `again` | function | `again = function q` | Finds all buttons "Read again". |
+| 193 | `w.fail` | function | `w.fail = function (m, u)` | Makes the store and the password store unreadable in one way after another until `bad` is cleared. |
+| 206 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the client registry away while an old client list, already moved, can be read: its rows are shown once, not twice. |
+| 210 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the settings 20 seconds late, so that all fields have to be shut from the start. |
+| 213 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the ticketing settings to two reads at different speeds: the first answer must not open the form. |
+| 216 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the site's own ticket systems away until something was typed into the form. |
+| 219 | `w.fail` | function | `w.fail = function (m, u)` | Makes the moving of an old webhook URL into the password store take five seconds; the form stays shut until then. |
+| 223 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of saved keys with an error beside it, which is a failed read. |
+| 226 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of saved keys with a mere note beside it, which means that none is saved. |
+| 227 | `w.fail` | function | `w.fail = function (m, u, b)` | Gives the saved keys with a message beside them, which does not spoil them. |
+| 231 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable during the first run. |
+| 238 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 when the Data settings are saved. |
+| 244 | `w.fail` | function | `w.fail = function (m, u)` | Makes the list of saved ticket tokens unreadable. |
+| 249 | `HOOK` | function | `HOOK = function w` | Sets up a site with an old webhook URL in the settings and a newer one in the password store. |
+| 251 | `w.fail` | function | `w.fail = function (m, u)` | Gives a list of keys that lacks the webhook URL, so that the attempt to create it finds the newer one. |
+| 258 | `w.fail` | function | `w.fail = function (m, u)` | Says that the app's list of ticket systems is missing (404). |
+| 261 | `w.fail` | function | `w.fail = function (m, u)` | Makes all settings unreadable in one way after another, presses every Save, and checks that nothing changed. |
+| 264 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the password store with 403. |
+| 269 | `OLD` | function | `OLD = function w` | Sets up a site from before the client registry, with the old client list only. |
+| 270 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 twice for the old client list, which is moved once it can be read. |
+| 271 | `w.fail` | function | `w.fail = function (m, u)` | Gives an object where the client registry should be a list. |
+| 278 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the list of search peers, or says that an evidence index is not there, to see when the client may be saved. |
+| 291 | `w.fail` | function | `w.fail = function (m, u)` | Gives permissions or indexes without their content while access is saved. |
+| 298 | `w.fail` | function | `w.fail = function (m, u)` | Lets the gate answer in a given way, to see what Setup says about it. |
+| 302 | `wizard` | function | `wizard = function (fail, more)` | Goes through the "add a source" form up to Apply, with a given fault, and returns the page with what it said. |
+| 308 | `macro` | function | `macro = function q` | Returns the definition of the firewall macro. |
+| 310 | `HAD` | function | `HAD = function w` | Sets up a site that already has a field mapping for the source type. |
+| 313 | `HIST` | function | `HIST = function w` | Sets up a site with one earlier entry in the history of added sources. |
+| 318 | `scanSays` | function | `scanSays = function s` | Opens Setup for the first time with prepared answers to its searches. |
+| 323 | `tryIt` | function | `tryIt = function a` | Writes an own alert with a prepared answer to its search, presses "Try it" and returns what the page says. |
+| 330 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable while "switch all on" is pressed. |
 | 337 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the settings and the client registry with 403. |
 | 340 | `w.fail` | function | `w.fail = function (m, u)` | Answers for the password store with a given status. |
 | 347 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the store and the app's own list of ticket systems away, for a site that uses a described ticket system. |
@@ -1439,7 +1445,11 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 525 | `looks` | function | `looks = function q` | Returns the requests for the page of the Command center. |
 | 526 | `finish` | function | `finish = function answer` | Loads Setup with the given answers for the Command center and presses Finish. |
 | 526 | `finish.w.fail` | function | `w.fail = function (m, u)` | Gives the next answer for the Command center and leaves every other request alone. |
-| 541 | `w.fail` | function | `w.fail = function (m, u)` | Refuses to mark the app as configured (403) until `refuse` is cleared. |
+| 546 | `w.fail` | function | `w.fail = function (m, u)` | Refuses to mark the app as configured (403) until `refuse` is cleared. |
+| 550 | `data` | function | `data = function q` | Returns the fields of the Data form. |
+| 550 | `shown` | function | `shown = function q` | Returns what the fields of the Data form show. |
+| 554 | `closed` | function | `closed = function how` | Checks that the Data form is shut and shows nothing of the damaged record, that nothing was written, that Setup was not left, and that there is one button "Read again". |
+| 563 | `w.fail` | function | `w.fail = function (m, u, b)` | Lets the answers to the Data settings and to the scan's search take 20 seconds each. |
 
 
 ### tests/test_tenancy.py

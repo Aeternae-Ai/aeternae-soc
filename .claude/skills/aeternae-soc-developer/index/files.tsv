@@ -261,7 +261,7 @@ texts.py	pipeline/aeth_pipeline/texts.py	1		Keeps detection descriptions and fal
 worker.py	pipeline/aeth_pipeline/worker.py	1		Resumable queue of model jobs whose answers are accepted only after the same checks as imported rules.
 config.example.toml	pipeline/config.example.toml	1		Example pipeline settings that a developer copies to config.toml; keys come from environment variables.
 requirements.txt	pipeline/requirements.txt	1		Python packages the pipeline needs: pySigma, its Splunk backend and PyYAML.
-vendor_case.py	pipeline/tools/astra_packs/vendor_case.py	1		Restores the vendor's capitalisation of field names in converted Panther rules and tests, used by assemble.py.
+vendor_case.py	pipeline/tools/astra_packs/vendor_case.py	1		Restores the vendor's capitalisation of field names in converted Panther rules and their tests.
 README.md	pipeline/tools/attack_data/README.md	1		Explains how developers build the attack_data test bed of real events.
 build_manifest.py	pipeline/tools/attack_data/build_manifest.py	1		Lists the attack_data files that have a sourcetype, with size and source, as a manifest.
 fetch_attack_data.py	pipeline/tools/attack_data/fetch_attack_data.py	1		Downloads the attack_data files in the manifest, resuming where it stopped.

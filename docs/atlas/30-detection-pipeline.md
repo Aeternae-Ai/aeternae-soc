@@ -382,7 +382,7 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 
 ### pipeline/tools/astra_packs/vendor_case.py
 
-*Restores the vendor's capitalisation of field names in converted Panther rules and tests, used by assemble.py.*
+*Restores the vendor's capitalisation of field names in converted Panther rules and their tests.*
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|

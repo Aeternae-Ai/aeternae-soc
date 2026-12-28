@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-227 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-28 18:41:42 UTC** (December 28, 2026, 1:41:42 PM EST). This book was made from the source as it stood on **2026-12-28 19:26:01 UTC** (December 28, 2026, 2:26:01 PM EST).
+227 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-28 18:41:42 UTC** (December 28, 2026, 1:41:42 PM EST). This book was made from the source as it stood on **2026-12-28 19:51:14 UTC** (December 28, 2026, 2:51:14 PM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -233,8 +233,8 @@
 | 223 | 2026-12-28 17:18:12 | 0.11.0 build 183 | **A guard for the folder of held rows** | Triage | What a run looks at in the folder of held rows and then acts on is one step under a lock of the operating system, so that two runs cannot take one held file. The lock holds on one server. |
 | 224 | 2026-12-28 17:56:21 | 0.11.0 build 183 | **A damaged list of ticket systems is shown for repair** | Setup | A saved list of your own ticket systems that is damaged is not taken for none. Setup says what is wrong, shows the text in its box, and saves no ticketing settings until it is right. |
 | 225 | 2026-12-28 17:56:21 | 0.11.0 build 183 | **Setup asks for the client map to be written again** | Setup | After an update that changes how the client map is written, Setup tells a site with clients to press Save clients once. |
-| 226 | 2026-12-28 18:19:23 | 0.11.0 build 183 | **Every row is filed, held or named** | Triage | A row that a search found becomes part of an alert, waits in a file, or is named in a log line that says how to send it again, also when a run ends with an error or its results file is damaged. |
-| 227 | 2026-12-28 18:41:42 | 0.11.0 build 183 | **Finish setup waits for the Command center** | Setup | After setup is finished the page waits until Splunk shows the Command center, because Splunk 10 shows a page of its own for about ten seconds. After 45 seconds it opens it in any case. |
+| 226 | 2026-12-28 18:19:23 | 0.11.0 build 183 | **Every row is filed, held or named** | Triage | A row that a run knows of becomes part of an alert, waits in a file, or is named in a log line, also when a run ends with an error or its results file is damaged. When nobody can tell whether a search found something, a log line says that. |
+| 227 | 2026-12-28 18:41:42 | 0.11.0 build 183 | **Finish setup waits for the Command center** | Setup | After setup is finished the page waits until Splunk shows the Command center and not a page of its own, an error or the sign-in page; Splunk 10 needs about ten seconds. After 45 seconds it opens it in any case. |
 
 
 ## Versions

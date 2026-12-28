@@ -363,7 +363,7 @@ index="<index>" sourcetype="<sourcetype>" | head 2000 | spath | fieldsummary max
 | `aeth_detections_now` | eval live=if(enabled="1" OR enabled=1,1,0), waiting=if(live=0 AND in(reason,"ready_when_source_on","ready_when_cim_on"),1,0) | stats count as total sum(live) as live sum(waiting) as waiting values(license) as licence by source | sort - total
 ```
 
-**`alertBody`**, line 3563. *Try it, on an alert of your own; the time range of its schedule. Saved with Add the alert, it runs by schedule under the name AETH Custom - <name>.* Shows whether Splunk accepts the search, how many rows it finds and whether the entity fields are in them. A search that writes, deletes or sends is refused.
+**`alertBody`**, line 3567. *Try it, on an alert of your own; the time range of its schedule. Saved with Add the alert, it runs by schedule under the name AETH Custom - <name>.* Shows whether Splunk accepts the search, how many rows it finds and whether the entity fields are in them. A search that writes, deletes or sends is refused.
 
 ```spl
 <the search of the user>
@@ -380,7 +380,7 @@ index="<index>" sourcetype="<sourcetype>" | head 2000 | spath | fieldsummary max
 
 `aeternae_threat_hunting/bin/aeth_queue.py`
 
-**`osint_local`**, line 937. *The alert action opens a new alert with a public source address; once per address and run.* Notes in the field osint which threat lists know the address, whose network it is and the country. No paid service is asked.
+**`osint_local`**, line 948. *The alert action opens a new alert with a public source address; once per address and run.* Notes in the field osint which threat lists know the address, whose network it is and the country. No paid service is asked.
 
 ```spl
 | makeresults | eval ip="<public address>" | `aeth_enrich_ip_local(ip)` | table osint_lists asn as_name geo_Country

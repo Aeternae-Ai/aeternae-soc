@@ -158,7 +158,7 @@ sequenceDiagram
 
 A pack looks at the hour that ended five minutes ago, so late events still count. The rows of all its rules arrive at the alert action together;
 the action sorts them into groups and decides for each group whether it is a new alert or another hit on an open one. When the KV store does not answer, the action waits up to three minutes and then puts the rows into a file
-under `$SPLUNK_HOME/var/aeternae_held`; a later run files them by the rules of that moment. Every row a search found is filed, held, or named in the log with the way to send it again. A person, a client user or
+under `$SPLUNK_HOME/var/aeternae_held`; a later run files them by the rules of that moment. Every row a run knows of is filed, held, or named in the log. A person, a client user or
 the AI then works the alert. Every step leaves an audit event with the alert's id, so the whole history can be searched later.
 
 

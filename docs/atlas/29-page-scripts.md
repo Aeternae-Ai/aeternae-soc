@@ -827,7 +827,7 @@ JavaScript of the pages. 1,021 entries in 8 files.
 | 1267 | `evidenceTrouble` | function | `evidenceTrouble(list)` | Checks new or changed evidence indexes of the clients to be saved: whether they exist, and whether other logs went into them in the last 30 days. A list of search peers that cannot be read counts as "there are peers". Resolves to a list of errors. |
 | 1283 | `saveClients` | function | `saveClients(opt)` | Saves all client changes: checks them, writes the records and indexes, updates the search macros and the audit macro, rebuilds the client map and marks its version. Rejects with an error that carries `clients` when something failed, also when the saved clients are unread. |
 | 1294 | `saveClients.stop` | function | `stop(text)` | Makes an error with the given text and the mark `clients`, which says that the message is already shown in the Clients section. |
-| 1343 | `readDeployment` | function | `readDeployment()` | Reads the saved Data settings into the form, once; an answer that cannot be put into the form is a failed read. An answer after they were read changes nothing. |
+| 1343 | `readDeployment` | function | `readDeployment()` | Reads the saved Data settings into the form, once. A record with an object or a list in one of the fields is a failed read, and nothing is filled in. An answer after they were read changes nothing. |
 | 1352 | `tellData` | function | `tellData(t, cls)` | Writes a text into the Data status line, but only while the Data settings are still unread. |
 | 1353 | `asIs` | function | `asIs(text)` | Makes an error whose text is shown as it stands, without the hint about the admin role. |
 | 1354 | `saveSettings` | function | `saveSettings()` | Saves the clients first and then the deployment settings. Reads the Data settings before that when they were not read yet, and writes nothing when this read fails. |
@@ -958,10 +958,10 @@ JavaScript of the pages. 1,021 entries in 8 files.
 | 2565 | `pending` | function | `pending()` | Returns the log sources that have data but are off or miss an index. A source that was switched off by hand, or with any of its data in a test index such as BOTS, is left out. |
 | 2566 | `enableAll` | function | `enableAll(auto)` | Writes the proposed macro for every pending log source, one after the other, and scans again. When nothing is pending it says so, and how many stay off because they were switched off by hand; when nothing was scanned it leaves the line alone. |
 | 2576 | `firstRun` | function | `firstRun()` | Switches on all found log sources by itself, once, when the app is not yet marked as configured in Splunk. |
-| 2584 | `openWhenServed` | function | `openWhenServed(target, view)` | Opens a page once Splunk Web serves it: looks every 1.5 seconds, because Splunk 10 shows its own page for a while after the app is marked as configured. Opens it after 45 seconds in any case. |
+| 2584 | `openWhenServed` | function | `openWhenServed(target)` | Opens a page once Splunk Web serves it: looks every 1.5 seconds, because Splunk 10 shows its own page for a while after the app is marked as configured. Opens it after 45 seconds in any case. |
 | 2587 | `openWhenServed.go` | function | `go()` | Opens the page, once, and stops the clock. |
 | 2588 | `openWhenServed.path` | function | `path(u)` | Returns the path of an address, without server, query, anchor and slashes at its end. |
-| 2589 | `openWhenServed.look` | function | `look()` | Asks for the page once and opens it, unless the answer is a server error, Splunk's own page or a redirect to another page, or cannot be read; then it looks again after 1.5 seconds. |
+| 2589 | `openWhenServed.look` | function | `look()` | Asks for the page once and opens it when the answer is good, was not sent on to another page and is not Splunk's own page (its words, or a title that begins with Manager). Otherwise it looks again after 1.5 seconds. |
 | 2615 | `told` | function | `told(v)` | Says in words what the noise limit does: a detection is silenced for a client after that many alerts in 24 hours, or it is off. |
 | 2619 | `fill` | function | `fill = function (d)` | Puts the governor's saved limit into its field, 0 when there is none, says what it means and opens Save. Throws when the value is an object or a list. |
 | 2647 | `liveClients` | function | `liveClients()` | Returns the stored records of the clients in the list, without edits that are not saved yet, for the Access and Users sections. |
@@ -1020,74 +1020,74 @@ JavaScript of the pages. 1,021 entries in 8 files.
 | 3145 | `readMode.go` | function | `go = function ()` | Reads the held detections again after "Read again", and the access settings above first when those are unread too. |
 | 3158 | `setMode` | function | `setMode(holding, automatic)` | Holds or releases the detections that cannot be split per client by writing or deleting their `aeth_rule_state` records, and saves the choice. Leaves alone what an analyst switched off and stops at a record that cannot be read. |
 | 3180 | `setMode.del` | function | `del()` | Deletes the switch-off record of the next held detection after checking that it is still Setup's own, until all are done. Stops when a record cannot be read. |
-| 3235 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the AI profile block. |
-| 3241 | `call` | function | `call(method, url, body)` | Sends a JSON REST request with the CSRF header for the AI profile block and returns the fetch promise. |
-| 3244 | `say` | function | `say(t, cls)` | Shows a message in the status line of the AI profile block. |
-| 3245 | `fill` | function | `fill = function (c)` | Puts the saved AI profile settings into the form; throws when a value is an object or a list. |
-| 3267 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the Hudson Rock block. |
-| 3273 | `call` | function | `call(method, url, body, type)` | Sends a REST request with the CSRF header for the Hudson Rock block. The body is JSON unless another content type is given. |
-| 3276 | `say` | function | `say(t, cls)` | Shows a message in the status line of the Hudson Rock block. |
-| 3279 | `domainsProblem` | function | `domainsProblem(text)` | Checks that every entry of a typed list is a plain domain name. Returns a sentence that names the wrong ones, or an empty string. |
-| 3284 | `when` | function | `when(t)` | Writes a time in epoch seconds as date and time in UTC, or "never" when there is none. |
-| 3285 | `fill` | function | `fill = function (c)` | Puts the saved Hudson Rock settings into the form and keeps them for the next save; throws when a value is an object or a list. |
-| 3291 | `save` | function | `save()` | Checks the domains and stores the Hudson Rock settings in the `aeth_settings` record `hudson`, with fields it does not show kept. Rejects when a domain is wrong or missing. |
-| 3319 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the test data block. |
-| 3320 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the test data block. |
-| 3326 | `run` | function | `run(action, seconds)` | Runs the search command `aethdata` with an action such as status, start, run or pause, and resolves to its result row. Throws the error the command or Splunk reports. |
-| 3343 | `big` | function | `big(n)` | Writes a number with commas between the thousands; a missing value becomes 0. |
-| 3344 | `dataSays` | function | `dataSays(r)` | Turns the status row of the test data install into a headline, a list of facts (files, those not fetched, those that may be missing, index, licence, disk) and whether it is running or done. |
-| 3355 | `show` | function | `show(r)` | Shows the state of the test data install, sets which buttons can be used, and asks again after 20 seconds while the install runs. |
-| 3364 | `fail` | function | `fail(e)` | Shows an error of the test data block in its status line. |
-| 3366 | `refresh` | function | `refresh()` | Asks for the state of the test data install and shows it. After an error it tries again, first after 20 seconds and then with a wait that doubles up to two minutes. |
-| 3404 | `tabOf` | function | `tabOf(id)` | Returns the Setup section a dashboard row belongs to from its id `aeth_tab_NAME` or `aeth_tab_NAME_2`, or an empty string. |
-| 3405 | `pickTab` | function | `pickTab(want, names)` | Returns the section to open: the wanted one if it exists or is "all", otherwise the first one. |
-| 3407 | `whenTrue` | function | `whenTrue(expr, values)` | Tells whether a `data-when` condition holds for the values of a form: every `field=value` part joined by `&` must be true, and a part may allow several values. |
-| 3415 | `brief` | function | `brief(text)` | Shortens a status line to its first sentence and at most about 60 characters, for the label of a section button. |
-| 3425 | `remember` | function | `remember(n)` | Keeps the name of the open Setup section in the session storage of the browser tab. |
-| 3426 | `remembered` | function | `remembered()` | Returns the Setup section last opened in this browser tab, or an empty string. |
-| 3427 | `show` | function | `show(n, quiet)` | Shows the rows of one Setup section, or of all, and marks its button. Unless `quiet` is set it also keeps the choice in the address and the browser tab. |
-| 3439 | `button` | function | `button(key, label)` | Adds a button for a Setup section to the navigation, with its name and a small line for its state, that opens the section. |
-| 3449 | `text` | function | `text(id)` | Returns the text of the element with the given id, or an empty string when the page has no such element. |
-| 3450 | `tone` | function | `tone(id)` | Returns `err` or `ok` when the status line with the given id carries that class, otherwise an empty string. |
-| 3453 | `sayData` | function | `sayData(t)` | Shortens the result of the log source scan to "N on, M with data" for the button of the Data section. |
-| 3454 | `sayFeed` | function | `sayFeed(t)` | Shortens the status line of the threat-lookup keys for the button of the Keys section; empty while it is still being checked. |
-| 3456 | `named` | function | `named(start, t)` | Takes the name out of a status sentence such as "Provider: NAME.", up to the full stop and without text in brackets. |
-| 3457 | `sayTickets` | function | `sayTickets(t)` | Returns the name of the ticket system in use, with "no token" when none is saved, for the button of the Tickets section. |
-| 3458 | `sayAi` | function | `sayAi(t)` | Returns the name of the AI provider and the burnout mode when it is on, or "not set up", for the button of the AI section. |
-| 3459 | `sayTest` | function | `sayTest(t)` | Returns "installed", the start of the status line or "optional" for the button of the Test data section. |
-| 3462 | `status` | function | `status(say, id)` | Returns the three things a section button needs from a status line: the short words, the colour and the whole sentence for the tooltip. |
-| 3464 | `unread` | function | `unread(id)` | Returns the button state "could not be read" when a section shows a read error, otherwise null, so that a failed read never looks like an empty list. |
-| 3466 | `data` | function | `data = function ()` | Returns the button state of the Data section from the status line of the log source scan. |
-| 3467 | `clients` | function | `clients = function ()` | Returns the button state of the Clients section: the number of clients, "none", or that the list could not be read. |
-| 3471 | `access` | function | `access = function ()` | Returns the button state of the Access section: whether the alert queue is locked or open, or empty while that is not known. |
-| 3475 | `keys` | function | `keys = function ()` | Returns the button state of the Keys section from the status line of the threat-lookup keys. |
-| 3476 | `tickets` | function | `tickets = function ()` | Returns the button state of the Tickets section from the ticketing status line. |
-| 3477 | `ai` | function | `ai = function ()` | Returns the button state of the AI section from the status line of the AI settings. |
-| 3478 | `users` | function | `users = function ()` | Returns the button state of the Users section: the number of groups, "no groups", or that the lists could not be read. |
-| 3479 | `packs` | function | `packs = function ()` | Returns the button state of the Detection packs section from the count that the catalogue table leaves in `data-says`. |
-| 3480 | `endpoints` | function | `endpoints = function ()` | Returns the fixed words "Windows commands" for the button of the Endpoints section. |
-| 3481 | `test` | function | `test = function ()` | Returns the button state of the Test data section from the status line of the test data install. |
-| 3483 | `fieldValues` | function | `fieldValues(formEl)` | Collects the present values of all settings fields in a form; a ticked checkbox counts as "on". |
-| 3488 | `refresh` | function | `refresh()` | Updates the state line on every section button and shows or hides the fields that carry a `data-when` condition. Runs twice a second and writes only what changed. |
-| 3524 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the Detection packs block. |
-| 3525 | `call` | function | `call(method, url, body)` | Sends a form-encoded REST request with the CSRF header and `output_mode=json` for the Detection packs block, and returns the fetch promise. |
-| 3528 | `form` | function | `form(o)` | Encodes an object as a URL-encoded form body for the saved searches of the user's own alerts. |
-| 3529 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the Detection packs block. |
-| 3535 | `search` | function | `search(spl)` | Runs a one-shot search over the last minute, for at most 120 seconds, and resolves to its rows. Throws Splunk's message when the search failed without rows. |
-| 3546 | `ownId` | function | `ownId(name)` | Makes the rule id of an own alert: `own:` and its name in small letters, with `_` for every other sign. |
-| 3547 | `ownEnd` | function | `ownEnd(name)` | Returns the end that is added to the search of an own alert: its rule id, and the look into `aeth_rule_state`, so that Switch rule off works. |
-| 3549 | `alertProblem` | function | `alertProblem(a, taken)` | Checks the form of an own alert: name (also one that gives the same rule id), search, severity, ATT&CK ids and entity fields. Returns the first fault as a sentence; searches that write or send are refused. |
-| 3563 | `alertBody` | function | `alertBody(a)` | Builds the REST fields of the scheduled search for an own alert: the search with its rule id, schedule and time range, and the `aeth_queue` action with severity, name, entity fields and techniques. |
-| 3573 | `everyText` | function | `everyText(cron)` | Returns in words how often a schedule runs, or the cron expression itself when it is not one of the five on offer. |
-| 3576 | `big` | function | `big(n)` | Writes a number with commas between the thousands for the table of built-in packs. |
-| 3577 | `num` | function | `num(n)` | Builds a right-aligned table cell with a number. |
-| 3578 | `ships` | function | `ships()` | Draws the table of built-in packs from the detection catalogue: detections, live, waiting, parked and licence per rule source, with what those words mean. Runs again after the detections were installed. |
-| 3597 | `say` | function | `say(t, cls)` | Shows a message in the status line of the user's own alerts. |
-| 3598 | `load` | function | `load()` | Reads the saved searches named `AETH Custom - ...` from Splunk, takes the added end off for display, and redraws the list of the user's own alerts. |
-| 3604 | `draw` | function | `draw()` | Draws the table of the user's own alerts with severity, schedule, state and search, and buttons to switch each on or off or, with a second click, delete it. |
-| 3623 | `field` | function | `field(label, control, hint, wide)` | Wraps a control of the "Add an alert" form in a label with its name and an optional hint; `wide` makes it span the form. |
-| 3630 | `tell` | function | `tell(t, cls)` | Shows a message at the foot of the "Add an alert" form. |
-| 3635 | `read` | function | `read()` | Collects what is typed in the "Add an alert" form: name, search, severity, schedule, entity fields, techniques and description. |
+| 3239 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the AI profile block. |
+| 3245 | `call` | function | `call(method, url, body)` | Sends a JSON REST request with the CSRF header for the AI profile block and returns the fetch promise. |
+| 3248 | `say` | function | `say(t, cls)` | Shows a message in the status line of the AI profile block. |
+| 3249 | `fill` | function | `fill = function (c)` | Puts the saved AI profile settings into the form; throws when a value is an object or a list. |
+| 3271 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the Hudson Rock block. |
+| 3277 | `call` | function | `call(method, url, body, type)` | Sends a REST request with the CSRF header for the Hudson Rock block. The body is JSON unless another content type is given. |
+| 3280 | `say` | function | `say(t, cls)` | Shows a message in the status line of the Hudson Rock block. |
+| 3283 | `domainsProblem` | function | `domainsProblem(text)` | Checks that every entry of a typed list is a plain domain name. Returns a sentence that names the wrong ones, or an empty string. |
+| 3288 | `when` | function | `when(t)` | Writes a time in epoch seconds as date and time in UTC, or "never" when there is none. |
+| 3289 | `fill` | function | `fill = function (c)` | Puts the saved Hudson Rock settings into the form and keeps them for the next save; throws when a value is an object or a list. |
+| 3295 | `save` | function | `save()` | Checks the domains and stores the Hudson Rock settings in the `aeth_settings` record `hudson`, with fields it does not show kept. Rejects when a domain is wrong or missing. |
+| 3323 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the test data block. |
+| 3324 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the test data block. |
+| 3330 | `run` | function | `run(action, seconds)` | Runs the search command `aethdata` with an action such as status, start, run or pause, and resolves to its result row. Throws the error the command or Splunk reports. |
+| 3347 | `big` | function | `big(n)` | Writes a number with commas between the thousands; a missing value becomes 0. |
+| 3348 | `dataSays` | function | `dataSays(r)` | Turns the status row of the test data install into a headline, a list of facts (files, those not fetched, those that may be missing, index, licence, disk) and whether it is running or done. |
+| 3359 | `show` | function | `show(r)` | Shows the state of the test data install, sets which buttons can be used, and asks again after 20 seconds while the install runs. |
+| 3368 | `fail` | function | `fail(e)` | Shows an error of the test data block in its status line. |
+| 3370 | `refresh` | function | `refresh()` | Asks for the state of the test data install and shows it. After an error it tries again, first after 20 seconds and then with a wait that doubles up to two minutes. |
+| 3408 | `tabOf` | function | `tabOf(id)` | Returns the Setup section a dashboard row belongs to from its id `aeth_tab_NAME` or `aeth_tab_NAME_2`, or an empty string. |
+| 3409 | `pickTab` | function | `pickTab(want, names)` | Returns the section to open: the wanted one if it exists or is "all", otherwise the first one. |
+| 3411 | `whenTrue` | function | `whenTrue(expr, values)` | Tells whether a `data-when` condition holds for the values of a form: every `field=value` part joined by `&` must be true, and a part may allow several values. |
+| 3419 | `brief` | function | `brief(text)` | Shortens a status line to its first sentence and at most about 60 characters, for the label of a section button. |
+| 3429 | `remember` | function | `remember(n)` | Keeps the name of the open Setup section in the session storage of the browser tab. |
+| 3430 | `remembered` | function | `remembered()` | Returns the Setup section last opened in this browser tab, or an empty string. |
+| 3431 | `show` | function | `show(n, quiet)` | Shows the rows of one Setup section, or of all, and marks its button. Unless `quiet` is set it also keeps the choice in the address and the browser tab. |
+| 3443 | `button` | function | `button(key, label)` | Adds a button for a Setup section to the navigation, with its name and a small line for its state, that opens the section. |
+| 3453 | `text` | function | `text(id)` | Returns the text of the element with the given id, or an empty string when the page has no such element. |
+| 3454 | `tone` | function | `tone(id)` | Returns `err` or `ok` when the status line with the given id carries that class, otherwise an empty string. |
+| 3457 | `sayData` | function | `sayData(t)` | Shortens the result of the log source scan to "N on, M with data" for the button of the Data section. |
+| 3458 | `sayFeed` | function | `sayFeed(t)` | Shortens the status line of the threat-lookup keys for the button of the Keys section; empty while it is still being checked. |
+| 3460 | `named` | function | `named(start, t)` | Takes the name out of a status sentence such as "Provider: NAME.", up to the full stop and without text in brackets. |
+| 3461 | `sayTickets` | function | `sayTickets(t)` | Returns the name of the ticket system in use, with "no token" when none is saved, for the button of the Tickets section. |
+| 3462 | `sayAi` | function | `sayAi(t)` | Returns the name of the AI provider and the burnout mode when it is on, or "not set up", for the button of the AI section. |
+| 3463 | `sayTest` | function | `sayTest(t)` | Returns "installed", the start of the status line or "optional" for the button of the Test data section. |
+| 3466 | `status` | function | `status(say, id)` | Returns the three things a section button needs from a status line: the short words, the colour and the whole sentence for the tooltip. |
+| 3468 | `unread` | function | `unread(id)` | Returns the button state "could not be read" when a section shows a read error, otherwise null, so that a failed read never looks like an empty list. |
+| 3470 | `data` | function | `data = function ()` | Returns the button state of the Data section from the status line of the log source scan. |
+| 3471 | `clients` | function | `clients = function ()` | Returns the button state of the Clients section: the number of clients, "none", or that the list could not be read. |
+| 3475 | `access` | function | `access = function ()` | Returns the button state of the Access section: whether the alert queue is locked or open, or empty while that is not known. |
+| 3479 | `keys` | function | `keys = function ()` | Returns the button state of the Keys section from the status line of the threat-lookup keys. |
+| 3480 | `tickets` | function | `tickets = function ()` | Returns the button state of the Tickets section from the ticketing status line. |
+| 3481 | `ai` | function | `ai = function ()` | Returns the button state of the AI section from the status line of the AI settings. |
+| 3482 | `users` | function | `users = function ()` | Returns the button state of the Users section: the number of groups, "no groups", or that the lists could not be read. |
+| 3483 | `packs` | function | `packs = function ()` | Returns the button state of the Detection packs section from the count that the catalogue table leaves in `data-says`. |
+| 3484 | `endpoints` | function | `endpoints = function ()` | Returns the fixed words "Windows commands" for the button of the Endpoints section. |
+| 3485 | `test` | function | `test = function ()` | Returns the button state of the Test data section from the status line of the test data install. |
+| 3487 | `fieldValues` | function | `fieldValues(formEl)` | Collects the present values of all settings fields in a form; a ticked checkbox counts as "on". |
+| 3492 | `refresh` | function | `refresh()` | Updates the state line on every section button and shows or hides the fields that carry a `data-when` condition. Runs twice a second and writes only what changed. |
+| 3528 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the Detection packs block. |
+| 3529 | `call` | function | `call(method, url, body)` | Sends a form-encoded REST request with the CSRF header and `output_mode=json` for the Detection packs block, and returns the fetch promise. |
+| 3532 | `form` | function | `form(o)` | Encodes an object as a URL-encoded form body for the saved searches of the user's own alerts. |
+| 3533 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the Detection packs block. |
+| 3539 | `search` | function | `search(spl)` | Runs a one-shot search over the last minute, for at most 120 seconds, and resolves to its rows. Throws Splunk's message when the search failed without rows. |
+| 3550 | `ownId` | function | `ownId(name)` | Makes the rule id of an own alert: `own:` and its name in small letters, with `_` for every other sign. |
+| 3551 | `ownEnd` | function | `ownEnd(name)` | Returns the end that is added to the search of an own alert: its rule id, and the look into `aeth_rule_state`, so that Switch rule off works. |
+| 3553 | `alertProblem` | function | `alertProblem(a, taken)` | Checks the form of an own alert: name (also one that gives the same rule id), search, severity, ATT&CK ids and entity fields. Returns the first fault as a sentence; searches that write or send are refused. |
+| 3567 | `alertBody` | function | `alertBody(a)` | Builds the REST fields of the scheduled search for an own alert: the search with its rule id, schedule and time range, and the `aeth_queue` action with severity, name, entity fields and techniques. |
+| 3577 | `everyText` | function | `everyText(cron)` | Returns in words how often a schedule runs, or the cron expression itself when it is not one of the five on offer. |
+| 3580 | `big` | function | `big(n)` | Writes a number with commas between the thousands for the table of built-in packs. |
+| 3581 | `num` | function | `num(n)` | Builds a right-aligned table cell with a number. |
+| 3582 | `ships` | function | `ships()` | Draws the table of built-in packs from the detection catalogue: detections, live, waiting, parked and licence per rule source, with what those words mean. Runs again after the detections were installed. |
+| 3601 | `say` | function | `say(t, cls)` | Shows a message in the status line of the user's own alerts. |
+| 3602 | `load` | function | `load()` | Reads the saved searches named `AETH Custom - ...` from Splunk, takes the added end off for display, and redraws the list of the user's own alerts. |
+| 3608 | `draw` | function | `draw()` | Draws the table of the user's own alerts with severity, schedule, state and search, and buttons to switch each on or off or, with a second click, delete it. |
+| 3627 | `field` | function | `field(label, control, hint, wide)` | Wraps a control of the "Add an alert" form in a label with its name and an optional hint; `wide` makes it span the form. |
+| 3634 | `tell` | function | `tell(t, cls)` | Shows a message at the foot of the "Add an alert" form. |
+| 3639 | `read` | function | `read()` | Collects what is typed in the "Add an alert" form: name, search, severity, schedule, entity fields, techniques and description. |
 
 ---
 

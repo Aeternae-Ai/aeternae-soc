@@ -146,6 +146,7 @@ Search 4, did the queue take the hits. "3 alert(s) from 7 row(s) for ...: 1 crea
 user's own mutes held back. Empty although search 3 is good: nothing matched, or Splunk Free. `ALERT(S) NOT SAVED`: KV store.
 `HELD:`: Splunk's store did not answer; the rows wait in `$SPLUNK_HOME/var/aeternae_held` and are filed by themselves (`FILED FROM HOLD:`), at most 7 days later. Nobody has to send them again. Do not press **Save clients** meanwhile: rows whose client was not known yet are then not filed (5.3).
 `NOTHING FILED:`: the rows are not in the queue and are not tried again; the line says why and how to send them again (5.3).
+`RESULTS NOT KNOWN:`: nobody can tell whether the search found something. Run it by hand over the same time.
 
 ```text
 index=_internal sourcetype=splunkd component=sendmodalert action="aeth_queue" earliest=-24h

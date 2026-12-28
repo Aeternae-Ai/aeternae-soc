@@ -70,7 +70,19 @@ A result row can carry its own metadata. These fields win over the parameters:
 **Operation.** The stages Q1 to Q10 of section 2.2.
 
 **Held rows** (`bin/aeth_hold.py`). Nothing is filed by guesswork: a run that cannot read the clients, the mutes, the tunings or the open alerts, or, for rows with a rule id, the switches per client or the
-governor's limit, puts its rows away and ends with exit code 2. Every row is filed, held, or named in a line `NOTHING FILED:`; `Fate` keeps count of that for `main()`, and `give_up()` decides when a run ends with an error nobody foresaw.
+governor's limit, puts its rows away and ends with exit code 2. Every row a run knows of is filed, held, or named in a line `NOTHING FILED:`; `Fate` keeps count of that for `main()`, and `give_up()` decides when a run ends with an error nobody foresaw.
+
+**A run without rows.** `none_found()` decides by the results file and by `result`, the first result in the payload:
+
+| Results file | `result` | What happens |
+|---|---|---|
+| there or not | an object with a value in it | rows are lost: `NOTHING FILED:`, exit code 2. The first result is not filed in place of the rows |
+| there, read to its end | anything else | the search found nothing: no line, exit code 0 |
+| not there | `null` | the same |
+| not there | absent, or anything else | nobody can tell: `RESULTS NOT KNOWN:`, exit code 0 |
+
+A file that is there and may not be looked at is not "not there": the run says `NOTHING FILED:` when it cannot be opened. A name that ends with `.zst` counts as not there; such a file is never read as CSV. What Splunk gives the action was
+taken down on 10.9.0.3 only; nothing is known from a running 9.0.0.
 
 ```text
  the store does not answer (5xx, no answer, an odd answer)          Splunk refuses (401, 403)
@@ -112,7 +124,7 @@ not opened with the reason (muted, tuned, switched off, governor, client off).
 
 | Exit code | Meaning |
 |---|---|
-| 0 | all alerts and events stored, or no rows |
+| 0 | all alerts and events stored, or no rows, also after `RESULTS NOT KNOWN:` |
 | 2 | an alert or an event could not be stored, the run held its rows or filed nothing, held rows were given up, or the action failed. Splunk shows the action as failed |
 
 **Exceptions** (log lines, prefix `INFO aeth_queue:`, `WARN aeth_queue:` or `ERROR aeth_queue:`)
@@ -121,7 +133,8 @@ not opened with the reason (muted, tuned, switched off, governor, client off).
 |---|---|
 | `HELD: <what> could not be read (<text>), so the <n> row(s) of "<title>" (search <sid>) are not in the queue yet. ...` | WARN. The store did not answer within `STORE_WAIT`; the line names the file. Also for `<n> alert(s) could not be saved`, `the run ended with an error`, when held rows go on waiting, when the guard was not to be had, and when alerts of a held file are saved but the file could not be deleted |
 | `FILED FROM HOLD: <n> alert(s) from the <n> row(s) of "<title>" ..., held since <time> UTC (<n> minute(s)), file <name>` | INFO. Held rows were filed |
-| `NOTHING FILED: ...` | ERROR. The rows are not in the queue and are not tried again: Splunk refused a read or a save, the run's user is not one whose rows are held, there was no room, they waited more than 7 days, the clients were changed meanwhile, the results file was damaged or missing, or their held file could not be used. The line gives the `\| sendalert aeth_queue ...` that sends the rows again, unless the held file could not be read at all |
+| `NOTHING FILED: ...` | ERROR. The rows are not in the queue and are not tried again: Splunk refused a read or a save, the run's user is not one whose rows are held, there was no room, they waited more than 7 days, the clients were changed meanwhile, the results file was damaged or was missing although there was a first result, the payload was not one of an alert action, or their held file could not be used. The line gives the `\| sendalert aeth_queue ...` that sends the rows again, unless the held file could not be read at all, or the run was there for held rows only |
+| `RESULTS NOT KNOWN: the results file Splunk named for <search> is not there or not of a kind this action can read, ...` | WARN. See "A run without rows" above |
 | `the file "guard" in <folder> ..., so this run went on without it: ...` | WARN, once a run |
 | `the file <name> (<n> bytes) was in <folder> and is deleted for good, ...` | WARN. A file of `bad` made room |
 | `alert <id> has no number in <field> (...): it counts as <n>` | WARN. A stored alert is damaged there; the run goes on |

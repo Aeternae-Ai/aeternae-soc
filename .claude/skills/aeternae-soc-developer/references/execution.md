@@ -73,7 +73,7 @@ listed networks) use the same alert action as the packs.
 | F4 | `PACK_TAIL`; `TAIL` in `static/aeth_packs.js` | Installed packs read `aeth_pack_rules` instead of the catalogue. |
 | F5 | macro `aeth_client_tail` in `default/macros.conf` | Rows that a rule labelled itself keep their label. |
 | F6 | `action.aeth_queue = 1` on the saved search | Trigger: number of events greater than 0. No throttling: `alert.suppress = 0`. |
-| Q1 | `read_results()`, `load_clients()`, `rules_off()` | No results file and no first result in the payload mean no rows, and the action ends with code 0; a file that is missing or damaged although there were results is named in `NOTHING FILED`, and the rows before the damage are filed. What Q1, Q5 and Q6 read is waited for, 180 seconds in all; when it cannot be read the run files nothing and holds its rows for a later run (`need()`, `hold()`; section 3.12). |
+| Q1 | `fair()`, `read_results()`, `none_found()`, `load_clients()`, `rules_off()` | The payload is checked before anything is concluded from it. A run without rows is decided by `none_found()` (section 3.12). A damaged results file is named in `NOTHING FILED`, and the rows before the damage are filed. What Q1, Q5 and Q6 read is waited for, 180 seconds in all; when it cannot be read the run files nothing and holds its rows for a later run (`need()`, `hold()`; section 3.12). |
 | Q2 | `client_of()` | Same order as the lookup: a client's own evidence index, then server, host, sourcetype, exact index, longer pattern, lower id. |
 | Q3 | `file_with()` | The switch for one client is applied here, before grouping. |
 | Q4 | `entity_of()` | `auto` joins host, user and source address with ` / `; nothing found gives `(none)`. |

@@ -122,7 +122,7 @@ open the Command center**.
 | **Set everything up and check it** | See 2.5. |
 | **Scan again** | Saves the fields above and unsaved clients, counts all events by index and source type, compares them with the list of known log sources, and takes new samples for the field check. |
 | **Switch on everything found** | Points every source that has data at that data. Also updates sources whose logs turned up in one more index. Test data is left out. |
-| **Finish setup and open the Command center** | Saves, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that, 45 seconds at most. |
+| **Finish setup and open the Command center** | Saves, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that. An error page and the sign-in page do not count as the Command center either. After 45 seconds Setup opens it in any case. |
 
 The line under the buttons tells the result:
 
@@ -137,7 +137,8 @@ The line under the buttons tells the result:
 | "Scan failed: ..." | The rest is Splunk's own message. Often the search took longer than 4 minutes: choose 24 hours as **Look back**. |
 | "Field check failed: ..." | The sources are listed, only the comparison of names stopped. **Scan again**. |
 | "could not write ... (HTTP 403); you need the admin role" | Sign in as admin. |
-| "Could not read the saved Data settings (...), so nothing was saved: ..." | Splunk's store did not answer. Wait a minute, then press the button again. |
+| "Could not read the Data settings (...). ... looks again by itself…" | The fields, **Scan again** and **Finish setup** are shut until the settings are read. The page looks for about three minutes; then the two buttons open again and **Read again** comes. A press on any of them reads the settings first. |
+| "Could not read the saved Data settings (...), so nothing was saved: ..." | You pressed **Scan again** or **Finish setup**, and the settings could still not be read. Wait a minute, then press the button again. If it says "the answer could not be used", a saved value in the record `deployment` is not text but an object or a list: nothing is written over it until the record is put right. |
 | "Waiting for the list of clients…" | The scan needs the clients, and the store does not give them yet. It goes on by itself. |
 | "The Data settings were not saved (...). ..." | Splunk did not take them. The rest of the line says what to do. |
 
