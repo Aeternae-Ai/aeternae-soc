@@ -2,7 +2,7 @@
 
 ## 3. The command set
 
-Eleven search commands (`default/commands.conf`) and one alert action (`default/alert_actions.conf`). Nine are generating commands: put them first, after
+Twelve search commands (`default/commands.conf`) and one alert action (`default/alert_actions.conf`). Ten are generating commands: put them first, after
 a pipe. `aethenrich` and `aethmine` are streaming commands: they work on the rows that reach them.
 
 | Mnemonic | Script | Kind | In one line |
@@ -19,6 +19,7 @@ a pipe. `aethenrich` and `aethmine` are streaming commands: they work on the row
 | `aethreplay` | `aeth_replay.py` | generating | run detections before and after a change |
 | `aethbrand` | `aeth_brand.py` | generating | check the licence, the notices and the brand files |
 | `aeth_queue` | `aeth_queue.py` | alert action | turn result rows into alerts |
+| `aethdetections` | `aeth_detections.py` | generating | say whether the detections are installed, fetch and install them |
 
 
 ### 3.1 aethq: read a queue collection as the caller may see it
@@ -59,7 +60,8 @@ emit each record with the fields_list of the lookup of the same name (transforms
 **Result.** One row per record. The columns are the `fields_list` of the lookup with the collection's name, so a dashboard sees what
 `| inputlookup` would give. Lists and objects come as JSON text; a missing field comes as an empty text.
 
-**Exceptions.** Only those of section 1.8. A caller without a client gets an empty result, not an error.
+**Exceptions.** Those of section 1.8. While the KV store does not answer the command asks again for 50 seconds; then the search ends with the error
+`Splunk's KV store cannot be read right now: it is still starting, or it does not answer. Wait a minute and try again.` A caller without a client gets an empty result, not an error.
 
 **Example**
 
@@ -112,7 +114,7 @@ use, and a search that ends in `stats count` would arrive without the id.
 
 **Result.** The incoming rows, some dropped, with the extra columns.
 
-**Exceptions.** Only those of section 1.8.
+**Exceptions.** Those of section 1.8, and the error of `aethq` when the KV store does not answer.
 
 **Example**
 
@@ -186,6 +188,7 @@ something failed, `osint_errors`.
 |---|---|
 | `<provider>: rate limit reached` | the provider answered HTTP 429 earlier in this search |
 | `<provider>: limit reached` | more new values than `limit` |
+| `<provider>: not looked up, Splunk's store cannot be read right now (wait a minute after a start)` | the cache could not be read, so no paid lookup is made |
 | `<provider>: HTTPError HTTP <n>` | the provider refused the request, for example 401 for a wrong key |
 | `<provider>: <Type>` | no connection, a timeout, an answer that is not JSON |
 
@@ -501,6 +504,7 @@ queue collections or the shared audit index.
 | Message | Cause |
 |---|---|
 | `AI assist is not set up yet: choose a provider and save a key on the Setup page` | no provider in the settings |
+| `the AI settings could not be read: Splunk's store does not answer (<Type>). ...` | the KV store did not answer, which is not "not set up" |
 | `AI assist: you are not assigned to a client: ...` | the caller works no client, so no key is handed out |
 | `client users may not use the AI here (Setup > Access)` | CLIENT without `ai` |
 | `no API key saved for <provider>: add it in Setup > AI assistant` | no key, and the provider is not `custom` |
@@ -585,6 +589,7 @@ a customer. `test`: `ok`, `records`, `credentials`, `more`, `domains`, `domain_c
 | `Hudson Rock rate limit reached; the next run will continue` | 429 |
 | `Hudson Rock answered HTTP <n>` | any other error answer |
 | `Hudson Rock settings could not be read` | `aeth_settings` did not answer |
+| `Splunk's store did not give <what> (<Type>). ...` | the clients, the site's name or a stored credential could not be read. The run ends; the next one carries on where the last one stopped |
 
 **Example**
 
@@ -756,7 +761,10 @@ result = {
 
 ```text
 state = aeth_settings/attackdata (or attackdata:<index>); leave if it is off
-leave if another batch holds the lease (900 s)
+leave if another batch holds the lease (900 s)              # for a batch on another search head
+lock <folder of the index>.lock, by the operating system     # one batch at a time on this machine
+    another batch has it: leave. It cannot be made: say so in the state, leave
+read the state again; leave if one of the first two holds now
 repeat until time, licence, disk, limit or the end of the list:
     delete raw files that Splunk has finished reading
     batch = next files of lookups/aeth_attack_manifest.csv: 25 files, 300 MB at most
@@ -764,7 +772,11 @@ repeat until time, licence, disk, limit or the end of the list:
     for file in batch:
         stop if somebody pressed Pause, or less than file + 2 GB is free
         download to $SPLUNK_HOME/var/spool/aeternae_attackdata/<index>/, compare the size
-        hand it to Splunk as a oneshot input; save the state before the next file
+        write the note "unsure" beside it, hand it to Splunk as a oneshot input, once
+        Splunk took it: the note says "taken". Refused, or no connection: failed, tried again later
+        no answer from Splunk, and not in its list: marked unsure, never handed over again
+        a file with a note from an earlier run is not handed over again; only "taken" counts as taken
+        save the state (a Pause pressed meanwhile stays) before the next file
     files that failed are tried again, in 2 more rounds
 ```
 
@@ -774,7 +786,8 @@ address.
 **State changed.** The index (made if it is missing), the state record in `aeth_settings`, the spool folder. Network:
 `media.githubusercontent.com`, `raw.githubusercontent.com`.
 
-**Result.** One row: `ok`, `error`, `on`, `done`, `note`, `next`, `files`, `gb`, `total_files`, `total_gb`, `failed`, `pending`, `last_error`, `index`,
+**Result.** One row: `ok`, `error`, `on`, `done`, `note`, `next`, `files`, `gb`, `total_files`, `total_gb`, `failed`, `unsure` (files of which Splunk did not
+say whether it took them), `pending`, `last_error`, `index`,
 `events`, `licence_used_gb`, `licence_gb`, `licence_room_gb`, `disk_free_gb`, `at`.
 
 **Exceptions**
@@ -785,8 +798,11 @@ address.
 | `the index must be one of this app's (aeth_...)` | `index` has another form |
 | `index <name> already holds <n> events from an earlier install. ...` | `start` would index the data twice |
 | `Splunk did not say whether index <name> already holds data, so nothing was started. Try again.` | the index could not be read |
-| `the install state could not be read (<Type>)` | an unreadable state is never taken for an empty one |
+| `the install state could not be read (<Type>)` | an unreadable state, or an answer that is not that record, is never taken for an empty one |
+| `the install state could not be saved: Splunk's store does not answer. ...`, `the install state could not be saved (<Type>)` | a write is sent once and not repeated |
 | `stopped: Splunk did not say how much of today's licence is used` (in `note`) | the licence pages did not answer |
+| `<path>.lock could not be locked (<Type>), so no batch was started` (with `stopped: ` before it in `note`) | the lock file could not be made or locked |
+| `another batch is running` (in `note` of the row that `run` returns) | the lock or the lease is held |
 | `the test data command failed: <Type>` | anything else |
 
 **Example**
@@ -822,7 +838,7 @@ address.
 | `run` | none | writes every collection to one compressed file; the last 14 files are kept |
 | `list` | none | one row per backup, newest first |
 | `restore` | `file`, `collection`, `confirm` | writes the records of one collection back under their keys. Newer records stay; nothing is deleted |
-| `purge` | `days` | writes a backup, then deletes alerts closed more than `days` ago, and their notes |
+| `purge` | `days` | writes a backup, then deletes alerts closed more than `days` ago, and their notes. One that cannot be deleted stays, and the others go on |
 
 **Operands**
 
@@ -837,14 +853,15 @@ address.
 **Privilege.** Admin (Splunk permission and `admin_all_objects`), or the scheduler.
 
 **Operation.** `run` reads each collection by key in pages of 2,000, drops `_user`, writes to a temporary file and swaps it in. `restore` writes 500
-records at a time with `batch_save`. `purge` looks at `closed_at`; an alert without a readable time stays.
+records at a time with `batch_save`. `purge` looks at `closed_at`; an alert without a readable time stays. It deletes the notes of an alert
+page by page and the alert last. When it has deleted notes, it looks for new ones once more before that: a new one keeps its alert, while the older notes are gone. Only a note written after that look is left behind without its alert. An answer that is not a list of records ends a backup: a file without a collection would push out an older one that has it.
 
 **State changed.** `$SPLUNK_HOME/var/aeternae_backup/` (folder 0700, files 0600 where the system knows that). `restore`: the collection. `purge`:
 `aeth_alerts`, `aeth_notes`. Audit: `restore`, `purge`. `aeth_audit_outbox` and `aeth_enrich_cache` are left out of a backup. Keys are not in the KV
 store, so they are not in a backup either.
 
 **Result.** `ok`, `error`, `did`; `run`: `name`, `collections`, `records`; `list`: `name`, `mb`, `made`; `restore`: `name`, `collection`, `records`; `purge`: `name`,
-`records`.
+`records` (alerts deleted), `kept` (alerts that stayed; then `ok` is 0 and `error` says why).
 
 **Exceptions**
 
@@ -856,6 +873,8 @@ store, so they are not in a backup either.
 | `<name> is not a backup of this app`, `<name> holds no collection <c>` | the content of the file |
 | `that is not a collection of this app` | `collection` has another form or is skipped |
 | `closed alerts are kept for 90 days at least` | `purge` with less than 90 |
+| `<n> alerts could not be purged and stayed. <reason>: <ids>` | `purge`: notes that could not be read or deleted, a note that somebody wrote meanwhile, or an alert that could not be deleted |
+| `Splunk's store answered with something that is not a list of records, ...`, `Splunk named no collection of this app, ...` | nothing was written or deleted |
 | `the backup command failed: <Type>` | anything else, for example a full disk |
 
 **Example**
@@ -990,6 +1009,11 @@ under `notices` for the licence notice at its top. Then the SHA-256 of every bra
 | list of technique     | 600 characters | seconds, 0 or more   | 0 = no limit, 1..500;    |
 | ids, 200 characters   |                |                      | more counts as 500       |
 +-----------------------+----------------+----------------------+--------------------------+
+| param.replay=         |
+| default 0             |
++-----------------------+
+| 0 1                   |
++-----------------------+
 ```
 
 **Operands**
@@ -1003,6 +1027,7 @@ under `notices` for the licence notice at its top. Then the SHA-256 of every bra
 | `summary` | text | empty | the same text for every alert. Tokens such as `$result.host$` are not expanded |
 | `dedupe_window` | number | 86400 | a hit on an open alert that was last seen inside this time updates it. Not a number: 86400 |
 | `max_alerts` | number | 0 | per client and run. Above it the smallest groups are put into one alert |
+| `replay` | 0 or 1 | 0 | 1: the rows are ignored, and what earlier runs had to hold is filed. For the search `AETH Queue - File held rows` |
 
 A result row can carry its own metadata. These fields win over the parameters:
 
@@ -1019,6 +1044,8 @@ A result row can carry its own metadata. These fields win over the parameters:
 | aeth_spl              | the detection's search, for Rerun detection   | 4000 characters  |
 | index host sourcetype | used to work out the client when aeth_client  |                  |
 | splunk_server         | is missing                                    |                  |
+| aeth_events           | how many events the row stands for; added to  | whole number     |
+|                       | hits. Without it a row counts as one          | from 1           |
 | _time                 | first_seen, last_seen; rows without it count  | epoch seconds    |
 |                       | as now                                        |                  |
 +-----------------------+-----------------------------------------------+------------------+
@@ -1029,6 +1056,53 @@ A result row can carry its own metadata. These fields win over the parameters:
 
 **Operation.** The stages Q1 to Q10 of section 2.2.
 
+**Held rows** (`bin/aeth_hold.py`). Nothing is filed by guesswork: a run that cannot read the clients, the mutes, the tunings or the open alerts, or, for rows with a rule id, the switches per client or the
+governor's limit, puts its rows away and ends with exit code 2. Every row a run knows of is filed, held, or named in a line `NOTHING FILED:`; `Fate` keeps count of that for `main()`, and `give_up()` decides when a run ends with an error nobody foresaw.
+
+**A run without rows.** `none_found()` decides by the results file and by `result`, the first result in the payload:
+
+| Results file | `result` | What happens |
+|---|---|---|
+| there or not | an object with a value in it | rows are lost: `NOTHING FILED:`, exit code 2. The first result is not filed in place of the rows |
+| there, read to its end | anything else | the search found nothing: no line, exit code 0 |
+| not there | `null` | the same |
+| not there | absent, or anything else | nobody can tell: `RESULTS NOT KNOWN:`, exit code 0 |
+
+A file that is there and may not be looked at is not "not there": the run says `NOTHING FILED:` when it cannot be opened. A name that ends with `.zst` counts as not there; such a file is never read as CSV. What Splunk gives the action was
+taken down on 10.9.0.3 only; nothing is known from a running 9.0.0.
+
+```text
+ the store does not answer (5xx, no answer, an odd answer)          Splunk refuses (401, 403)
+        | asked again for 180 s; all reads of a run: 900 s                  |
+        v                                                                   v
+ may_file(): system user, or admin_all_objects?  -- no ------------> NOTHING FILED: (ERROR)
+        | yes                                                               ^
+        v                                                                   | 7 days over, no room, or
+ $SPLUNK_HOME/var/aeternae_held/aeth-<date>-<time>-<8 hex>.json.gz ---------+ 5 failures of its own (-> bad/)
+        | HELD: (WARN)
+        |  replay(): after every run that filed all of its alerts, and every 5 minutes; 30 s a run
+        |  Held.unknown(): the clients were changed since, and a row has no known client
+        |      -> bad/, in a file of its own, and NOTHING FILED: ; the other rows go on
+        v
+ claimed by a rename (.claim-<time>-<pid>-<hex>), filed by the rules of now --> FILED FROM HOLD:
+```
+
+| File in the folder | What it is |
+|---|---|
+| `aeth-....json.gz` | one held run: `version`, `held_at`, `user`, `rows`, `clients` (the client of each row, when they could be read), `configuration`, `search_name`, `sid`, `app`, `owner`, `server_host`, `why`, `tries`, `failed`, `tried`. No session key and no server address |
+| `....claim-...` | the same file while a run files it. Older than 15 minutes: left over, and given back |
+| `lock` | one run at a time between "which alerts are open" and "saved". A run waits up to 20 seconds for it and then goes on without it; a held file waits for the next run |
+| `guard` | empty, and stays. The operating system locks it for one run at a time while a run looks at a held file, a claim or the lock and then acts on it (`Guard`, `guarded()`). A run waits 5 seconds for it at most; the system lets go of it when the process ends. Another run has it: nothing is changed, but room for a new file is taken all the same. Not under it: setting rows aside in `bad/`, and deleting old temporary files. It cannot be had at all: Linux and macOS go on without it, Windows leaves the held rows where they are |
+| `new-<time>-<bytes>-<hex>` | the room a run has taken for the file it is writing. Counts for 15 minutes |
+| `tmp-...` | an unfinished file; deleted after 15 minutes, as an old `new-...` is |
+| `bad/` | files that are damaged or failed five times for a reason of their own, and rows whose client is not known any more. They stay until a person deletes them, or until the oldest have to go because that makes the room for rows that wait; each is named in a WARN line |
+
+`tried` holds `{alert key: [updated, hits, numbers of the rows]}`. It is written before the alerts are saved: after a lost answer a later run finds out by it which alerts are in the store already. An alert that was
+there before is recognised only while nobody has changed it since. When the filed file cannot be deleted, the events are left to the run that can, so that they are written once (`Held.owed`).
+
+`clients_changed()` decides whether the clients are still those of the time the rows were held: by the time of `lookups/aeth_client_map_local.csv`, which every save in Setup writes last, and by `removed` and `updated` in the client records. What cannot be known counts as
+changed. Rows with a client id of their own or without an index are not concerned (`owner_known()`). The lock, the guard and the claims hold on one server only: in a search head cluster every member files its own rows.
+
 **State changed.** `aeth_alerts`, `aeth_client_rules` (governor), `aeth_tuning` (`suppressed`, `last_hit`), the indexes `aeth_audit` or the client's evidence
 index. No outside address.
 
@@ -1037,20 +1111,28 @@ not opened with the reason (muted, tuned, switched off, governor, client off).
 
 | Exit code | Meaning |
 |---|---|
-| 0 | all alerts and events stored, or no rows |
-| 2 | an alert or an event could not be stored, or the action failed. Splunk shows the action as failed |
+| 0 | all alerts and events stored, or no rows, also after `RESULTS NOT KNOWN:` |
+| 2 | an alert or an event could not be stored, the run held its rows or filed nothing, held rows were given up, or the action failed. Splunk shows the action as failed |
 
-**Exceptions** (log lines, prefix `INFO aeth_queue:`)
+**Exceptions** (log lines, prefix `INFO aeth_queue:`, `WARN aeth_queue:` or `ERROR aeth_queue:`)
 
 | Message | Cause |
 |---|---|
-| `failed: <text>` | an error that ended the run, for example the open alerts could not be read. The action does not guess and double every alert |
-| `client registry not read, using the default client: <text>` | the run goes on without client names |
-| `per-client switches not read, none applied: <text>` | a collection that cannot be read never stops alerts |
+| `HELD: <what> could not be read (<text>), so the <n> row(s) of "<title>" (search <sid>) are not in the queue yet. ...` | WARN. The store did not answer within `STORE_WAIT`; the line names the file. Also for `<n> alert(s) could not be saved`, `the run ended with an error`, when held rows go on waiting, when the guard was not to be had, and when alerts of a held file are saved but the file could not be deleted |
+| `FILED FROM HOLD: <n> alert(s) from the <n> row(s) of "<title>" ..., held since <time> UTC (<n> minute(s)), file <name>` | INFO. Held rows were filed |
+| `NOTHING FILED: ...` | ERROR. The rows are not in the queue and are not tried again: Splunk refused a read or a save, the run's user is not one whose rows are held, there was no room, they waited more than 7 days, the clients were changed meanwhile, the results file was damaged or was missing although there was a first result, the payload was not one of an alert action, or their held file could not be used. The line gives the `\| sendalert aeth_queue ...` that sends the rows again, unless the held file could not be read at all, or the run was there for held rows only |
+| `RESULTS NOT KNOWN: the results file Splunk named for <search> is not there or not of a kind this action can read, ...` | WARN. See "A run without rows" above |
+| `the file "guard" in <folder> ..., so this run went on without it: ...` | WARN, once a run |
+| `the file <name> (<n> bytes) was in <folder> and is deleted for good, ...` | WARN. A file of `bad` made room |
+| `alert <id> has no number in <field> (...): it counts as <n>` | WARN. A stored alert is damaged there; the run goes on |
+| `the governor's count could not be read (<text>): it does nothing for "<title>" ...` | WARN. The detection stays on, and its alerts are filed as without a governor |
+| `failed: <text>` | an error that ended the run; it also follows `NOTHING FILED` |
+| `client registry not understood, using the default client: <text>` | a client record was read and makes no sense; the run goes on without client names |
 | `skipping tuning with unreadable expiry`, `skipping malformed tuning record` | a damaged exclusion hides nothing |
 | `alert <id> not saved: <text>` | one document was refused; the others go on |
 | `index <name> did not take this client's events (...): they go to aeth_audit instead` | the client's evidence index is missing or closed |
-| `<n> ALERT(S) NOT SAVED`, `<n> EVIDENCE OR AUDIT EVENT(S) NOT STORED` | in the summary line; exit code 2 |
+| `<n> ALERT(S) NOT SAVED`, `<n> EVIDENCE OR AUDIT EVENT(S) NOT STORED` | in the summary line; exit code 2. `(the rows of <n> wait to be filed later)` when they are held |
+| `filed without the lock (...), so an alert may be there twice` | in the summary line |
 
 **Example**
 
@@ -1062,8 +1144,74 @@ index=main sourcetype=vpn action=failure | stats count by user, src | where coun
 ... | `aeth_to_queue("My finding", high)`
 ```
 
+
+### 3.13 aethdetections: install the detections of a package that came without them
+
+**Encoding**
+
+```text
++----------------+--------------------------------------------+----------------------------+
+| aethdetections | action=                                    | force=                     |
+| mnemonic       | required                                   | default 0                  |
++----------------+--------------------------------------------+----------------------------+
+|                | status install                             | 0 1                        |
++----------------+--------------------------------------------+----------------------------+
+```
+
+**Opcodes**
+
+| Opcode | Operands used | Does |
+|---|---|---|
+| `status` | none | says what is in place; changes nothing |
+| `install` | `force` | installs the one file of detections that belongs to this build. With `force=0` nothing is done when it is in place already |
+
+There is no operand for an address, a path or a skipped check, and none may be added.
+
+**Privilege.** Admin (Splunk permission and `admin_all_objects`). Nobody else is told what is on the server.
+
+**Operation: `install`**
+
+```text
+source = default/aeth_detections_source.json        # file, bytes, sha256, build, version, url; written by `package`
+take the lock local/aeth_detections.lock            # one install at a time; a lock older than 10 minutes is put aside
+sweep temporary files of a killed install
+data = local/<file> if it is there, else a download # https, GitHub's hosts only, 5 redirects, 120 s, one byte over the size at most
+size and SHA-256 must be those of source
+unpack in memory: names, kinds and sizes checked    # members(); nothing is written yet
+licences and the app's own searches must be the installed ones; version and build must match    # check()
+write every file beside its place, then swap all in, searches and manifest last                # put()
+    a step fails: what was replaced is put back
+reload the saved searches; note in local/aeth_detections_installed.json; audit event
+```
+
+**State changed.** `default/savedsearches.conf` (between its two marks), `lookups/aeth_detections.csv`, `lookups/escu_*.csv`, `appserver/static/aeth_manifest.json`, `appserver/static/packs/`, two files in `local/`. Audit: `detections_installed`.
+Network: `github.com` and GitHub's hosts for files, through the proxy of Splunk's environment (`HTTPS_PROXY`).
+
+**Result.** One row, every field a text: `ok`, `code`, `error`, `did` (`installed`, `already installed`), `message`, `installed`, `detections`, `pack_searches`, `shelf`, `writable`, `build`, `version`, `file`, `url`, `bytes`, `sha256`,
+`source` (`file`, `download`), `offline_dir`, `offline_file`, `seconds`.
+
+**Exceptions** (field `code`, with a sentence in `error`)
+
+| Code | Cause |
+|---|---|
+| `not_admin` | the caller lacks the capability |
+| `no_pin` | the package does not name its file of detections, or the file that does is damaged |
+| `no_route` | GitHub could not be reached, answered with an error, sent the request elsewhere, or took longer than two minutes |
+| `not_there` | GitHub answered 404: the file of this build is not published there yet |
+| `bad_hash` | size or checksum differ |
+| `bad_package` | the content is not what a file of detections may hold |
+| `not_writable` | Splunk may not write into the app's folder |
+| `busy` | another install is running |
+| `failed` | anything else |
+
+**Example**
+
+```spl
+| aethdetections action=status
+```
+
 ---
 
 [Contents](README.md) | [Back: 2. Execution model](06-execution-model.md) | [Next: 4. Data layouts](08-data-layouts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

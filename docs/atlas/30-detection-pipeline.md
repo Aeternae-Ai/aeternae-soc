@@ -2,40 +2,43 @@
 
 ## Detection pipeline
 
-Python that turns upstream rules into the packaged app. 237 entries in 20 files.
+Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 
 
 ### pipeline/aeth_pipeline/__main__.py
 
-*Command line of the detection pipeline: fetch, convert, validate, build, pack and related commands.*
+*Command line of the detection pipeline: fetch, convert, validate, build, package, split, release, pack and related commands.*
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 74 | `config` | function | `config()` | Reads `config.toml` of the pipeline folder and returns it. Ends the program with a hint when the file is missing or Python is older than 3.11. |
-| 90 | `source_dir` | function | `source_dir(name)` | Returns the folder of one downloaded rule source under `state/sources`: the single folder inside the archive when there is one. |
-| 96 | `cmd_fetch` | function | `cmd_fetch(a)` | Downloads the six rule repositories as zip files from GitHub and unpacks them into `state/sources`, replacing the old copies. |
-| 106 | `cmd_convert` | function | `cmd_convert(a)` | Converts the Sigma, ESCU, extra and own rules to Splunk searches, drops duplicates and writes them all to `state/catalog.json`. |
-| 123 | `load_catalog` | function | `load_catalog()` | Reads `state/catalog.json`. Returns the rules and the set of ESCU macros they use. |
-| 130 | `splunk_and_gate` | function | `splunk_and_gate(cfg)` | Opens the Splunk connection and builds the checker for model answers from the saved field inventory. Returns both and the path of the inventory file. |
-| 139 | `cmd_inventory` | function | `cmd_inventory(a)` | Asks Splunk which fields exist behind every log source macro and its BOTS twin, and writes them to `state/inventory.json`. |
-| 150 | `cmd_validate` | function | `cmd_validate(a)` | Checks every converted rule in Splunk with several threads: syntax, rows without data, local and BOTS hits, unit test. Writes `state/validation.csv` and skips rules already done unless --all is given. |
-| 167 | `cmd_validate.save` | function | `save()` | Writes all results so far to `state/validation.csv`, so a stopped run can go on later. |
-| 171 | `cmd_validate.one` | function | `one(r)` | Checks one rule in Splunk and stores its result row: parse, empty rows, hits in 7 days, hits in BOTS and its unit test. Saves the file after every 100 rules. |
-| 211 | `cmd_plan` | function | `cmd_plan(a)` | Queues model jobs from the catalog and the validation results, with the Windows ATT&CK techniques that no live rule covers yet. |
-| 229 | `providers_from` | function | `providers_from(cfg)` | Returns a `Provider` for every model provider in the config that is not switched off, keyed by name. |
-| 233 | `cmd_work` | function | `cmd_work(a)` | Runs queued model jobs with the configured providers until they are done or the limit is reached. Afterwards saves the field inventory and puts interrupted jobs back in the queue. |
-| 245 | `cmd_status` | function | `cmd_status(a)` | Prints how many model jobs there are for each kind and state. |
-| 250 | `cmd_export` | function | `cmd_export(a)` | Writes a bundle of queued tasks to a file, to be answered by hand in ChatGPT, and prints how many it holds. |
-| 255 | `cmd_import` | function | `cmd_import(a)` | Reads a file of answers, checks each one in Splunk and prints how many were accepted. |
-| 260 | `cmd_build` | function | `cmd_build(a)` | Writes all generated parts of the app (macros, lookups, catalog, tests, packs, manifest) from the catalog and validation results, then packages it. Ends with an error when there are no validation results. |
-| 291 | `notices` | function | `notices()` | Writes the licence notice into every file that has to carry it and stops the command if the licence or a notice is still wrong. |
-| 299 | `cmd_licence` | function | `cmd_licence(a)` | The `licence` command: says whether the original GPL text is there and how many files carry its notice, or stops with a list of what is wrong. |
-| 306 | `cmd_package` | function | `cmd_package(a)` | Refreshes the brand hashes and the source archive the app offers for download, then packs the app as it is, without rebuilding the detections. |
-| 312 | `cmd_deploy` | function | `cmd_deploy(a)` | Copies the built package to a folder that Splunk can read and asks Splunk to install it. |
-| 322 | `cmd_profiles` | function | `cmd_profiles(a)` | Exports jobs for mapping vendor fields, or sends them to a model, or imports answers. Accepted mappings go to `state/profile_mappings.json` and the app's `props.conf`. |
-| 364 | `cmd_models` | function | `cmd_models(a)` | Prints the model names each configured provider offers, or the error it gave. |
-| 372 | `cmd_attack` | function | `cmd_attack(a)` | Downloads MITRE ATT&CK Enterprise and writes the current Windows techniques to `attack_techniques.json`. |
-| 390 | `main` | function | `main()` | Reads the command line, creates the state folder and runs the chosen pipeline command. `pack`, `profiles`, `replay-plan` and `lint` load their module only when used. |
+| 76 | `config` | function | `config()` | Reads `config.toml` of the pipeline folder and returns it. Ends the program with a hint when the file is missing or Python is older than 3.11. |
+| 92 | `source_dir` | function | `source_dir(name)` | Returns the folder of one downloaded rule source under `state/sources`: the single folder inside the archive when there is one. |
+| 98 | `cmd_fetch` | function | `cmd_fetch(a)` | Downloads the six rule repositories as zip files from GitHub and unpacks them into `state/sources`, replacing the old copies. |
+| 108 | `cmd_convert` | function | `cmd_convert(a)` | Converts the Sigma, ESCU, extra and own rules to Splunk searches, drops duplicates and writes them all to `state/catalog.json`. |
+| 125 | `load_catalog` | function | `load_catalog()` | Reads `state/catalog.json`. Returns the rules and the set of ESCU macros they use. |
+| 132 | `splunk_and_gate` | function | `splunk_and_gate(cfg)` | Opens the Splunk connection and builds the checker for model answers from the saved field inventory. Returns both and the path of the inventory file. |
+| 141 | `save_inventory` | function | `save_inventory(inventory, inv_path)` | Writes the fields seen behind every macro to `inventory.json` and `state/inventory.csv`. In the CSV, macros that were not asked this time keep their old rows. |
+| 154 | `cmd_inventory` | function | `cmd_inventory(a)` | Asks Splunk which fields exist behind every log source macro and its BOTS twin, and writes them to `state/inventory.json` and `state/inventory.csv`. |
+| 165 | `cmd_validate` | function | `cmd_validate(a)` | Checks every converted rule in Splunk with several threads: syntax, rows without data, local and BOTS hits, unit test. Writes `state/validation.csv` and skips rules already done unless --all is given. |
+| 182 | `cmd_validate.save` | function | `save()` | Writes all results so far to `state/validation.csv`, so a stopped run can go on later. |
+| 186 | `cmd_validate.one` | function | `one(r)` | Checks one rule in Splunk and stores its result row: parse, empty rows, hits in 7 days, hits in BOTS and its unit test. Saves the file after every 100 rules. |
+| 226 | `cmd_plan` | function | `cmd_plan(a)` | Queues model jobs from the catalog and the validation results, with the Windows ATT&CK techniques that no live rule covers yet. |
+| 244 | `providers_from` | function | `providers_from(cfg)` | Returns a `Provider` for every model provider in the config that is not switched off, keyed by name. |
+| 248 | `cmd_work` | function | `cmd_work(a)` | Runs queued model jobs with the configured providers until they are done or the limit is reached. Afterwards saves the field inventory as JSON and CSV and puts interrupted jobs back in the queue. |
+| 260 | `cmd_status` | function | `cmd_status(a)` | Prints how many model jobs there are for each kind and state. |
+| 265 | `cmd_export` | function | `cmd_export(a)` | Writes a bundle of queued tasks to a file, to be answered by hand in ChatGPT, and prints how many it holds. |
+| 270 | `cmd_import` | function | `cmd_import(a)` | Reads a file of answers, checks each one in Splunk and prints how many were accepted. |
+| 275 | `cmd_build` | function | `cmd_build(a)` | Writes all generated parts of the app (macros, lookups, catalog, tests, packs, manifest) from the catalog and validation results, then packages it. Ends with an error when there are no validation results. |
+| 306 | `notices` | function | `notices()` | Writes the licence notice into every file that has to carry it and stops the command if the licence or a notice is still wrong. |
+| 314 | `cmd_licence` | function | `cmd_licence(a)` | The `licence` command: says whether the original GPL text is there and how many files carry its notice, or stops with a list of what is wrong. |
+| 321 | `cmd_package` | function | `cmd_package(a)` | Refreshes the brand hashes and the source archive the app offers for download, then packs the app as it is, without rebuilding the detections. |
+| 327 | `cmd_split` | function | `cmd_split(a)` | Cuts a finished package into four more: the app without the unit tests, the tests alone, the app without tests and detections, and the detections alone. Prints name and SHA-256 of each file, the source package included. |
+| 341 | `cmd_release` | function | `cmd_release(a)` | Runs `package` and then `release`: writes the five files of a release and `SHA256SUMS.txt` into a folder and prints their checksums. |
+| 350 | `cmd_deploy` | function | `cmd_deploy(a)` | Copies the built package to a folder that Splunk can read and asks Splunk to install it. |
+| 360 | `cmd_profiles` | function | `cmd_profiles(a)` | Exports jobs for mapping vendor fields, or sends them to a model, or imports answers. Accepted mappings go to `state/profile_mappings.json` and the app's `props.conf`. |
+| 402 | `cmd_models` | function | `cmd_models(a)` | Prints the model names each configured provider offers, or the error it gave. |
+| 410 | `cmd_attack` | function | `cmd_attack(a)` | Downloads MITRE ATT&CK Enterprise and writes the current Windows techniques to `attack_techniques.json`. |
+| 428 | `main` | function | `main()` | Reads the command line, creates the state folder and runs the chosen pipeline command. `pack`, `profiles`, `replay-plan` and `lint` load their module only when used. |
 
 
 ### pipeline/aeth_pipeline/build.py
@@ -58,20 +61,21 @@ Python that turns upstream rules into the packaged app. 237 entries in 20 files.
 | 304 | `write_macros` | function | `write_macros(app_dir, escu_root, escu_used)` | Writes the generated macros of the log sources and of ESCU into the app's `macros.conf`. |
 | 321 | `not_streaming` | function | `not_streaming(spl, macros=None)` | Returns why a search cannot be a `multisearch` branch, such as the first unsuitable command, or an empty string when it can. |
 | 344 | `is_streaming` | function | `is_streaming(spl, macros=None)` | Returns True when every top-level command of a search may stand in a `multisearch` branch. |
-| 349 | `rule_search` | function | `rule_search(r)` | Prepares one rule for a pack. Returns its search with the client carried along, the rewriter's status, and `events` or `summary` as its kind. |
-| 356 | `pack_search` | function | `pack_search(rules, skipped=None, ready=None)` | Builds the one search that runs a pack of rules: `multisearch` for event rules, `union` for the others, then the tail that adds rule name, severity and client. Notes rules that could not carry a client in `skipped`. |
-| 378 | `write_tenancy_skipped` | function | `write_tenancy_skipped(skipped, rows, state_dir)` | Writes `state/tenancy_skipped.csv`, the packed rules whose rows could not be given a client, with the reason. Returns the path. |
-| 393 | `write_packs` | function | `write_packs(rows, validation, app_dir, state_dir=None)` | Groups the live and waiting rules by source into packs of 20 and writes them as hourly saved searches. Also writes `lookups/aeth_unsplittable.csv` and returns the numbers of packs and of live rules. |
-| 465 | `safe_rex` | function | `safe_rex(spl)` | Rewrites a regex that looks for the same character four or more times into a form that cannot stall Splunk's regex engine. Returns the new search text. |
-| 471 | `safe_rex.one` | function | `one(m)` | Builds the replacement for one such pattern: n times "anything but the character, then the character" on one line. |
-| 479 | `dedupe` | function | `dedupe(rows)` | Drops rules that repeat an earlier one by upstream id or by search text, in the order of preference of the sources. Returns the rest and the number dropped. |
-| 495 | `read_always_rows` | function | `read_always_rows(path)` | Loads into `ALWAYS_ROWS` the ids of rules that return a row even without data. These rules are never scheduled. |
-| 502 | `read_validation` | function | `read_validation(path)` | Reads the validation results into a dict by rule id. Returns an empty dict when the file is missing. |
-| 509 | `apply_overrides` | function | `apply_overrides(rows, validation, path)` | Merges accepted model answers from `state/overrides.jsonl` into the rules: triage guides, new searches and new detections. Returns the rules and the validation results. |
-| 555 | `write_source_fields` | function | `write_source_fields(rows, validation, app_dir)` | Writes `lookups/aeth_source_fields.csv`: for each source, the fields its shipped rules filter on and how many rules use each. Returns the number of pairs. |
-| 575 | `write_known_data` | function | `write_known_data(app_dir, security_content)` | Writes `lookups/aeth_known_data.csv` from Security Content's data source files: per source type the add-on and field names. Setup uses it to recognise unknown data; returns the row count. |
-| 606 | `write_brand` | function | `write_brand(app_dir)` | Writes `default/aeth_brand.json` with the SHA-256 of every logo and brand file in the app. Returns the hashes. |
-| 622 | `write_manifest` | function | `write_manifest(app_dir, detections, live, pack_searches)` | Writes `aeth_manifest.json` with version, build, detection counts, pack count and collections. Setup compares an install with it. |
+| 361 | `respell` | function | `respell(spl)` | Writes certain literals of a search, listed in `SPELLINGS`, with a wildcard instead, in quoted text of the `search` command only. Leaves excluded terms, other commands, macro calls and comments alone, so that the search finds no less. |
+| 399 | `rule_search` | function | `rule_search(r)` | Prepares one rule for a pack: respells its search, carries the client along, and returns the search, the rewriter's status, and `events` or `summary` as its kind. |
+| 407 | `pack_search` | function | `pack_search(rules, skipped=None, ready=None)` | Builds the one search that runs a pack of rules: `multisearch` for event rules, `union` for the others, then the tail that adds rule name, severity and client. Notes rules that could not carry a client in `skipped`. |
+| 429 | `write_tenancy_skipped` | function | `write_tenancy_skipped(skipped, rows, state_dir)` | Writes `state/tenancy_skipped.csv`, the packed rules whose rows could not be given a client, with the reason. Returns the path. |
+| 444 | `write_packs` | function | `write_packs(rows, validation, app_dir, state_dir=None)` | Groups the live and waiting rules by source into packs of 20 and writes them as hourly saved searches. Also writes `lookups/aeth_unsplittable.csv` and returns the numbers of packs and of live rules. |
+| 515 | `safe_rex` | function | `safe_rex(spl)` | Rewrites a regex that looks for the same character four or more times into a form that cannot stall Splunk's regex engine. Returns the new search text. |
+| 521 | `safe_rex.one` | function | `one(m)` | Builds the replacement for one such pattern: n times "anything but the character, then the character" on one line. |
+| 529 | `dedupe` | function | `dedupe(rows)` | Drops rules that repeat an earlier one by upstream id or by search text, in the order of preference of the sources. Returns the rest and the number dropped. |
+| 545 | `read_always_rows` | function | `read_always_rows(path)` | Loads into `ALWAYS_ROWS` the ids of rules that return a row even without data. These rules are never scheduled. |
+| 552 | `read_validation` | function | `read_validation(path)` | Reads the validation results into a dict by rule id. Returns an empty dict when the file is missing. |
+| 559 | `apply_overrides` | function | `apply_overrides(rows, validation, path)` | Merges accepted model answers from `state/overrides.jsonl` into the rules: triage guides, new searches and new detections. Returns the rules and the validation results. |
+| 605 | `write_source_fields` | function | `write_source_fields(rows, validation, app_dir)` | Writes `lookups/aeth_source_fields.csv`: for each source, the fields its shipped rules filter on and how many rules use each. Returns the number of pairs. |
+| 625 | `write_known_data` | function | `write_known_data(app_dir, security_content)` | Writes `lookups/aeth_known_data.csv` from Security Content's data source files: per source type the add-on and field names. Setup uses it to recognise unknown data; returns the row count. |
+| 656 | `write_brand` | function | `write_brand(app_dir)` | Writes `default/aeth_brand.json` with the SHA-256 of every logo and brand file in the app, but only when the content changed, because the newest file gives a package its time. Returns the hashes. |
+| 675 | `write_manifest` | function | `write_manifest(app_dir, detections, live, pack_searches)` | Writes `aeth_manifest.json` with version, build, detection counts, pack count, collections and the Splunk versions the app was run on. Setup compares an install with it. |
 
 
 ### pipeline/aeth_pipeline/escu_import.py
@@ -142,7 +146,7 @@ Python that turns upstream rules into the packaged app. 237 entries in 20 files.
 
 ### pipeline/aeth_pipeline/package.py
 
-*Makes the installable .tgz of the app with notices and licences, reproducibly.*
+*Makes the installable .tgz of the app with notices and licences, reproducibly, names the file of detections that belongs to it, and cuts out the smaller packages of a release.*
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
@@ -158,10 +162,19 @@ Python that turns upstream rules into the packaged app. 237 entries in 20 files.
 | 212 | `wanted` | function | `wanted(rel)` | Tells whether a file of the app folder belongs in the package. Keeps out local settings, caches, hidden and backup files, and files the app writes itself. |
 | 219 | `mode_of` | function | `mode_of(rel)` | Returns the file permissions inside the package: executable for Python scripts directly in `bin/`, plain for everything else. |
 | 224 | `tree` | function | `tree(folder, keep=lambda rel: True)` | Returns every file under a folder that the `keep` test lets through, as relative path to absolute path. |
-| 236 | `newest` | function | `newest(files)` | Returns the latest change time among the files on disk, in whole seconds. |
-| 240 | `write_tar` | function | `write_tar(files, out, top, mode=lambda rel: 420, when=None, folders=True)` | Writes a .tar.gz with sorted names, fixed owners and one time for all files, so the same input always gives the same bytes. Returns the path. |
-| 258 | `app_files` | function | `app_files(app_dir, root=ROOT)` | Collects what goes into the app package: the wanted app files, the notices, the licence and the third-party licence texts. |
-| 270 | `write_app` | function | `write_app(app_dir, out, root=ROOT, when=None)` | Writes the installable app package and returns its path. Ends the program when a notice or the licence texts are missing. |
+| 236 | `newest` | function | `newest(files)` | Returns the latest change time among the files on disk, in whole seconds. The file that names the detections does not count, because it is written from what this time goes into. |
+| 241 | `tar_bytes` | function | `tar_bytes(files, top, mode=lambda rel: 420, when=None, folders=True)` | Returns the bytes of a .tar.gz with sorted names, given modes and one time for all files, so that the same input always gives the same bytes. |
+| 260 | `write_tar` | function | `write_tar(files, out, top, mode=lambda rel: 420, when=None, folders=True)` | Writes the archive of `tar_bytes` into a file and returns its path. |
+| 267 | `app_files` | function | `app_files(app_dir, root=ROOT)` | Collects what goes into the app package: the wanted app files, the notices, the licence and the third-party licence texts. |
+| 279 | `write_app` | function | `write_app(app_dir, out, root=ROOT, when=None)` | Writes the installable app package, with the file that names its detections, and returns its path. Ends the program when a notice or the licence texts are missing. |
+| 316 | `release_name` | function | `release_name(app_conf)` | Reads version and build out of the text of `default/app.conf` and returns them with the name that the files of a release begin with. Ends the program when one is missing. |
+| 323 | `first_line` | function | `first_line(data)` | Returns the first line of a file's bytes with its line break: the column names of a CSV. |
+| 327 | `is_detections` | function | `is_detections(name)` | Tells whether a file of the package belongs to the detections: the catalogue, the searches, the manifest, the shelf of packs and the ESCU lookups. |
+| 332 | `detections_tar` | function | `detections_tar(files, when)` | Returns the bytes of the package with the detections alone and the number of files in it, licences and notice included. Both `package` and `split` use it, so that the checksum and the file cannot differ. |
+| 339 | `write_source` | function | `write_source(app_dir, files, when)` | Writes `default/aeth_detections_source.json`: name, size, SHA-256 and address of the one file of detections that belongs to this build. Returns its path. |
+| 350 | `without_detections` | function | `without_detections(files)` | Returns the files of an app without its detections: lookups with their column names only, no pack searches, an empty shelf, and a manifest with zero counts and the place where the detections are. |
+| 368 | `split` | function | `split(src, without, tests, bare=None, detections=None)` | Writes the smaller packages out of a whole one: without tests, tests alone and, when asked for, without detections and detections alone. Ends the program before writing when the package lacks the licence or a needed file. Returns each file's SHA-256. |
+| 396 | `release` | function | `release(src, folder)` | Writes the five files of a release under their published names, with `SHA256SUMS.txt`. Ends the program when the detections are not the file that the package names, because Setup would refuse them. |
 
 
 ### pipeline/aeth_pipeline/packs.py
@@ -190,14 +203,14 @@ Python that turns upstream rules into the packaged app. 237 entries in 20 files.
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 43 | `_rows` | function | `_rows(path)` | Reads a CSV file with very long fields allowed and returns its rows as dicts. |
-| 49 | `build_jobs` | function | `build_jobs(app_dir, observed_path, min_rules=1)` | Compares the fields detections need with the fields seen or documented for each source type. Returns one mapping job for every source not collected here that lacks some. |
-| 85 | `job_text` | function | `job_text(job)` | Returns one mapping job as text for the model: source type, needed fields with rule counts and observed fields. |
-| 90 | `write_bundle` | function | `write_bundle(jobs, path)` | Writes the instructions and all mapping jobs to one text file that can be pasted into a chat. |
-| 95 | `check` | function | `check(jobs, answers)` | Keeps only mappings from an observed field to a needed field. Returns the accepted ones by source type and the rejected ones with the reason. |
-| 117 | `_q` | function | `_q(name)` | Returns a field name ready for `props.conf`, in double quotes when it holds special characters. |
-| 121 | `write_props` | function | `write_props(app_dir, accepted)` | Rewrites the generated block of field aliases in the app's `props.conf` from all accepted mappings. |
-| 134 | `parse_answer` | function | `parse_answer(text)` | Takes the JSON object out of a model's answer and returns it. Returns an empty dict when there is none; bad JSON raises ValueError. |
+| 45 | `_rows` | function | `_rows(path)` | Reads a CSV file with very long fields allowed and returns its rows as dicts. |
+| 51 | `build_jobs` | function | `build_jobs(app_dir, observed_path, min_rules=1)` | Compares the fields detections need with the fields seen or documented for each source type. Returns one mapping job for every source not collected here that lacks some. |
+| 87 | `job_text` | function | `job_text(job)` | Returns one mapping job as text for the model: source type, needed fields with rule counts and observed fields. |
+| 92 | `write_bundle` | function | `write_bundle(jobs, path)` | Writes the instructions and all mapping jobs to one text file that can be pasted into a chat. |
+| 97 | `check` | function | `check(jobs, answers)` | Keeps only mappings from an observed field to a needed field. Returns the accepted ones by source type and the rejected ones with the reason. |
+| 119 | `_q` | function | `_q(name)` | Returns a field name ready for `props.conf`, in double quotes when it holds special characters. |
+| 123 | `write_props` | function | `write_props(app_dir, accepted)` | Rewrites the generated field aliases in the app's `props.conf` from all accepted mappings: into the stanza a sourcetype has already, else into the generated block, so that no stanza stands twice. |
+| 148 | `parse_answer` | function | `parse_answer(text)` | Takes the JSON object out of a model's answer and returns it. Returns an empty dict when there is none; bad JSON raises ValueError. |
 
 
 ### pipeline/aeth_pipeline/replay.py
@@ -369,7 +382,7 @@ Python that turns upstream rules into the packaged app. 237 entries in 20 files.
 
 ### pipeline/tools/astra_packs/vendor_case.py
 
-*Restores the vendor's capitalisation of field names in converted Panther rules and tests, used by assemble.py.*
+*Restores the vendor's capitalisation of field names in converted Panther rules and their tests.*
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
@@ -405,4 +418,4 @@ Python that turns upstream rules into the packaged app. 237 entries in 20 files.
 
 [Contents](README.md) | [Back: Page scripts](29-page-scripts.md) | [Next: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

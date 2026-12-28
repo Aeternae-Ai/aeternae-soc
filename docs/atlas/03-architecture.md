@@ -90,7 +90,7 @@ The packs and a few engine searches run on the scheduler. Two kinds of scripts t
 the commands change them afterwards. `bin/aeth_access.py` is the shared middle: it works out which clients the caller may work, reads the keys, and
 writes the audit trail. The commands `aethq`, `aethmine`, `aethai`, `aethticket` and `aethoptimize` reach the queue's collections through it. The alert action
 and the Hudson Rock pull open the stores themselves, because they run as the system. The smaller commands (`aethenrich`, `aethdata`, `aethbackup`,
-`aethreplay`, `aethbrand`) stand alone and are left out here.
+`aethreplay`, `aethbrand`, `aethdetections`) stand alone and are left out here.
 
 
 ### 2.2 Browser side
@@ -157,7 +157,8 @@ sequenceDiagram
 ```
 
 A pack looks at the hour that ended five minutes ago, so late events still count. The rows of all its rules arrive at the alert action together;
-the action sorts them into groups and decides for each group whether it is a new alert or another hit on an open one. A person, a client user or
+the action sorts them into groups and decides for each group whether it is a new alert or another hit on an open one. When the KV store does not answer, the action waits up to three minutes and then puts the rows into a file
+under `$SPLUNK_HOME/var/aeternae_held`; a later run files them by the rules of that moment. Every row a run knows of is filed, held, or named in the log. A person, a client user or
 the AI then works the alert. Every step leaves an audit event with the alert's id, so the whole history can be searched later.
 
 
@@ -235,7 +236,7 @@ flowchart LR
 Settings are one collection with one record per subject, readable by every role, so nothing secret is in it. Secrets are in Splunk's password store. The
 detection catalogue, the threat lists and the client map are lookup files, because the packs join them with every result. The index
 `aeth_audit` holds evidence and the audit trail for two years; `aeternae` holds the status of the threat lists and the Okta events. A backup copies the
-KV collections to files on the server every night and keeps fourteen of them.
+KV collections to files on the server every night and keeps fourteen of them. Rows that wait to be filed lie in files too, because the store they belong to is the one that did not answer.
 
 
 ## 5. Access and client separation
@@ -306,7 +307,7 @@ flowchart TD
 ```
 
 A client record says which data is the client's: index patterns, and if needed host, source type and server patterns. One save writes the lookup tables, a search
-macro for that client and, on request, a Splunk role that can search only the client's indexes. The most specific pattern wins; a row that no client
+macro for that client and, on request, a Splunk role that can search only the client's indexes. A client's own evidence index comes before every pattern; then the most specific pattern wins; a row that no client
 claims belongs to the site itself. From then on the id travels with the row into the alert, the evidence, the tasks, the tuning and the ticket. One client's
 exclusion or mute is never applied to another client's rows.
 
@@ -483,7 +484,7 @@ flowchart LR
 Setup is one page for admins, shown one section at a time. *Data* scans what this Splunk already receives, compares it with the signature of every log
 source and points that source's macro at the index: the waiting detections are live from the next run. Everything Setup changes goes into the app's
 `local` folder, the KV store or the password store, so an upgrade of the app replaces none of it. The button "Set everything up and check it" does the first run in one step:
-it switches on what has data, installs the packs that come with the app and compares the install with the manifest of the build.
+it fetches the detections when the package came without them, switches on what has data, installs the two packs that are marked for it and compares the install with the manifest of the build.
 
 
 ## 9. Optimizer
@@ -614,7 +615,7 @@ flowchart TD
   file["Pack file"]
   form{"File check"}
   no(["Refused, with the reasons"])
-  mac["Own sources become macros"]
+  mac["Installed version out, own sources become macros"]
   t1["Parses"]
   t2["Silent without data"]
   t3["At most 10 results in 24 hours"]
@@ -625,8 +626,7 @@ flowchart TD
   ss["Scheduled searches"]
   file --> form
   form --> no
-  form --> mac
-  mac --> t1
+  form --> t1
   t1 --> t2
   t2 --> t3
   t3 --> t4
@@ -635,17 +635,19 @@ flowchart TD
   t2 --> park
   t3 --> park
   t4 --> park
-  live --> kv
-  park --> kv
-  live --> ss
+  live --> mac
+  park --> mac
+  mac --> kv
+  kv --> ss
 ```
 
 A pack is one JSON file with detections, their sources and its licence. The file is checked as a whole first; a wrong header stops the install. Then every detection is
-tried on this Splunk, one test after the other. What fails is parked and says why; the rest is grouped by log source into hourly searches. A search that would delete,
+tried on this Splunk, one test after the other. What fails is parked and says why; the rest is grouped by log source into hourly searches. Nothing is changed before every detection was tried: a Splunk that does not
+answer stops the install, and an installed version stays. A search that would delete,
 write, send or run anything is refused before it is ever run. Removing the pack takes its searches, detections and macros away; the alerts it opened stay.
 
 ---
 
 [Contents](README.md) | [Back: Features, in the order they were made](02-features-in-the-order-they-were-made.md) | [Next: Developer manual](04-developer-manual.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

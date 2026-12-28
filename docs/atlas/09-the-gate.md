@@ -114,7 +114,7 @@ store.
 | 404 | `the gate does not serve '<name>'` | not in `RULES` |
 | 413 | `the request is too large`, `too many records to filter in one read; narrow the query` | `BODY_MAX`, `SCAN_MAX` |
 | 500 | `the gate failed; nothing was read or changed by it` | unexpected error |
-| 503 | `the gate could not read <what> (HTTP <n>)` | Splunk did not answer |
+| 503 | `Splunk did not say who is asking (HTTP <n>)` when that `<n>` is 500 or more; `the gate could not read <what>`, with `(HTTP <n>)` or `(no answer)` when there is a reason; for a collection followed by `Splunk's KV store cannot be read right now: it is still starting, or it does not answer. Wait a minute and try again.` | Splunk did not answer, or the answer was not the record or list that was asked for. Only a 404 counts as "none saved" |
 
 
 ### 5.6 Who uses it
@@ -126,4 +126,4 @@ Pages ask `op=whoami` once per page view and send a client user's reads and writ
 
 [Contents](README.md) | [Back: 4. Data layouts](08-data-layouts.md) | [Next: 6. Page scripts](10-page-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

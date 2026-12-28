@@ -892,7 +892,7 @@ Everything here happens in **Setup > Detection packs**. The section has three pa
  |  ...  | 1.0.0   | CC0-1.0 | 3 live 0 parked | on    | [Switch off] [Remove]        |
  |                                                                                    |
  |  Packs that come with the app                                                      |
- |  Pack | Version | Licence | Detections | [Look at it]                              |
+ |  Pack | Version | Licence | Detections | [Look at it]      [Install all packs]     |
  |                                                                                    |
  |  Install a pack from a file   [ choose file ]                                      |
  |------------------------------------------------------------------------------------|
@@ -902,7 +902,7 @@ Everything here happens in **Setup > Detection packs**. The section has three pa
 
 The table **Built-in pack** counts the detections that came with the app, by the rule set they are from. **Live** runs now. **Waiting** is ready and
 starts when Setup finds its logs, or when Splunk's Common Information Model add-on is installed. **Parked** does not run; the Detections page says
-why.
+why. Above it stands the box **Detections**: when the app came without them, its button fetches them, and the shelf of packs with them (Setup, 3.10).
 
 
 #### Installing a pack step by step
@@ -1061,7 +1061,7 @@ You may want to change a threshold in one of them. Do not keep the pack's `id` f
 | Alerts in the queue | stay | stay |
 | Undo | **Switch on** | install the file again |
 
-**Remove** asks for a second click within six seconds.
+**Remove** asks for a second click within six seconds. Both buttons read the list of installed packs first. When it cannot be read, or the pack is not in it any more, nothing is changed and the page says so.
 
 ```mermaid
 stateDiagram-v2
@@ -1078,7 +1078,8 @@ stateDiagram-v2
 #### Packs that come with the app
 
 They lie on the shelf and do nothing until they are installed. "Set everything up and check it" installs the two marked with a star.
-**Install all packs** installs every one that is missing or installed in an older version. A newer installed one stays: "Left as they are, because the installed version is newer: ...".
+**Install all packs** installs every one that is missing or installed in an older version, one after another, and fetches the detections first when the app came without them. A newer installed one stays: "Left as they are,
+because the installed version is newer: ...". At the end it says "Installed 4 packs: ... detections live, ... parked." and names each pack that could not be installed, with the reason; press it again for those.
 
 | Pack | What it finds | Needs | Good to know |
 |---|---|---|---|
@@ -1210,7 +1211,7 @@ The pack can be installed; this detection will not run.
 |---|---|---|
 | is not an object | A text or a number stands where `{ }` should. | |
 | id: letters, digits and _ . - only, 2 to 81 characters | Missing, a single character, or a space in it. | |
-| id is used twice in this pack | Two detections with one id. | Give the second one an id of its own. Do this before you install: both share one record in the list, so the page may show the wrong one. |
+| id is used twice in this pack | Two detections with one id. | Give the second one an id of its own. If you install it as it is, the one that is live keeps the id, and the parked one is listed with `~2` behind it. |
 | title: 3 to 200 characters | | |
 | severity must be critical, high, medium or low | Missing, `High` with a capital letter, or `informational`. | |
 | mitre: technique ids like T1059 or T1059.001 | The name of a technique or tactic instead of its number. | |
@@ -1258,10 +1259,11 @@ The reasons:
 
 | Message | Reason | Cure |
 |---|---|---|
-| Could not read the installed packs: ... | The KV store is starting, or Splunk refused it. | "This page looks again by itself.": wait, it does so for about three minutes. Then reload the page. After a refusal sign in again as admin. |
-| Could not read them: ... | The same, for the parked ones. | Reload the page. |
+| Could not read the installed packs: ... | The KV store is starting, or Splunk refused it. | "This page looks again by itself.": wait, it does so for about three minutes. Then, and after a refusal, press **Read again**; after a refusal sign in as admin first. |
+| Could not read them: ... | The same, for the parked ones. | Click the number again. |
 | No record says which. Install the pack again to try every detection. | The parked ones have mistakes that did not allow a record, for example a wrong id or severity. | Choose the file again: the preview names them under **Will be parked**. |
-| Not changed: ... | Switching on or off failed for a search. | Press the button again. |
+| Not changed: ... | The list of installed packs could not be read, the pack is not in it any more, or switching failed for a search. | Press the button again. |
+| Not removed: ... Nothing was changed. | It stopped before anything was deleted. | Wait a minute, press **Remove** again. |
 | Not removed completely: ... | A search, the detections or a source could not be deleted. The pack stays in the list, so that you can remove it again. | Press **Remove** again. |
 
 
@@ -1279,4 +1281,4 @@ The reasons:
 
 [Contents](README.md) | [Back: Packs, alerts and clients](08-packs-alerts-and-clients.md) | [Next: B. An alert of your own](10-an-alert-of-your-own.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

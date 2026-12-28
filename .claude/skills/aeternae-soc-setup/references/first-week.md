@@ -1,6 +1,6 @@
 # The first day and the first week
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ## 4. The first day and the first week
 
@@ -120,11 +120,12 @@ Print this and fill in the last column after a week.
 
 | Where | Number | Healthy | Yours |
 |---|---|---|---|
-| Engine health | **Detection searches** | 509, or 516 with the Common Information Model add-on | |
-| Engine health | **Runs**, 24 hours | About 12,200 (each search once an hour) | |
+| Engine health | **Detection searches** | 509, or 516 with the Common Information Model add-on, plus the searches of the packs you installed (Okta 4, Panther 12) | |
+| Engine health | **Runs**, 24 hours | 24 for each of these searches: about 12,200, and 380 more with the two packs of the first run | |
 | Engine health | **Failed or skipped runs** | 0. A few after a restart are normal | |
 | Engine health | **Longest run** | Under 120 seconds; above it turns orange | |
 | Engine health | **Queue errors** | 0 | |
+| Engine health | **Runs held / filed later** | 0 / 0. After an outage of Splunk's store the second number follows the first (5.3) | |
 | Engine health | **Too noisy** | 12. These are parked, nothing to do | |
 | Engine health | **Never tried on real logs** | About 5,300. Nobody has measured on your Splunk; it only means: expect to tune | |
 | Engine health | **Threat lists** | Six lines, all "ok" | |

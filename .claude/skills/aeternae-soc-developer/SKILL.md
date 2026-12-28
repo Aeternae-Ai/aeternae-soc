@@ -6,14 +6,14 @@ license: GPL-3.0-only, full text in LICENSE
 
 # Changing the code of Aeternae SOC
 
-Aeternae SOC is a Splunk app: scheduled detections open alerts in a queue, people and an AI work them. This skill is for its source. It belongs to version 0.11.0 build 176; `default/app.conf` says
+Aeternae SOC is a Splunk app: scheduled detections open alerts in a queue, people and an AI work them. This skill is for its source. It belongs to version 0.11.0 build 183; `default/app.conf` says
 what you have. On another build the names mostly stay, line numbers and limits may not: search the source for the name and believe the source.
 
 You need the source tree (with `tests/` and `pipeline/`), not only the installed app. A change made inside an installed app is gone with the next upgrade. Without the tree, say what you could not look at.
 
 | Folder | Holds |
 |---|---|
-| `aeternae_threat_hunting/bin/` | commands, alert action `aeth_queue.py`, gate `aeth_gate.py`, shared rules `aeth_access.py`, AI profiles `souls/` |
+| `aeternae_threat_hunting/bin/` | commands, alert action `aeth_queue.py` with `aeth_hold.py` (rows that wait), gate `aeth_gate.py`, shared rules `aeth_access.py`, AI profiles `souls/` |
 | `aeternae_threat_hunting/appserver/static/` | page scripts, ticket system descriptions, `packs/` |
 | `aeternae_threat_hunting/default/`, `metadata/default.meta` | conf files, pages (`data/ui/views/`), permissions |
 | `pipeline/`, `tests/`, `tools/check_app.py` | detection pipeline and own rules, offline tests, package check |
@@ -27,7 +27,7 @@ Two things that mislead:
 
 ```text
 $ python3 scripts/find.py --kind function rules_off
-rules_off  aeternae_threat_hunting/bin/aeth_queue.py:259  [function]  rules_off(sd)
+rules_off  aeternae_threat_hunting/bin/aeth_queue.py:388  [function]  rules_off(sd)
     <what it does>
 ```
 
@@ -54,6 +54,10 @@ A fault fixed on one side only is the most common wrong fix here: the page shows
 | Model of job board and burnout mode | `board_settings()` in `aeth_ai.py` | `boardModel()` in `setup_token.js`, `swarmModel()` in `aeth_jobs.js` | the two scripts with each other, `test_discover.js` |
 | Capabilities that break the client split | `SPLIT_BREAKERS` in `aeth_access.py` | the same name in `setup_token.js` | `test_discover.js` |
 | What a pack may hold | `packs.py` (`WRITES`, `check()`) | `aeth_packs.js` | **no test compares the two `WRITES` lists**: do it by eye |
+
+**What cannot be read is not empty.** Every read of the store has four ends: there, not there (404, the only one that may mean "empty"), refused (401, 403), not readable now. From the last two nothing is concluded and
+nothing is written; a record counts only with the key that was asked for, a search only with its list of results. Use `_record()`, `is_record()` and `not_readable()` in `aeth_access.py`, `read_again()` and `listed()` in
+`aeth_data.py`, `aethReadAgain()` and `aethRecord()` in `setup_token.js`. A read may be repeated, a write is not sent twice on a guess.
 
 The block between `/*clients:start*/` and `/*clients:end*/` is the same text in `aeth_triage.js`, `aeth_jobs.js` and `aeth_tuning.js`; one letter of difference fails `test_discover.js`. Change one,
 copy it to the others. Limits spread further than functions: before you change a number, `grep` for the number and for the field in `bin/`, `appserver/static/` and `TENANCY.md`.
@@ -85,8 +89,8 @@ copy it to the others. Limits spread further than functions: before you change a
 6. **Ship it.** A line in `CHANGELOG.md`, with "Do once:" if an admin has to act after the upgrade. For a package of your own raise the build in **two** files, or `test_discover.js` fails:
 
    ```sh
-   sed -i 's/^build = 173$/build = 174/' aeternae_threat_hunting/default/app.conf
-   sed -i 's/"build": "173"/"build": "174"/' aeternae_threat_hunting/appserver/static/aeth_manifest.json
+   sed -i 's/^build = 183$/build = 184/' aeternae_threat_hunting/default/app.conf
+   sed -i 's/"build": "183"/"build": "184"/' aeternae_threat_hunting/appserver/static/aeth_manifest.json
    cd pipeline && python3 -m aeth_pipeline package      # writes state/aeternae_threat_hunting.tgz
    ```
 
@@ -95,13 +99,16 @@ copy it to the others. Limits spread further than functions: before you change a
 
 | Part changed | Tests to run first (`tests/`) |
 |---|---|
-| `aeth_queue.py` | `test_queue` `test_governor` `test_tuning` `test_tenancy_queue` `test_tenancy_policy` `test_tenancy_volume` `test_fixpass` |
+| `aeth_queue.py`, `aeth_hold.py` | `test_queue_hold` `test_queue` `test_governor` `test_tuning` `test_tenancy_queue` `test_tenancy_policy` `test_tenancy_volume` `test_fixpass` |
 | `aeth_access.py`, `aeth_gate.py`, `aeth_q.py`, `aeth_mine.py` | `test_access` `test_gate` `test_0114` `test_jobboard` |
 | `aeth_ai.py` | `test_ai` `test_jobboard` `test_access` `test_tenancy_services` |
 | `aeth_ticket.py` | `test_ticket` `test_ticket_systems` `test_tenancy_services` |
 | `aeth_hudson`, `aeth_okta`, `aeth_data`, `aeth_backup`, `aeth_replay`, `aeth_optimize` | the test of the same name; Hudson also `test_fixpass`; Optimizer page `test_optimize_ui.js` |
-| `aethenrich.py`, `aeth_osint.py` | no test runs their work: write one with a stand-in for the network, or say that it was not tested |
-| any page script; a view; Setup | `node tests/test_discover.js`; `test_views`, `test_0106` |
+| `aeth_detections.py` | `test_detections` |
+| `aethenrich.py` | `test_tenancy_services` (its cache and keys); no test runs the providers' answers |
+| `aeth_osint.py` | no test runs its downloads: write one with a stand-in for the network, or say that it was not tested |
+| any page script; a view; Setup | `node tests/test_discover.js`; `test_setup_failures.js`, `test_packs_failures.js`, `test_pages_failures.js` (a Splunk that cannot answer); `test_views`, `test_0106` |
+| `tools/check_app.py` | `test_check_app` |
 | `pipeline/aeth_pipeline/` | `test_pipeline` `test_packs` `test_texts` `test_worker` `test_tenancy` `test_replay` |
 | a rule in `pipeline/rules/aeth/` | `python3 -m aeth_pipeline lint` (in `pipeline/`), 15 seconds |
 

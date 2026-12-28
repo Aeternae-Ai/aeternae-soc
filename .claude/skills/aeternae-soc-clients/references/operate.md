@@ -1,6 +1,6 @@
 # Working the queue for many clients, changing and removing
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ### C.8 Working the queue for many clients
 
@@ -52,6 +52,7 @@ So **Off** is right for a pause: a contract on hold, a client in the middle of a
 | Change | What to know |
 |---|---|
 | **The name** | Change it in the row, save. Lists show the new name for old alerts too, because they know the client by its id. |
+| **Anything, after an outage** | First look whether rows wait to be filed (**Runs held / filed later** on Engine health). Saving the clients then can keep rows out of the queue: "Rows that wait to be filed" in 5.3. |
 | **A new index** | Add it to **Indexes**, save, then **Setup > Data**: **Scan again**, **Add new index**. If the client has a role: **Setup > Access**, **Create or update the role** again, or its users cannot search the new index. |
 | **From a shared index to one of its own** | Create the index, point the senders to it, add it to the client. The host patterns must go, but as long as the old index is still in the list they are needed. So wait until the old index has no more new events; then change both in one save. |
 | **Two clients become one** | Add the indexes of the second to the first and remove the second in the same save. Alerts of the second keep its name. |

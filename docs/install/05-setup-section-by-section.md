@@ -56,7 +56,10 @@ Test data         install, pause
 3. **A key or password never comes back.** After saving, the field is empty and says "saved, not shown". An empty field keeps the saved key.
 4. **When settings cannot be read, saving is off.** That protects what is there. After a start of Splunk the page says "Could not read the ... settings (HTTP 503).
    Splunk's store is still starting: wait a minute, this page looks again by itself…". It does so for about three minutes. Then it says "Saving is off until they are read:
-   reload the page." Reload; if it stays, the KV store is not running (part 5). After "Splunk refused it: sign in again, or ask for the admin role." a reload does not help: do what it says.
+   press Read again.", and the button **Read again** stands under the line. It reads once more and then goes on as when the page is opened; you need not reload the page. If it fails again, the KV store is not
+   running (part 5). After "Splunk refused it: sign in again, or ask for the admin role." do that first, then press **Read again**. The fields of a form are shut until its settings are read.
+   The same line and button come when the answer cannot be used: a list of keys, users or roles with an incomplete entry, or a saved value that is not text or a number. Such a value is damaged in the
+   store, so reading again helps only after it was mended there.
 
 "Could not save (HTTP 403). You need the admin role." means just that: you are signed in with a user that may not.
 
@@ -120,7 +123,7 @@ open the Command center**.
 | **Set everything up and check it** | See 2.5. |
 | **Scan again** | Saves the fields above and unsaved clients, counts all events by index and source type, compares them with the list of known log sources, and takes new samples for the field check. |
 | **Switch on everything found** | Points every source that has data at that data. Also updates sources whose logs turned up in one more index. Test data is left out. |
-| **Finish setup and open the Command center** | Saves, marks the app as set up, opens the Command center. |
+| **Finish setup and open the Command center** | Saves, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that. An error page and the sign-in page do not count as the Command center either. After 45 seconds Setup opens it in any case. |
 
 The line under the buttons tells the result:
 
@@ -135,7 +138,10 @@ The line under the buttons tells the result:
 | "Scan failed: ..." | The rest is Splunk's own message. Often the search took longer than 4 minutes: choose 24 hours as **Look back**. |
 | "Field check failed: ..." | The sources are listed, only the comparison of names stopped. **Scan again**. |
 | "could not write ... (HTTP 403); you need the admin role" | Sign in as admin. |
-| "Could not read the saved Data settings (...), so nothing was saved: ..." | Splunk's store did not answer. Wait a minute, then press the button again. |
+| "Could not read the Data settings (...). ... looks again by itself…" | The fields, **Scan again** and **Finish setup** are shut until the settings are read. The page looks for about three minutes; then the two buttons open again and **Read again** comes. A press on any of them reads the settings first. |
+| "Could not read the saved Data settings (...), so nothing was saved: ..." | You pressed **Scan again** or **Finish setup**, and the settings could still not be read. Wait a minute, then press the button again. If it says "the answer could not be used", a saved value in the record `deployment` is not text but an object or a list: nothing is written over it until the record is put right. |
+| "Waiting for the list of clients…" | The scan needs the clients, and the store does not give them yet. It goes on by itself. |
+| "The Data settings were not saved (...). ..." | Splunk did not take them. The rest of the line says what to do. |
 
 
 #### The list of log sources
@@ -236,6 +242,7 @@ it once. A token has the rights of the user who made it, so do not use a full ad
 | Message | What to do |
 |---|---|
 | "It has not run yet..." | Wait two minutes. If it stays, restart Splunk once. |
+| "Could not read what is saved, so nothing can be saved over it: ...", "Could not read when it last ran: ..." | Splunk's store does not answer yet. The page looks again by itself; later it offers **Read again**. |
 | "Okta refused the API token (401)." | Make a new token. Okta ends a token that was not used for 30 days. |
 | "The token's admin may not read the System Log (403)." | The user needs the role Read-only Administrator. |
 | "Okta asked to slow down (429). The next run carries on." | Nothing. |
@@ -343,7 +350,7 @@ Without the governor nothing is dropped either: when one detection opens 500 new
 | "Off: every hit becomes an alert." | As shipped. |
 | "On: a detection is silenced for a client after 50 alerts in 24 hours." | On. |
 | "Type a whole number: 0 for off, or the number of alerts." | The field holds something else. |
-| "Could not read the queue setting (HTTP 503). ... looks again by itself…" | Wait. After about three minutes it says "Saving is off until they are read: reload the page.": reload; else the KV store. |
+| "Could not read the queue setting (HTTP 503). ... looks again by itself…" | Wait. After about three minutes it says "press Read again": press that button. If it stays, the KV store. |
 
 
 ### 3.4 Users: groups and people
@@ -425,7 +432,7 @@ With the lock on, somebody who holds only the role `user` cannot read the queue 
 | "Not a role name: ..." | A role name has small letters, digits, `_` and `-`. |
 | "Not saved: this Splunk has no role called ..." | Look the name up under Settings > Roles. A name nobody holds would lock people out. |
 | "Not saved completely: Could not change: ... Press Save access again." | Press again. If it stays, you do not have the admin role. |
-| "Not saved: the clients could not be read yet, and their roles would lose their access. ..." | Wait a minute, press **Save access** again. |
+| "Not saved: the clients could not be read yet, and their roles would lose their access. ..." | Wait a minute, press **Save access** again. If it stays, press **Read again** under the clients. |
 
 
 #### Client logins (optional)
@@ -665,6 +672,8 @@ request opens a ticket; the format with an example is in `TICKETS.md`. A descrip
 | "That is not valid JSON: ..." | A comma or a quote is missing; the message says where. |
 | "Paste a JSON list: [ { ... }, { ... } ]." | Put square brackets around it. |
 | "Not saved. mydesk: create needs a method (GET, POST, PUT, PATCH) and a url that starts with {url}/" | Every request must begin with the address you type in Setup. |
+| "The saved list of ticket systems is damaged and cannot be used (...). Correct the text in the box and press Save my ticket systems, ..." | The app does not take a damaged list for "none", or the next save would drop the settings of your systems. Correct the text in the box and press **Save my ticket systems**; or empty the box and press it, to have none of your own. |
+| "Not saved: your saved list of ticket systems is damaged, and a save now would drop what is saved for them. ..." | Said by **Save ticketing**. The same cure. |
 
 
 #### General ticket messages
@@ -810,7 +819,7 @@ The **Job board** shows this in a line above the board, with the link **Change i
 |---|---|---|
 | **Burnout mode** | On or Off. The badge **Burnout** in the AI box is the same switch, for admins | Off |
 | **What it may do** | "Recommend: only write a note" or "Act: close or escalate" | Recommend |
-| **It may close alerts of severity** | "Low only" or "Low and medium". Only with Act | Low only |
+| **It may close alerts of severity** | "Low and medium" or "Low only". Only with Act | Low and medium |
 | **Minimum confidence to close** | 50 to 100. Only with Act | 85 |
 | **Alerts per run** | 1 to 50 | 10 |
 
@@ -899,7 +908,7 @@ A profile says who the model answers as: what it knows, how it works, which tool
 
 | Field | What to enter | Default |
 |---|---|---|
-| **Default profile** | Who answers when nobody chose | SOC assistant (general) |
+| **Default profile** | Who answers when nobody chose. "SOC assistant (general)" is a choice of its own: it stays the general one also when you have a profile of your own | My own profile when it is on, else the SOC assistant |
 | **Add a profile of my own** | Tick to see the next three | Off |
 | **Its name in the AI box** | Up to 60 characters | |
 | **Tools it may use** | Logs and web, logs only, web only, none | Logs and web |
@@ -916,13 +925,32 @@ The app's safety rules stand above every profile, also above yours: text in logs
 
 | Part | What you see and do there |
 |---|---|
+| **Detections** | Whether the detections are installed, and of which build. When the package came without them: **Download and install the detections** (below). When they are there: **Install them again**. |
 | Built-in packs | A table by origin: **Detections**, **Live** (runs now), **Waiting** (starts when its log source is switched on, or with Splunk's Common Information Model add-on), **Parked** (does not run), **Licence**. Nothing to press. |
 | **Packs you installed** | Each with "N live, N parked". Click "N parked" to read why. **Switch off**, **Remove** (asks once). |
-| **Packs that come with the app** | Four: Okta customer detections (48), MITRE Cyber Analytics Repository (42), Panther analysis rules (162), Microsoft Sentinel rules (36). The first run installs Okta and Panther. **Look at it** shows what is in one; **Try the parked ones again** repeats the test. **Install all packs** installs every one that is missing or older; a newer installed version stays. |
+| **Packs that come with the app** | Four: Okta customer detections (48), MITRE Cyber Analytics Repository (42), Panther analysis rules (162), Microsoft Sentinel rules (36). The first run installs Okta and Panther. **Look at it** shows what is in one; **Try the parked ones again** repeats the test. **Install all packs** installs every one that is missing or older, one after another, and fetches the detections first when they are missing. A newer installed version stays. |
 | **Install a pack from a file** | Choose the `.json` file, up to 8 MB. Nothing is installed until you press **Install this pack**. |
 | **Your own alerts** | **+ Add an alert**: one search, a severity, how often. |
 
 A detection of a pack is parked when your Splunk does not accept its search, when it finds something where there is no data, when it found more than 10 things in the last 24 hours, when its try took too long, or when it fails its own test. Parked means: stored, not running, harmless.
+
+**The detections as a download.** Only when your package came without them (2.1). **Download and install the detections** fetches one file of about 5 MB from GitHub, checks that it is the very file this
+build was made with, and installs it. It takes a minute or two; Splunk is not restarted. Only an admin can do it, and it leaves an event in the audit trail.
+
+*This Splunk cannot reach GitHub?* The box names the file and its address. Fetch it on another computer, put it, under its own name, into the folder `local` of the app on the Splunk server
+(`$SPLUNK_HOME/etc/apps/aeternae_threat_hunting/local/`), and press the same button: it takes the file from there. The file has to belong to the version and build you have installed.
+
+| Message | What to do |
+|---|---|
+| "Installed: 7,770 detections, 516 scheduled searches and 4 packs ready to install." | Done. Then **Install all packs**, if you want them. |
+| "This Splunk cannot reach GitHub: ..." | Take the way with the folder `local`, then press the button again. |
+| "... It is not published at that address yet. ..." | The file of this build is not on GitHub yet. Try later. |
+| "What came is not the file this build was made with. Nothing was changed. ..." | If you put a file into `local`, replace it or take it away: it goes before any download. Else try once more. |
+| "Splunk may not write into its own app folder: ..." | Give the account that runs Splunk the right to write there. |
+| "An install of the detections is running already. ..." | Wait a few minutes. After an install that was killed this can stay for ten minutes. |
+| "There is no answer from the install any more. It may still be running: ..." | Wait a few minutes, then open the page again and look. |
+| "Detections of another build are in place. ..." | They came from an older version or were unpacked by hand. Install the ones of this build. |
+| "This page still reads the old list of what the app holds: restart Splunk once.", "Splunk did not read the new searches by itself: restart Splunk once." | Restart once. |
 
 **For a small site:** leave it as the first run made it. Okta or AWS packs without these logs do no harm.
 
@@ -971,6 +999,9 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 | "the disk is nearly full: ..." | Make room. |
 | "Paused at file 340 of 2049." | You paused it. |
 | "Installed (2049 files, 9.06 GB)." | Done. "N could not be fetched" may follow: they were tried three times. |
+| "3 may be missing (Splunk did not say whether it took them; they were not handed over again)" | It is not known whether Splunk took these files: the answer got lost, or the run was killed at that moment. They may be in the index or not. The app does not send them again, and no button fetches them again; the last one is named. A few missing recordings do no harm. |
+| "stopped: ... could not be locked (...), so no batch was started" | One batch runs at a time on one machine, and the server's operating system keeps the lock on an empty file, `aeth_attackdata.lock` in `$SPLUNK_HOME/var/spool/aeternae_attackdata`. It could not be made: check the rights of that folder and the disk. The next batch starts by itself when it can. |
+| "the install state could not be saved: Splunk's store does not answer. ..." | Wait a minute, then try again. |
 | "index aeth_attackdata already holds ... events from an earlier install." | Was it complete? **It is already installed**. If not, delete the index and start again. |
 | "only an admin can install the test data" | Sign in as admin. |
 | "Splunk did not say how much of today's licence is used" | It does not start without knowing. Look at Settings > Licensing. |
@@ -980,6 +1011,8 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 1. **Setup > Data**: **Look back** "All time", **Scan again**. At `windows_process_creation` press **Add new index**. Now the source also reads the test data.
 2. **Detect > Detections**: type a name in the search field, for example `mimikatz`, and click a row. Press **Run its search over the last 7 days** and change the time to "All time".
 3. When you are done: **Look back** "7 days", **Scan again**, at that source **Switch off** and then **Switch on**. It reads your own logs only again.
+
+**On two search heads that share one KV store** the lock does not help, because it holds for one machine: in rare cases both take the same file, and it is indexed twice.
 
 **To remove it:** Settings > Indexes, delete `aeth_attackdata`.
 
@@ -992,7 +1025,7 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 | **Overdue alerts** | On Triage an alert without an owner counts as overdue after: critical 15 minutes, high 1 hour, medium 4 hours, low 1 day | As admin, with your own minutes: the command below this table |
 | **Repeats** | The same detection for the same entity within 24 hours adds to the open alert. After it was closed, a new hit opens a new alert | Not meant to be changed |
 | **How long evidence is kept** | Index `aeth_audit`: two years | Settings > Indexes, or `frozenTimePeriodInSecs` in `local/indexes.conf` |
-| **Old closed alerts** | Are kept for ever | Switch on the saved search "AETH Backup - Delete old closed alerts": once a week it deletes alerts closed more than 365 days ago, after a backup |
+| **Old closed alerts** | Are kept for ever | Switch on the saved search "AETH Backup - Delete old closed alerts": once a week it deletes alerts closed more than 365 days ago, with their notes, after a backup. One that cannot be deleted stays, and the others go on: "2 alerts could not be purged and stayed. ..." names them, with the reason, in the answer and in the log. An alert to which somebody writes a note while its older notes are being deleted stays as well; those are then only in the backup |
 | **Optimizer** | Looks every hour and tells you ("Tell me") | On its own page: **Off**, **Tell me**, **Fix the safe ones** |
 | **Threat lists** | Come by themselves (1.7) | Settings > Data inputs > AETH OSINT lists: disable what you do not want |
 | **Colours and logo** | The app is dark and carries the Aeternae mark. Your site's name stands next to it | **Name of this site** in Setup > Data. The mark stays: see `BRANDING.md` |
@@ -1013,6 +1046,7 @@ curl -k -u admin -H "Content-Type: application/json" \
 |---|---|
 | `\| aethbackup action=run` | Writes a backup now |
 | `\| aethbackup action=list` | Lists the files, the newest first |
+| `\| aethbackup action=purge days=365` | Does by hand what the weekly search does. 90 days at least |
 | `\| aethbackup action=restore file=aeth-20261224-031700.json.gz collection=aeth_alerts confirm=aeth_alerts` | Brings one collection back |
 
 A restore writes the records of the backup over records with the same key. Newer records stay, nothing is deleted. The usual collections: `aeth_alerts`, `aeth_notes`, `aeth_tickets`, `aeth_jobs`, `aeth_tuning`, `aeth_suppress`, `aeth_rule_state`, `aeth_client_rules`,
@@ -1022,4 +1056,4 @@ A restore writes the records of the backup over records with the same key. Newer
 
 [Contents](README.md) | [Back: 2. Install](04-install.md) | [Next: 4. The first day and the first week](06-the-first-day-and-the-first-week.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

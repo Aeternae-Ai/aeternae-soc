@@ -2,7 +2,7 @@
 
 # About this atlas
 
-This book describes **Aeternae SOC 0.11.0 (build 176)**: a security operations center that runs inside Splunk. It is for people who read, change or check the code, and for AI models that work on it.
+This book describes **Aeternae SOC 0.11.0 (build 183)**: a security operations center that runs inside Splunk. It is for people who read, change or check the code, and for AI models that work on it.
 
 This is the **public release** edition. It covers exactly what the public release contains.
 
@@ -24,10 +24,10 @@ This is the **public release** edition. It covers exactly what the public releas
 
 ## How far to trust it
 
-* **Names, files, line numbers, signatures, sizes and checksums** were read from the source by a program at the moment this book was built. They match version 0.11.0, build 176, and no other.
-* **Dates** are commit times from the project's git history. The history begins on 20 December 2026 (UTC); work done before that is not in it.
-* **Descriptions and diagrams** were written by AI agents that read the code. A program checked that no entry is missing. A second reader compared 400 of the function descriptions, picked at random, with the code: 383 were right, 11 imprecise and 6 wrong. Those 17 were corrected; expect a similar share, about 4 in 100, among those that were not checked. Where a description and the code disagree, the code is right.
-* **Not listed one by one:** functions without a name (callbacks written in place), and the code of others that ships with the app (the Splunk SDK for Python in `aeternae_threat_hunting/bin/lib`).
+* **Names, files, line numbers, signatures, sizes and checksums** were read from the source by a program at the moment this book was built. They match version 0.11.0, build 183, and no other.
+* **Dates**: what the books of build 176 already dated keeps the date they gave, the time of its first commit in the project's history, which begins on 20 December 2026 (UTC); everything newer has the time of its first commit in the public repository.
+* **Descriptions and diagrams** were written by AI agents that read the code. A program checked that no entry is missing. Of the 3,609 entries for functions, 2,161 were taken over from the books of build 176, because their code has not changed since. For the other 1,448, new or changed, the code was read and the description written, or, where it still held, kept. Of those written for the first state of build 183, 100 picked at random were compared with the code once more by the AI agent that had written them, not by an independent reader: 97 were right and 3 imprecise. After the changes that followed, an AI reader that had not seen the work read 72 rows, picked at random by a script from the 227 rows whose name, signature or description was new or changed by then: 68 were right and 4 wrong. It also judged 73 changed sentences of the installation manual: 62 were right, 6 wrong, and 5 it could not tell from the code, because they say what was measured on a Splunk or how an earlier build behaved. Of the 6, 5 were corrected; 1 has become true, because the code was repaired. What was found wrong or imprecise in the rows was corrected. The other 155 of the 227 rows were not read by an independent reader. The 22 rows and the manual passages of the last changes after that were read against the code by the AI session that reviewed the release, not by that reader. Expect some more faults among the rows that were not compared again. Where a description and the code disagree, the code is right.
+* **Not listed one by one:** functions without a name (callbacks written in place), and the code of others that ships with the app (the Splunk SDK for Python and the two small libraries it needs, in `aeternae_threat_hunting/bin/lib`).
 
 
 ## For AI models
@@ -40,4 +40,4 @@ This is the **public release** edition. It covers exactly what the public releas
 
 [Contents](README.md) | [Next: Features, in the order they were made](02-features-in-the-order-they-were-made.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

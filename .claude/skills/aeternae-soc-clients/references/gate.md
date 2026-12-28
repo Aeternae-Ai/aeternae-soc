@@ -1,6 +1,6 @@
 # The gate: how a request of a client user is checked
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 **Contents.** 1.6 The default client; 1.7 Who may call what; 5. The gate; 5.1 Addresses; 5.2 Request; 5.3 How a request is checked; 5.4 What a client user may call; 5.5 Responses; 5.6 Who uses it; 5. Access and client separation; 5.1 Who reaches the queue, and how; 5.2 How an event gets its client
 
@@ -68,6 +68,7 @@ Permissions of the commands, from `metadata/default.meta`, and the check each co
 | `aethhudson` | every role | reads the password store itself, so in practice admin and the scheduler | yes |
 | `aethbrand` | every role | none | yes |
 | `aethdata`, `aethbackup`, `aethreplay` | admin | `admin_all_objects` | no |
+| `aethdetections` | admin | `admin_all_objects`, for `status` too; the scheduler does not run it | no |
 | `aethoptimize` | every role | `status`: SOC; all other actions: `admin_all_objects` or the scheduler | no |
 | `aeth_queue` | alert action, shared with all apps | none: runs with the rights of the search's owner | yes |
 
@@ -181,7 +182,7 @@ store.
 | 404 | `the gate does not serve '<name>'` | not in `RULES` |
 | 413 | `the request is too large`, `too many records to filter in one read; narrow the query` | `BODY_MAX`, `SCAN_MAX` |
 | 500 | `the gate failed; nothing was read or changed by it` | unexpected error |
-| 503 | `the gate could not read <what> (HTTP <n>)`; for a collection followed by `Splunk's KV store cannot be read right now: it is still starting, or it does not answer. Wait a minute and try again.` | Splunk did not answer |
+| 503 | `Splunk did not say who is asking (HTTP <n>)` when that `<n>` is 500 or more; `the gate could not read <what>`, with `(HTTP <n>)` or `(no answer)` when there is a reason; for a collection followed by `Splunk's KV store cannot be read right now: it is still starting, or it does not answer. Wait a minute and try again.` | Splunk did not answer, or the answer was not the record or list that was asked for. Only a 404 counts as "none saved" |
 
 ### 5.6 Who uses it
 
@@ -255,6 +256,6 @@ flowchart TD
 ```
 
 A client record says which data is the client's: index patterns, and if needed host, source type and server patterns. One save writes the lookup tables, a search
-macro for that client and, on request, a Splunk role that can search only the client's indexes. The most specific pattern wins; a row that no client
+macro for that client and, on request, a Splunk role that can search only the client's indexes. A client's own evidence index comes before every pattern; then the most specific pattern wins; a row that no client
 claims belongs to the site itself. From then on the id travels with the row into the alert, the evidence, the tasks, the tuning and the ticket. One client's
 exclusion or mute is never applied to another client's rows.

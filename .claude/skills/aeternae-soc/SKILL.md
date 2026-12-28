@@ -7,7 +7,7 @@ license: GPL-3.0-only, full text in LICENSE
 # Aeternae SOC: where to look
 
 Aeternae SOC is an app inside a user's own Splunk: scheduled detections open alerts in a queue, people and an AI work them, tickets go out. This skill holds no answers. It sends you
-to the one page that does. It belongs to version 0.11.0 build 176.
+to the one page that does. It belongs to version 0.11.0 build 183.
 
 1. Find the line that fits in the table. Open that skill's `SKILL.md` and follow it: it has the rules for its kind of work.
 2. Read the one reference file it names, not all of them. The files are long because they are complete.
@@ -64,7 +64,7 @@ Take the skills one after the other and say which step you are in. Do not mix th
 * Take names of fields, macros, buttons and messages from the skills or from the user's screen. Not found means: say so.
 * No password, key or token in the chat, a search or a file. They are typed into Setup.
 * Say before a step what it changes and how to undo it. Say at the end what you could not check.
-* The app was made and tested on Splunk Enterprise 9.0.0 on Windows. It has not been tested on Splunk 10. Something is off there, or works: that is worth an issue
+* The app was made and tested on Splunk Enterprise 9.0.0 on Windows, up to build 180. Build 183 was run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without data. Something is off, or works, on another one: that is worth an issue
   (https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) with version, build and edition, without names, keys or log lines.
 * An endpoint sensor of the owners is announced as a separate commercial product. It is not in this app. Questions go to director@aeternaeresearch.com.
 

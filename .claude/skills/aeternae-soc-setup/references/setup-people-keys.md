@@ -1,6 +1,6 @@
 # Setup: clients in short, noise governor, users, access, keys
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ### 3.3 Clients, and the noise governor
 
@@ -44,7 +44,7 @@ Without the governor nothing is dropped either: when one detection opens 500 new
 | "Off: every hit becomes an alert." | As shipped. |
 | "On: a detection is silenced for a client after 50 alerts in 24 hours." | On. |
 | "Type a whole number: 0 for off, or the number of alerts." | The field holds something else. |
-| "Could not read the queue setting (HTTP 503). ... looks again by itself…" | Wait. After about three minutes it says "Saving is off until they are read: reload the page.": reload; else the KV store. |
+| "Could not read the queue setting (HTTP 503). ... looks again by itself…" | Wait. After about three minutes it says "press Read again": press that button. If it stays, the KV store. |
 
 
 ### 3.4 Users: groups and people
@@ -123,7 +123,7 @@ With the lock on, somebody who holds only the role `user` cannot read the queue 
 | "Not a role name: ..." | A role name has small letters, digits, `_` and `-`. |
 | "Not saved: this Splunk has no role called ..." | Look the name up under Settings > Roles. A name nobody holds would lock people out. |
 | "Not saved completely: Could not change: ... Press Save access again." | Press again. If it stays, you do not have the admin role. |
-| "Not saved: the clients could not be read yet, and their roles would lose their access. ..." | Wait a minute, press **Save access** again. |
+| "Not saved: the clients could not be read yet, and their roles would lose their access. ..." | Wait a minute, press **Save access** again. If it stays, press **Read again** under the clients. |
 
 #### Client logins (optional)
 

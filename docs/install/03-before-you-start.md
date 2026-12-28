@@ -50,8 +50,8 @@ Two things follow from this picture, and most questions of the first day are ans
 
 | | What is needed | Remark |
 |---|---|---|
-| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). The versions in between were not tried. A search head cluster and Splunk Cloud were not tried. |
-| Operating system | Windows or Linux | Windows was tried. On Linux the scripts are tested, the app as a whole is not. |
+| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 183 were not run on 9.0.0, and the versions in between were not tried. A search head cluster and Splunk Cloud were not tried. |
+| Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy without data. |
 | Licence | Trial, Developer or Enterprise | See 1.4. Splunk Free does not fill the queue. |
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |
 | Disk | 30 MB for the app, plus lists and your logs | See 1.5. |
@@ -85,7 +85,7 @@ was read twice").
 
 **What runs.** After installation 509 detection searches are scheduled, plus 7 for data models that stay off until Splunk's Common
 Information Model add-on is there. They are spread over the hour, 8 or 9 start each minute, and each reads one hour of one kind of log.
-Thirteen smaller searches keep the engine going (backup, Optimizer, audit trail, AI if you use it).
+Fourteen smaller searches keep the engine going (backup, Optimizer, audit trail, rows that wait for the queue, AI if you use it).
 
 **How many places that takes.** Splunk runs only so many searches at once. As Splunk ships, that is 6 plus one for each CPU core, and half
 of these places may be used by scheduled searches. If each detection search takes S seconds, they fill `509 x S / 3600` places on average:
@@ -112,6 +112,7 @@ the skipped runs, and **Detect > Optimizer** shows the places in use and says so
 | Index `aeth_audit` (evidence and the audit trail) | At most 200 result rows for each alert, usually far fewer | Two years |
 | Index `aeternae` (status of the threat lists, Okta log if set up) | Small without Okta | As Splunk's default for a new index |
 | Nightly backup of the queue | Compressed, small | The last 14 files |
+| Rows that wait to be filed, when Splunk's store did not answer (5.3) | Nothing in normal times, 200 MB at most | Until they are filed, 7 days at most |
 | Your own logs | The large part, and not the app's | As you set it in Settings > Indexes |
 
 **Licence.** What the app writes into its own indexes counts against the licence like any other log. That is the evidence of each alert, the
@@ -139,7 +140,7 @@ audit trail and status lines. With a calm queue it is a few megabytes a day.
 ### 1.7 Ways out to the network
 
 The app works without any way out. Each line below can stay closed; then the part in the last column is missing.
-All connections start on the Splunk server, go to port 443, and are not redirected elsewhere. The app has no field for a proxy.
+All connections start on the Splunk server and go to port 443. Only the download of the detections follows a redirect, and only to GitHub's own addresses. The app has no field for a proxy.
 
 | Address | For | When it is used |
 |---|---|---|
@@ -153,6 +154,7 @@ All connections start on the Splunk server, go to port 443, and are not redirect
 | `api.hudsonrock.com` | Stolen passwords of your domains | Every 6 hours, after you switch it on |
 | Your Okta address | Okta System Log | Every 2 minutes, after you set it up |
 | Your ticket system, your mail server | Tickets | Somebody escalates an alert |
+| `github.com`, `raw.githubusercontent.com` and three more addresses of GitHub (`objects.`, `media.` and `release-assets.githubusercontent.com`) | The detections, when the package came without them (2.1) | An admin presses **Download and install the detections**, **Install all packs** or **Set everything up and check it** |
 | `media.githubusercontent.com`, `raw.githubusercontent.com` | Test data | After you press **Install test data** |
 
 **What leaves with it.** For the threat lists: nothing but the request itself. What each optional service receives is said in its section of
@@ -362,7 +364,7 @@ source whose names were not checked on real logs carries the remark "Its field n
 |  BEFORE THE INSTALLATION                                              date: __________ |
 |                                                                                        |
 |  Splunk                                                                                |
-|  [ ] Version read under Help > About: ____________   (run on: 9.0.0)                   |
+|  [ ] Version read under Help > About: ____________   (run on: 9.0.0, 10.9.0.3)         |
 |  [ ] Licence: trial / developer / enterprise, ______ MB a day   (not: Splunk Free)     |
 |  [ ] "splunk show kvstore-status" says ready                                           |
 |  [ ] I can sign in with a user that has the role admin                                 |
@@ -396,4 +398,4 @@ source whose names were not checked on real logs carries the remark "Its field n
 
 [Contents](README.md) | [Back: Installation and Setup](02-installation-and-setup.md) | [Next: 2. Install](04-install.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 176. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 183. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

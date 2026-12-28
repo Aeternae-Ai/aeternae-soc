@@ -1,6 +1,6 @@
 # Page scripts
 
-From the Aeternae SOC manual, version 0.11.0 build 176. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 183. Section numbers are the book's.
 
 ## 6. Page scripts
 
@@ -18,7 +18,7 @@ system: every script is one or more `require([...], function () { ... })` blocks
 | `aeth_detections.js` | Detections | the panel of one detection |
 | `aeth_optimize.js` | Optimizer | runs `aethoptimize` and draws its answer |
 | `setup_token.js` | Setup | data sources, clients, users, access, keys, tickets, AI, test data |
-| `aeth_packs.js` | Setup | packs, add-ons, Okta, the first-run step |
+| `aeth_packs.js` | Setup | the download of the detections, packs, add-ons, Okta, the first-run step |
 
 The report pages (Command center, Engine health, Investigate, ATT&CK coverage, Service report, Data sources, OSINT, Telemetry, BOTS v3 lab) are
 plain Simple XML with searches; only `dashboard.js` runs there.
@@ -69,8 +69,11 @@ plain Simple XML with searches; only `dashboard.js` runs there.
 | `window.AETH_SELECTED` | set by `aeth_triage.js` | the alert the AI box may send along |
 | `window.AETH_reload()` | set by `aeth_triage.js` | the AI box refreshes the queue after a change |
 | `window.__aethGate`, `window.__aethGated` | `dashboard.js` and the shared block | one `whoami` per page view, asked again while the gate does not answer; routes addresses through the gate |
-| `window.aethReadSettings()` | `setup_token.js` | switches Save off while a settings record could not be read |
-| events `aeth-keys-changed`, `aeth-clients-saved` | `setup_token.js` | one part of Setup tells the others |
+| `window.aethReadAgain()` | `setup_token.js` | reads what a form shows and puts it in (`again.fill`): fields shut until both worked, looks again for about three minutes, then the button Read again (`aethReadButton()`) |
+| `window.aethReadSettings()`, `aethRecord()`, `aethEntries()`, `aethKeys()`, `aethResults()` | `setup_token.js` | take an answer only for what was asked: a record with its key (404: none), a list whose entries all have a name and content, a list of saved keys that all name their user, a list of results |
+| `window.aethPlain()`, `window.aethHold()` | `setup_token.js` | refuse a record that holds an object where the form shows text; shut the Save buttons of a form |
+| events `aeth-keys-changed`, `aeth-clients-saved`, `aeth-clients-read`, `aeth-access-asked` | `setup_token.js` | one part of Setup tells the others |
+| event `aeth-detections-changed` | `aeth_packs.js` | the detections were installed: the table of built-in packs counts again |
 
 ### 6.4 Rules a page script keeps
 
@@ -80,7 +83,8 @@ plain Simple XML with searches; only `dashboard.js` runs there.
 3. **Read, then write.** Never write a record from the copy on screen: somebody may have changed it. `saveChecked()` in `aeth_triage.js` is the pattern.
 4. **Order of writes.** Policy first, then the note, then the alert. A note must not claim a mute that was refused.
 5. **A failed page is not the end of a list.** `pagedList()` says "could not read the rest" and offers Retry.
-6. **Settings.** Save is off until the record was read. 404 means "not there yet"; any other error does not.
+6. **Settings.** The fields and Save are shut until the record was read. Only a 404 means "not there yet". A refusal, no answer, or an answer that is not the record with its key means "not known": say so, write nothing,
+   offer to read again. A read may be repeated; a write is not sent a second time on a guess.
 7. **Ids and values that go into SPL** are checked against a pattern or escaped (backslash and quote), cut first and escaped after.
 8. **The shared block.** The lines between `/*clients:start*/` and `/*clients:end*/` are the same in `aeth_triage.js`, `aeth_jobs.js` and `aeth_tuning.js`.
    `tests/test_discover.js` compares the copies.

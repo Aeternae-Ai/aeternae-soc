@@ -8,7 +8,7 @@ license: GPL-3.0-only, full text in LICENSE
 # Asking questions of Aeternae SOC
 
 Aeternae SOC is a Splunk app (folder `aeternae_threat_hunting`). It keeps its working state in the KV store and writes what happened to an index. This skill says where each thing is,
-which fields it has, and which search stands behind each number of the pages. It belongs to version **0.11.0 build 176**. In another version the names of fields and macros mostly stay, while numbers
+which fields it has, and which search stands behind each number of the pages. It belongs to version **0.11.0 build 183**. In another version the names of fields and macros mostly stay, while numbers
 and line numbers move: open the panel's own search (magnifier under the panel) or the macro under Settings > Advanced search, and trust that over this text.
 
 ## The right door
@@ -50,9 +50,9 @@ Alert: `alert_id title rule rule_id severity severity_rank status owner entity h
 * **Overdue** on the Triage page: `status="new"`, no owner, no `ack_at`, and older than 15 minutes (critical), 1 hour (high), 4 hours (medium), 1 day (low), unless the site set its own minutes.
 * **What a page counts**: the Triage queue opens with open alerts only (`?view=all` shows the rest). "Rules firing most" on the Command center adds up result rows from the audit trail over 7 days, not alerts in the queue.
   Detections read the logs from 65 to 5 minutes ago, once an hour; an event that arrives later is never counted.
-* **hits** on the alert is the true number of result rows so far. Evidence is a sample: at most 200 rows for each alert and run.
+* **hits** on the alert is the true number of result rows so far; a row that sums up several events says so in `aeth_events` and counts as many. Evidence is a sample: at most 200 rows for each alert and run.
 
-Audit event: `_time action actor alert_id rule severity entity hits client_id change.*`. In `created` and `updated`, `hits` is what that one run brought. A click on the page is `action=status` with
+Audit event: `_time action actor alert_id rule severity entity hits client_id change.*`; `held_s` when the rows had to wait for the queue, in seconds. In `created` and `updated`, `hits` is what that one run brought. A click on the page is `action=status` with
 `change.status`; the AI chat writes `ai_chat_close_fp` and so on with `status`; the AI's own triage `ai_triage` with `did`. In evidence the log's fields are below `result.`; in `eval` and `where` write
 `'result.Image'` in single quotes.
 
