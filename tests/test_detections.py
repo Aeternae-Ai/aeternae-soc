@@ -302,6 +302,10 @@ try:
     open(lock, "w").write("%d 1 x" % (int(D.time.time()) - 610)); net(Answer(data)); a = install(r); got = tree(r)
     assert a["ok"] == "1" and not [n for n in left if n in got] and all(got.pop(n) == b"mine" for n in strange) and os.path.isdir(folder) and os.path.islink(link) and got.pop("lookups/" + os.path.basename(link)) and got == WANT, (a, sorted(set(got) ^ set(WANT)))
     assert local(r) == sorted(mine + [D.RECORD]), local(r)
+    # killed at its very last file, the note about the install: everything is in place, so the next press installs nothing, and takes that one away all the same; while another run holds the lock it stays
+    last = os.path.join(r, "local", "%s.%s.tmp" % (D.RECORD, x)); open(last, "w").write("mine"); was = tree(r); net()
+    open(lock, "w").write("%d 1 x" % int(D.time.time())); a = install(r); assert (a["ok"], a["did"]) == ("1", "already installed") and os.path.exists(last) and D.LOCK in local(r), a
+    os.remove(lock); a = install(r); assert (a["ok"], a["did"]) == ("1", "already installed") and "message" not in a and local(r) == sorted(mine + [D.RECORD]) and tree(r) == was, (a, local(r))
 
     # ---- who may; what the page gets when the JSON or Splunk fails
     r = fresh(); asked = net(); who[0] = USER

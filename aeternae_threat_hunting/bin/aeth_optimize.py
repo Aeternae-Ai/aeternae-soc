@@ -874,12 +874,12 @@ def busy_input(m):
             f["what"] += " Windows and Sysmon write them down: %s events, %s a day." % (nice(f["events_day"]), mb(f["mb_day"]))
         known = KNOWN_APPS.get(app)
         if known:
-            use = m["in_use"].get(app) or {}
+            use = m["in_use"].get(app) or {"used": None, "text": "Whether somebody uses it could not be read."}
             f["why"] = known["does"] + " " + (use.get("text") or known["used"])
             f["lose"] = "What this app does. Its pages stay, but they show nothing new until its inputs are switched on again."
             f["keep"] = "The app stays installed, and Undo switches the same inputs on again."
-            if use.get("used"):
-                f["fix_why"] = "It is in use, so nothing is offered here."
+            if use["used"] is not False:
+                f["fix_why"] = "It is in use, so nothing is offered here." if use["used"] else "It may be in use, so nothing is offered here. Run the check again later."
                 f["lose"] = f["keep"] = ""
             else:
                 f["fix"] = {"type": "input_off", "text": "Switch it off", "safe": False, "needs": "nothing",
@@ -1271,12 +1271,12 @@ class Splunk(object):
             return {}
 
     def app_records(self, app, collection):
-        """Whether a collection of another app holds a record; None when that cannot be seen."""
+        """Whether a collection of another app holds a record; None when that cannot be seen. No such collection (404) holds none."""
         try:
             got = self.get("/servicesNS/nobody/%s/storage/collections/data/%s" % (quote(app, safe=""), quote(collection, safe="")), limit=1)
             return bool(got) if isinstance(got, list) else None
-        except Exception:
-            return None
+        except Exception as exc:
+            return False if getattr(exc, "status", None) == 404 else None
 
     def readers(self):
         """What the app reads. A list that cannot be read raises: without it a log that a detection needs would look as if nobody read it."""
@@ -1425,14 +1425,19 @@ def day_gone(now):
 
 
 def app_use(sp, app, now):
-    """Whether somebody uses an app of the list: {used, text}. Its page opened in Splunk Web, or a record only a user makes."""
+    """Whether somebody uses an app of the list: {used, text}. Its page opened in Splunk Web, or a record only a user makes. None when its store
+    or Splunk's log could not be read: that is not "nobody"."""
     known, days = KNOWN_APPS[app], 30
-    if known["kv"] and sp.app_records(app, known["kv"]):
+    held = sp.app_records(app, known["kv"]) if known["kv"] else False
+    if held:
         return {"used": True, "text": "Its store holds a registered device."}
     rows = sp.search('index=_internal sourcetype=splunk_web_access "/app/%s/" | stats count' % known["page"], now - days * 86400, now)
-    n = int(num((rows or [{}])[0].get("count")))
+    count = (rows or [{}])[0].get("count")
+    n = int(num(count))
     if n:
         return {"used": True, "text": "Its page was opened %s in the last %d days." % ("once" if n == 1 else "%d times" % n, days)}
+    if held is None or count is None:
+        return None
     return {"used": False, "text": "Splunk's own log shows nobody who opened its page in the last %d days. %s" % (days, known["used"])}
 
 

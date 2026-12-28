@@ -807,10 +807,11 @@ def job_errors(messages):
 
 def site_systems(kv):
     """The described ticket systems of this site: the shipped ones and the admin's own (aeth_settings/ticket_systems)."""
-    custom = ""
     try:
-        custom = (kv["aeth_settings"].data.query_by_id("ticket_systems") or {}).get("list") or ""
-    except Exception:
+        custom = aeth_access._record(kv["aeth_settings"].data.query_by_id("ticket_systems"), "ticket_systems").get("list") or ""
+    except Exception as exc:
+        if not isinstance(exc, KeyError) and getattr(exc, "status", None) != 404:       # the admin's own description may be another one than the shipped
+            raise TicketError("the ticket systems could not be read; nothing was created")
         custom = ""                 # no record: the shipped ones
     return load_systems(custom)[0]
 

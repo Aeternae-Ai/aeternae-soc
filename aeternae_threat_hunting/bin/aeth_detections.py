@@ -533,6 +533,19 @@ def install(service, root, source, who):
         free_lock(root, mine)
 
 
+def tidy(root):
+    """The sweep for a press that installs nothing, because all is in place: an install killed at its last file leaves only that one behind.
+    When it cannot be done now, it is left for the next time."""
+    try:
+        mine = take_lock(root)
+    except DetectionsError:
+        return
+    try:
+        sweep(root)
+    finally:
+        free_lock(root, mine)
+
+
 def answer(service, action, force=False, root=APP_ROOT):
     """The one row, every field a string."""
     started = time.time()
@@ -548,6 +561,7 @@ def answer(service, action, force=False, root=APP_ROOT):
         row.update((k, str(source[k])) for k in ("build", "version", "file", "url", "bytes", "sha256"))
         if action == "install":
             if look(root, source)["installed"] == "1" and not force:
+                tidy(root)
                 row["did"] = "already installed"
             else:
                 row["source"], said = install(service, root, source, who["username"])

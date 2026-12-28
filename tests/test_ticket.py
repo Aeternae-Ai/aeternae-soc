@@ -207,6 +207,12 @@ assert T.ticket_settings(kvs(_D(exc=KeyError('ticketing')))) == {} and T.ticket_
 for bad in [_D(exc=_E500()), _D(exc=IOError('down'))] + [_D(rec=r) for r in (['x'], None, {}, {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}, {'_key': 'ai', 'provider': 'jira'})]:
     try: T.ticket_settings(kvs(bad)); raise SystemExit('unreadable ticket settings were treated as "not set up"')
     except T.TicketError as e: assert 'could not be read; nothing was created' in str(e)
+# the described systems: only "not there" means the shipped ones. After any other answer the admin's own description of one of them would be passed over
+_ship = T.load_systems()[0]; _got = T.site_systems(kvs(_D(rec={'_key': 'ticket_systems', 'list': json.dumps([dict(_ship['zendesk'], label='Ours')])}))); assert _got['zendesk']['label'] == 'Ours' != _ship['zendesk']['label'] and set(_got) == set(_ship)
+assert T.site_systems(kvs(_D(exc=KeyError('x')))) == T.site_systems(kvs(_D(exc=_E404()))) == T.site_systems(kvs(_D(rec={'_key': 'ticket_systems'}))) == _ship
+for bad in [_D(exc=_E500()), _D(exc=IOError('down'))] + [_D(rec=r) for r in (['x'], None, {}, {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}, {'_key': 'ai', 'list': '[]'})]:
+    try: T.site_systems(kvs(bad)); raise SystemExit('ticket systems that could not be read were taken for the shipped ones')
+    except T.TicketError as e: assert str(e) == 'the ticket systems could not be read; nothing was created'
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'aeternae_threat_hunting', 'bin', 'aeth_ticket.py'), encoding='utf-8').read()
 assert src.index('doc["ticket_pending"] = claim') < src.index('changes, note, result = run_action(self.action, alert, notes, cfg, secret, KvStore'), 'the claim is written before any provider is called'
 assert 'a ticket is being created for this alert right now' in src and 'doc.pop("ticket_pending", None)' in src
@@ -258,6 +264,7 @@ def _create(**junk):
 row, sent, cols = _create(); assert sent == ['ACME'], (row, sent)
 for junk in ({}, None, {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry': []}):
     row, sent, cols = _create(aeth_settings={'ticketing': junk}); assert row['ok'] == '0' and 'settings could not be read; nothing was created' in row['error'] and not sent and not cols['aeth_tickets'].rows and not cols['aeth_alerts'].wrote, (junk, row)
+    row, sent, cols = _create(aeth_settings={'ticket_systems': junk}); assert row['ok'] == '0' and 'ticket systems could not be read; nothing was created' in row['error'] and not sent and not cols['aeth_alerts'].wrote, (junk, row)
     row, sent, cols = _create(aeth_clients={'acme': junk}); assert row['ok'] == '0' and not sent, "a client's alert went to the site's project: %r" % (junk,)
     row, sent, cols = _create(aeth_alerts={'query': junk}); assert row['ok'] == '0' and 'not found' not in row['error'] and not sent, row
     row, sent, cols = _create(aeth_alerts={'a1': junk}); assert row['ok'] == '0' and 'not found' not in row['error'] and not sent and not cols['aeth_alerts'].wrote, row

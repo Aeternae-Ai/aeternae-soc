@@ -374,6 +374,9 @@ def load_souls(folder):
     return souls
 
 
+SOULS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "souls")
+
+
 def pick_soul(souls, settings, wanted):
     """(id, name, text, tools) for a request. 'custom' is the pasted soul from Setup, when it is switched on."""
     custom_on = str(settings.get("custom_on") or "") in ("1", "true", "on") and str(settings.get("custom_text") or "").strip()
@@ -1008,12 +1011,20 @@ def main():
             sc = self._caller_scope()
             return [a for a in listed(kv["aeth_alerts"].data.query(query=json.dumps({"alert_id": alert_id}))) if aeth_access.may_work(sc, a)]
 
-        def _souls(self, kv):
+        def _souls(self, kv, wanted=""):
+            """The shipped profiles, and what the site saved about them ({} when it saved nothing). When that cannot be read, nobody else answers in
+            place of the site's own profile. A shipped profile that is asked for by its name (triage, the job board) does not need it."""
+            souls = load_souls(SOULS)
+            if str(wanted or "").strip() in souls:
+                return souls, {}
             try:
-                settings = {k: v for k, v in aeth_access._record(kv["aeth_settings"].data.query_by_id("soul"), "soul").items() if not k.startswith("_")}
-            except Exception:
-                settings = {}
-            return load_souls(os.path.join(os.path.dirname(os.path.abspath(__file__)), "souls")), settings
+                return souls, {k: v for k, v in read_again(lambda: aeth_access._record(kv["aeth_settings"].data.query_by_id("soul"), "soul")).items() if not k.startswith("_")}
+            except Exception as exc:
+                if missing(exc):
+                    return souls, {}
+                if getattr(exc, "status", None) in (401, 403):
+                    raise AiError("your role may not read the AI profile (HTTP %s): ask an admin to check the permissions of the collection aeth_settings" % exc.status)
+                raise AiError("the AI profile of this site could not be read: Splunk's store does not answer (%s). If Splunk has just started, wait a minute and try again" % type(exc).__name__)
 
         def _has_clients(self, kv):
             """Whether this SOC has clients. A registry that cannot be read counts as "yes": the answer decides whether a policy change
@@ -1203,7 +1214,7 @@ def main():
 
         def _persona(self, kv, client, wanted, trace, proposals=None):
             """(soul id, soul name, system prompt, tool definitions, tool runner) for one request."""
-            souls, settings = self._souls(kv)
+            souls, settings = self._souls(kv, wanted)
             sid, name, text, tools = pick_soul(souls, settings, wanted)
             if "web_search" in tools and not client.can_search():
                 tools = [t for t in tools if t != "web_search"]
@@ -1316,7 +1327,7 @@ def main():
                     kv["aeth_jobs"].data.update(stuck["_key"], json.dumps(dict(d, status="todo", owner="ai-failed", updated=now)))
                     self._job_log(kv, d.get("job_id", ""), "board", "error", "The run on this task stopped without finishing. Give it to the swarm again to retry.")
             self._drop_settled(kv, mine)
-            souls, settings = self._souls(kv)
+            souls = load_souls(SOULS)
             want = int(self.limit or 1) or 1
             using = "%s/%s" % (client.provider, client.model) if client is not None else ""
             if client is not None and not client.model:

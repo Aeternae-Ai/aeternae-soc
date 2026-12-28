@@ -541,6 +541,25 @@ for junk in JUNK:
     assert sp.app_records('app', 'coll') is None
     sv.get = real_get; store_.query_by_id = store_.query = lambda *a, **k: junk
     refused(lambda: sp.load('state'), 'could not be read'); refused(sp.changes, 'could not be read'); del store_.query_by_id, store_.query
+def closed(status):
+    def get(path, **kw): raise Err(status)
+    return get
+for status, holds in ((404, False), (403, None), (503, None)): sv.get = closed(status); assert sp.app_records('app', 'coll') is holds, status
+sv.get = lambda path, **kw: Body([]); assert sp.app_records('app', 'coll') is False
+sv.get = lambda path, **kw: Body([{'_key': 'x'}]); assert sp.app_records('app', 'coll') is True
+sv.get = real_get
+# whether somebody uses an app: what could not be read is not "nobody", and nothing is offered for it
+def gateway(held=False, views=0, rows=None, broken=False):
+    w = World(clean=True); w.conf[('splunk_secure_gateway', 'ssg_a://default')] = {'interval': '15'}; w.views, w.app_records, ask = views, (lambda app, coll: held), w.search
+    def search(spl, *a, **k):
+        if 'splunk_web_access' in spl and broken: raise O.OptError("Splunk's answer to a search could not be read.")
+        return rows if 'splunk_web_access' in spl and rows is not None else ask(spl, *a, **k)
+    w.search = search; O.check(w, 'admin', now=NOW); return by(O.report(w)['findings'])['busy.splunk_secure_gateway']
+f = gateway(); assert f['fix'] and f['fix']['text'] == 'Switch it off' and 'nobody who opened its page' in f['why']
+for how in (dict(held=None), dict(broken=True), dict(rows=[]), dict(rows=[{}])):
+    f = gateway(**how); assert f['fix'] is None and 'could not be read' in f['why'] and 'nobody' not in f['why'] and f['fix_why'].startswith('It may be in use') and not f['lose'], (how, f)
+f = gateway(held=True); assert f['fix'] is None and 'registered device' in f['why'] and f['fix_why'].startswith('It is in use')
+f = gateway(held=None, views=2); assert f['fix'] is None and 'opened 2 times' in f['why'] and f['fix_why'].startswith('It is in use')
 # which detections are off and which packs are live: not known is not "none"; no collection at all is
 class Shut(object):
     def __init__(self, how): self.how = how

@@ -58,7 +58,9 @@ BATCH_FILES, BATCH_BYTES = 25, 300 * 1024 ** 2
 LEASE = 15 * 60
 STORE_WAITS = (2, 4, 8)       # seconds between the tries when Splunk's store cannot be read right now (it starts about a minute after Splunk)
 UNKNOWN = "unknown"           # Splunk did not say whether it is reading a file
-HANDED = ".handed"            # beside a raw file Splunk has taken while the state could not be saved: the next batch does not hand it over again
+READ = "read"                 # Splunk lists the file as read to the end: it took it, and is done with it
+HANDED = ".handed"            # a note beside a raw file, from just before it is handed to Splunk until the state knows it: the next batch does not hand it over again.
+UNSURE = "unsure"             # in that note: whether Splunk took the file is not known. An empty note: it did
 
 
 class DataError(Exception):
@@ -193,6 +195,26 @@ def spool_name(folder, row):
     return os.path.join(folder, "%05d_%s" % (row["n"], re.sub(r"[^A-Za-z0-9_.\-]", "_", os.path.basename(row["path"]))[:80]))
 
 
+def write_note(path, text=""):
+    with open(path + HANDED, "w") as fh:
+        fh.write(text)
+
+
+def note_says_unsure(path):
+    try:
+        with open(path + HANDED) as fh:
+            return fh.read().strip() != ""
+    except (OSError, ValueError):
+        return True
+
+
+def drop_note(path):
+    try:
+        os.remove(path + HANDED)
+    except OSError:
+        pass
+
+
 def forget_handed(folder):
     """For an install from the beginning into an empty index: Splunk was handed nothing for it, so a note beside a raw file that says otherwise
     was left by an earlier install, and that file would be skipped and counted. Removes those notes in this folder and nothing else."""
@@ -267,8 +289,9 @@ class Splunk:
         self.s.post("/services/data/inputs/oneshot", **{"name": path, "index": index, "sourcetype": sourcetype, "host": HOST, "rename-source": source})
 
     def reading(self, path):
-        """Whether Splunk is still reading this file: it is among the oneshot inputs and not at 100 percent. A list that
-        cannot be read gives UNKNOWN, which counts as "still reading": a raw file is never deleted on a guess."""
+        """Whether Splunk is still reading this file: it is among the oneshot inputs and not at 100 percent. READ when it is there at 100
+        percent, False when it is not there at all. A list that cannot be read gives UNKNOWN, which counts as "still reading": a raw file
+        is never deleted on a guess."""
         try:
             entries = listed(self._json("/services/data/inputs/oneshot", count=0)["entry"])
         except Exception:
@@ -278,7 +301,7 @@ class Splunk:
             if same(e.get("name"), path):
                 c = e.get("content") or {}
                 try:
-                    return float(c.get("Percent Complete") or c.get("percent_complete") or 0) < 100
+                    return READ if float(c.get("Percent Complete") or c.get("percent_complete") or 0) >= 100 else True
                 except (TypeError, ValueError):
                     return True
         return False
@@ -313,16 +336,16 @@ class Splunk:
 
 def clear_pending(sp, st, remove=os.remove, now=time.time, folder=None):
     """Files handed to Splunk by an earlier batch that ran out of time: once Splunk has read one, its raw file goes and it
-    counts as installed. One marked unsure (Splunk did not say whether it took it) counts only when Splunk was seen reading it; it
+    counts as installed. One marked unsure (Splunk did not say whether it took it) counts only when Splunk was seen with it; it
     is not handed over again on a guess, but named. Returns the ones still being read."""
     still = []
     for item in st.get("pending") or []:
         if not isinstance(item, dict) or not in_spool(item.get("file"), folder):       # the list is a stored record: anything else in it is not ours to delete
             continue
         seen = sp.reading(item["file"])
-        if seen:
-            if seen != UNKNOWN:
-                item.pop("unsure", None)               # it is being read, so it was taken
+        if seen and seen != UNKNOWN:
+            item.pop("unsure", None)                   # Splunk has it in its list, so it was taken
+        if seen and seen != READ:
             still.append(item)
             continue
         try:
@@ -334,7 +357,7 @@ def clear_pending(sp, st, remove=os.remove, now=time.time, folder=None):
             continue
         if item.get("unsure"):
             st["unsure"] = (st.get("unsure") or []) + [item.get("n")]
-            st["last_error"] = ("%s: Splunk did not say whether it took this file" % os.path.basename(item["file"]))[:300]
+            st["last_error"] = ("%s: Splunk did not say whether it took this file, so it was not handed over again" % os.path.basename(item["file"]))[:300]
             continue
         st["files"] = int(st.get("files") or 0) + 1
         st["bytes"] = int(st.get("bytes") or 0) + int(item.get("bytes") or 0)
@@ -350,8 +373,8 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
               sleep=time.sleep, now=time.time, remove=os.remove, max_files=BATCH_FILES, max_bytes=BATCH_BYTES, limit=0):
     """One batch. Returns the state it saved.
 
-    Every file is on record (pending) and saved before the next one is touched, so a run that dies half way never hands a
-    file to Splunk twice. Pause is honoured before every file. Files that could not be fetched are tried again, twice,
+    Every file is on record (pending) and saved before the next one is touched, and a note lies beside it from just before it is
+    handed over until then, so a run that dies half way never hands a file to Splunk twice. Pause is honoured before every file. Files that could not be fetched are tried again, twice,
     when the rest is done. Bytes handed over today are counted here too, because Splunk's licence usage lags behind."""
     st = sp.state(key)
     started = now()
@@ -386,7 +409,7 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
         day = st.get("day") or {}
         return int(day.get("bytes") or 0) if day.get("d") == _day(now()) else 0
 
-    loose = None                                  # a file Splunk has taken that is not on record yet
+    loose = None                                  # a file that Splunk has, or may have, and that is not on record yet: its note stays until it is
     try:
         sp.ensure_index(index)
         while True:
@@ -408,7 +431,7 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
             if not todo:
                 st.update(on="0", done="1", note="complete: %d files, %.2f GB%s%s" % (
                     int(st.get("files") or 0), int(st.get("bytes") or 0) / 1e9, ("; %d could not be fetched" % len(st["failed"])) if st.get("failed") else "",
-                    ("; of %d Splunk did not say whether it took them" % len(st["unsure"])) if st.get("unsure") else ""))
+                    ("; %d may be missing, because Splunk did not say whether it took them" % len(st["unsure"])) if st.get("unsure") else ""))
                 break
             if left() < 10:
                 st["note"] = "installing: the next batch starts by itself"
@@ -442,45 +465,52 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
                 try:
                     if not known:
                         fetcher(row, dest)
+                        write_note(dest, UNSURE)  # before the file is handed over: a run that dies in between leaves it for a person, not for a second hand-over
                 except Exception as exc:
                     st["failed"] = (st.get("failed") or []) + [row["n"]]
                     st["last_error"] = ("%s: %s" % (row["path"], exc if isinstance(exc, DataError) else type(exc).__name__))[:300]
+                    drop_note(dest)
                     try:
                         remove(dest)
                     except OSError:
                         pass
                 else:
+                    loose, taken, sure = dest, True, True
                     try:
-                        if not known:             # known: an earlier batch handed it over and could not save that
-                            sp.oneshot(dest, index, row["st"], row["so"])
-                        st["pending"] = (st.get("pending") or []) + [item]
-                        loose = item
-                    except Exception as exc:      # refused (4xx): not taken. Anything else: Splunk may or may not have taken it, so ask before deciding
-                        seen = sp.reading(dest) if unreadable(exc) else False
-                        if seen:
-                            if seen == UNKNOWN:
-                                item["unsure"] = "1"
-                            st["pending"] = (st.get("pending") or []) + [item]       # not loose: only a call that Splunk answered is a sure "taken"
+                        if known:                 # an earlier batch handed it over, or was about to, and could not save that
+                            sure = not note_says_unsure(dest)
                         else:
+                            sp.oneshot(dest, index, row["st"], row["so"])
+                    except Exception as exc:
+                        if not unreadable(exc) or isinstance(exc, ConnectionRefusedError):       # refused (4xx), or no connection at all: not taken
+                            taken, loose = False, None
                             st["failed"] = (st.get("failed") or []) + [row["n"]]
                             st["last_error"] = ("%s: Splunk did not take the file (%s)" % (row["path"], type(exc).__name__))[:300]
+                            drop_note(dest)
                             try:
                                 remove(dest)
                             except OSError:
                                 pass
-                    else:
+                        else:                     # Splunk may have taken it. Only its list can say yes; that it is not there says nothing: a file that was read soon leaves it
+                            sure = sp.reading(dest) not in (False, UNKNOWN)
+                    if taken:
+                        if not sure:
+                            item["unsure"] = "1"
+                        elif not known:
+                            try:
+                                write_note(dest)
+                            except OSError:       # then the note goes on saying "not known", which hands nothing over twice either
+                                pass
+                        st["pending"] = (st.get("pending") or []) + [item]
                         st["day"] = {"d": _day(now()), "bytes": handed_today() + row["bytes"]}
                 if retrying:
                     st["retry"] = [n for n in st["retry"] if n != row["n"] and n in by_n]
                 else:
                     st["next"] = row["n"] + 1
                 keep()                            # this file is on record before the next one is touched
+                if loose:
+                    drop_note(loose)
                 loose = None
-                if known:
-                    try:
-                        os.remove(dest + HANDED)
-                    except OSError:
-                        pass
                 if left() < 20:
                     break
             while st.get("pending") and left() > 5:
@@ -497,17 +527,11 @@ def run_batch(sp, rows, index=INDEX, key="attackdata", max_seconds=420, folder=N
         st["note"] = "stopped: %s" % exc
     except Exception as exc:
         st["note"] = "stopped: %s" % type(exc).__name__
-    try:
-        heed(sp.state(key))                       # what cannot be read is not written over: then the record stays as it is, and its lease runs out
-        st.update(lease=0, at=int(now()))
-        sp.save(key, st)
-    except Exception:
-        if loose:                                 # the record does not know that Splunk has this file: say so beside it
-            try:
-                open(loose["file"] + HANDED, "w").close()
-            except OSError:
-                pass
-        raise
+    heed(sp.state(key))                           # what cannot be read is not written over: then the record stays as it is, and its lease runs out
+    st.update(lease=0, at=int(now()))
+    sp.save(key, st)
+    if loose:                                     # now the record knows this file
+        drop_note(loose)
     return st
 
 
@@ -565,7 +589,7 @@ def main():
                     free = 0
                 row.update(ok="1", on=st.get("on") or "0", done=st.get("done") or "0", note=st.get("note") or "", next=int(st.get("next") or 0), files=int(st.get("files") or 0),
                            gb=round(int(st.get("bytes") or 0) / 1e9, 2), total_files=len(rows), total_gb=round(sum(r["bytes"] for r in rows) / 1e9, 2),
-                           failed=len(st.get("failed") or []) + len(st.get("unsure") or []), pending=len(st.get("pending") or []), last_error=st.get("last_error") or "", index=index,
+                           failed=len(st.get("failed") or []), unsure=len(st.get("unsure") or []), pending=len(st.get("pending") or []), last_error=st.get("last_error") or "", index=index,
                            events=sp.events(index), licence_used_gb=round(used / 1e9, 2), licence_gb=round(quota / 1e9, 2),
                            licence_room_gb=round(licence_room(used, quota) / 1e9, 2) if quota else 0, disk_free_gb=round(free / 1e9, 1), at=int(st.get("at") or 0))
             except DataError as exc:
