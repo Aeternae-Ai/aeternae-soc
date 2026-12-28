@@ -78,10 +78,11 @@ client gets. "All clients" is always an explicit choice.
 Two tables, both written by `AETH Clients - Rebuild map`: KV `aeth_client_index` (exact index -> client; a hash
 lookup) and the pattern table `aeth_client_map` (only rules with a host, sourcetype or wildcard index; it has a `spec`
 column). The macros check a pattern rule with `spec >= 2` first, then the exact index, then a wildcard index: the same
-order as before, without scanning every client for every event. An evidence index stands in both tables: in the
-pattern table with `spec` 16 (more than a rule with a server, a host and a sourcetype together has), so it is the first
-row that matches, and in `aeth_client_index` by its name. A map written by a build before 183 has no such rows: press
-Save clients in Setup once after the upgrade, which writes both tables again.
+order as before, without scanning every client for every event. A client's own evidence index is an exact name too,
+so it costs no row in the pattern table: its record in `aeth_client_index` has a key that begins with `ev:` (the other
+exact names have `ix:`), and the macros take such a hit before they look at any pattern. Tables written by a build
+before 183 have no such keys, and their order of equal rules was the wrong way round: press Save clients in Setup once
+after the upgrade, which writes both tables again. Setup says so by itself while it is still to do.
 
 ### Policy scope
 

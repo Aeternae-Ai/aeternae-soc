@@ -1180,7 +1180,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Build the map file from the registry, check it is there, and only then point the lookup at it.
   // Release 3 looks an exact index up by name (aeth_client_index); only patterns are rules in the map. Counting the rules alone
   // told somebody who had just added a client with an index of its own "0 rules in the map", as if nothing had been done.
-  // An evidence index stands in both tables (spec 16 in the map, before every pattern): it is counted by its name, and not a second time as a pattern nobody wrote.
+  // An evidence index is an exact name too (its key there begins with "ev:", and the macros take it before every pattern): it is counted by its name.
   function mapSays(m) {
     var a = [];
     if (m.own) a.push(m.own + (m.own === 1 ? ' index is' : ' indexes are') + ' recognised by name');
@@ -1191,7 +1191,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var built, rules, own;
     return search('| savedsearch "AETH Clients - Rebuild map" | stats count', '-1m').then(function (rs) {
       built = parseInt((rs[0] || {}).count, 10);
-      return search('| inputlookup ' + MAP_FILE + ' | stats count as rows count(eval(client_id!="-" AND tonumber(spec)<16)) as rules | appendcols [| inputlookup aeth_client_index | stats count as own]', '-1m');
+      return search('| inputlookup ' + MAP_FILE + ' | stats count as rows count(eval(client_id!="-")) as rules | appendcols [| inputlookup aeth_client_index | stats count as own]', '-1m');
     }).then(function (rs) {
       var rows = parseInt((rs[0] || {}).rows, 10) || 0; rules = parseInt((rs[0] || {}).rules, 10) || 0; own = parseInt((rs[0] || {}).own, 10) || 0;
       if (!rows || (!isNaN(built) && built !== rows)) throw new Error('the search built ' + (isNaN(built) ? 'an unknown number of' : built) + ' rows but ' + MAP_FILE + ' holds ' + rows);

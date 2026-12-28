@@ -96,8 +96,9 @@ again, a write is not sent a second time on a guess.
   in one message, is left as it is: the box says so and keeps new messages on that page only, until "New chat" replaces it. Where the site's name, the site's own age targets or
   the swarm's model could not be read, the pages say so.
 * **Whose a row is.** A client's own evidence index comes before every other rule now: another client's pattern that names a host, a sourcetype or
-  a server no longer takes it in. That holds in the client map (what detection packs label rows with), in the macros Setup writes and in the alert
-  action alike. The shared `aeth_audit`, and a name no index can have, give no rule. The same pattern of two clients, and two patterns of the same
+  a server no longer takes it in. That holds in what detection packs label rows with (the client map and the table of exact index names, where
+  an evidence index is now marked as one), in the macros Setup writes and in the alert action alike. The shared `aeth_audit`, and a name no
+  index can have, give no rule. The same pattern of two clients, and two patterns of the same
   rank, go to the lower client id in the map too: the search that writes the map sorted the ids the wrong way round, so packs labelled such rows
   with the higher id while Setup's macros and the alert action gave them to the lower one. The wrong order was seen on the Splunk 10 test copy,
   and the corrected search was run there with the real macro: an evidence index, the same index of two clients, two patterns of the same rank and

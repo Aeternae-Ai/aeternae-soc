@@ -869,32 +869,33 @@ console.log('several-clients tests passed');
   const app = path.join(__dirname, '..', 'aeternae_threat_hunting'), src4 = fs.readFileSync(path.join(app, 'appserver', 'static', 'setup_token.js'), 'utf8'), macros = fs.readFileSync(path.join(app, 'default', 'macros.conf'), 'utf8');
   const f = new Function(src4.slice(src4.indexOf('/*match:start*/'), src4.indexOf('/*match:end*/')) + '; return { groups: clientRuleGroups, macro: clientMacro, writes: clientMacroWrites, check: checkClients };')();
   const mk = (id, o) => Object.assign({ id: id, _key: id, name: id, mode: 'local', indexes: '', hosts: '', sourcetypes: '', servers: '', enabled: '1' }, o), COLS = ['index', 'host', 'sourcetype', 'server'];
-  // the rows as "AETH Clients - Rebuild map" writes them: sort 0 -num(spec), -num(plen), +str(client_id) | dedup index host sourcetype server; the exact rows go to aeth_client_index, an evidence index to both
+  // the rows as "AETH Clients - Rebuild map" writes them: sort 0 -num(spec), -num(plen), +str(client_id) | dedup index host sourcetype server; the exact rows go to aeth_client_index, and so does an evidence index, under a key that begins with "ev:"
   const tables = recs => {
     const rows = [], had = {}; recs.forEach(c => f.groups(c).forEach(g => g.hosts.forEach(h => g.sts.forEach(t => g.servers.forEach(v => rows.push({ index: g.index, host: h, sourcetype: t, server: v, client_id: g.id, spec: String(g.spec), plen: g.plen }))))));
     rows.sort((x, y) => y.spec - x.spec || y.plen - x.plen || (x.client_id < y.client_id ? -1 : x.client_id > y.client_id ? 1 : 0));
     const once = rows.filter(r => { const k = COLS.map(c => r[c]).join('\n'); if (had[k]) return false; had[k] = 1; return true; }), none = { index: 'aeth_no_such_index_', host: '*', sourcetype: '*', server: '*', client_id: '-', spec: '0' };
-    return { map: once.filter(r => r.spec !== '1').concat(none), exact: once.filter(r => r.spec === '1' || r.spec === '16') };
+    return { map: once.filter(r => r.spec !== '1' && r.spec !== '16').concat(none), exact: once.filter(r => r.spec === '1' || r.spec === '16').map(r => Object.assign({ _key: (r.spec === '16' ? 'ev:' : 'ix:') + r.index }, r)) };
   };
-  // the macros themselves: the first row that matches, taken when its spec is 2 or more, then the exact index, then a wildcard index
-  ['aeth_client', 'aeth_client_tstats', 'aeth_client_tail'].forEach(m => assert.ok(new RegExp('\\[' + m + '\\]\\ndefinition = [^\\n]*isnotnull\\(aeth_cm\\) AND tonumber\\(aeth_cs\\)>=2, aeth_cm, isnotnull\\(aeth_ce\\), aeth_ce, isnotnull\\(aeth_cm\\), aeth_cm, true\\(\\), "-"\\)').test(macros), m));
+  // the macros themselves: an exact name that is an evidence index (its key says so), then the first row of the map that matches, taken when its spec is 2 or more, then the exact index, then a wildcard index
+  ['aeth_client', 'aeth_client_tstats', 'aeth_client_tail'].forEach(m => assert.ok(new RegExp('\\[' + m + '\\]\\ndefinition = [^\\n]*\\| lookup aeth_client_index index OUTPUT client_id AS aeth_ce _key AS aeth_ck \\| eval aeth_client=case\\(' + (m === 'aeth_client_tail' ? 'isnotnull\\(aeth_client\\) AND aeth_client!="-", aeth_client, ' : '') +
+    'isnotnull\\(aeth_ce\\) AND like\\(aeth_ck,"ev:%"\\), aeth_ce, isnotnull\\(aeth_cm\\) AND tonumber\\(aeth_cs\\)>=2, aeth_cm, isnotnull\\(aeth_ce\\), aeth_ce, isnotnull\\(aeth_cm\\), aeth_cm, true\\(\\), "-"\\) \\| fields - [a-z_ ]* aeth_ce aeth_ck\\n').test(macros), m));
   const fits = (p, v) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i').test(v);
-  const label = (t, ev) => { const cm = t.map.filter(r => COLS.every(c => fits(r[c], ev[c] || '-')))[0], ce = t.exact.filter(r => r.index === ev.index.toLowerCase())[0]; return cm && Number(cm.spec) >= 2 ? cm.client_id : ce ? ce.client_id : cm ? cm.client_id : '-'; };
+  const label = (t, ev) => { const cm = t.map.filter(r => COLS.every(c => fits(r[c], ev[c] || '-')))[0], ce = t.exact.filter(r => r.index === ev.index.toLowerCase())[0]; return ce && /^ev:/.test(ce._key) ? ce.client_id : cm && Number(cm.spec) >= 2 ? cm.client_id : ce ? ce.client_id : cm ? cm.client_id : '-'; };
   const a = mk('zeta', { indexes: 'idx_a', evidence_index: 'ev_a' }), EV = { index: 'ev_a', host: 'PC1', sourcetype: 'aeth:evidence', server: 'idx-b' };
   for (const narrow of [{}, { hosts: 'PC*' }, { sourcetypes: 'aeth:*' }, { servers: 'idx-b' }, { hosts: 'PC1', sourcetypes: 'aeth:evidence', servers: 'idx-b' }]) for (const indexes of ['ev_*', '*_a', 'ev_a']) {
     const b = mk('beta', Object.assign({ indexes: indexes }, narrow)), how = JSON.stringify(b);
     for (const recs of [[a, b], [b, a]]) {
-      const t = tables(recs); assert.deepStrictEqual([t.map[0].index, t.map[0].client_id, t.map[0].spec], ['ev_a', 'zeta', '16'], how); assert.strictEqual(label(t, EV), 'zeta', how); assert.strictEqual(label(t, { index: 'EV_A' }), 'zeta', how);
+      const t = tables(recs); assert.deepStrictEqual(t.exact.filter(r => r.index === 'ev_a').map(r => r._key + '=' + r.client_id), ['ev:ev_a=zeta'], how); assert.ok(!t.map.some(r => r.spec === '16'), how); assert.strictEqual(label(t, EV), 'zeta', how); assert.strictEqual(label(t, { index: 'EV_A' }), 'zeta', how);
       if (indexes === 'ev_*') assert.strictEqual(label(t, Object.assign({}, EV, { index: 'ev_other' })), 'beta', how);        // the pattern keeps the rest
     }
     assert.ok(f.macro(b, [a]).indexOf('NOT (index="ev_a")') > 0, how + f.macro(b, [a]));
   }
   // two evidence indexes: the longer name first, then the lower id; a switched-off client keeps its own, a removed one has none; the shared index is nobody's own
   const many = tables([mk('b', { indexes: 'b', evidence_index: 'ev_1' }), mk('a', { indexes: 'a', evidence_index: 'ev_2', enabled: '0' }), mk('c', { indexes: 'c*', hosts: 'h', sourcetypes: 's', servers: 'v', evidence_index: 'ev_long' }), mk('d', { indexes: 'd', evidence_index: 'ev_gone_long', removed: '5' }), mk('e', { indexes: 'e*', evidence_index: 'aeth_audit' })]);
-  assert.deepStrictEqual(many.map.map(r => r.index + ':' + r.spec), ['ev_long:16', 'ev_2:16', 'ev_1:16', 'c*:14', 'e*:0', 'aeth_no_such_index_:0']);
-  assert.deepStrictEqual(many.exact.map(r => r.index + ':' + r.client_id).sort(), ['a:a', 'b:b', 'ev_1:b', 'ev_2:a', 'ev_long:c']);       // the removed client has no rule; the shared index is in neither table
+  assert.deepStrictEqual(many.map.map(r => r.index + ':' + r.spec), ['c*:14', 'e*:0', 'aeth_no_such_index_:0']);        // no evidence row in the pattern table: it stays as small as the patterns people wrote
+  assert.deepStrictEqual(many.exact.map(r => r._key + '=' + r.client_id).sort(), ['ev:ev_1=b', 'ev:ev_2=a', 'ev:ev_long=c', 'ix:a=a', 'ix:b=b']);       // the removed client has no rule; the shared index is in neither table
   for (const odd of ['aeth_audit', ' AETH_Audit ', '_internal', '-x', 'ev*', 'ev a', 'e'.repeat(256), 'federated:ev']) { const t = tables([mk('x', { indexes: 'x', evidence_index: odd })]); assert.deepStrictEqual([t.map.map(r => r.index), t.exact.map(r => r.index)], [['aeth_no_such_index_'], ['x']], odd); }
-  for (const fine of ['ev', ' EV_1-a\n', '0', 'e'.repeat(255)]) { const t = tables([mk('x', { indexes: 'x', evidence_index: fine })]); assert.deepStrictEqual([t.map[0].index, t.map[0].spec], [fine.trim().toLowerCase(), '16'], fine); }
+  for (const fine of ['ev', ' EV_1-a\n', '0', 'e'.repeat(255)]) { const t = tables([mk('x', { indexes: 'x', evidence_index: fine })]); assert.deepStrictEqual(t.exact.map(r => r._key).sort(), ['ev:' + fine.trim().toLowerCase(), 'ix:x'], fine); }
   // what "Save clients" says counts the patterns people wrote, not the evidence indexes: they are among the indexes recognised by name
   const cond = /count\(eval\((.*?)\)\) as rules/.exec(src4)[1].replace(/ AND /g, ' && ').replace(/tonumber\(/g, 'Number('), rules = many.map.filter(r => new Function('client_id', 'spec', 'return ' + cond)(r.client_id, r.spec)); assert.deepStrictEqual(rules.map(r => r.index), ['c*', 'e*']);
   // no macro is out of date for the new rank alone: these are the definitions earlier builds wrote. One that let a host pattern into another client's evidence is, and the page says so (press Save clients)
@@ -904,10 +905,10 @@ console.log('several-clients tests passed');
   assert.deepStrictEqual(said([one, nosy], { one: '(index="zz_one" NOT (index="zz_*" host="db*"))', nosy: '(index="zz_*" host="db*")' }), ['nosy']);
   // and what the checks say of a list is what they said before
   assert.deepStrictEqual(f.check([one, wide]).errors.length, 1); assert.deepStrictEqual(f.check([one, two]), { errors: [], warnings: ['Client "two": this client shares an index; its data is separated by rule, not by storage.'] });
-  // the search that writes the two tables is the one modelled above: the evidence rows get 16, stay in the map and go to the exact table too; the shared index and a name no index can have give no row
+  // the search that writes the two tables is the one modelled above: the evidence rows get 16 for the order and the mark, go to the exact table under "ev:" and not into the map; the shared index and a name no index can have give no row
   const conf = fs.readFileSync(path.join(app, 'default', 'savedsearches.conf'), 'utf8'), at = conf.indexOf('[AETH Clients - Rebuild map]'), build = conf.slice(at, conf.indexOf('\n[', at + 1));
   for (const piece of ['| where (isnull(removed) OR removed="") AND isnotnull(evidence_index) | eval index=lower(replace(evidence_index,"^\\s+|\\s+\\z","")) | where match(index,"^[a-z0-9]") AND NOT match(index,"[^a-z0-9_-]") AND index!="aeth_audit" AND len(index)<=255 | eval host="*", sourcetype="*", server="*", client_id=_key, client=name, spec=16, plen=len(index) | table',
-    '| sort 0 -num(spec), -num(plen), +str(client_id) | dedup index host sourcetype server \\\n| appendpipe [ where spec=1 OR spec=16 | table index client_id client | outputlookup aeth_client_index | where false() ] \\\n| where spec!=1 \\\n']) assert.ok(at > 0 && build.indexOf(piece) > 0, piece);
+    '| sort 0 -num(spec), -num(plen), +str(client_id) | dedup index host sourcetype server \\\n| appendpipe [ where spec=1 OR spec=16 | eval _key=if(spec=16,"ev:","ix:").index | table _key index client_id client | outputlookup aeth_client_index | where false() ] \\\n| where spec!=1 AND spec!=16 \\\n']) assert.ok(at > 0 && build.indexOf(piece) > 0, piece);
   // every field has its own sign, fast to the name: a minus with a space after it ("sort 0 - spec - plen str(client_id)", as it was) also turns round the fields that follow, and
   // the same pattern of two clients went to the higher id in the map, while this page and the alert action give it to the lower one (seen on Splunk 10.9.0.3)
   assert.ok(!/\| *sort [^|]*[-+] /.test(build), 'a sign with a space after it in the sort of the map');
