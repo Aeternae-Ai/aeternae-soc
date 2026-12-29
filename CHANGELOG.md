@@ -50,8 +50,11 @@ before anything was changed. This build is those repairs.
   Splunk's own install. Then the list tables were taken away and Splunk was started without a way out to the network: all six
   lists reported their error, the three tables were there with their column names (42, 9 and 23 bytes), and the two alerts and a
   lookup in each table ran without an error. With the network back the tables filled, and the detections came back with the button
-  from the file in `local/` (11 lines, 10 good and the one about the CIM add-on). @@GITHUB@@Not run: an upload to Splunkbase (the
-  owner's step); Windows; Splunk 9.0.0; Splunk Cloud.
+  from the file in `local/` (11 lines, 10 good and the one about the CIM add-on). Then, with the files as GitHub serves them, a first
+  install of the package for Splunkbase on an emptied test copy: the button fetched the detections from this build's address (the
+  record says `download`, and the checksum is the one the package names), and the report had the same 11 lines. The 15 pages were
+  opened on build 186 and not again: nothing of a page changed since. Not run: an upload to Splunkbase (the owner's step);
+  Windows; Splunk 9.0.0; Splunk Cloud.
 
 ## 0.11.0 build 187: the author line names the Splunkbase account (28 December 2026)
 
