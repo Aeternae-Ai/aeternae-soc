@@ -27,7 +27,7 @@
       <title>Sources</title>
       <html><div class="ae-links"><a href="aeternae_setup">Find my logs and switch sources on</a></div></html>
       <table>
-        <search base="src"><query>| eval source=if(like(source,"escu %"),substr(source,6)." (Splunk Security Content)",source), source=replace(source,"_"," ") | sort 0 - on - live - waiting source | rename source as Source, on as "Switched on", live as Live, waiting as Waiting, parked as Parked, points_to as "Reads", macro as Macro | table Source "Switched on" Live Waiting Parked Reads Macro</query></search>
+        <search base="src"><query>| eval source=if(like(source,"escu %"),substr(source,6)." (Splunk Security Content)",source), source=replace(source,"_"," ") | sort 0 - on - live - waiting + source | rename source as Source, on as "Switched on", live as Live, waiting as Waiting, parked as Parked, points_to as "Reads", macro as Macro | table Source "Switched on" Live Waiting Parked Reads Macro</query></search>
         <option name="count">25</option><option name="drilldown">row</option><option name="wrap">true</option><format type="number" field="Live"><option name="precision">0</option><option name="useThousandSeparators">true</option></format><format type="number" field="Waiting"><option name="precision">0</option><option name="useThousandSeparators">true</option></format><format type="number" field="Parked"><option name="precision">0</option><option name="useThousandSeparators">true</option></format>
         <format type="color" field="Switched on"><colorPalette type="map">{"yes":#1F7A3A,"no":#3D4A57}</colorPalette></format>
         <drilldown><link>aeth_detections?form.q=$row.Macro$</link></drilldown>

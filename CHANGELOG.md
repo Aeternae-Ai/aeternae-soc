@@ -2,6 +2,56 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 190: nothing starts on top of Setup (29 December 2026)
+
+Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
+package that comes without its detections (the same 7,770).
+
+Build 189 taught Setup's **Finish setup** button to refuse while Setup is working. A review of that work by a second AI reviewer
+that had not made it, against the whole page, found that the refusal was only on one side: the guided run and Finish were guarded,
+the buttons beside them were not. It also went over an owner's own 280-point reference of build 186 against this build, one point
+at a time. Every one of those points still holds on build 190 but one, and that one is a sentence in the reference, not a fault in
+the app (the first batch of test data gets a 90-second job whose worker stops taking new files after 45 seconds, so that it can
+save its place and be carried on by the scheduled run). Each new finding was read against the code and given a test that fails on
+build 189. This build is those repairs; nothing else in the app changed.
+
+* **Setup: a switch, a removal, "Work alongside" or an install could start on top of the guided run or of Finish.** Everything in
+  Setup that changes something shares one lock. Three of its buttons looked only at part of it: **Switch on**/**Switch off** and
+  **Remove** on an installed pack, and **Work alongside** under the add-ons, looked at `busy`, which the guided run deliberately
+  leaves off while its own chain runs; **Install this pack** looked at `busy` and at Finish but not at the chain. So a click during
+  "Set everything up and check it", or after Finish was pressed and while it was saving and waiting for Splunk Web to serve the
+  Command center (up to 45 seconds), began a second piece of work: a pack could be switched or removed while the report was being
+  made, the Windows sources could be rewritten under it, and Finish could leave the page in the middle of a removal, which is a
+  row of requests. Now all four look at the whole lock, as "Install all packs" and the detections installer already did.
+* **Setup: Okta Save stood outside that lock in both directions.** The Okta box saved its settings and its token without asking
+  whether anything else was running, and without marking the page busy, so Finish could not see it either. A Save could start after
+  Finish was pressed, and Finish could leave while the settings were written and the token still was not. Now Save refuses while
+  something else runs, says so in its own line, and holds the shared lock until both writes have settled, so Finish stays off until
+  then.
+* **Two lists read backwards.** In Splunk's `sort`, a minus carries onto the fields written after the one it was meant for, so
+  `sort 0 - enabled - sev_rank title` sorted the titles Z to A, and `sort 0 - on - live - waiting source` did the same to the
+  source names. The detections catalogue and the data sources list now say `+ title` and `+ source`. Measured on Splunk Enterprise
+  10.9.0.3. A test now reads every `sort` of the app's own pages and fails on a name field that is left to a minus.
+
+Looked for and not found: any other point of the 280 that build 189 broke; a missing feature behind the 26 functions the reference
+could not reach from a registered entry (21 are page-local copies of shared helpers, one is a convenience wrapper for tests, four
+are interface stubs; none is a gap); a fault in the 118 points the reference could not test without a Splunk, of which 80 were
+measured here on a Splunk Enterprise 10.9.0.3 test copy with made-up events, page by page, and every one of them held.
+
+Not changed, and why: the page-local copies of the shared helpers stay (tests reach them directly, and removing them is not a
+repair); the two time limits of the test-data job stay as they are (they are not meant to be equal); the two `sort` clauses of the
+converted Splunk Security Content searches that read the same way stay as their authors wrote them.
+
+Tests: `tests/test_first_install.js` gains seven interleavings (Finish with switch, removal and "Work alongside"; the guided run
+with switch, removal, install and "Work alongside"), each of which starts a request on build 189 and none on build 190;
+`tests/test_packs_failures.js` gains the Okta lock, its release after a failure, its refusal of a second click and its clearing of
+the token; `tests/test_views.py` gains the `sort` reading. The whole suite passes; `tools/check_app.py` says 0 errors, 0 notes.
+
+What was run: the whole suite; AppInspect 4.4.1 on the package for Splunkbase and on the app with its detections; the checks of the
+owner's reference replayed in full against build 186 and build 190; 80 of its Splunk-dependent points measured live on the test
+copy. What was not run: an install through Splunk Web of this build (189 was installed that way and recorded), Splunk Cloud,
+Windows, Splunk 9.
+
 ## 0.11.0 build 189: the first minutes of a first install (29 December 2026)
 
 Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the

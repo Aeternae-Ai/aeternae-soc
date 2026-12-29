@@ -29,7 +29,7 @@ Splunk collects logs. This app turns them into work a person can do:
 
 It is for people who defend something and have no budget for it: small organisations, schools, clubs, volunteers, home labs.
 
-> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 189 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without
+> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 190 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without
 > data: install, Setup, every page, the packs. No other version was tried.** First community release, version 0.11.0. If you use it, on any version,
 > please [open an issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) as soon as something is off, and also when it works.
 
@@ -192,7 +192,7 @@ Nothing is ever sent to Aeternae Research.
 
 ## Splunk 10
 
-Builds 183 to 189 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without data: install, Setup, every page, the
+Builds 183 to 190 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without data: install, Setup, every page, the
 packs. Checked apart from that, without a Splunk: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
 (Splunk 9.0 brings 3.7, Splunk 10 3.9, and since [10.9](https://help.splunk.com/en/splunk-enterprise/get-started/install-and-upgrade/10.9/upgrade-or-migrate-splunk-enterprise/about-upgrading-to-10.9-read-this-first)
 apps run on 3.13); all pages are version 1.1 (jQuery 3); there are no Node.js, CherryPy or Mako parts. The Command center and

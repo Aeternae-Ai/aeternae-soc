@@ -102,7 +102,7 @@
 | where in($src|s$, "*", "sigma", "escu", "aeth", "hayabusa", "mdecrevoisier", "lolrmm", "loldrivers", "model") AND in($state|s$, "*", "1", "0") AND in($sev|s$, "*", "critical", "high", "medium", "low")
 | search title=$q|s$ OR mitre=$q|s$ OR logsource=$q|s$ OR macro=$q|s$ OR rule_id=$q|s$
 | eval sev_rank=case(severity="critical",4,severity="high",3,severity="medium",2,true(),1)
-| sort 0 - enabled - sev_rank title
+| sort 0 - enabled - sev_rank + title
 | `aeth_rule_state_text` | `aeth_reason_text` | `aeth_source_text`
 | eval why=if(state="live","",why), mitre=replace(mitre,",",", "), local_hits=if(local_hits="-1","not tried",local_hits), bots_hits=if(bots_hits="-1","not tried",bots_hits)
 | rename title as Detection, from as From, severity as Severity, mitre as "ATT&amp;CK", state as State, why as Why, local_hits as "Hits in tests", bots_hits as "Hits in BOTS v3", logsource as "Log source"

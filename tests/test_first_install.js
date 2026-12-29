@@ -124,6 +124,28 @@ const tests = [
       assert.match(t.report()['Data-model detections'], /^differs: The index settings of the CIM add-on could not be read or saved/, 'an answer without a definition is not "no such setting"');
     }
   }),
+  // Review repair, 29 December 2026: every manual mutation observes guided setup and Finish.
+  check('overlap', async () => {
+    for (const scenario of ['finish-switch', 'finish-remove', 'finish-alongside', 'chain-switch', 'chain-remove', 'chain-install', 'chain-alongside']) {
+      host.aethSetupFinishing = false; let hold = false;
+      const t = await ready({ forms: true, packs: [rec('p_one', '2', { parked: '1' })], on: (u, m) => {
+        if (hold && /apps\/local\/Splunk_SA_CIM/.test(u)) return { __after: 30000, __http: 404 };
+        if (m === 'DELETE') return {};
+        if (m === 'GET' && /saved\/searches\?/.test(u) && /AETHP p_one/.test(u)) return { entry: [{ name: 'AETHP p_one 001 - x' }] };
+        return null;
+      } });
+      if (scenario === 'chain-install') { t.press('Try the parked ones again'); await t.run(1000); }
+      if (scenario.startsWith('finish')) host.aethSetupFinishing = true;
+      else { hold = true; t.press(FIRST); await t.run(1000); assert.ok(t.by('aeth-firstrun-go').disabled, 'guided setup remains pending'); }
+      t.sent.length = 0;
+      const action = scenario.endsWith('switch') ? 'Switch off' : scenario.endsWith('remove') ? 'Remove' : scenario.endsWith('alongside') ? 'Switch "Work alongside" on' : 'Install 2 again and try every detection';
+      t.press(action);
+      if (action === 'Remove') { const confirmation = t.button('Click again to remove'); if (confirmation) confirmation.click(); }
+      await t.run(1000);
+      assert.deepStrictEqual(t.sent.filter(x => /^(POST|DELETE) /.test(x)), [], scenario + ': no manual mutation starts during guided setup or Finish');
+    }
+    host.aethSetupFinishing = false;
+  }),
   check('answers', async () => {
     // Splunk's store answers 503 with a page of HTML or XML while it starts: the page says that it is starting and asks again,
     // and no word of the reader of JSON ("Unexpected token <") reaches the user.

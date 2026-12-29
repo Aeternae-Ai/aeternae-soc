@@ -97,6 +97,27 @@ det, srcs, svc = (rd("default", "data", "ui", "views", v + ".xml") for v in ("ae
 assert "aeth_detections?form.q=$row.Macro$" in srcs and "OR macro=$q|s$" in det, "a click on a source finds its detections"
 for q in re.findall(r"<query>(.*?)</query>", svc, re.S):
     assert "addinfo" not in q or q.count("info_max_time") >= 2 * (("created&gt;=info_min_time" in q or "closed_at&gt;=info_min_time" in q)), "a figure for a period has an end: " + q[:120]
+# Splunk's sort carries a sign onto the fields that follow the one it was written for: in "sort - a b", b reads downwards too.
+# Where a later field of our own pages is meant to read upwards (a name, a title), it says so with a plus. Measured on
+# Splunk Enterprise 10.9.0.3, 29 December 2026.
+for name in MINE + ["aeth_soc", "aeth_triage", "aeth_investigate", "aeth_service"]:
+    for q in (" ".join(e.text or "" for e in views[name].iter("query"))).split("| sort")[1:]:
+        spec = q.split("|")[0].strip()
+        words = [w for w in re.split(r"[,\s]+", spec) if w]
+        if words and words[0].isdigit():
+            words = words[1:]
+        down = its = False
+        for w in words:
+            if w in ("-", "+") or re.fullmatch(r"[-+][A-Za-z_][\w().]*", w):
+                down, its = w.startswith("-"), True
+                if len(w) > 1:
+                    its = False
+            elif re.fullmatch(r"[A-Za-z_][\w().]*", w):
+                assert not down or its, "%s: \"sort %s\" sorts %s downwards as well; write + before it if it should read upwards" % (name, spec[:60], w)
+                its = False
+            else:
+                break
+
 print("page tests passed: %d views" % len(views))
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

@@ -331,7 +331,7 @@ and its confidence floor cannot be set below 50.
 
 ## Requirements
 
-- Splunk Enterprise. Builds 183 to 189 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
+- Splunk Enterprise. Builds 183 to 190 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
   first-run report in Setup says which of the two yours is. Windows event logs in classic format in index `wineventlog`;
   Sysmon as XML.
 - The app brings its own indexes: `aeternae` (status of the threat lists, and the Okta System Log when that is set up) and

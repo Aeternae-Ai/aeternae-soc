@@ -525,9 +525,9 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var parked = parseInt(p.parked, 10) || 0, more = el('div', {}), moreRow = el('tr', { 'class': 'aeth-more-row', style: 'display:none' }, [el('td', { colspan: '6' }, [more])]);
       var why = parked ? el('a', { href: '#', title: 'Which ones, and why', 'aria-expanded': 'false', text: parked + ' parked' }) : el('span', { text: '0 parked' });
       if (parked) why.addEventListener('click', function (ev) { ev.preventDefault(); var shut = !!more.firstChild; moreRow.style.display = shut ? 'none' : ''; why.setAttribute('aria-expanded', shut ? 'false' : 'true'); if (shut) more.textContent = ''; else parkedOf(p, more); });
-      sw.addEventListener('click', function () { if (busy) return; busy = true; sw.disabled = true; asIsNow(p).then(function (now) { return setOff(now, !p.off); }).then(function () { say((p.off ? 'Switched on: ' : 'Switched off: ') + p.name + '.', 'ok'); }).catch(function (e) { say('Not changed: ' + e.message.replace(/\.$/, '') + '.', 'err'); }).then(function () { busy = false; return load(); }); });
+      sw.addEventListener('click', function () { if (busy || chain || window.aethSetupFinishing) return; busy = true; sw.disabled = true; asIsNow(p).then(function (now) { return setOff(now, !p.off); }).then(function () { say((p.off ? 'Switched on: ' : 'Switched off: ') + p.name + '.', 'ok'); }).catch(function (e) { say('Not changed: ' + e.message.replace(/\.$/, '') + '.', 'err'); }).then(function () { busy = false; return load(); }); });
       del.addEventListener('click', function () {
-        if (busy) return;
+        if (busy || chain || window.aethSetupFinishing) return;
         if (!armed) { del.textContent = 'Click again to remove'; armed = setTimeout(function () { armed = null; del.textContent = 'Remove'; }, 6000); return; }
         clearTimeout(armed); busy = true; del.disabled = true; say('Removing ' + p.name + '…'); var begun = false;
         asIsNow(p).then(function (now) { return removePack(now, false, function () { begun = true; }); }).then(function () { say('Removed: ' + p.name + '. Its detections, searches and sources are gone; alerts it opened stay in the queue.', 'ok'); }).catch(function (e) { var text = e.message.replace(/\.$/, ''); say(!begun ? 'Not removed: ' + text + '. Nothing was changed.' : 'Not removed completely: ' + text + '. ' + p.name + ' stays in the list, so that you can press Remove again.', 'err'); }).then(function () { busy = false; return load(); });
@@ -654,7 +654,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var msg = el('p', { 'class': 'aeth-status', text: old ? 'Version ' + old.version + ' is installed. Switches and tunings of its detections are kept.' : 'Each detection is tried on this Splunk first. What fails is parked, not run.' });
       var go = el('button', { 'class': 'btn btn-primary', type: 'button', text: old ? (old.version === pack.version ? 'Install ' + pack.version + ' again and try every detection' : 'Update from ' + old.version + ' to ' + pack.version) : 'Install this pack' }), no = el('button', { 'class': 'btn', type: 'button', text: 'Cancel' });
       no.addEventListener('click', function () { if (busy) return; preview.style.display = 'none'; pick.value = ''; });
-      go.addEventListener('click', function () { if (busy || window.aethSetupFinishing) return; install(pack, chk.rules, msg, go); });
+      go.addEventListener('click', function () { if (busy || chain || window.aethSetupFinishing) return; install(pack, chk.rules, msg, go); });
       preview.appendChild(el('div', { 'class': 'aeth-acc-row' }, [go, no])); preview.appendChild(msg);
       if (preview.scrollIntoView) preview.scrollIntoView({ block: 'nearest' });
   }
@@ -864,7 +864,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       ab.appendChild(el('table', { 'class': 'aeth-src' }, [heads(['Add-on', 'On this Splunk', 'What it means for the app']),
         el('tbody', {}, ADDONS.map(function (a, i) { return el('tr', {}, [el('td', {}, [el('b', { text: a[1] })]), el('td', { 'class': st.versions[i] ? 'state-on' : 'state-off', text: st.versions[i] ? 'installed, ' + st.versions[i] : 'not installed' }), el('td', { text: a[2] })]); }))]));
       var need = (st.versions[1] || st.versions[2]) && !st.alongside, b = el('button', { 'class': 'btn' + (need ? ' btn-primary' : ''), type: 'button', text: st.alongside ? 'Switch "Work alongside" off' : 'Switch "Work alongside" on' }), msg = el('span', { 'class': 'aeth-status' + (need ? ' err' : ''), text: st.alongside ? 'Work alongside is on: the Windows sources select by source type or log name.' : need ? 'A Windows add-on is installed and Work alongside is off: the Windows detections find nothing until you switch it on.' : 'Work alongside is off: the Windows sources select by source type.' });
-      b.addEventListener('click', function () { if (busy) return; busy = true; b.disabled = true; msg.className = 'aeth-status'; msg.textContent = 'Rewriting the Windows sources…';
+      b.addEventListener('click', function () { if (busy || chain || window.aethSetupFinishing) return; busy = true; b.disabled = true; msg.className = 'aeth-status'; msg.textContent = 'Rewriting the Windows sources…';
         setAlongside(!st.alongside).then(function (n) { busy = false; return drawAddons().then(function () { var m2 = ab.querySelector('.aeth-status'); if (m2) { m2.className = 'aeth-status ok'; m2.textContent = (st.alongside ? 'Off: ' : 'On: ') + n + ' sources rewritten. ' + m2.textContent; } }); })
           .catch(function (e) { busy = false; b.disabled = false; msg.className = 'aeth-status err'; msg.textContent = 'Not changed: ' + e.message + '.'; }); });
       ab.appendChild(el('div', { 'class': 'aeth-acc-row' }, [b, msg]));
@@ -895,13 +895,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     shut(true); fill(0);
     status();
     save.addEventListener('click', function () {
+      if (busy || chain || window.aethSetupFinishing) { said(st, WAIT); return; }
       var bad = url.value.trim() ? oktaUrlProblem(url.value) : (on.checked ? 'Type the address of your Okta organisation first.' : ''); if (bad) { st.className = 'aeth-status err'; st.textContent = bad; return; }
-      save.disabled = true; st.className = 'aeth-status'; st.textContent = 'Saving…';
+      started('okta'); save.disabled = true; st.className = 'aeth-status'; st.textContent = 'Saving…';
       var rec = { _key: 'okta', url: url.value.trim().toLowerCase().replace(/\/$/, ''), on: on.checked ? '1' : '0' }, name = encodeURIComponent(APP + ':okta_token:');
       var p = keep(rec);
       if (tok.value) p = p.then(function () { return call('POST', raw + '/storage/passwords/' + name, form({ password: tok.value })); }).then(function (r) { return r.ok ? r : r.status >= 500 ? ok(r) : call('POST', raw + '/storage/passwords', form({ name: 'okta_token', realm: APP, password: tok.value })).then(ok); });
       p.then(function () { tok.value = ''; st.className = 'aeth-status ok'; st.textContent = on.checked ? 'Saved. The next run is within two minutes; then press Scan again above.' : 'Saved. Collecting is off.'; })
-        .catch(function (e) { st.className = 'aeth-status err'; st.textContent = 'Not saved: ' + e.message + '.'; }).then(function () { save.disabled = false; status(); });
+        .catch(function (e) { st.className = 'aeth-status err'; st.textContent = 'Not saved: ' + e.message + '.'; }).then(function () { ended(); save.disabled = false; status(); });
     });
   })();
 

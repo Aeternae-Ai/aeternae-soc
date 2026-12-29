@@ -38,7 +38,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
       removeChild(c) { this.kids.splice(this.kids.indexOf(c), 1); c.parentNode = null; return c; }
       addEventListener(e, fn) { this.on[e] = fn; } click() { if (!this.disabled && this.on.click) this.on.click({ preventDefault() { } }); } all() { return this.kids.reduce((a, k) => a.concat(k.kids ? [k, ...k.all()] : []), []); }
       querySelector(q) { return this.all().filter(x => x.className.split(' ').includes(q.slice(1)))[0] || null; } }
-    const top = new Node('div'); ['aeth-firstrun', 'aeth-scan-status', 'aeth-enable-all', 'aeth-packs', 'aeth-expacks'].concat(w.forms ? ['aeth-addons', 'aeth-okta'] : []).forEach(id => { const n = new Node('div'); n.at.id = id; top.appendChild(n); });
+    const top = new Node('div'); ['aeth-firstrun', 'aeth-scan-status', 'aeth-enable-all', 'aeth-packs', 'aeth-expacks'].concat(w.forms ? ['aeth-addons', 'aeth-okta'] : []).concat(w.finish ? ['aeth-finish'] : []).forEach(id => { const n = new Node('div'); n.at.id = id; top.appendChild(n); });
     const by = id => top.all().filter(x => x.at.id === id)[0] || null; by('aeth-scan-status').textContent = 'Found data for 3 sources.';
     const doc = { cookie: 'splunkweb_csrf_token_8000=k', createElement: t => new Node(t), createTextNode: t => ({ textContent: String(t) }), getElementById: by, querySelectorAll: () => [], dispatchEvent: e => events.push(e.type) };
     const answer = (u, method, b) => {
@@ -74,12 +74,13 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
       return Promise.resolve({ ok: !j.__http, status: j.__http || 200, text: () => Promise.resolve(JSON.stringify(j)), json: () => j.__html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify('__list' in j ? j.__list : j))) });
     };
     const later = (fn, ms) => { const t = { fn, at: clock + (ms || 0), id: ++seq }; timers.push(t); return t.id; }, FakeDate = class extends Date { static now() { return clock; } };
-    new Function('require', 'document', 'window', 'fetch', 'navigator', 'setTimeout', 'clearTimeout', 'Date', 'CustomEvent', pj)((x, fn) => fn(), doc, { location: { pathname: '/en-US/app/aeternae_threat_hunting/aeternae_setup', port: '8000', protocol: 'http:' } }, fetch, {}, later, id => { timers = timers.filter(t => t.id !== id); }, FakeDate, class { constructor(t) { this.type = t; } });
+    const win = { location: { pathname: '/en-US/app/aeternae_threat_hunting/aeternae_setup', port: '8000', protocol: 'http:' } };
+    new Function('require', 'document', 'window', 'fetch', 'navigator', 'setTimeout', 'clearTimeout', 'Date', 'CustomEvent', pj)((x, fn) => fn(), doc, win, fetch, {}, later, id => { timers = timers.filter(t => t.id !== id); }, FakeDate, class { constructor(t) { this.type = t; } });
     const quiet = () => new Promise(r => setImmediate(() => setImmediate(() => setImmediate(r))));
     // Runs until the clock has moved on by `ms`, or until until() holds.
     const run = async (ms, until) => { const end = clock + ms; for (;;) { await quiet(); if (until && until()) return; timers.sort((a, b) => a.at - b.at || a.id - b.id); if (!timers.length || timers[0].at > end) { clock = end; return; } const t = timers.shift(); clock = Math.max(clock, t.at); t.fn(); } };
     const button = t => top.all().filter(x => x.tag === 'button' && x.textContent === t && x.style.display !== 'none')[0], text = id => by(id).textContent;
-    const p = { w, log, sent, asked, events, by, run, text, button, now: () => clock, press: t => { const b = button(t); assert.ok(b, 'no button ' + t); assert.ok(!b.disabled, 'switched off: ' + t); b.click(); } };
+    const p = { w, win, log, sent, asked, events, by, run, text, button, now: () => clock, press: t => { const b = button(t); assert.ok(b, 'no button ' + t); assert.ok(!b.disabled, 'switched off: ' + t); b.click(); } };
     p.idle = () => p.run(900000, () => !by('aeth-firstrun-go').disabled);
     p.report = () => { const r = {}; by('aeth-firstrun').all().filter(x => x.tag === 'tr' && x.kids[0].tag === 'td').forEach(x => { r[x.kids[0].textContent] = x.kids[1].textContent + ': ' + x.kids[2].textContent; }); return r; };
     return p;
@@ -93,6 +94,35 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
   const only = { p_two: rec('p_two', '2'), p_three: rec('p_three', '2') }, others = [only.p_two, only.p_three];          // so that "Install all packs" has one pack to do
   (async () => {
     let t, n, down;
+
+    // Okta Save joins the same page lock as installation and Finish (2026-12-29).
+    const oktaParts = x => { const a = x.by('aeth-okta').all(); return { url: a.find(n => /okta\.com/.test(n.at.placeholder)), token: a.find(n => n.at.type === 'password'), save: a.find(n => n.tag === 'button'), status: x.by('aeth-okta').querySelector('.aeth-status') }; };
+    const oktaPost = (u, m) => m === 'POST' && /aeth_settings\/okta\?/.test(u);
+    for (const active of ['finish', 'chain', 'busy']) {
+      const x = await ready({ forms: true, finish: true, packs: [rec('p_one', '2')], on: (u, m) => m === 'GET' && /\/saved\/searches\?/.test(u) ? { __after: 30000, entry: [] } : null }), p = oktaParts(x);
+      p.url.value = 'https://fixture.okta.com';
+      if (active === 'finish') x.win.aethSetupFinishing = true; else x.press(active === 'chain' ? FIRST : 'Switch off');
+      p.save.click(); await x.run(1000);
+      assert.ok(!x.sent.some(s => /^POST /.test(s) && /aeth_settings\/okta/.test(s)), active + ': Okta wrote during another operation');
+    }
+    for (const waiting of ['settings', 'token']) {
+      const x = await ready({ forms: true, finish: true, on: (u, m) => (waiting === 'settings' ? oktaPost(u, m) : m === 'POST' && /storage\/passwords/.test(u)) ? { __after: 30000 } : null }), p = oktaParts(x);
+      p.url.value = 'https://fixture.okta.com'; if (waiting === 'token') p.token.value = 'synthetic';
+      p.save.click(); await x.run(1000);
+      assert.strictEqual(x.win.aethSetupBusy(), true); assert.strictEqual(x.by('aeth-finish').disabled, true);
+      const before = x.sent.length; p.save.on.click(); await x.run(1000); assert.strictEqual(x.sent.length, before, 'a repeated dispatched click wrote again');
+      await x.run(31000); assert.strictEqual(x.win.aethSetupBusy(), false); assert.strictEqual(x.by('aeth-finish').disabled, false); assert.strictEqual(p.save.disabled, false);
+      if (waiting === 'token') assert.strictEqual(p.token.value, '');
+      assert.ok(/Saved/.test(p.status.textContent));
+    }
+    for (const failure of ['settings', 'token']) {
+      const x = await ready({ forms: true, finish: true, on: (u, m) => (failure === 'settings' ? oktaPost(u, m) : m === 'POST' && /storage\/passwords/.test(u)) ? { __http: 503 } : null }), p = oktaParts(x);
+      p.url.value = 'https://fixture.okta.com'; p.token.value = 'synthetic'; p.save.click(); await x.run(5000);
+      assert.strictEqual(x.win.aethSetupBusy(), false); assert.strictEqual(!!x.by('aeth-finish').disabled, false); assert.strictEqual(p.save.disabled, false);
+      assert.strictEqual(p.token.value, 'synthetic'); assert.ok(/Not saved/.test(p.status.textContent));
+    }
+    { const x = await ready({ forms: true, finish: true }), p = oktaParts(x); p.url.value = 'http://not-okta.invalid'; p.save.click(); await x.run(1000);
+      assert.ok(!x.sent.some(s => /^POST /.test(s))); assert.strictEqual(x.win.aethSetupBusy(), false); assert.strictEqual(p.save.disabled, false); }
     const D = new Function(pj.slice(pj.indexOf('/*expack:start*/'), pj.indexOf('/*expack:end*/')) + '; return { newer: newer, todo: packsToDo, left: packsLeft, room: NO_ROOM, problem: detProblem, state: detState };')();
     [['2026.12.24', '2026.12.9', true], ['2026.12.9', '2026.12.24', false], ['2026.12.24', '2026.12.24', false], ['2026.12.23.2', '2026.12.23', true], ['2027.1.1', '2026.12.31', true], ['1.10', '1.9.9', true]].forEach(x => assert.strictEqual(D.newer(x[0], x[1]), x[2], x.join()));
     ["The maximum number of concurrent historical searches on this instance has been reached.", "This search could not be dispatched because the role-based concurrency limit of historical searches for user \"a\" has been reached.", "KV Store initialization has not completed yet."].forEach(x => assert.ok(D.room.test(x), x));
