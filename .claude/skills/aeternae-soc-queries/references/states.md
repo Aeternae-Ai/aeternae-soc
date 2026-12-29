@@ -1,6 +1,6 @@
 # States of alerts, tickets, tasks, rules, packs
 
-From the Aeternae SOC manual, version 0.11.0 build 184. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 185. Section numbers are the book's.
 
 ### 2.3 Alert states
 

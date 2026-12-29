@@ -22,9 +22,9 @@ What the app's configuration files define.
 |---|---|---|
 | 16 | `install` | Marks a new install as not configured, so Splunk opens Setup first, and holds the build number that browsers and Splunk use to tell versions apart. `check_app.py` refuses a package where it is wrong. |
 | 20 | `launcher` | Gives the author, the description and the version (0.11.0) that Splunk shows for the app in its app list and launcher. `check_app.py` compares this version with the one in `[id]`. |
-| 25 | `ui` | Makes the app visible in Splunk Web under the name Aeternae SOC and names `aeternae_setup` as the page Splunk sends a new admin to. |
-| 30 | `package` | Names the app's folder id, `aeternae_threat_hunting`, for Splunk's packaging and switches off Splunk's own check for updates of the app. |
-| 36 | `id` | Repeats the app's name and version where Splunk 10 and AppInspect read them. Both versions in the file are raised together; `check_app.py` compares them. |
+| 25 | `ui` | Makes the app visible in Splunk Web under the name Aeternae SOC Community Edition and names `aeternae_setup` as the page Splunk sends a new admin to. |
+| 31 | `package` | Names the app's folder id, `aeternae_threat_hunting`, for Splunk's packaging and leaves Splunk's look for updates of the app on: Splunkbase refuses a package that switches it off, and so does `check_app.py`. |
+| 37 | `id` | Repeats the app's name and version where Splunk 10 and AppInspect read them. Both versions in the file are raised together; `check_app.py` compares them. |
 
 
 ## KV collections
@@ -900,4 +900,4 @@ The pipeline writes these parts between marker comments; nobody edits them by ha
 
 [Contents](README.md) | [Back: Tests](32-tests.md) | [Next: File inventory](34-file-inventory.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 184. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
