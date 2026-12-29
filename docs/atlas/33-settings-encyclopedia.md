@@ -22,7 +22,7 @@ What the app's configuration files define.
 |---|---|---|
 | 16 | `install` | Marks a new install as not configured, so Splunk opens Setup first, and holds the build number that browsers and Splunk use to tell versions apart. `check_app.py` refuses a package where it is wrong. |
 | 20 | `launcher` | Gives the author, the description and the version (0.11.0) that Splunk shows for the app in its app list and launcher. `check_app.py` compares this version with the one in `[id]`. |
-| 25 | `ui` | Makes the app visible in Splunk Web under the name Aeternae SOC Community Edition and names `aeternae_setup` as the page Splunk sends a new admin to. |
+| 25 | `ui` | Makes the app visible in Splunk Web (`is_visible = 1`: Splunk's rules for apps ask for 0 or 1) under the name Aeternae SOC Community Edition and names `aeternae_setup` as the page Splunk sends a new admin to. |
 | 31 | `package` | Names the app's folder id, `aeternae_threat_hunting`, for Splunk's packaging and leaves Splunk's look for updates of the app on: Splunkbase refuses a package that switches it off, and so does `check_app.py`. |
 | 37 | `id` | Repeats the app's name and version where Splunk 10 and AppInspect read them. Both versions in the file are raised together; `check_app.py` compares them. |
 
@@ -248,23 +248,23 @@ What the app's configuration files define.
 | Line | Name | What it is for |
 |---|---|---|
 | 20 | `default` | Sets what every saved search of the app starts from unless it says otherwise: the last 7 days, results as a table, opened in this app's Search page, and no schedule. |
-| 28 | `AETH - Audit coverage` | Counts the Windows events that matter most, such as 4688, 4625 and 4104, plus Sysmon and Defender, and says for each: collecting, none seen or missing. Used by the Telemetry page. |
-| 48 | `AETH Alert - Outbound connection to a listed network` | Opens a high alert per host and address when a Windows program connected out to an address on a free threat list in the last hour. Private and reserved ranges are left out. Runs hourly. |
-| 67 | `AETH Alert - Listed network reached a sign-in or admin page` | Opens a medium alert per address on a botnet or hijacked-network list that got an answer below HTTP 400 to a POST on any path, or to any request for a sign-in, owner or admin page of the web server. Runs hourly. |
-| 86 | `AETH Clients - Rebuild map` | Builds the two tables that tell which client an event belongs to from the client registry: exact indexes, where a client's evidence index is marked with a key that begins with `ev:`, and patterns, most specific first. Has no schedule; Setup runs it whenever clients are saved. |
-| 105 | `AETH Alert - SOC engine problem` | Opens a high alert when the app itself fails: no detection pack finished in 70 minutes, over 20 pack runs were skipped, audit events are stuck in the outbox, rows were not filed and are not tried again, or held rows have waited more than 10 minutes. Runs every 30 minutes. |
-| 132 | `AETH Backup - Nightly copy of the queue` | Runs `aethbackup` every night at 03:17, which writes the app's KV collections to one compressed file on the server and keeps the last 14. For the admin, who restores from it by hand. |
-| 143 | `AETH Backup - Delete old closed alerts` | Deletes alerts closed more than 365 days ago, with their notes, after writing a backup. Ships switched off; once an admin turns it on it runs every Sunday. |
-| 153 | `AETH Data - Install test data` | Runs `aethdata` every 10 minutes to download and index the next files of Splunk's attack_data into `aeth_attackdata`. Does nothing unless the install was started in Setup, Test data. |
-| 165 | `AETH Audit - Move analysts' audit events` | Runs `aethai` every 5 minutes to move audit events from the outbox, where people without index rights leave them, to the index `aeth_audit`. Does nothing when the outbox is empty. |
-| 176 | `AETH Queue - File held rows` | Files, every 5 minutes, the rows that alert runs had to hold because Splunk's KV store did not answer. It finds nothing itself: its one row only starts the alert action `aeth_queue` with `replay = 1`. In a search head cluster it files only what waits on the member it runs on. |
-| 193 | `AETH AI - Burnout shift` | Runs `aethai` every 10 minutes to let the AI model triage the newest alerts nobody has taken. Does nothing unless burnout mode is on; what the model may do is limited in `aeth_ai.py`. |
-| 204 | `AETH Alert - Hudson Rock: credentials in infostealer logs` | Asks Hudson Rock every 6 hours for stolen credentials on the watched domains and opens an alert for each new one, 200 a run at most. Does nothing until Hudson Rock is switched on in Setup. |
-| 224 | `AETH Alert - Detection on an account found in infostealer logs` | Opens a high alert when an open alert names an account whose password Hudson Rock knows to be stolen, within the same client. Runs hourly over the queue. |
-| 243 | `AETH Hudson - Auto ticket` | Runs `aethhudson` every 15 minutes to open a ticket for each new Hudson Rock alert, ten a run at most. Does nothing unless the automatic ticket is ticked in Setup. |
-| 254 | `AETH Optimizer - Watch` | Runs the Optimizer's hourly look: a log source far above its usual hour, or on course to use up the licence, opens a low alert, three a day at most. In fix mode it also applies the safe fixes. |
-| 266 | `AETH Optimizer - Daily check` | Runs the Optimizer's full check every night at 02:33 over the last 24 hours, for the Optimizer page. Changes nothing, except in fix mode, where it applies the fixes marked safe. |
-| 278 | `AETH AI - Swarm worker` | Runs `aethai` every 5 minutes to let a team of AI profiles investigate one AI-owned task of the Job board. In burnout mode it first posts open high and critical alerts there. Needs an AI provider. |
+| 28 | `AETH - Audit coverage` | Counts the Windows events that matter most, such as 4688, 4625 and 4104, plus Sysmon and Defender, and says for each: collecting, none seen or missing. Names its own time, the last seven days. Used by the Telemetry page. |
+| 50 | `AETH Alert - Outbound connection to a listed network` | Opens a high alert per host and address when a Windows program connected out to an address on a free threat list in the last hour. Private and reserved ranges are left out. Runs hourly. |
+| 69 | `AETH Alert - Listed network reached a sign-in or admin page` | Opens a medium alert per address on a botnet or hijacked-network list that got an answer below HTTP 400 to a POST on any path, or to any request for a sign-in, owner or admin page of the web server. Runs hourly. |
+| 88 | `AETH Clients - Rebuild map` | Builds the two tables that tell which client an event belongs to from the client registry: exact indexes, where a client's evidence index is marked with a key that begins with `ev:`, and patterns, most specific first. Has no schedule; Setup runs it whenever clients are saved. |
+| 107 | `AETH Alert - SOC engine problem` | Opens a high alert when the app itself fails: no detection pack finished in 70 minutes, over 20 pack runs were skipped, audit events are stuck in the outbox, rows were not filed and are not tried again, or held rows have waited more than 10 minutes. Runs every 30 minutes. |
+| 134 | `AETH Backup - Nightly copy of the queue` | Runs `aethbackup` every night at 03:17, which writes the app's KV collections to one compressed file on the server and keeps the last 14. For the admin, who restores from it by hand. |
+| 145 | `AETH Backup - Delete old closed alerts` | Deletes alerts closed more than 365 days ago, with their notes, after writing a backup. Ships switched off; once an admin turns it on it runs every Sunday. |
+| 155 | `AETH Data - Install test data` | Runs `aethdata` every 10 minutes to download and index the next files of Splunk's attack_data into `aeth_attackdata`. Does nothing unless the install was started in Setup, Test data. |
+| 167 | `AETH Audit - Move analysts' audit events` | Runs `aethai` every 5 minutes to move audit events from the outbox, where people without index rights leave them, to the index `aeth_audit`. Does nothing when the outbox is empty. |
+| 178 | `AETH Queue - File held rows` | Files, every 5 minutes, the rows that alert runs had to hold because Splunk's KV store did not answer. It finds nothing itself: its one row only starts the alert action `aeth_queue` with `replay = 1`. In a search head cluster it files only what waits on the member it runs on. |
+| 195 | `AETH AI - Burnout shift` | Runs `aethai` every 10 minutes to let the AI model triage the newest alerts nobody has taken. Does nothing unless burnout mode is on; what the model may do is limited in `aeth_ai.py`. |
+| 206 | `AETH Alert - Hudson Rock: credentials in infostealer logs` | Asks Hudson Rock every 6 hours for stolen credentials on the watched domains and opens an alert for each new one, 200 a run at most. Does nothing until Hudson Rock is switched on in Setup. |
+| 226 | `AETH Alert - Detection on an account found in infostealer logs` | Opens a high alert when an open alert names an account whose password Hudson Rock knows to be stolen, within the same client. Runs hourly over the queue. |
+| 245 | `AETH Hudson - Auto ticket` | Runs `aethhudson` every 15 minutes to open a ticket for each new Hudson Rock alert, ten a run at most. Does nothing unless the automatic ticket is ticked in Setup. |
+| 256 | `AETH Optimizer - Watch` | Runs the Optimizer's hourly look: a log source far above its usual hour, or on course to use up the licence, opens a low alert, three a day at most. In fix mode it also applies the safe fixes. |
+| 268 | `AETH Optimizer - Daily check` | Runs the Optimizer's full check every night at 02:33 over the last 24 hours, for the Optimizer page. Changes nothing, except in fix mode, where it applies the fixes marked safe. |
+| 280 | `AETH AI - Swarm worker` | Runs `aethai` every 5 minutes to let a team of AI profiles investigate one AI-owned task of the Job board. In burnout mode it first posts open high and critical alerts there. Needs an AI provider. |
 
 
 ## Tags
@@ -379,525 +379,525 @@ The pipeline writes these parts between marker comments; nobody edits them by ha
 
 | Line | Hourly detection pack | Schedule | Detections |
 |---|---|---|---|
-| 290 | AETHD Pack 001 - escu_amazon_security_lake | 7 * * * * | 20 |
-| 309 | AETHD Pack 002 - escu_amazon_security_lake | 14 * * * * | 7 |
-| 328 | AETHD Pack 003 - escu_appdynamics_security | 21 * * * * | 1 |
-| 347 | AETHD Pack 004 - escu_applocker | 28 * * * * | 2 |
-| 366 | AETHD Pack 005 - escu_aws_bedrock_claude | 35 * * * * | 6 |
-| 385 | AETHD Pack 006 - escu_aws_cloudwatchlogs_eks | 42 * * * * | 2 |
-| 404 | AETHD Pack 007 - escu_azure_audit | 49 * * * * | 3 |
-| 423 | AETHD Pack 008 - escu_azure_monitor_aad | 56 * * * * | 20 |
-| 442 | AETHD Pack 009 - escu_azure_monitor_aad | 3 * * * * | 20 |
-| 461 | AETHD Pack 010 - escu_azure_monitor_aad | 10 * * * * | 10 |
-| 480 | AETHD Pack 011 - escu_azure_monitor_activity | 17 * * * * | 5 |
-| 499 | AETHD Pack 012 - escu_bootloader_inventory | 24 * * * * | 1 |
-| 518 | AETHD Pack 013 - escu_capi2_operational | 31 * * * * | 2 |
-| 537 | AETHD Pack 014 - escu_certificateservices_lifecycle | 38 * * * * | 1 |
-| 556 | AETHD Pack 015 - escu_cisco_ai_defense | 45 * * * * | 2 |
-| 575 | AETHD Pack 016 - escu_cisco_asa | 52 * * * * | 13 |
-| 594 | AETHD Pack 017 - escu_cisco_duo_activity | 59 * * * * | 4 |
-| 613 | AETHD Pack 018 - escu_cisco_duo_administrator | 6 * * * * | 10 |
-| 632 | AETHD Pack 019 - escu_cisco_ios | 13 * * * * | 9 |
-| 651 | AETHD Pack 020 - escu_cisco_isovalent | 20 * * * * | 1 |
-| 670 | AETHD Pack 021 - escu_cisco_isovalent_process_connect | 27 * * * * | 1 |
-| 689 | AETHD Pack 022 - escu_cisco_isovalent_process_exec | 34 * * * * | 8 |
-| 708 | AETHD Pack 023 - escu_cisco_network_visibility_module_flowdata | 41 * * * * | 16 |
-| 727 | AETHD Pack 024 - escu_cisco_networks | 48 * * * * | 5 |
-| 746 | AETHD Pack 025 - escu_cisco_sd_wan_service_proxy_access | 55 * * * * | 2 |
-| 765 | AETHD Pack 026 - escu_cisco_sd_wan_syslog | 2 * * * * | 4 |
-| 784 | AETHD Pack 027 - escu_cisco_secure_access_dns | 9 * * * * | 1 |
-| 803 | AETHD Pack 028 - escu_cisco_secure_access_proxy | 16 * * * * | 1 |
-| 822 | AETHD Pack 029 - escu_cisco_secure_endpoint | 23 * * * * | 18 |
-| 841 | AETHD Pack 030 - escu_cisco_secure_firewall | 30 * * * * | 20 |
-| 860 | AETHD Pack 031 - escu_cisco_secure_firewall | 37 * * * * | 16 |
-| 879 | AETHD Pack 032 - escu_cloudtrail | 44 * * * * | 20 |
-| 898 | AETHD Pack 033 - escu_cloudtrail | 51 * * * * | 20 |
-| 917 | AETHD Pack 034 - escu_cloudtrail | 58 * * * * | 20 |
-| 936 | AETHD Pack 035 - escu_cloudtrail | 5 * * * * | 1 |
-| 955 | AETHD Pack 036 - escu_cloudwatchlogs_vpcflow | 12 * * * * | 1 |
-| 974 | AETHD Pack 037 - escu_crowdstrike_identities | 19 * * * * | 6 |
-| 993 | AETHD Pack 038 - escu_crowdstrike_stream | 26 * * * * | 3 |
-| 1012 | AETHD Pack 039 - escu_crushftp | 33 * * * * | 3 |
-| 1031 | AETHD Pack 040 - escu_driverinventory | 40 * * * * | 1 |
-| 1050 | AETHD Pack 041 - escu_esxi_syslog | 47 * * * * | 20 |
-| 1069 | AETHD Pack 042 - escu_esxi_syslog | 54 * * * * | 3 |
-| 1088 | AETHD Pack 043 - escu_github_enterprise | 1 * * * * | 12 |
-| 1107 | AETHD Pack 044 - escu_github_organizations | 8 * * * * | 6 |
-| 1126 | AETHD Pack 045 - escu_google_gcp_pubsub_message | 15 * * * * | 3 |
-| 1145 | AETHD Pack 046 - escu_gsuite_calendar | 22 * * * * | 1 |
-| 1164 | AETHD Pack 047 - escu_gsuite_drive | 29 * * * * | 3 |
-| 1183 | AETHD Pack 048 - escu_gsuite_gmail | 36 * * * * | 4 |
-| 1202 | AETHD Pack 049 - escu_gws_reports_admin | 43 * * * * | 1 |
-| 1221 | AETHD Pack 050 - escu_gws_reports_login | 50 * * * * | 4 |
-| 1240 | AETHD Pack 051 - escu_iis_get_webglobalmodule | 57 * * * * | 1 |
-| 1259 | AETHD Pack 052 - escu_iis_operational_logs | 4 * * * * | 1 |
-| 1278 | AETHD Pack 053 - escu_ivanti_vtm_audit | 11 * * * * | 1 |
-| 1297 | AETHD Pack 054 - escu_kube_audit | 18 * * * * | 15 |
-| 1316 | AETHD Pack 055 - escu_kube_container_falco | 25 * * * * | 1 |
-| 1335 | AETHD Pack 056 - escu_kube_objects_events | 32 * * * * | 1 |
-| 1354 | AETHD Pack 057 - escu_kubernetes_container_controller | 39 * * * * | 2 |
-| 1373 | AETHD Pack 058 - escu_linux_auditd | 46 * * * * | 20 |
-| 1392 | AETHD Pack 059 - escu_linux_auditd | 53 * * * * | 20 |
-| 1411 | AETHD Pack 060 - escu_linux_auditd | 0 * * * * | 20 |
-| 1430 | AETHD Pack 061 - escu_linux_auditd | 7 * * * * | 12 |
-| 1449 | AETHD Pack 062 - escu_linux_syslog | 14 * * * * | 7 |
-| 1468 | AETHD Pack 063 - escu_m365_copilot_graph_api | 21 * * * * | 4 |
-| 1487 | AETHD Pack 064 - escu_m365_exported_ediscovery_prompt_logs | 28 * * * * | 4 |
-| 1506 | AETHD Pack 065 - escu_mcp_server | 35 * * * * | 5 |
-| 1525 | AETHD Pack 066 - escu_moveit_sftp_logs | 42 * * * * | 2 |
-| 1544 | AETHD Pack 067 - escu_ms365_defender_incident_alerts | 49 * * * * | 1 |
-| 1563 | AETHD Pack 068 - escu_ms_defender | 56 * * * * | 6 |
-| 1582 | AETHD Pack 069 - escu_ms_defender_atp_alerts | 3 * * * * | 1 |
-| 1601 | AETHD Pack 070 - escu_msexchange_management | 10 * * * * | 1 |
-| 1620 | AETHD Pack 071 - escu_nginx_access_logs | 17 * * * * | 2 |
-| 1639 | AETHD Pack 072 - escu_o365_graph | 24 * * * * | 1 |
-| 1658 | AETHD Pack 073 - escu_o365_management_activity | 31 * * * * | 20 |
-| 1677 | AETHD Pack 074 - escu_o365_management_activity | 38 * * * * | 20 |
-| 1696 | AETHD Pack 075 - escu_o365_management_activity | 45 * * * * | 20 |
-| 1715 | AETHD Pack 076 - escu_o365_management_activity | 52 * * * * | 14 |
-| 1734 | AETHD Pack 077 - escu_o365_messagetrace | 59 * * * * | 4 |
-| 1753 | AETHD Pack 078 - escu_okta | 6 * * * * | 11 |
-| 1772 | AETHD Pack 079 - escu_ollama_server | 13 * * * * | 6 |
-| 1791 | AETHD Pack 080 - escu_osquery_macro | 20 * * * * | 3 |
-| 1810 | AETHD Pack 081 - escu_osquery_process (events) | 27 * * * * | 2 |
-| 1829 | AETHD Pack 082 - escu_papercutng | 34 * * * * | 1 |
-| 1848 | AETHD Pack 083 - escu_pingid | 41 * * * * | 4 |
-| 1867 | AETHD Pack 084 - escu_powershell | 48 * * * * | 20 |
-| 1886 | AETHD Pack 085 - escu_powershell | 55 * * * * | 20 |
-| 1905 | AETHD Pack 086 - escu_powershell | 2 * * * * | 20 |
-| 1924 | AETHD Pack 087 - escu_powershell | 9 * * * * | 20 |
-| 1943 | AETHD Pack 088 - escu_powershell | 16 * * * * | 20 |
-| 1962 | AETHD Pack 089 - escu_powershell | 23 * * * * | 20 |
-| 1981 | AETHD Pack 090 - escu_powershell | 30 * * * * | 6 |
-| 2000 | AETHD Pack 091 - escu_printservice | 37 * * * * | 2 |
-| 2019 | AETHD Pack 092 - escu_remoteconnectionmanager | 44 * * * * | 1 |
-| 2038 | AETHD Pack 093 - escu_secureapp_attack | 51 * * * * | 1 |
-| 2057 | AETHD Pack 094 - escu_stream_dns | 58 * * * * | 1 |
-| 2076 | AETHD Pack 095 - escu_stream_http | 5 * * * * | 4 |
-| 2095 | AETHD Pack 096 - escu_subjectinterfacepackage | 12 * * * * | 1 |
-| 2114 | AETHD Pack 097 - escu_suricata | 19 * * * * | 7 |
-| 2133 | AETHD Pack 098 - escu_sysmon | 26 * * * * | 20 |
-| 2152 | AETHD Pack 099 - escu_sysmon | 33 * * * * | 20 |
-| 2171 | AETHD Pack 100 - escu_sysmon | 40 * * * * | 20 |
-| 2190 | AETHD Pack 101 - escu_sysmon | 47 * * * * | 20 |
-| 2209 | AETHD Pack 102 - escu_sysmon | 54 * * * * | 20 |
-| 2228 | AETHD Pack 103 - escu_sysmon | 1 * * * * | 20 |
-| 2247 | AETHD Pack 104 - escu_sysmon | 8 * * * * | 12 |
-| 2266 | AETHD Pack 105 - escu_sysmon_linux | 15 * * * * | 1 |
-| 2285 | AETHD Pack 106 - escu_windchill_log4j | 22 * * * * | 2 |
-| 2304 | AETHD Pack 107 - escu_windows_exchange_iis | 29 * * * * | 1 |
-| 2323 | AETHD Pack 108 - escu_wineventlog_application | 36 * * * * | 7 |
-| 2342 | AETHD Pack 109 - escu_wineventlog_appxdeploymentserver | 43 * * * * | 4 |
-| 2361 | AETHD Pack 110 - escu_wineventlog_appxpackaging | 50 * * * * | 1 |
-| 2380 | AETHD Pack 111 - escu_wineventlog_rdp | 57 * * * * | 1 |
-| 2399 | AETHD Pack 112 - escu_wineventlog_security | 4 * * * * | 20 |
-| 2418 | AETHD Pack 113 - escu_wineventlog_security | 11 * * * * | 20 |
-| 2437 | AETHD Pack 114 - escu_wineventlog_security | 18 * * * * | 20 |
-| 2456 | AETHD Pack 115 - escu_wineventlog_security | 25 * * * * | 20 |
-| 2475 | AETHD Pack 116 - escu_wineventlog_security | 32 * * * * | 20 |
-| 2494 | AETHD Pack 117 - escu_wineventlog_security | 39 * * * * | 10 |
-| 2513 | AETHD Pack 118 - escu_wineventlog_system | 46 * * * * | 16 |
-| 2532 | AETHD Pack 119 - escu_wineventlog_task_scheduler | 53 * * * * | 1 |
-| 2551 | AETHD Pack 120 - escu_wmi | 0 * * * * | 1 |
-| 2570 | AETHD Pack 121 - escu_zeek_files | 7 * * * * | 1 |
-| 2589 | AETHD Pack 122 - escu_zeek_http | 14 * * * * | 7 |
-| 2608 | AETHD Pack 123 - escu_zeek_http_post_body | 21 * * * * | 4 |
-| 2627 | AETHD Pack 124 - escu_zeek_rpc | 28 * * * * | 2 |
-| 2646 | AETHD Pack 125 - escu_zeek_ssh | 35 * * * * | 1 |
-| 2665 | AETHD Pack 126 - escu_zeek_ssl | 42 * * * * | 1 |
-| 2684 | AETHD Pack 127 - escu_zeek_x509 | 49 * * * * | 1 |
-| 2703 | AETHD Pack 128 - escu_zscaler_proxy | 56 * * * * | 12 |
-| 2722 | AETHD Pack 129 - antivirus (events) | 3 * * * * | 9 |
-| 2741 | AETHD Pack 130 - apache (events) | 10 * * * * | 2 |
-| 2760 | AETHD Pack 131 - aws_cloudtrail (events) | 17 * * * * | 20 |
-| 2779 | AETHD Pack 132 - aws_cloudtrail (events) | 24 * * * * | 20 |
-| 2798 | AETHD Pack 133 - aws_cloudtrail (events) | 31 * * * * | 16 |
-| 2817 | AETHD Pack 134 - azure_activitylogs (events) | 38 * * * * | 20 |
-| 2836 | AETHD Pack 135 - azure_activitylogs (events) | 45 * * * * | 15 |
-| 2855 | AETHD Pack 136 - azure_auditlogs (events) | 52 * * * * | 20 |
-| 2874 | AETHD Pack 137 - azure_auditlogs (events) | 59 * * * * | 20 |
-| 2893 | AETHD Pack 138 - azure_auditlogs (events) | 6 * * * * | 4 |
-| 2912 | AETHD Pack 139 - azure_pim (events) | 13 * * * * | 7 |
-| 2931 | AETHD Pack 140 - azure_riskdetection (events) | 20 * * * * | 19 |
-| 2950 | AETHD Pack 141 - azure_signinlogs (events) | 27 * * * * | 19 |
-| 2969 | AETHD Pack 142 - bitbucket_audit (events) | 34 * * * * | 14 |
-| 2988 | AETHD Pack 143 - cisco_aaa (events) | 41 * * * * | 13 |
-| 3007 | AETHD Pack 144 - cisco_bgp (events) | 48 * * * * | 1 |
-| 3026 | AETHD Pack 145 - cisco_duo (events) | 55 * * * * | 1 |
-| 3045 | AETHD Pack 146 - cisco_ldp (events) | 2 * * * * | 1 |
-| 3064 | AETHD Pack 147 - cisco_syslog (events) | 9 * * * * | 1 |
-| 3083 | AETHD Pack 148 - database (events) | 16 * * * * | 1 |
-| 3102 | AETHD Pack 149 - django_application (events) | 23 * * * * | 1 |
-| 3121 | AETHD Pack 150 - dns (events) | 30 * * * * | 13 |
-| 3140 | AETHD Pack 151 - firewall (events) | 37 * * * * | 2 |
-| 3159 | AETHD Pack 152 - fortigate_event (events) | 44 * * * * | 7 |
-| 3178 | AETHD Pack 153 - fortios_sslvpnd (events) | 51 * * * * | 1 |
-| 3197 | AETHD Pack 154 - gcp_audit (events) | 58 * * * * | 16 |
-| 3216 | AETHD Pack 155 - github_audit (events) | 5 * * * * | 14 |
-| 3235 | AETHD Pack 156 - gworkspace_admin (events) | 12 * * * * | 7 |
-| 3254 | AETHD Pack 157 - gworkspace_login (events) | 19 * * * * | 3 |
-| 3273 | AETHD Pack 158 - huawei_bgp (events) | 26 * * * * | 1 |
-| 3292 | AETHD Pack 159 - juniper_bgp (events) | 33 * * * * | 1 |
-| 3311 | AETHD Pack 160 - jvm_application (events) | 40 * * * * | 5 |
-| 3330 | AETHD Pack 161 - kubernetes_audit (events) | 47 * * * * | 16 |
-| 3349 | AETHD Pack 162 - linux_any (events) | 54 * * * * | 17 |
-| 3368 | AETHD Pack 163 - linux_auditd (events) | 1 * * * * | 20 |
-| 3387 | AETHD Pack 164 - linux_auditd (events) | 8 * * * * | 20 |
-| 3406 | AETHD Pack 165 - linux_auditd (events) | 15 * * * * | 11 |
-| 3425 | AETHD Pack 166 - linux_auth (events) | 22 * * * * | 1 |
-| 3444 | AETHD Pack 167 - linux_clamav (events) | 29 * * * * | 1 |
-| 3463 | AETHD Pack 168 - linux_cron (events) | 36 * * * * | 1 |
-| 3482 | AETHD Pack 169 - linux_file_event (events) | 43 * * * * | 18 |
-| 3501 | AETHD Pack 170 - linux_file_event | 50 * * * * | 20 |
-| 3520 | AETHD Pack 171 - linux_file_event | 57 * * * * | 5 |
-| 3539 | AETHD Pack 172 - linux_guacamole (events) | 4 * * * * | 1 |
-| 3558 | AETHD Pack 173 - linux_network_connection (events) | 11 * * * * | 5 |
-| 3577 | AETHD Pack 174 - linux_process_creation (events) | 18 * * * * | 20 |
-| 3596 | AETHD Pack 175 - linux_process_creation (events) | 25 * * * * | 20 |
-| 3615 | AETHD Pack 176 - linux_process_creation (events) | 32 * * * * | 20 |
-| 3634 | AETHD Pack 177 - linux_process_creation (events) | 39 * * * * | 20 |
-| 3653 | AETHD Pack 178 - linux_process_creation (events) | 46 * * * * | 20 |
-| 3672 | AETHD Pack 179 - linux_process_creation (events) | 53 * * * * | 20 |
-| 3691 | AETHD Pack 180 - linux_process_creation (events) | 0 * * * * | 20 |
-| 3710 | AETHD Pack 181 - linux_process_creation (events) | 7 * * * * | 1 |
-| 3729 | AETHD Pack 182 - linux_process_creation | 14 * * * * | 20 |
-| 3748 | AETHD Pack 183 - linux_process_creation | 21 * * * * | 20 |
-| 3767 | AETHD Pack 184 - linux_process_creation | 28 * * * * | 20 |
-| 3786 | AETHD Pack 185 - linux_process_creation | 35 * * * * | 20 |
-| 3805 | AETHD Pack 186 - linux_process_creation | 42 * * * * | 15 |
-| 3824 | AETHD Pack 187 - linux_sshd (events) | 49 * * * * | 3 |
-| 3843 | AETHD Pack 188 - linux_sudo (events) | 56 * * * * | 1 |
-| 3862 | AETHD Pack 189 - linux_syslog (events) | 3 * * * * | 2 |
-| 3881 | AETHD Pack 190 - linux_vsftpd (events) | 10 * * * * | 1 |
-| 3900 | AETHD Pack 191 - m365_audit (events) | 17 * * * * | 20 |
-| 3919 | AETHD Pack 192 - m365_audit (events) | 24 * * * * | 1 |
-| 3938 | AETHD Pack 193 - macos_file_event (events) | 31 * * * * | 5 |
-| 3957 | AETHD Pack 194 - macos_process_creation (events) | 38 * * * * | 20 |
-| 3976 | AETHD Pack 195 - macos_process_creation (events) | 45 * * * * | 20 |
-| 3995 | AETHD Pack 196 - macos_process_creation (events) | 52 * * * * | 20 |
-| 4014 | AETHD Pack 197 - macos_process_creation (events) | 59 * * * * | 3 |
-| 4033 | AETHD Pack 198 - macos_process_creation | 6 * * * * | 14 |
-| 4052 | AETHD Pack 199 - mssql_application (events) | 13 * * * * | 10 |
-| 4071 | AETHD Pack 200 - netflow (events) | 20 * * * * | 1 |
-| 4090 | AETHD Pack 201 - nodejs_application (events) | 27 * * * * | 1 |
-| 4109 | AETHD Pack 202 - okta (events) | 34 * * * * | 20 |
-| 4128 | AETHD Pack 203 - okta (events) | 41 * * * * | 2 |
-| 4147 | AETHD Pack 204 - onelogin_events (events) | 48 * * * * | 2 |
-| 4166 | AETHD Pack 205 - opencanary (events) | 55 * * * * | 20 |
-| 4185 | AETHD Pack 206 - opencanary (events) | 2 * * * * | 4 |
-| 4204 | AETHD Pack 207 - paloalto_globalprotect (events) | 9 * * * * | 2 |
-| 4223 | AETHD Pack 208 - proxy (events) | 16 * * * * | 20 |
-| 4242 | AETHD Pack 209 - proxy (events) | 23 * * * * | 20 |
-| 4261 | AETHD Pack 210 - proxy (events) | 30 * * * * | 16 |
-| 4280 | AETHD Pack 211 - python_application (events) | 37 * * * * | 1 |
-| 4299 | AETHD Pack 212 - qualys (events) | 44 * * * * | 2 |
-| 4318 | AETHD Pack 213 - rpc_firewall (events) | 51 * * * * | 17 |
-| 4337 | AETHD Pack 214 - ruby_on_rails_application (events) | 58 * * * * | 1 |
-| 4356 | AETHD Pack 215 - spring_application (events) | 5 * * * * | 2 |
-| 4375 | AETHD Pack 216 - sql_application (events) | 12 * * * * | 1 |
-| 4394 | AETHD Pack 217 - velocity_application (events) | 19 * * * * | 1 |
-| 4413 | AETHD Pack 218 - webserver (events) | 26 * * * * | 20 |
-| 4432 | AETHD Pack 219 - webserver (events) | 33 * * * * | 20 |
-| 4451 | AETHD Pack 220 - webserver (events) | 40 * * * * | 20 |
-| 4470 | AETHD Pack 221 - webserver (events) | 47 * * * * | 20 |
-| 4489 | AETHD Pack 222 - webserver (events) | 54 * * * * | 20 |
-| 4508 | AETHD Pack 223 - webserver (events) | 1 * * * * | 18 |
-| 4527 | AETHD Pack 224 - webserver | 8 * * * * | 20 |
-| 4546 | AETHD Pack 225 - webserver | 15 * * * * | 20 |
-| 4565 | AETHD Pack 226 - webserver | 22 * * * * | 19 |
-| 4584 | AETHD Pack 227 - windows_application (events) | 29 * * * * | 20 |
-| 4603 | AETHD Pack 228 - windows_application (events) | 36 * * * * | 15 |
-| 4622 | AETHD Pack 229 - windows_applocker (events) | 43 * * * * | 2 |
-| 4641 | AETHD Pack 230 - windows_appxdeployment_server (events) | 50 * * * * | 10 |
-| 4660 | AETHD Pack 231 - windows_codeintegrity_operational (events) | 57 * * * * | 8 |
-| 4679 | AETHD Pack 232 - windows_create_remote_thread (events) | 4 * * * * | 15 |
-| 4698 | AETHD Pack 233 - windows_create_stream_hash (events) | 11 * * * * | 15 |
-| 4717 | AETHD Pack 234 - windows_dns_client (events) | 18 * * * * | 6 |
-| 4736 | AETHD Pack 235 - windows_dns_query (events) | 25 * * * * | 20 |
-| 4755 | AETHD Pack 236 - windows_dns_query (events) | 32 * * * * | 20 |
-| 4774 | AETHD Pack 237 - windows_dns_query (events) | 39 * * * * | 7 |
-| 4793 | AETHD Pack 238 - windows_dns_query | 46 * * * * | 5 |
-| 4812 | AETHD Pack 239 - windows_dns_server (events) | 53 * * * * | 4 |
-| 4831 | AETHD Pack 240 - windows_dns_server_analytic (events) | 0 * * * * | 1 |
-| 4850 | AETHD Pack 241 - windows_driver_load (events) | 7 * * * * | 20 |
-| 4869 | AETHD Pack 242 - windows_driver_load (events) | 14 * * * * | 1 |
-| 4888 | AETHD Pack 243 - windows_file_access (events) | 21 * * * * | 13 |
-| 4907 | AETHD Pack 244 - windows_file_change (events) | 28 * * * * | 3 |
-| 4926 | AETHD Pack 245 - windows_file_delete (events) | 35 * * * * | 18 |
-| 4945 | AETHD Pack 246 - windows_file_event (events) | 42 * * * * | 20 |
-| 4964 | AETHD Pack 247 - windows_file_event (events) | 49 * * * * | 20 |
-| 4983 | AETHD Pack 248 - windows_file_event (events) | 56 * * * * | 20 |
-| 5002 | AETHD Pack 249 - windows_file_event (events) | 3 * * * * | 20 |
-| 5021 | AETHD Pack 250 - windows_file_event (events) | 10 * * * * | 20 |
-| 5040 | AETHD Pack 251 - windows_file_event (events) | 17 * * * * | 20 |
-| 5059 | AETHD Pack 252 - windows_file_event (events) | 24 * * * * | 20 |
-| 5078 | AETHD Pack 253 - windows_file_event (events) | 31 * * * * | 20 |
-| 5097 | AETHD Pack 254 - windows_file_event (events) | 38 * * * * | 20 |
-| 5116 | AETHD Pack 255 - windows_file_event (events) | 45 * * * * | 20 |
-| 5135 | AETHD Pack 256 - windows_file_event (events) | 52 * * * * | 20 |
-| 5154 | AETHD Pack 257 - windows_file_event (events) | 59 * * * * | 20 |
-| 5173 | AETHD Pack 258 - windows_file_event (events) | 6 * * * * | 20 |
-| 5192 | AETHD Pack 259 - windows_file_event (events) | 13 * * * * | 20 |
-| 5211 | AETHD Pack 260 - windows_file_event (events) | 20 * * * * | 20 |
-| 5230 | AETHD Pack 261 - windows_file_event (events) | 27 * * * * | 20 |
-| 5249 | AETHD Pack 262 - windows_file_event (events) | 34 * * * * | 15 |
-| 5268 | AETHD Pack 263 - windows_file_event | 41 * * * * | 20 |
-| 5287 | AETHD Pack 264 - windows_file_event | 48 * * * * | 20 |
-| 5306 | AETHD Pack 265 - windows_file_event | 55 * * * * | 20 |
-| 5325 | AETHD Pack 266 - windows_file_event | 2 * * * * | 1 |
-| 5344 | AETHD Pack 267 - windows_file_rename (events) | 9 * * * * | 2 |
-| 5363 | AETHD Pack 268 - windows_firewall_as (events) | 16 * * * * | 7 |
-| 5382 | AETHD Pack 269 - windows_iis_configuration (events) | 23 * * * * | 4 |
-| 5401 | AETHD Pack 270 - windows_image_load (events) | 30 * * * * | 20 |
-| 5420 | AETHD Pack 271 - windows_image_load (events) | 37 * * * * | 20 |
-| 5439 | AETHD Pack 272 - windows_image_load (events) | 44 * * * * | 20 |
-| 5458 | AETHD Pack 273 - windows_image_load (events) | 51 * * * * | 20 |
-| 5477 | AETHD Pack 274 - windows_image_load (events) | 58 * * * * | 20 |
-| 5496 | AETHD Pack 275 - windows_image_load (events) | 5 * * * * | 20 |
-| 5515 | AETHD Pack 276 - windows_image_load (events) | 12 * * * * | 2 |
-| 5534 | AETHD Pack 277 - windows_ldap (events) | 19 * * * * | 1 |
-| 5553 | AETHD Pack 278 - windows_msexchange_management (events) | 26 * * * * | 9 |
-| 5572 | AETHD Pack 279 - windows_network_connection (events) | 33 * * * * | 20 |
-| 5591 | AETHD Pack 280 - windows_network_connection (events) | 40 * * * * | 20 |
-| 5610 | AETHD Pack 281 - windows_network_connection (events) | 47 * * * * | 20 |
-| 5629 | AETHD Pack 282 - windows_network_connection (events) | 54 * * * * | 20 |
-| 5648 | AETHD Pack 283 - windows_network_connection (events) | 1 * * * * | 20 |
-| 5667 | AETHD Pack 284 - windows_network_connection (events) | 8 * * * * | 20 |
-| 5686 | AETHD Pack 285 - windows_network_connection (events) | 15 * * * * | 20 |
-| 5705 | AETHD Pack 286 - windows_network_connection (events) | 22 * * * * | 20 |
-| 5724 | AETHD Pack 287 - windows_network_connection (events) | 29 * * * * | 20 |
-| 5743 | AETHD Pack 288 - windows_network_connection (events) | 36 * * * * | 20 |
-| 5762 | AETHD Pack 289 - windows_network_connection (events) | 43 * * * * | 20 |
-| 5781 | AETHD Pack 290 - windows_network_connection (events) | 50 * * * * | 20 |
-| 5800 | AETHD Pack 291 - windows_network_connection (events) | 57 * * * * | 20 |
-| 5819 | AETHD Pack 292 - windows_network_connection (events) | 4 * * * * | 20 |
-| 5838 | AETHD Pack 293 - windows_network_connection (events) | 11 * * * * | 20 |
-| 5857 | AETHD Pack 294 - windows_ntlm (events) | 18 * * * * | 3 |
-| 5876 | AETHD Pack 295 - windows_openssh (events) | 25 * * * * | 2 |
-| 5895 | AETHD Pack 296 - windows_pipe_created (events) | 32 * * * * | 20 |
-| 5914 | AETHD Pack 297 - windows_pipe_created (events) | 39 * * * * | 1 |
-| 5933 | AETHD Pack 298 - windows_printservice_admin (events) | 46 * * * * | 1 |
-| 5952 | AETHD Pack 299 - windows_printservice_operational (events) | 53 * * * * | 1 |
-| 5971 | AETHD Pack 300 - windows_process_access (events) | 0 * * * * | 20 |
-| 5990 | AETHD Pack 301 - windows_process_access (events) | 7 * * * * | 11 |
-| 6009 | AETHD Pack 302 - windows_process_creation (events) | 14 * * * * | 20 |
-| 6028 | AETHD Pack 303 - windows_process_creation (events) | 21 * * * * | 20 |
-| 6047 | AETHD Pack 304 - windows_process_creation (events) | 28 * * * * | 20 |
-| 6066 | AETHD Pack 305 - windows_process_creation (events) | 35 * * * * | 20 |
-| 6085 | AETHD Pack 306 - windows_process_creation (events) | 42 * * * * | 20 |
-| 6104 | AETHD Pack 307 - windows_process_creation (events) | 49 * * * * | 20 |
-| 6123 | AETHD Pack 308 - windows_process_creation (events) | 56 * * * * | 20 |
-| 6142 | AETHD Pack 309 - windows_process_creation (events) | 3 * * * * | 20 |
-| 6161 | AETHD Pack 310 - windows_process_creation (events) | 10 * * * * | 20 |
-| 6180 | AETHD Pack 311 - windows_process_creation (events) | 17 * * * * | 20 |
-| 6199 | AETHD Pack 312 - windows_process_creation (events) | 24 * * * * | 20 |
-| 6218 | AETHD Pack 313 - windows_process_creation (events) | 31 * * * * | 20 |
-| 6237 | AETHD Pack 314 - windows_process_creation (events) | 38 * * * * | 20 |
-| 6256 | AETHD Pack 315 - windows_process_creation (events) | 45 * * * * | 20 |
-| 6275 | AETHD Pack 316 - windows_process_creation (events) | 52 * * * * | 20 |
-| 6294 | AETHD Pack 317 - windows_process_creation (events) | 59 * * * * | 20 |
-| 6313 | AETHD Pack 318 - windows_process_creation (events) | 6 * * * * | 20 |
-| 6332 | AETHD Pack 319 - windows_process_creation (events) | 13 * * * * | 20 |
-| 6351 | AETHD Pack 320 - windows_process_creation (events) | 20 * * * * | 20 |
-| 6370 | AETHD Pack 321 - windows_process_creation (events) | 27 * * * * | 20 |
-| 6389 | AETHD Pack 322 - windows_process_creation (events) | 34 * * * * | 20 |
-| 6408 | AETHD Pack 323 - windows_process_creation (events) | 41 * * * * | 20 |
-| 6427 | AETHD Pack 324 - windows_process_creation (events) | 48 * * * * | 20 |
-| 6446 | AETHD Pack 325 - windows_process_creation (events) | 55 * * * * | 20 |
-| 6465 | AETHD Pack 326 - windows_process_creation (events) | 2 * * * * | 20 |
-| 6484 | AETHD Pack 327 - windows_process_creation (events) | 9 * * * * | 20 |
-| 6503 | AETHD Pack 328 - windows_process_creation (events) | 16 * * * * | 20 |
-| 6522 | AETHD Pack 329 - windows_process_creation (events) | 23 * * * * | 20 |
-| 6541 | AETHD Pack 330 - windows_process_creation (events) | 30 * * * * | 20 |
-| 6560 | AETHD Pack 331 - windows_process_creation (events) | 37 * * * * | 20 |
-| 6579 | AETHD Pack 332 - windows_process_creation (events) | 44 * * * * | 20 |
-| 6598 | AETHD Pack 333 - windows_process_creation (events) | 51 * * * * | 20 |
-| 6617 | AETHD Pack 334 - windows_process_creation (events) | 58 * * * * | 20 |
-| 6636 | AETHD Pack 335 - windows_process_creation (events) | 5 * * * * | 20 |
-| 6655 | AETHD Pack 336 - windows_process_creation (events) | 12 * * * * | 20 |
-| 6674 | AETHD Pack 337 - windows_process_creation (events) | 19 * * * * | 20 |
-| 6693 | AETHD Pack 338 - windows_process_creation (events) | 26 * * * * | 20 |
-| 6712 | AETHD Pack 339 - windows_process_creation (events) | 33 * * * * | 20 |
-| 6731 | AETHD Pack 340 - windows_process_creation (events) | 40 * * * * | 20 |
-| 6750 | AETHD Pack 341 - windows_process_creation (events) | 47 * * * * | 20 |
-| 6769 | AETHD Pack 342 - windows_process_creation (events) | 54 * * * * | 20 |
-| 6788 | AETHD Pack 343 - windows_process_creation (events) | 1 * * * * | 20 |
-| 6807 | AETHD Pack 344 - windows_process_creation (events) | 8 * * * * | 20 |
-| 6826 | AETHD Pack 345 - windows_process_creation (events) | 15 * * * * | 20 |
-| 6845 | AETHD Pack 346 - windows_process_creation (events) | 22 * * * * | 20 |
-| 6864 | AETHD Pack 347 - windows_process_creation (events) | 29 * * * * | 20 |
-| 6883 | AETHD Pack 348 - windows_process_creation (events) | 36 * * * * | 20 |
-| 6902 | AETHD Pack 349 - windows_process_creation (events) | 43 * * * * | 20 |
-| 6921 | AETHD Pack 350 - windows_process_creation (events) | 50 * * * * | 20 |
-| 6940 | AETHD Pack 351 - windows_process_creation (events) | 57 * * * * | 20 |
-| 6959 | AETHD Pack 352 - windows_process_creation (events) | 4 * * * * | 20 |
-| 6978 | AETHD Pack 353 - windows_process_creation (events) | 11 * * * * | 20 |
-| 6997 | AETHD Pack 354 - windows_process_creation (events) | 18 * * * * | 20 |
-| 7016 | AETHD Pack 355 - windows_process_creation (events) | 25 * * * * | 20 |
-| 7035 | AETHD Pack 356 - windows_process_creation (events) | 32 * * * * | 20 |
-| 7054 | AETHD Pack 357 - windows_process_creation (events) | 39 * * * * | 20 |
-| 7073 | AETHD Pack 358 - windows_process_creation (events) | 46 * * * * | 20 |
-| 7092 | AETHD Pack 359 - windows_process_creation (events) | 53 * * * * | 20 |
-| 7111 | AETHD Pack 360 - windows_process_creation (events) | 0 * * * * | 20 |
-| 7130 | AETHD Pack 361 - windows_process_creation (events) | 7 * * * * | 20 |
-| 7149 | AETHD Pack 362 - windows_process_creation (events) | 14 * * * * | 20 |
-| 7168 | AETHD Pack 363 - windows_process_creation (events) | 21 * * * * | 20 |
-| 7187 | AETHD Pack 364 - windows_process_creation (events) | 28 * * * * | 20 |
-| 7206 | AETHD Pack 365 - windows_process_creation (events) | 35 * * * * | 20 |
-| 7225 | AETHD Pack 366 - windows_process_creation (events) | 42 * * * * | 20 |
-| 7244 | AETHD Pack 367 - windows_process_creation (events) | 49 * * * * | 20 |
-| 7263 | AETHD Pack 368 - windows_process_creation (events) | 56 * * * * | 20 |
-| 7282 | AETHD Pack 369 - windows_process_creation (events) | 3 * * * * | 20 |
-| 7301 | AETHD Pack 370 - windows_process_creation (events) | 10 * * * * | 20 |
-| 7320 | AETHD Pack 371 - windows_process_creation (events) | 17 * * * * | 20 |
-| 7339 | AETHD Pack 372 - windows_process_creation (events) | 24 * * * * | 20 |
-| 7358 | AETHD Pack 373 - windows_process_creation (events) | 31 * * * * | 20 |
-| 7377 | AETHD Pack 374 - windows_process_creation (events) | 38 * * * * | 20 |
-| 7396 | AETHD Pack 375 - windows_process_creation (events) | 45 * * * * | 20 |
-| 7415 | AETHD Pack 376 - windows_process_creation (events) | 52 * * * * | 20 |
-| 7434 | AETHD Pack 377 - windows_process_creation (events) | 59 * * * * | 20 |
-| 7453 | AETHD Pack 378 - windows_process_creation (events) | 6 * * * * | 20 |
-| 7472 | AETHD Pack 379 - windows_process_creation (events) | 13 * * * * | 20 |
-| 7491 | AETHD Pack 380 - windows_process_creation (events) | 20 * * * * | 20 |
-| 7510 | AETHD Pack 381 - windows_process_creation (events) | 27 * * * * | 20 |
-| 7529 | AETHD Pack 382 - windows_process_creation (events) | 34 * * * * | 20 |
-| 7548 | AETHD Pack 383 - windows_process_creation (events) | 41 * * * * | 20 |
-| 7567 | AETHD Pack 384 - windows_process_creation (events) | 48 * * * * | 20 |
-| 7586 | AETHD Pack 385 - windows_process_creation (events) | 55 * * * * | 20 |
-| 7605 | AETHD Pack 386 - windows_process_creation (events) | 2 * * * * | 20 |
-| 7624 | AETHD Pack 387 - windows_process_creation (events) | 9 * * * * | 20 |
-| 7643 | AETHD Pack 388 - windows_process_creation (events) | 16 * * * * | 20 |
-| 7662 | AETHD Pack 389 - windows_process_creation (events) | 23 * * * * | 20 |
-| 7681 | AETHD Pack 390 - windows_process_creation (events) | 30 * * * * | 20 |
-| 7700 | AETHD Pack 391 - windows_process_creation (events) | 37 * * * * | 20 |
-| 7719 | AETHD Pack 392 - windows_process_creation (events) | 44 * * * * | 20 |
-| 7738 | AETHD Pack 393 - windows_process_creation (events) | 51 * * * * | 20 |
-| 7757 | AETHD Pack 394 - windows_process_creation (events) | 58 * * * * | 20 |
-| 7776 | AETHD Pack 395 - windows_process_creation (events) | 5 * * * * | 20 |
-| 7795 | AETHD Pack 396 - windows_process_creation (events) | 12 * * * * | 20 |
-| 7814 | AETHD Pack 397 - windows_process_creation (events) | 19 * * * * | 20 |
-| 7833 | AETHD Pack 398 - windows_process_creation (events) | 26 * * * * | 20 |
-| 7852 | AETHD Pack 399 - windows_process_creation (events) | 33 * * * * | 13 |
-| 7871 | AETHD Pack 400 - windows_process_creation | 40 * * * * | 20 |
-| 7890 | AETHD Pack 401 - windows_process_creation | 47 * * * * | 20 |
-| 7909 | AETHD Pack 402 - windows_process_creation | 54 * * * * | 20 |
-| 7928 | AETHD Pack 403 - windows_process_creation | 1 * * * * | 20 |
-| 7947 | AETHD Pack 404 - windows_process_creation | 8 * * * * | 20 |
-| 7966 | AETHD Pack 405 - windows_process_creation | 15 * * * * | 20 |
-| 7985 | AETHD Pack 406 - windows_process_creation | 22 * * * * | 20 |
-| 8004 | AETHD Pack 407 - windows_process_creation | 29 * * * * | 20 |
-| 8023 | AETHD Pack 408 - windows_process_creation | 36 * * * * | 20 |
-| 8042 | AETHD Pack 409 - windows_process_creation | 43 * * * * | 20 |
-| 8061 | AETHD Pack 410 - windows_process_creation | 50 * * * * | 20 |
-| 8080 | AETHD Pack 411 - windows_process_creation | 57 * * * * | 20 |
-| 8099 | AETHD Pack 412 - windows_process_creation | 4 * * * * | 20 |
-| 8118 | AETHD Pack 413 - windows_process_creation | 11 * * * * | 20 |
-| 8137 | AETHD Pack 414 - windows_process_creation | 18 * * * * | 20 |
-| 8156 | AETHD Pack 415 - windows_process_creation | 25 * * * * | 20 |
-| 8175 | AETHD Pack 416 - windows_process_creation | 32 * * * * | 20 |
-| 8194 | AETHD Pack 417 - windows_process_creation | 39 * * * * | 20 |
-| 8213 | AETHD Pack 418 - windows_process_creation | 46 * * * * | 20 |
-| 8232 | AETHD Pack 419 - windows_process_creation | 53 * * * * | 20 |
-| 8251 | AETHD Pack 420 - windows_process_creation | 0 * * * * | 20 |
-| 8270 | AETHD Pack 421 - windows_process_creation | 7 * * * * | 20 |
-| 8289 | AETHD Pack 422 - windows_process_creation | 14 * * * * | 20 |
-| 8308 | AETHD Pack 423 - windows_process_creation | 21 * * * * | 20 |
-| 8327 | AETHD Pack 424 - windows_process_creation | 28 * * * * | 20 |
-| 8346 | AETHD Pack 425 - windows_process_creation | 35 * * * * | 17 |
-| 8365 | AETHD Pack 426 - windows_process_tampering (events) | 42 * * * * | 2 |
-| 8384 | AETHD Pack 427 - windows_ps_classic_provider_start (events) | 49 * * * * | 1 |
-| 8403 | AETHD Pack 428 - windows_ps_classic_start (events) | 56 * * * * | 12 |
-| 8422 | AETHD Pack 429 - windows_ps_module (events) | 3 * * * * | 20 |
-| 8441 | AETHD Pack 430 - windows_ps_module (events) | 10 * * * * | 17 |
-| 8460 | AETHD Pack 431 - windows_ps_script (events) | 17 * * * * | 20 |
-| 8479 | AETHD Pack 432 - windows_ps_script (events) | 24 * * * * | 20 |
-| 8498 | AETHD Pack 433 - windows_ps_script (events) | 31 * * * * | 20 |
-| 8517 | AETHD Pack 434 - windows_ps_script (events) | 38 * * * * | 20 |
-| 8536 | AETHD Pack 435 - windows_ps_script (events) | 45 * * * * | 20 |
-| 8555 | AETHD Pack 436 - windows_ps_script (events) | 52 * * * * | 20 |
-| 8574 | AETHD Pack 437 - windows_ps_script (events) | 59 * * * * | 20 |
-| 8593 | AETHD Pack 438 - windows_ps_script (events) | 6 * * * * | 20 |
-| 8612 | AETHD Pack 439 - windows_ps_script (events) | 13 * * * * | 20 |
-| 8631 | AETHD Pack 440 - windows_ps_script (events) | 20 * * * * | 20 |
-| 8650 | AETHD Pack 441 - windows_ps_script (events) | 27 * * * * | 20 |
-| 8669 | AETHD Pack 442 - windows_ps_script (events) | 34 * * * * | 20 |
-| 8688 | AETHD Pack 443 - windows_ps_script (events) | 41 * * * * | 20 |
-| 8707 | AETHD Pack 444 - windows_ps_script (events) | 48 * * * * | 1 |
-| 8726 | AETHD Pack 445 - windows_raw_access_thread (events) | 55 * * * * | 2 |
-| 8745 | AETHD Pack 446 - windows_registry_add (events) | 2 * * * * | 3 |
-| 8764 | AETHD Pack 447 - windows_registry_delete (events) | 9 * * * * | 12 |
-| 8783 | AETHD Pack 448 - windows_registry_event (events) | 16 * * * * | 20 |
-| 8802 | AETHD Pack 449 - windows_registry_event (events) | 23 * * * * | 20 |
-| 8821 | AETHD Pack 450 - windows_registry_event (events) | 30 * * * * | 20 |
-| 8840 | AETHD Pack 451 - windows_registry_event (events) | 37 * * * * | 20 |
-| 8859 | AETHD Pack 452 - windows_registry_event (events) | 44 * * * * | 20 |
-| 8878 | AETHD Pack 453 - windows_registry_event (events) | 51 * * * * | 11 |
-| 8897 | AETHD Pack 454 - windows_registry_event | 58 * * * * | 20 |
-| 8916 | AETHD Pack 455 - windows_registry_event | 5 * * * * | 20 |
-| 8935 | AETHD Pack 456 - windows_registry_event | 12 * * * * | 20 |
-| 8954 | AETHD Pack 457 - windows_registry_event | 19 * * * * | 20 |
-| 8973 | AETHD Pack 458 - windows_registry_event | 26 * * * * | 20 |
-| 8992 | AETHD Pack 459 - windows_registry_event | 33 * * * * | 20 |
-| 9011 | AETHD Pack 460 - windows_registry_event | 40 * * * * | 20 |
-| 9030 | AETHD Pack 461 - windows_registry_event | 47 * * * * | 20 |
-| 9049 | AETHD Pack 462 - windows_registry_event | 54 * * * * | 10 |
-| 9068 | AETHD Pack 463 - windows_registry_set (events) | 1 * * * * | 20 |
-| 9087 | AETHD Pack 464 - windows_registry_set (events) | 8 * * * * | 20 |
-| 9106 | AETHD Pack 465 - windows_registry_set (events) | 15 * * * * | 20 |
-| 9125 | AETHD Pack 466 - windows_registry_set (events) | 22 * * * * | 20 |
-| 9144 | AETHD Pack 467 - windows_registry_set (events) | 29 * * * * | 20 |
-| 9163 | AETHD Pack 468 - windows_registry_set (events) | 36 * * * * | 20 |
-| 9182 | AETHD Pack 469 - windows_registry_set (events) | 43 * * * * | 20 |
-| 9201 | AETHD Pack 470 - windows_registry_set (events) | 50 * * * * | 20 |
-| 9220 | AETHD Pack 471 - windows_registry_set (events) | 57 * * * * | 20 |
-| 9239 | AETHD Pack 472 - windows_registry_set (events) | 4 * * * * | 20 |
-| 9258 | AETHD Pack 473 - windows_registry_set (events) | 11 * * * * | 20 |
-| 9277 | AETHD Pack 474 - windows_registry_set (events) | 18 * * * * | 20 |
-| 9296 | AETHD Pack 475 - windows_registry_set (events) | 25 * * * * | 20 |
-| 9315 | AETHD Pack 476 - windows_registry_set (events) | 32 * * * * | 9 |
-| 9334 | AETHD Pack 477 - windows_security (events) | 39 * * * * | 20 |
-| 9353 | AETHD Pack 478 - windows_security (events) | 46 * * * * | 20 |
-| 9372 | AETHD Pack 479 - windows_security (events) | 53 * * * * | 20 |
-| 9391 | AETHD Pack 480 - windows_security (events) | 0 * * * * | 20 |
-| 9410 | AETHD Pack 481 - windows_security (events) | 7 * * * * | 20 |
-| 9429 | AETHD Pack 482 - windows_security (events) | 14 * * * * | 20 |
-| 9448 | AETHD Pack 483 - windows_security (events) | 21 * * * * | 20 |
-| 9467 | AETHD Pack 484 - windows_security (events) | 28 * * * * | 20 |
-| 9486 | AETHD Pack 485 - windows_security (events) | 35 * * * * | 20 |
-| 9505 | AETHD Pack 486 - windows_security (events) | 42 * * * * | 20 |
-| 9524 | AETHD Pack 487 - windows_security (events) | 49 * * * * | 20 |
-| 9543 | AETHD Pack 488 - windows_security (events) | 56 * * * * | 20 |
-| 9562 | AETHD Pack 489 - windows_security (events) | 3 * * * * | 20 |
-| 9581 | AETHD Pack 490 - windows_security (events) | 10 * * * * | 5 |
-| 9600 | AETHD Pack 491 - windows_security_mitigations (events) | 17 * * * * | 2 |
-| 9619 | AETHD Pack 492 - windows_shell_core (events) | 24 * * * * | 1 |
-| 9638 | AETHD Pack 493 - windows_smbclient_connectivity (events) | 31 * * * * | 1 |
-| 9657 | AETHD Pack 494 - windows_smbclient_security (events) | 38 * * * * | 1 |
-| 9676 | AETHD Pack 495 - windows_sysmon (events) | 45 * * * * | 3 |
-| 9695 | AETHD Pack 496 - windows_sysmon_error (events) | 52 * * * * | 1 |
-| 9714 | AETHD Pack 497 - windows_sysmon_status (events) | 59 * * * * | 1 |
-| 9733 | AETHD Pack 498 - windows_system (events) | 6 * * * * | 20 |
-| 9752 | AETHD Pack 499 - windows_system (events) | 13 * * * * | 20 |
-| 9771 | AETHD Pack 500 - windows_system (events) | 20 * * * * | 20 |
-| 9790 | AETHD Pack 501 - windows_system (events) | 27 * * * * | 20 |
-| 9809 | AETHD Pack 502 - windows_vhdmp (events) | 34 * * * * | 3 |
-| 9828 | AETHD Pack 503 - windows_windefend (events) | 41 * * * * | 17 |
-| 9847 | AETHD Pack 504 - windows_wmi_event (events) | 48 * * * * | 13 |
-| 9866 | AETHD Pack 505 - zeek_dce_rpc (events) | 55 * * * * | 4 |
-| 9885 | AETHD Pack 506 - zeek_dns (events) | 2 * * * * | 5 |
-| 9904 | AETHD Pack 507 - zeek_http (events) | 9 * * * * | 5 |
-| 9923 | AETHD Pack 508 - zeek_smb_files (events) | 16 * * * * | 7 |
-| 9942 | AETHD Pack 509 - zeek_x509 (events) | 23 * * * * | 1 |
-| 9961 | AETHD Pack 510 - cim | 30 * * * * | 20 |
-| 9981 | AETHD Pack 511 - cim | 37 * * * * | 20 |
-| 10001 | AETHD Pack 512 - cim | 44 * * * * | 20 |
-| 10021 | AETHD Pack 513 - cim | 51 * * * * | 20 |
-| 10041 | AETHD Pack 514 - cim | 58 * * * * | 20 |
-| 10061 | AETHD Pack 515 - cim | 5 * * * * | 20 |
-| 10081 | AETHD Pack 516 - cim | 12 * * * * | 9 |
+| 292 | AETHD Pack 001 - escu_amazon_security_lake | 7 * * * * | 20 |
+| 311 | AETHD Pack 002 - escu_amazon_security_lake | 14 * * * * | 7 |
+| 330 | AETHD Pack 003 - escu_appdynamics_security | 21 * * * * | 1 |
+| 349 | AETHD Pack 004 - escu_applocker | 28 * * * * | 2 |
+| 368 | AETHD Pack 005 - escu_aws_bedrock_claude | 35 * * * * | 6 |
+| 387 | AETHD Pack 006 - escu_aws_cloudwatchlogs_eks | 42 * * * * | 2 |
+| 406 | AETHD Pack 007 - escu_azure_audit | 49 * * * * | 3 |
+| 425 | AETHD Pack 008 - escu_azure_monitor_aad | 56 * * * * | 20 |
+| 444 | AETHD Pack 009 - escu_azure_monitor_aad | 3 * * * * | 20 |
+| 463 | AETHD Pack 010 - escu_azure_monitor_aad | 10 * * * * | 10 |
+| 482 | AETHD Pack 011 - escu_azure_monitor_activity | 17 * * * * | 5 |
+| 501 | AETHD Pack 012 - escu_bootloader_inventory | 24 * * * * | 1 |
+| 520 | AETHD Pack 013 - escu_capi2_operational | 31 * * * * | 2 |
+| 539 | AETHD Pack 014 - escu_certificateservices_lifecycle | 38 * * * * | 1 |
+| 558 | AETHD Pack 015 - escu_cisco_ai_defense | 45 * * * * | 2 |
+| 577 | AETHD Pack 016 - escu_cisco_asa | 52 * * * * | 13 |
+| 596 | AETHD Pack 017 - escu_cisco_duo_activity | 59 * * * * | 4 |
+| 615 | AETHD Pack 018 - escu_cisco_duo_administrator | 6 * * * * | 10 |
+| 634 | AETHD Pack 019 - escu_cisco_ios | 13 * * * * | 9 |
+| 653 | AETHD Pack 020 - escu_cisco_isovalent | 20 * * * * | 1 |
+| 672 | AETHD Pack 021 - escu_cisco_isovalent_process_connect | 27 * * * * | 1 |
+| 691 | AETHD Pack 022 - escu_cisco_isovalent_process_exec | 34 * * * * | 8 |
+| 710 | AETHD Pack 023 - escu_cisco_network_visibility_module_flowdata | 41 * * * * | 16 |
+| 729 | AETHD Pack 024 - escu_cisco_networks | 48 * * * * | 5 |
+| 748 | AETHD Pack 025 - escu_cisco_sd_wan_service_proxy_access | 55 * * * * | 2 |
+| 767 | AETHD Pack 026 - escu_cisco_sd_wan_syslog | 2 * * * * | 4 |
+| 786 | AETHD Pack 027 - escu_cisco_secure_access_dns | 9 * * * * | 1 |
+| 805 | AETHD Pack 028 - escu_cisco_secure_access_proxy | 16 * * * * | 1 |
+| 824 | AETHD Pack 029 - escu_cisco_secure_endpoint | 23 * * * * | 18 |
+| 843 | AETHD Pack 030 - escu_cisco_secure_firewall | 30 * * * * | 20 |
+| 862 | AETHD Pack 031 - escu_cisco_secure_firewall | 37 * * * * | 16 |
+| 881 | AETHD Pack 032 - escu_cloudtrail | 44 * * * * | 20 |
+| 900 | AETHD Pack 033 - escu_cloudtrail | 51 * * * * | 20 |
+| 919 | AETHD Pack 034 - escu_cloudtrail | 58 * * * * | 20 |
+| 938 | AETHD Pack 035 - escu_cloudtrail | 5 * * * * | 1 |
+| 957 | AETHD Pack 036 - escu_cloudwatchlogs_vpcflow | 12 * * * * | 1 |
+| 976 | AETHD Pack 037 - escu_crowdstrike_identities | 19 * * * * | 6 |
+| 995 | AETHD Pack 038 - escu_crowdstrike_stream | 26 * * * * | 3 |
+| 1014 | AETHD Pack 039 - escu_crushftp | 33 * * * * | 3 |
+| 1033 | AETHD Pack 040 - escu_driverinventory | 40 * * * * | 1 |
+| 1052 | AETHD Pack 041 - escu_esxi_syslog | 47 * * * * | 20 |
+| 1071 | AETHD Pack 042 - escu_esxi_syslog | 54 * * * * | 3 |
+| 1090 | AETHD Pack 043 - escu_github_enterprise | 1 * * * * | 12 |
+| 1109 | AETHD Pack 044 - escu_github_organizations | 8 * * * * | 6 |
+| 1128 | AETHD Pack 045 - escu_google_gcp_pubsub_message | 15 * * * * | 3 |
+| 1147 | AETHD Pack 046 - escu_gsuite_calendar | 22 * * * * | 1 |
+| 1166 | AETHD Pack 047 - escu_gsuite_drive | 29 * * * * | 3 |
+| 1185 | AETHD Pack 048 - escu_gsuite_gmail | 36 * * * * | 4 |
+| 1204 | AETHD Pack 049 - escu_gws_reports_admin | 43 * * * * | 1 |
+| 1223 | AETHD Pack 050 - escu_gws_reports_login | 50 * * * * | 4 |
+| 1242 | AETHD Pack 051 - escu_iis_get_webglobalmodule | 57 * * * * | 1 |
+| 1261 | AETHD Pack 052 - escu_iis_operational_logs | 4 * * * * | 1 |
+| 1280 | AETHD Pack 053 - escu_ivanti_vtm_audit | 11 * * * * | 1 |
+| 1299 | AETHD Pack 054 - escu_kube_audit | 18 * * * * | 15 |
+| 1318 | AETHD Pack 055 - escu_kube_container_falco | 25 * * * * | 1 |
+| 1337 | AETHD Pack 056 - escu_kube_objects_events | 32 * * * * | 1 |
+| 1356 | AETHD Pack 057 - escu_kubernetes_container_controller | 39 * * * * | 2 |
+| 1375 | AETHD Pack 058 - escu_linux_auditd | 46 * * * * | 20 |
+| 1394 | AETHD Pack 059 - escu_linux_auditd | 53 * * * * | 20 |
+| 1413 | AETHD Pack 060 - escu_linux_auditd | 0 * * * * | 20 |
+| 1432 | AETHD Pack 061 - escu_linux_auditd | 7 * * * * | 12 |
+| 1451 | AETHD Pack 062 - escu_linux_syslog | 14 * * * * | 7 |
+| 1470 | AETHD Pack 063 - escu_m365_copilot_graph_api | 21 * * * * | 4 |
+| 1489 | AETHD Pack 064 - escu_m365_exported_ediscovery_prompt_logs | 28 * * * * | 4 |
+| 1508 | AETHD Pack 065 - escu_mcp_server | 35 * * * * | 5 |
+| 1527 | AETHD Pack 066 - escu_moveit_sftp_logs | 42 * * * * | 2 |
+| 1546 | AETHD Pack 067 - escu_ms365_defender_incident_alerts | 49 * * * * | 1 |
+| 1565 | AETHD Pack 068 - escu_ms_defender | 56 * * * * | 6 |
+| 1584 | AETHD Pack 069 - escu_ms_defender_atp_alerts | 3 * * * * | 1 |
+| 1603 | AETHD Pack 070 - escu_msexchange_management | 10 * * * * | 1 |
+| 1622 | AETHD Pack 071 - escu_nginx_access_logs | 17 * * * * | 2 |
+| 1641 | AETHD Pack 072 - escu_o365_graph | 24 * * * * | 1 |
+| 1660 | AETHD Pack 073 - escu_o365_management_activity | 31 * * * * | 20 |
+| 1679 | AETHD Pack 074 - escu_o365_management_activity | 38 * * * * | 20 |
+| 1698 | AETHD Pack 075 - escu_o365_management_activity | 45 * * * * | 20 |
+| 1717 | AETHD Pack 076 - escu_o365_management_activity | 52 * * * * | 14 |
+| 1736 | AETHD Pack 077 - escu_o365_messagetrace | 59 * * * * | 4 |
+| 1755 | AETHD Pack 078 - escu_okta | 6 * * * * | 11 |
+| 1774 | AETHD Pack 079 - escu_ollama_server | 13 * * * * | 6 |
+| 1793 | AETHD Pack 080 - escu_osquery_macro | 20 * * * * | 3 |
+| 1812 | AETHD Pack 081 - escu_osquery_process (events) | 27 * * * * | 2 |
+| 1831 | AETHD Pack 082 - escu_papercutng | 34 * * * * | 1 |
+| 1850 | AETHD Pack 083 - escu_pingid | 41 * * * * | 4 |
+| 1869 | AETHD Pack 084 - escu_powershell | 48 * * * * | 20 |
+| 1888 | AETHD Pack 085 - escu_powershell | 55 * * * * | 20 |
+| 1907 | AETHD Pack 086 - escu_powershell | 2 * * * * | 20 |
+| 1926 | AETHD Pack 087 - escu_powershell | 9 * * * * | 20 |
+| 1945 | AETHD Pack 088 - escu_powershell | 16 * * * * | 20 |
+| 1964 | AETHD Pack 089 - escu_powershell | 23 * * * * | 20 |
+| 1983 | AETHD Pack 090 - escu_powershell | 30 * * * * | 6 |
+| 2002 | AETHD Pack 091 - escu_printservice | 37 * * * * | 2 |
+| 2021 | AETHD Pack 092 - escu_remoteconnectionmanager | 44 * * * * | 1 |
+| 2040 | AETHD Pack 093 - escu_secureapp_attack | 51 * * * * | 1 |
+| 2059 | AETHD Pack 094 - escu_stream_dns | 58 * * * * | 1 |
+| 2078 | AETHD Pack 095 - escu_stream_http | 5 * * * * | 4 |
+| 2097 | AETHD Pack 096 - escu_subjectinterfacepackage | 12 * * * * | 1 |
+| 2116 | AETHD Pack 097 - escu_suricata | 19 * * * * | 7 |
+| 2135 | AETHD Pack 098 - escu_sysmon | 26 * * * * | 20 |
+| 2154 | AETHD Pack 099 - escu_sysmon | 33 * * * * | 20 |
+| 2173 | AETHD Pack 100 - escu_sysmon | 40 * * * * | 20 |
+| 2192 | AETHD Pack 101 - escu_sysmon | 47 * * * * | 20 |
+| 2211 | AETHD Pack 102 - escu_sysmon | 54 * * * * | 20 |
+| 2230 | AETHD Pack 103 - escu_sysmon | 1 * * * * | 20 |
+| 2249 | AETHD Pack 104 - escu_sysmon | 8 * * * * | 12 |
+| 2268 | AETHD Pack 105 - escu_sysmon_linux | 15 * * * * | 1 |
+| 2287 | AETHD Pack 106 - escu_windchill_log4j | 22 * * * * | 2 |
+| 2306 | AETHD Pack 107 - escu_windows_exchange_iis | 29 * * * * | 1 |
+| 2325 | AETHD Pack 108 - escu_wineventlog_application | 36 * * * * | 7 |
+| 2344 | AETHD Pack 109 - escu_wineventlog_appxdeploymentserver | 43 * * * * | 4 |
+| 2363 | AETHD Pack 110 - escu_wineventlog_appxpackaging | 50 * * * * | 1 |
+| 2382 | AETHD Pack 111 - escu_wineventlog_rdp | 57 * * * * | 1 |
+| 2401 | AETHD Pack 112 - escu_wineventlog_security | 4 * * * * | 20 |
+| 2420 | AETHD Pack 113 - escu_wineventlog_security | 11 * * * * | 20 |
+| 2439 | AETHD Pack 114 - escu_wineventlog_security | 18 * * * * | 20 |
+| 2458 | AETHD Pack 115 - escu_wineventlog_security | 25 * * * * | 20 |
+| 2477 | AETHD Pack 116 - escu_wineventlog_security | 32 * * * * | 20 |
+| 2496 | AETHD Pack 117 - escu_wineventlog_security | 39 * * * * | 10 |
+| 2515 | AETHD Pack 118 - escu_wineventlog_system | 46 * * * * | 16 |
+| 2534 | AETHD Pack 119 - escu_wineventlog_task_scheduler | 53 * * * * | 1 |
+| 2553 | AETHD Pack 120 - escu_wmi | 0 * * * * | 1 |
+| 2572 | AETHD Pack 121 - escu_zeek_files | 7 * * * * | 1 |
+| 2591 | AETHD Pack 122 - escu_zeek_http | 14 * * * * | 7 |
+| 2610 | AETHD Pack 123 - escu_zeek_http_post_body | 21 * * * * | 4 |
+| 2629 | AETHD Pack 124 - escu_zeek_rpc | 28 * * * * | 2 |
+| 2648 | AETHD Pack 125 - escu_zeek_ssh | 35 * * * * | 1 |
+| 2667 | AETHD Pack 126 - escu_zeek_ssl | 42 * * * * | 1 |
+| 2686 | AETHD Pack 127 - escu_zeek_x509 | 49 * * * * | 1 |
+| 2705 | AETHD Pack 128 - escu_zscaler_proxy | 56 * * * * | 12 |
+| 2724 | AETHD Pack 129 - antivirus (events) | 3 * * * * | 9 |
+| 2743 | AETHD Pack 130 - apache (events) | 10 * * * * | 2 |
+| 2762 | AETHD Pack 131 - aws_cloudtrail (events) | 17 * * * * | 20 |
+| 2781 | AETHD Pack 132 - aws_cloudtrail (events) | 24 * * * * | 20 |
+| 2800 | AETHD Pack 133 - aws_cloudtrail (events) | 31 * * * * | 16 |
+| 2819 | AETHD Pack 134 - azure_activitylogs (events) | 38 * * * * | 20 |
+| 2838 | AETHD Pack 135 - azure_activitylogs (events) | 45 * * * * | 15 |
+| 2857 | AETHD Pack 136 - azure_auditlogs (events) | 52 * * * * | 20 |
+| 2876 | AETHD Pack 137 - azure_auditlogs (events) | 59 * * * * | 20 |
+| 2895 | AETHD Pack 138 - azure_auditlogs (events) | 6 * * * * | 4 |
+| 2914 | AETHD Pack 139 - azure_pim (events) | 13 * * * * | 7 |
+| 2933 | AETHD Pack 140 - azure_riskdetection (events) | 20 * * * * | 19 |
+| 2952 | AETHD Pack 141 - azure_signinlogs (events) | 27 * * * * | 19 |
+| 2971 | AETHD Pack 142 - bitbucket_audit (events) | 34 * * * * | 14 |
+| 2990 | AETHD Pack 143 - cisco_aaa (events) | 41 * * * * | 13 |
+| 3009 | AETHD Pack 144 - cisco_bgp (events) | 48 * * * * | 1 |
+| 3028 | AETHD Pack 145 - cisco_duo (events) | 55 * * * * | 1 |
+| 3047 | AETHD Pack 146 - cisco_ldp (events) | 2 * * * * | 1 |
+| 3066 | AETHD Pack 147 - cisco_syslog (events) | 9 * * * * | 1 |
+| 3085 | AETHD Pack 148 - database (events) | 16 * * * * | 1 |
+| 3104 | AETHD Pack 149 - django_application (events) | 23 * * * * | 1 |
+| 3123 | AETHD Pack 150 - dns (events) | 30 * * * * | 13 |
+| 3142 | AETHD Pack 151 - firewall (events) | 37 * * * * | 2 |
+| 3161 | AETHD Pack 152 - fortigate_event (events) | 44 * * * * | 7 |
+| 3180 | AETHD Pack 153 - fortios_sslvpnd (events) | 51 * * * * | 1 |
+| 3199 | AETHD Pack 154 - gcp_audit (events) | 58 * * * * | 16 |
+| 3218 | AETHD Pack 155 - github_audit (events) | 5 * * * * | 14 |
+| 3237 | AETHD Pack 156 - gworkspace_admin (events) | 12 * * * * | 7 |
+| 3256 | AETHD Pack 157 - gworkspace_login (events) | 19 * * * * | 3 |
+| 3275 | AETHD Pack 158 - huawei_bgp (events) | 26 * * * * | 1 |
+| 3294 | AETHD Pack 159 - juniper_bgp (events) | 33 * * * * | 1 |
+| 3313 | AETHD Pack 160 - jvm_application (events) | 40 * * * * | 5 |
+| 3332 | AETHD Pack 161 - kubernetes_audit (events) | 47 * * * * | 16 |
+| 3351 | AETHD Pack 162 - linux_any (events) | 54 * * * * | 17 |
+| 3370 | AETHD Pack 163 - linux_auditd (events) | 1 * * * * | 20 |
+| 3389 | AETHD Pack 164 - linux_auditd (events) | 8 * * * * | 20 |
+| 3408 | AETHD Pack 165 - linux_auditd (events) | 15 * * * * | 11 |
+| 3427 | AETHD Pack 166 - linux_auth (events) | 22 * * * * | 1 |
+| 3446 | AETHD Pack 167 - linux_clamav (events) | 29 * * * * | 1 |
+| 3465 | AETHD Pack 168 - linux_cron (events) | 36 * * * * | 1 |
+| 3484 | AETHD Pack 169 - linux_file_event (events) | 43 * * * * | 18 |
+| 3503 | AETHD Pack 170 - linux_file_event | 50 * * * * | 20 |
+| 3522 | AETHD Pack 171 - linux_file_event | 57 * * * * | 5 |
+| 3541 | AETHD Pack 172 - linux_guacamole (events) | 4 * * * * | 1 |
+| 3560 | AETHD Pack 173 - linux_network_connection (events) | 11 * * * * | 5 |
+| 3579 | AETHD Pack 174 - linux_process_creation (events) | 18 * * * * | 20 |
+| 3598 | AETHD Pack 175 - linux_process_creation (events) | 25 * * * * | 20 |
+| 3617 | AETHD Pack 176 - linux_process_creation (events) | 32 * * * * | 20 |
+| 3636 | AETHD Pack 177 - linux_process_creation (events) | 39 * * * * | 20 |
+| 3655 | AETHD Pack 178 - linux_process_creation (events) | 46 * * * * | 20 |
+| 3674 | AETHD Pack 179 - linux_process_creation (events) | 53 * * * * | 20 |
+| 3693 | AETHD Pack 180 - linux_process_creation (events) | 0 * * * * | 20 |
+| 3712 | AETHD Pack 181 - linux_process_creation (events) | 7 * * * * | 1 |
+| 3731 | AETHD Pack 182 - linux_process_creation | 14 * * * * | 20 |
+| 3750 | AETHD Pack 183 - linux_process_creation | 21 * * * * | 20 |
+| 3769 | AETHD Pack 184 - linux_process_creation | 28 * * * * | 20 |
+| 3788 | AETHD Pack 185 - linux_process_creation | 35 * * * * | 20 |
+| 3807 | AETHD Pack 186 - linux_process_creation | 42 * * * * | 15 |
+| 3826 | AETHD Pack 187 - linux_sshd (events) | 49 * * * * | 3 |
+| 3845 | AETHD Pack 188 - linux_sudo (events) | 56 * * * * | 1 |
+| 3864 | AETHD Pack 189 - linux_syslog (events) | 3 * * * * | 2 |
+| 3883 | AETHD Pack 190 - linux_vsftpd (events) | 10 * * * * | 1 |
+| 3902 | AETHD Pack 191 - m365_audit (events) | 17 * * * * | 20 |
+| 3921 | AETHD Pack 192 - m365_audit (events) | 24 * * * * | 1 |
+| 3940 | AETHD Pack 193 - macos_file_event (events) | 31 * * * * | 5 |
+| 3959 | AETHD Pack 194 - macos_process_creation (events) | 38 * * * * | 20 |
+| 3978 | AETHD Pack 195 - macos_process_creation (events) | 45 * * * * | 20 |
+| 3997 | AETHD Pack 196 - macos_process_creation (events) | 52 * * * * | 20 |
+| 4016 | AETHD Pack 197 - macos_process_creation (events) | 59 * * * * | 3 |
+| 4035 | AETHD Pack 198 - macos_process_creation | 6 * * * * | 14 |
+| 4054 | AETHD Pack 199 - mssql_application (events) | 13 * * * * | 10 |
+| 4073 | AETHD Pack 200 - netflow (events) | 20 * * * * | 1 |
+| 4092 | AETHD Pack 201 - nodejs_application (events) | 27 * * * * | 1 |
+| 4111 | AETHD Pack 202 - okta (events) | 34 * * * * | 20 |
+| 4130 | AETHD Pack 203 - okta (events) | 41 * * * * | 2 |
+| 4149 | AETHD Pack 204 - onelogin_events (events) | 48 * * * * | 2 |
+| 4168 | AETHD Pack 205 - opencanary (events) | 55 * * * * | 20 |
+| 4187 | AETHD Pack 206 - opencanary (events) | 2 * * * * | 4 |
+| 4206 | AETHD Pack 207 - paloalto_globalprotect (events) | 9 * * * * | 2 |
+| 4225 | AETHD Pack 208 - proxy (events) | 16 * * * * | 20 |
+| 4244 | AETHD Pack 209 - proxy (events) | 23 * * * * | 20 |
+| 4263 | AETHD Pack 210 - proxy (events) | 30 * * * * | 16 |
+| 4282 | AETHD Pack 211 - python_application (events) | 37 * * * * | 1 |
+| 4301 | AETHD Pack 212 - qualys (events) | 44 * * * * | 2 |
+| 4320 | AETHD Pack 213 - rpc_firewall (events) | 51 * * * * | 17 |
+| 4339 | AETHD Pack 214 - ruby_on_rails_application (events) | 58 * * * * | 1 |
+| 4358 | AETHD Pack 215 - spring_application (events) | 5 * * * * | 2 |
+| 4377 | AETHD Pack 216 - sql_application (events) | 12 * * * * | 1 |
+| 4396 | AETHD Pack 217 - velocity_application (events) | 19 * * * * | 1 |
+| 4415 | AETHD Pack 218 - webserver (events) | 26 * * * * | 20 |
+| 4434 | AETHD Pack 219 - webserver (events) | 33 * * * * | 20 |
+| 4453 | AETHD Pack 220 - webserver (events) | 40 * * * * | 20 |
+| 4472 | AETHD Pack 221 - webserver (events) | 47 * * * * | 20 |
+| 4491 | AETHD Pack 222 - webserver (events) | 54 * * * * | 20 |
+| 4510 | AETHD Pack 223 - webserver (events) | 1 * * * * | 18 |
+| 4529 | AETHD Pack 224 - webserver | 8 * * * * | 20 |
+| 4548 | AETHD Pack 225 - webserver | 15 * * * * | 20 |
+| 4567 | AETHD Pack 226 - webserver | 22 * * * * | 19 |
+| 4586 | AETHD Pack 227 - windows_application (events) | 29 * * * * | 20 |
+| 4605 | AETHD Pack 228 - windows_application (events) | 36 * * * * | 15 |
+| 4624 | AETHD Pack 229 - windows_applocker (events) | 43 * * * * | 2 |
+| 4643 | AETHD Pack 230 - windows_appxdeployment_server (events) | 50 * * * * | 10 |
+| 4662 | AETHD Pack 231 - windows_codeintegrity_operational (events) | 57 * * * * | 8 |
+| 4681 | AETHD Pack 232 - windows_create_remote_thread (events) | 4 * * * * | 15 |
+| 4700 | AETHD Pack 233 - windows_create_stream_hash (events) | 11 * * * * | 15 |
+| 4719 | AETHD Pack 234 - windows_dns_client (events) | 18 * * * * | 6 |
+| 4738 | AETHD Pack 235 - windows_dns_query (events) | 25 * * * * | 20 |
+| 4757 | AETHD Pack 236 - windows_dns_query (events) | 32 * * * * | 20 |
+| 4776 | AETHD Pack 237 - windows_dns_query (events) | 39 * * * * | 7 |
+| 4795 | AETHD Pack 238 - windows_dns_query | 46 * * * * | 5 |
+| 4814 | AETHD Pack 239 - windows_dns_server (events) | 53 * * * * | 4 |
+| 4833 | AETHD Pack 240 - windows_dns_server_analytic (events) | 0 * * * * | 1 |
+| 4852 | AETHD Pack 241 - windows_driver_load (events) | 7 * * * * | 20 |
+| 4871 | AETHD Pack 242 - windows_driver_load (events) | 14 * * * * | 1 |
+| 4890 | AETHD Pack 243 - windows_file_access (events) | 21 * * * * | 13 |
+| 4909 | AETHD Pack 244 - windows_file_change (events) | 28 * * * * | 3 |
+| 4928 | AETHD Pack 245 - windows_file_delete (events) | 35 * * * * | 18 |
+| 4947 | AETHD Pack 246 - windows_file_event (events) | 42 * * * * | 20 |
+| 4966 | AETHD Pack 247 - windows_file_event (events) | 49 * * * * | 20 |
+| 4985 | AETHD Pack 248 - windows_file_event (events) | 56 * * * * | 20 |
+| 5004 | AETHD Pack 249 - windows_file_event (events) | 3 * * * * | 20 |
+| 5023 | AETHD Pack 250 - windows_file_event (events) | 10 * * * * | 20 |
+| 5042 | AETHD Pack 251 - windows_file_event (events) | 17 * * * * | 20 |
+| 5061 | AETHD Pack 252 - windows_file_event (events) | 24 * * * * | 20 |
+| 5080 | AETHD Pack 253 - windows_file_event (events) | 31 * * * * | 20 |
+| 5099 | AETHD Pack 254 - windows_file_event (events) | 38 * * * * | 20 |
+| 5118 | AETHD Pack 255 - windows_file_event (events) | 45 * * * * | 20 |
+| 5137 | AETHD Pack 256 - windows_file_event (events) | 52 * * * * | 20 |
+| 5156 | AETHD Pack 257 - windows_file_event (events) | 59 * * * * | 20 |
+| 5175 | AETHD Pack 258 - windows_file_event (events) | 6 * * * * | 20 |
+| 5194 | AETHD Pack 259 - windows_file_event (events) | 13 * * * * | 20 |
+| 5213 | AETHD Pack 260 - windows_file_event (events) | 20 * * * * | 20 |
+| 5232 | AETHD Pack 261 - windows_file_event (events) | 27 * * * * | 20 |
+| 5251 | AETHD Pack 262 - windows_file_event (events) | 34 * * * * | 15 |
+| 5270 | AETHD Pack 263 - windows_file_event | 41 * * * * | 20 |
+| 5289 | AETHD Pack 264 - windows_file_event | 48 * * * * | 20 |
+| 5308 | AETHD Pack 265 - windows_file_event | 55 * * * * | 20 |
+| 5327 | AETHD Pack 266 - windows_file_event | 2 * * * * | 1 |
+| 5346 | AETHD Pack 267 - windows_file_rename (events) | 9 * * * * | 2 |
+| 5365 | AETHD Pack 268 - windows_firewall_as (events) | 16 * * * * | 7 |
+| 5384 | AETHD Pack 269 - windows_iis_configuration (events) | 23 * * * * | 4 |
+| 5403 | AETHD Pack 270 - windows_image_load (events) | 30 * * * * | 20 |
+| 5422 | AETHD Pack 271 - windows_image_load (events) | 37 * * * * | 20 |
+| 5441 | AETHD Pack 272 - windows_image_load (events) | 44 * * * * | 20 |
+| 5460 | AETHD Pack 273 - windows_image_load (events) | 51 * * * * | 20 |
+| 5479 | AETHD Pack 274 - windows_image_load (events) | 58 * * * * | 20 |
+| 5498 | AETHD Pack 275 - windows_image_load (events) | 5 * * * * | 20 |
+| 5517 | AETHD Pack 276 - windows_image_load (events) | 12 * * * * | 2 |
+| 5536 | AETHD Pack 277 - windows_ldap (events) | 19 * * * * | 1 |
+| 5555 | AETHD Pack 278 - windows_msexchange_management (events) | 26 * * * * | 9 |
+| 5574 | AETHD Pack 279 - windows_network_connection (events) | 33 * * * * | 20 |
+| 5593 | AETHD Pack 280 - windows_network_connection (events) | 40 * * * * | 20 |
+| 5612 | AETHD Pack 281 - windows_network_connection (events) | 47 * * * * | 20 |
+| 5631 | AETHD Pack 282 - windows_network_connection (events) | 54 * * * * | 20 |
+| 5650 | AETHD Pack 283 - windows_network_connection (events) | 1 * * * * | 20 |
+| 5669 | AETHD Pack 284 - windows_network_connection (events) | 8 * * * * | 20 |
+| 5688 | AETHD Pack 285 - windows_network_connection (events) | 15 * * * * | 20 |
+| 5707 | AETHD Pack 286 - windows_network_connection (events) | 22 * * * * | 20 |
+| 5726 | AETHD Pack 287 - windows_network_connection (events) | 29 * * * * | 20 |
+| 5745 | AETHD Pack 288 - windows_network_connection (events) | 36 * * * * | 20 |
+| 5764 | AETHD Pack 289 - windows_network_connection (events) | 43 * * * * | 20 |
+| 5783 | AETHD Pack 290 - windows_network_connection (events) | 50 * * * * | 20 |
+| 5802 | AETHD Pack 291 - windows_network_connection (events) | 57 * * * * | 20 |
+| 5821 | AETHD Pack 292 - windows_network_connection (events) | 4 * * * * | 20 |
+| 5840 | AETHD Pack 293 - windows_network_connection (events) | 11 * * * * | 20 |
+| 5859 | AETHD Pack 294 - windows_ntlm (events) | 18 * * * * | 3 |
+| 5878 | AETHD Pack 295 - windows_openssh (events) | 25 * * * * | 2 |
+| 5897 | AETHD Pack 296 - windows_pipe_created (events) | 32 * * * * | 20 |
+| 5916 | AETHD Pack 297 - windows_pipe_created (events) | 39 * * * * | 1 |
+| 5935 | AETHD Pack 298 - windows_printservice_admin (events) | 46 * * * * | 1 |
+| 5954 | AETHD Pack 299 - windows_printservice_operational (events) | 53 * * * * | 1 |
+| 5973 | AETHD Pack 300 - windows_process_access (events) | 0 * * * * | 20 |
+| 5992 | AETHD Pack 301 - windows_process_access (events) | 7 * * * * | 11 |
+| 6011 | AETHD Pack 302 - windows_process_creation (events) | 14 * * * * | 20 |
+| 6030 | AETHD Pack 303 - windows_process_creation (events) | 21 * * * * | 20 |
+| 6049 | AETHD Pack 304 - windows_process_creation (events) | 28 * * * * | 20 |
+| 6068 | AETHD Pack 305 - windows_process_creation (events) | 35 * * * * | 20 |
+| 6087 | AETHD Pack 306 - windows_process_creation (events) | 42 * * * * | 20 |
+| 6106 | AETHD Pack 307 - windows_process_creation (events) | 49 * * * * | 20 |
+| 6125 | AETHD Pack 308 - windows_process_creation (events) | 56 * * * * | 20 |
+| 6144 | AETHD Pack 309 - windows_process_creation (events) | 3 * * * * | 20 |
+| 6163 | AETHD Pack 310 - windows_process_creation (events) | 10 * * * * | 20 |
+| 6182 | AETHD Pack 311 - windows_process_creation (events) | 17 * * * * | 20 |
+| 6201 | AETHD Pack 312 - windows_process_creation (events) | 24 * * * * | 20 |
+| 6220 | AETHD Pack 313 - windows_process_creation (events) | 31 * * * * | 20 |
+| 6239 | AETHD Pack 314 - windows_process_creation (events) | 38 * * * * | 20 |
+| 6258 | AETHD Pack 315 - windows_process_creation (events) | 45 * * * * | 20 |
+| 6277 | AETHD Pack 316 - windows_process_creation (events) | 52 * * * * | 20 |
+| 6296 | AETHD Pack 317 - windows_process_creation (events) | 59 * * * * | 20 |
+| 6315 | AETHD Pack 318 - windows_process_creation (events) | 6 * * * * | 20 |
+| 6334 | AETHD Pack 319 - windows_process_creation (events) | 13 * * * * | 20 |
+| 6353 | AETHD Pack 320 - windows_process_creation (events) | 20 * * * * | 20 |
+| 6372 | AETHD Pack 321 - windows_process_creation (events) | 27 * * * * | 20 |
+| 6391 | AETHD Pack 322 - windows_process_creation (events) | 34 * * * * | 20 |
+| 6410 | AETHD Pack 323 - windows_process_creation (events) | 41 * * * * | 20 |
+| 6429 | AETHD Pack 324 - windows_process_creation (events) | 48 * * * * | 20 |
+| 6448 | AETHD Pack 325 - windows_process_creation (events) | 55 * * * * | 20 |
+| 6467 | AETHD Pack 326 - windows_process_creation (events) | 2 * * * * | 20 |
+| 6486 | AETHD Pack 327 - windows_process_creation (events) | 9 * * * * | 20 |
+| 6505 | AETHD Pack 328 - windows_process_creation (events) | 16 * * * * | 20 |
+| 6524 | AETHD Pack 329 - windows_process_creation (events) | 23 * * * * | 20 |
+| 6543 | AETHD Pack 330 - windows_process_creation (events) | 30 * * * * | 20 |
+| 6562 | AETHD Pack 331 - windows_process_creation (events) | 37 * * * * | 20 |
+| 6581 | AETHD Pack 332 - windows_process_creation (events) | 44 * * * * | 20 |
+| 6600 | AETHD Pack 333 - windows_process_creation (events) | 51 * * * * | 20 |
+| 6619 | AETHD Pack 334 - windows_process_creation (events) | 58 * * * * | 20 |
+| 6638 | AETHD Pack 335 - windows_process_creation (events) | 5 * * * * | 20 |
+| 6657 | AETHD Pack 336 - windows_process_creation (events) | 12 * * * * | 20 |
+| 6676 | AETHD Pack 337 - windows_process_creation (events) | 19 * * * * | 20 |
+| 6695 | AETHD Pack 338 - windows_process_creation (events) | 26 * * * * | 20 |
+| 6714 | AETHD Pack 339 - windows_process_creation (events) | 33 * * * * | 20 |
+| 6733 | AETHD Pack 340 - windows_process_creation (events) | 40 * * * * | 20 |
+| 6752 | AETHD Pack 341 - windows_process_creation (events) | 47 * * * * | 20 |
+| 6771 | AETHD Pack 342 - windows_process_creation (events) | 54 * * * * | 20 |
+| 6790 | AETHD Pack 343 - windows_process_creation (events) | 1 * * * * | 20 |
+| 6809 | AETHD Pack 344 - windows_process_creation (events) | 8 * * * * | 20 |
+| 6828 | AETHD Pack 345 - windows_process_creation (events) | 15 * * * * | 20 |
+| 6847 | AETHD Pack 346 - windows_process_creation (events) | 22 * * * * | 20 |
+| 6866 | AETHD Pack 347 - windows_process_creation (events) | 29 * * * * | 20 |
+| 6885 | AETHD Pack 348 - windows_process_creation (events) | 36 * * * * | 20 |
+| 6904 | AETHD Pack 349 - windows_process_creation (events) | 43 * * * * | 20 |
+| 6923 | AETHD Pack 350 - windows_process_creation (events) | 50 * * * * | 20 |
+| 6942 | AETHD Pack 351 - windows_process_creation (events) | 57 * * * * | 20 |
+| 6961 | AETHD Pack 352 - windows_process_creation (events) | 4 * * * * | 20 |
+| 6980 | AETHD Pack 353 - windows_process_creation (events) | 11 * * * * | 20 |
+| 6999 | AETHD Pack 354 - windows_process_creation (events) | 18 * * * * | 20 |
+| 7018 | AETHD Pack 355 - windows_process_creation (events) | 25 * * * * | 20 |
+| 7037 | AETHD Pack 356 - windows_process_creation (events) | 32 * * * * | 20 |
+| 7056 | AETHD Pack 357 - windows_process_creation (events) | 39 * * * * | 20 |
+| 7075 | AETHD Pack 358 - windows_process_creation (events) | 46 * * * * | 20 |
+| 7094 | AETHD Pack 359 - windows_process_creation (events) | 53 * * * * | 20 |
+| 7113 | AETHD Pack 360 - windows_process_creation (events) | 0 * * * * | 20 |
+| 7132 | AETHD Pack 361 - windows_process_creation (events) | 7 * * * * | 20 |
+| 7151 | AETHD Pack 362 - windows_process_creation (events) | 14 * * * * | 20 |
+| 7170 | AETHD Pack 363 - windows_process_creation (events) | 21 * * * * | 20 |
+| 7189 | AETHD Pack 364 - windows_process_creation (events) | 28 * * * * | 20 |
+| 7208 | AETHD Pack 365 - windows_process_creation (events) | 35 * * * * | 20 |
+| 7227 | AETHD Pack 366 - windows_process_creation (events) | 42 * * * * | 20 |
+| 7246 | AETHD Pack 367 - windows_process_creation (events) | 49 * * * * | 20 |
+| 7265 | AETHD Pack 368 - windows_process_creation (events) | 56 * * * * | 20 |
+| 7284 | AETHD Pack 369 - windows_process_creation (events) | 3 * * * * | 20 |
+| 7303 | AETHD Pack 370 - windows_process_creation (events) | 10 * * * * | 20 |
+| 7322 | AETHD Pack 371 - windows_process_creation (events) | 17 * * * * | 20 |
+| 7341 | AETHD Pack 372 - windows_process_creation (events) | 24 * * * * | 20 |
+| 7360 | AETHD Pack 373 - windows_process_creation (events) | 31 * * * * | 20 |
+| 7379 | AETHD Pack 374 - windows_process_creation (events) | 38 * * * * | 20 |
+| 7398 | AETHD Pack 375 - windows_process_creation (events) | 45 * * * * | 20 |
+| 7417 | AETHD Pack 376 - windows_process_creation (events) | 52 * * * * | 20 |
+| 7436 | AETHD Pack 377 - windows_process_creation (events) | 59 * * * * | 20 |
+| 7455 | AETHD Pack 378 - windows_process_creation (events) | 6 * * * * | 20 |
+| 7474 | AETHD Pack 379 - windows_process_creation (events) | 13 * * * * | 20 |
+| 7493 | AETHD Pack 380 - windows_process_creation (events) | 20 * * * * | 20 |
+| 7512 | AETHD Pack 381 - windows_process_creation (events) | 27 * * * * | 20 |
+| 7531 | AETHD Pack 382 - windows_process_creation (events) | 34 * * * * | 20 |
+| 7550 | AETHD Pack 383 - windows_process_creation (events) | 41 * * * * | 20 |
+| 7569 | AETHD Pack 384 - windows_process_creation (events) | 48 * * * * | 20 |
+| 7588 | AETHD Pack 385 - windows_process_creation (events) | 55 * * * * | 20 |
+| 7607 | AETHD Pack 386 - windows_process_creation (events) | 2 * * * * | 20 |
+| 7626 | AETHD Pack 387 - windows_process_creation (events) | 9 * * * * | 20 |
+| 7645 | AETHD Pack 388 - windows_process_creation (events) | 16 * * * * | 20 |
+| 7664 | AETHD Pack 389 - windows_process_creation (events) | 23 * * * * | 20 |
+| 7683 | AETHD Pack 390 - windows_process_creation (events) | 30 * * * * | 20 |
+| 7702 | AETHD Pack 391 - windows_process_creation (events) | 37 * * * * | 20 |
+| 7721 | AETHD Pack 392 - windows_process_creation (events) | 44 * * * * | 20 |
+| 7740 | AETHD Pack 393 - windows_process_creation (events) | 51 * * * * | 20 |
+| 7759 | AETHD Pack 394 - windows_process_creation (events) | 58 * * * * | 20 |
+| 7778 | AETHD Pack 395 - windows_process_creation (events) | 5 * * * * | 20 |
+| 7797 | AETHD Pack 396 - windows_process_creation (events) | 12 * * * * | 20 |
+| 7816 | AETHD Pack 397 - windows_process_creation (events) | 19 * * * * | 20 |
+| 7835 | AETHD Pack 398 - windows_process_creation (events) | 26 * * * * | 20 |
+| 7854 | AETHD Pack 399 - windows_process_creation (events) | 33 * * * * | 13 |
+| 7873 | AETHD Pack 400 - windows_process_creation | 40 * * * * | 20 |
+| 7892 | AETHD Pack 401 - windows_process_creation | 47 * * * * | 20 |
+| 7911 | AETHD Pack 402 - windows_process_creation | 54 * * * * | 20 |
+| 7930 | AETHD Pack 403 - windows_process_creation | 1 * * * * | 20 |
+| 7949 | AETHD Pack 404 - windows_process_creation | 8 * * * * | 20 |
+| 7968 | AETHD Pack 405 - windows_process_creation | 15 * * * * | 20 |
+| 7987 | AETHD Pack 406 - windows_process_creation | 22 * * * * | 20 |
+| 8006 | AETHD Pack 407 - windows_process_creation | 29 * * * * | 20 |
+| 8025 | AETHD Pack 408 - windows_process_creation | 36 * * * * | 20 |
+| 8044 | AETHD Pack 409 - windows_process_creation | 43 * * * * | 20 |
+| 8063 | AETHD Pack 410 - windows_process_creation | 50 * * * * | 20 |
+| 8082 | AETHD Pack 411 - windows_process_creation | 57 * * * * | 20 |
+| 8101 | AETHD Pack 412 - windows_process_creation | 4 * * * * | 20 |
+| 8120 | AETHD Pack 413 - windows_process_creation | 11 * * * * | 20 |
+| 8139 | AETHD Pack 414 - windows_process_creation | 18 * * * * | 20 |
+| 8158 | AETHD Pack 415 - windows_process_creation | 25 * * * * | 20 |
+| 8177 | AETHD Pack 416 - windows_process_creation | 32 * * * * | 20 |
+| 8196 | AETHD Pack 417 - windows_process_creation | 39 * * * * | 20 |
+| 8215 | AETHD Pack 418 - windows_process_creation | 46 * * * * | 20 |
+| 8234 | AETHD Pack 419 - windows_process_creation | 53 * * * * | 20 |
+| 8253 | AETHD Pack 420 - windows_process_creation | 0 * * * * | 20 |
+| 8272 | AETHD Pack 421 - windows_process_creation | 7 * * * * | 20 |
+| 8291 | AETHD Pack 422 - windows_process_creation | 14 * * * * | 20 |
+| 8310 | AETHD Pack 423 - windows_process_creation | 21 * * * * | 20 |
+| 8329 | AETHD Pack 424 - windows_process_creation | 28 * * * * | 20 |
+| 8348 | AETHD Pack 425 - windows_process_creation | 35 * * * * | 17 |
+| 8367 | AETHD Pack 426 - windows_process_tampering (events) | 42 * * * * | 2 |
+| 8386 | AETHD Pack 427 - windows_ps_classic_provider_start (events) | 49 * * * * | 1 |
+| 8405 | AETHD Pack 428 - windows_ps_classic_start (events) | 56 * * * * | 12 |
+| 8424 | AETHD Pack 429 - windows_ps_module (events) | 3 * * * * | 20 |
+| 8443 | AETHD Pack 430 - windows_ps_module (events) | 10 * * * * | 17 |
+| 8462 | AETHD Pack 431 - windows_ps_script (events) | 17 * * * * | 20 |
+| 8481 | AETHD Pack 432 - windows_ps_script (events) | 24 * * * * | 20 |
+| 8500 | AETHD Pack 433 - windows_ps_script (events) | 31 * * * * | 20 |
+| 8519 | AETHD Pack 434 - windows_ps_script (events) | 38 * * * * | 20 |
+| 8538 | AETHD Pack 435 - windows_ps_script (events) | 45 * * * * | 20 |
+| 8557 | AETHD Pack 436 - windows_ps_script (events) | 52 * * * * | 20 |
+| 8576 | AETHD Pack 437 - windows_ps_script (events) | 59 * * * * | 20 |
+| 8595 | AETHD Pack 438 - windows_ps_script (events) | 6 * * * * | 20 |
+| 8614 | AETHD Pack 439 - windows_ps_script (events) | 13 * * * * | 20 |
+| 8633 | AETHD Pack 440 - windows_ps_script (events) | 20 * * * * | 20 |
+| 8652 | AETHD Pack 441 - windows_ps_script (events) | 27 * * * * | 20 |
+| 8671 | AETHD Pack 442 - windows_ps_script (events) | 34 * * * * | 20 |
+| 8690 | AETHD Pack 443 - windows_ps_script (events) | 41 * * * * | 20 |
+| 8709 | AETHD Pack 444 - windows_ps_script (events) | 48 * * * * | 1 |
+| 8728 | AETHD Pack 445 - windows_raw_access_thread (events) | 55 * * * * | 2 |
+| 8747 | AETHD Pack 446 - windows_registry_add (events) | 2 * * * * | 3 |
+| 8766 | AETHD Pack 447 - windows_registry_delete (events) | 9 * * * * | 12 |
+| 8785 | AETHD Pack 448 - windows_registry_event (events) | 16 * * * * | 20 |
+| 8804 | AETHD Pack 449 - windows_registry_event (events) | 23 * * * * | 20 |
+| 8823 | AETHD Pack 450 - windows_registry_event (events) | 30 * * * * | 20 |
+| 8842 | AETHD Pack 451 - windows_registry_event (events) | 37 * * * * | 20 |
+| 8861 | AETHD Pack 452 - windows_registry_event (events) | 44 * * * * | 20 |
+| 8880 | AETHD Pack 453 - windows_registry_event (events) | 51 * * * * | 11 |
+| 8899 | AETHD Pack 454 - windows_registry_event | 58 * * * * | 20 |
+| 8918 | AETHD Pack 455 - windows_registry_event | 5 * * * * | 20 |
+| 8937 | AETHD Pack 456 - windows_registry_event | 12 * * * * | 20 |
+| 8956 | AETHD Pack 457 - windows_registry_event | 19 * * * * | 20 |
+| 8975 | AETHD Pack 458 - windows_registry_event | 26 * * * * | 20 |
+| 8994 | AETHD Pack 459 - windows_registry_event | 33 * * * * | 20 |
+| 9013 | AETHD Pack 460 - windows_registry_event | 40 * * * * | 20 |
+| 9032 | AETHD Pack 461 - windows_registry_event | 47 * * * * | 20 |
+| 9051 | AETHD Pack 462 - windows_registry_event | 54 * * * * | 10 |
+| 9070 | AETHD Pack 463 - windows_registry_set (events) | 1 * * * * | 20 |
+| 9089 | AETHD Pack 464 - windows_registry_set (events) | 8 * * * * | 20 |
+| 9108 | AETHD Pack 465 - windows_registry_set (events) | 15 * * * * | 20 |
+| 9127 | AETHD Pack 466 - windows_registry_set (events) | 22 * * * * | 20 |
+| 9146 | AETHD Pack 467 - windows_registry_set (events) | 29 * * * * | 20 |
+| 9165 | AETHD Pack 468 - windows_registry_set (events) | 36 * * * * | 20 |
+| 9184 | AETHD Pack 469 - windows_registry_set (events) | 43 * * * * | 20 |
+| 9203 | AETHD Pack 470 - windows_registry_set (events) | 50 * * * * | 20 |
+| 9222 | AETHD Pack 471 - windows_registry_set (events) | 57 * * * * | 20 |
+| 9241 | AETHD Pack 472 - windows_registry_set (events) | 4 * * * * | 20 |
+| 9260 | AETHD Pack 473 - windows_registry_set (events) | 11 * * * * | 20 |
+| 9279 | AETHD Pack 474 - windows_registry_set (events) | 18 * * * * | 20 |
+| 9298 | AETHD Pack 475 - windows_registry_set (events) | 25 * * * * | 20 |
+| 9317 | AETHD Pack 476 - windows_registry_set (events) | 32 * * * * | 9 |
+| 9336 | AETHD Pack 477 - windows_security (events) | 39 * * * * | 20 |
+| 9355 | AETHD Pack 478 - windows_security (events) | 46 * * * * | 20 |
+| 9374 | AETHD Pack 479 - windows_security (events) | 53 * * * * | 20 |
+| 9393 | AETHD Pack 480 - windows_security (events) | 0 * * * * | 20 |
+| 9412 | AETHD Pack 481 - windows_security (events) | 7 * * * * | 20 |
+| 9431 | AETHD Pack 482 - windows_security (events) | 14 * * * * | 20 |
+| 9450 | AETHD Pack 483 - windows_security (events) | 21 * * * * | 20 |
+| 9469 | AETHD Pack 484 - windows_security (events) | 28 * * * * | 20 |
+| 9488 | AETHD Pack 485 - windows_security (events) | 35 * * * * | 20 |
+| 9507 | AETHD Pack 486 - windows_security (events) | 42 * * * * | 20 |
+| 9526 | AETHD Pack 487 - windows_security (events) | 49 * * * * | 20 |
+| 9545 | AETHD Pack 488 - windows_security (events) | 56 * * * * | 20 |
+| 9564 | AETHD Pack 489 - windows_security (events) | 3 * * * * | 20 |
+| 9583 | AETHD Pack 490 - windows_security (events) | 10 * * * * | 5 |
+| 9602 | AETHD Pack 491 - windows_security_mitigations (events) | 17 * * * * | 2 |
+| 9621 | AETHD Pack 492 - windows_shell_core (events) | 24 * * * * | 1 |
+| 9640 | AETHD Pack 493 - windows_smbclient_connectivity (events) | 31 * * * * | 1 |
+| 9659 | AETHD Pack 494 - windows_smbclient_security (events) | 38 * * * * | 1 |
+| 9678 | AETHD Pack 495 - windows_sysmon (events) | 45 * * * * | 3 |
+| 9697 | AETHD Pack 496 - windows_sysmon_error (events) | 52 * * * * | 1 |
+| 9716 | AETHD Pack 497 - windows_sysmon_status (events) | 59 * * * * | 1 |
+| 9735 | AETHD Pack 498 - windows_system (events) | 6 * * * * | 20 |
+| 9754 | AETHD Pack 499 - windows_system (events) | 13 * * * * | 20 |
+| 9773 | AETHD Pack 500 - windows_system (events) | 20 * * * * | 20 |
+| 9792 | AETHD Pack 501 - windows_system (events) | 27 * * * * | 20 |
+| 9811 | AETHD Pack 502 - windows_vhdmp (events) | 34 * * * * | 3 |
+| 9830 | AETHD Pack 503 - windows_windefend (events) | 41 * * * * | 17 |
+| 9849 | AETHD Pack 504 - windows_wmi_event (events) | 48 * * * * | 13 |
+| 9868 | AETHD Pack 505 - zeek_dce_rpc (events) | 55 * * * * | 4 |
+| 9887 | AETHD Pack 506 - zeek_dns (events) | 2 * * * * | 5 |
+| 9906 | AETHD Pack 507 - zeek_http (events) | 9 * * * * | 5 |
+| 9925 | AETHD Pack 508 - zeek_smb_files (events) | 16 * * * * | 7 |
+| 9944 | AETHD Pack 509 - zeek_x509 (events) | 23 * * * * | 1 |
+| 9963 | AETHD Pack 510 - cim | 30 * * * * | 20 |
+| 9983 | AETHD Pack 511 - cim | 37 * * * * | 20 |
+| 10003 | AETHD Pack 512 - cim | 44 * * * * | 20 |
+| 10023 | AETHD Pack 513 - cim | 51 * * * * | 20 |
+| 10043 | AETHD Pack 514 - cim | 58 * * * * | 20 |
+| 10063 | AETHD Pack 515 - cim | 5 * * * * | 20 |
+| 10083 | AETHD Pack 516 - cim | 12 * * * * | 9 |
 
 ---
 
 [Contents](README.md) | [Back: Tests](32-tests.md) | [Next: File inventory](34-file-inventory.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

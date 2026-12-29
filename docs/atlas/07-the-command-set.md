@@ -1214,4 +1214,4 @@ Network: `github.com` and GitHub's hosts for files, through the proxy of Splunk'
 
 [Contents](README.md) | [Back: 2. Execution model](06-execution-model.md) | [Next: 4. Data layouts](08-data-layouts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

@@ -75,7 +75,7 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 | 605 | `write_source_fields` | function | `write_source_fields(rows, validation, app_dir)` | Writes `lookups/aeth_source_fields.csv`: for each source, the fields its shipped rules filter on and how many rules use each. Returns the number of pairs. |
 | 625 | `write_known_data` | function | `write_known_data(app_dir, security_content)` | Writes `lookups/aeth_known_data.csv` from Security Content's data source files: per source type the add-on and field names. Setup uses it to recognise unknown data; returns the row count. |
 | 656 | `write_brand` | function | `write_brand(app_dir)` | Writes `default/aeth_brand.json` with the SHA-256 of every logo and brand file in the app, but only when the content changed, because the newest file gives a package its time. Returns the hashes. |
-| 675 | `write_manifest` | function | `write_manifest(app_dir, detections, live, pack_searches)` | Writes `aeth_manifest.json` with version, build, detection counts, pack count, collections and the Splunk versions the app was run on. Setup compares an install with it. |
+| 675 | `write_manifest` | function | `write_manifest(app_dir, detections, live, pack_searches)` | Writes `aeth_manifest.json` with version, build, detection counts, pack count, collections, the Splunk version this build was run on (`tested`) and the one the builds up to 180 were run on (`tested_before`). Setup compares an install with it. |
 
 
 ### pipeline/aeth_pipeline/escu_import.py
@@ -168,13 +168,13 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 | 267 | `app_files` | function | `app_files(app_dir, root=ROOT)` | Collects what goes into the app package: the wanted app files, the notices, the licence and the third-party licence texts. |
 | 279 | `write_app` | function | `write_app(app_dir, out, root=ROOT, when=None)` | Writes the installable app package, with the file that names its detections, and returns its path. Ends the program when a notice or the licence texts are missing. |
 | 316 | `release_name` | function | `release_name(app_conf)` | Reads version and build out of the text of `default/app.conf` and returns them with the name that the files of a release begin with. Ends the program when one is missing. |
-| 323 | `first_line` | function | `first_line(data)` | Returns the first line of a file's bytes with its line break: the column names of a CSV. |
-| 327 | `is_detections` | function | `is_detections(name)` | Tells whether a file of the package belongs to the detections: the catalogue, the searches, the manifest, the shelf of packs and the ESCU lookups. |
-| 332 | `detections_tar` | function | `detections_tar(files, when)` | Returns the bytes of the package with the detections alone and the number of files in it, licences and notice included. Both `package` and `split` use it, so that the checksum and the file cannot differ. |
-| 339 | `write_source` | function | `write_source(app_dir, files, when)` | Writes `default/aeth_detections_source.json`: name, size, SHA-256 and address of the one file of detections that belongs to this build. Returns its path. |
-| 350 | `without_detections` | function | `without_detections(files)` | Returns the files of an app without its detections: lookups with their column names only, no pack searches, an empty shelf, and a manifest with zero counts and the place where the detections are. |
-| 368 | `split` | function | `split(src, without, tests, bare=None, detections=None)` | Writes the smaller packages out of a whole one: without tests, tests alone and, when asked for, without detections and detections alone. Ends the program before writing when the package lacks the licence or a needed file. Returns each file's SHA-256. |
-| 396 | `release` | function | `release(src, folder)` | Writes the five files of a release under their published names, with `SHA256SUMS.txt`. Ends the program when the detections are not the file that the package names, because Setup would refuse them. |
+| 323 | `first_line` | function | `first_line(data)` | Returns the first line of a file's bytes with its line break: the column names of a CSV. A file that is one line without a line break is returned whole; up to build 185 it came out empty. |
+| 330 | `is_detections` | function | `is_detections(name)` | Tells whether a file of the package belongs to the detections: the catalogue, the searches, the manifest, the shelf of packs and the ESCU lookups. |
+| 335 | `detections_tar` | function | `detections_tar(files, when)` | Returns the bytes of the package with the detections alone and the number of files in it, licences and notice included. Both `package` and `split` use it, so that the checksum and the file cannot differ. |
+| 342 | `write_source` | function | `write_source(app_dir, files, when)` | Writes `default/aeth_detections_source.json`: name, size, SHA-256 and address of the one file of detections that belongs to this build. Returns its path. |
+| 353 | `without_detections` | function | `without_detections(files)` | Returns the files of an app without its detections: lookups with their column names only, no pack searches, an empty shelf, and a manifest with zero counts and the place where the detections are. |
+| 371 | `split` | function | `split(src, without, tests, bare=None, detections=None)` | Writes the smaller packages out of a whole one: without tests, tests alone and, when asked for, without detections and detections alone. Ends the program before writing when the package lacks the licence or a needed file. Returns each file's SHA-256. |
+| 399 | `release` | function | `release(src, folder)` | Writes the five files of a release under their published names, with `SHA256SUMS.txt`. Ends the program when the detections are not the file that the package names, because Setup would refuse them. |
 
 
 ### pipeline/aeth_pipeline/packs.py
@@ -418,4 +418,4 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 
 [Contents](README.md) | [Back: Page scripts](29-page-scripts.md) | [Next: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

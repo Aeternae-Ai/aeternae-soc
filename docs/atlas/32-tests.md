@@ -2,7 +2,7 @@
 
 ## Tests
 
-What the tests define: checks, and stand-ins for Splunk and outside services. 1,533 entries in 37 files.
+What the tests define: checks, and stand-ins for Splunk and outside services. 1,537 entries in 37 files.
 
 
 ### tests/test_0106.py
@@ -224,10 +224,13 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 90 | `roles_wrong.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the changed permissions file among them. |
 | 112 | `updates_wrong` | function | `updates_wrong(text)` | Runs the app checker over the app with another `app.conf` and returns the errors about `check_for_updates`. |
 | 113 | `updates_wrong.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the changed `app.conf` among them. |
-| 133 | `rest_names` | function | `rest_names(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API. |
-| 134 | `rest_names.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
-| 154 | `source` | function | `source(doc, gone=False)` | Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors. |
-| 155 | `source.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with this file replaced or left out. |
+| 122 | `said` | function | `said(change, word)` | Runs the app checker over the app with some files changed, added or taken out and returns the errors that hold a given word. |
+| 125 | `said.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the changes among them. |
+| 149 | `C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files as they are again, after the tests that changed them. |
+| 164 | `rest_names` | function | `rest_names(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API. |
+| 165 | `rest_names.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
+| 185 | `source` | function | `source(doc, gone=False)` | Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors. |
+| 186 | `source.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with this file replaced or left out. |
 
 
 ### tests/test_data.py
@@ -450,59 +453,60 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 1473 | `withTests` | function | `withTests = function (f)` | Gives the first detection a test event, applies one change and returns that rule's problem. |
 | 1489 | `ph` | function | `ph = function q` | Returns what the pack check says about one search, to test the rule for blanks. |
 | 1529 | `st` | function | `st = function (o)` | Returns the health page's state per check for a changed set of facts. |
-| 1553 | `stc` | function | `stc = function (o)` | Returns the health page's rows by check name for a manifest that has data-model detections. |
-| 1626 | `vals` | function | `vals = function r` | Returns the option values of the model list rows. |
-| 1636 | `name` | function | `name = function p` | Returns the provider's name in capitals, as a stand-in for the names Setup shows. |
-| 1648 | `provs` | function | `provs = function t` | Returns the provider ids of a `<select>`, to compare the two provider lists in Setup. |
-| 1667 | `part` | function | `part = function (src, a, b)` | Cuts the text between two named markers out of a script. |
-| 1725 | `no` | function | `no = function (code, error)` | Makes the answer row of a failed detections install with a code and an error text. |
-| 1743 | `packFile` | function | `packFile = function id` | Makes a small valid pack file with one detection. |
-| 1747 | `page` | function | `page(w)` | Loads the real packs script into a fake page with a small DOM, a Splunk of prepared answers and a clock of its own. Returns handles to press buttons, let time pass and read texts. |
-| 1748 | `page.job` | function | `job = function ()` | Answers nothing special for a look at a job, unless a test gives its own. |
-| 1750 | `page.Node` | class |  | A small stand-in for a page element. |
-| 1750 | `page.Node.constructor` | method | `constructor(t)` | Sets the tag and empty children, attributes, styles and handlers. |
-| 1751 | `page.Node.className` | method | `className()` | Returns the class of the element. |
-| 1751 | `page.Node.className` | method | `className(v)` | Sets the class of the element. |
-| 1751 | `page.Node.firstChild` | method | `firstChild()` | Returns the first child, or null. |
-| 1751 | `page.Node.nextSibling` | method | `nextSibling()` | Returns the element after this one in its parent, or null. |
-| 1752 | `page.Node.textContent` | method | `textContent(v)` | Replaces the children by a text. |
-| 1752 | `page.Node.textContent` | method | `textContent()` | Returns the text of the element and all its children. |
-| 1753 | `page.Node.setAttribute` | method | `setAttribute(k, v)` | Sets an attribute as text. |
-| 1753 | `page.Node.getAttribute` | method | `getAttribute(k)` | Returns an attribute, or null. |
-| 1753 | `page.Node.take` | method | `take(c)` | Takes a child away from its old parent and makes this element its parent. |
-| 1754 | `page.Node.appendChild` | method | `appendChild(c)` | Adds a child at the end. |
-| 1754 | `page.Node.insertBefore` | method | `insertBefore(c, b)` | Puts a child before another one, or at the end when that one is not there. |
-| 1755 | `page.Node.addEventListener` | method | `addEventListener(e, fn)` | Keeps one handler for each event. |
-| 1755 | `page.Node.click` | method | `click()` | Runs the click handler unless the element is disabled. |
-| 1755 | `page.Node.click.preventDefault` | method | `preventDefault()` | Does nothing in place of stopping the browser's default action. |
-| 1755 | `page.Node.all` | method | `all()` | Returns all elements below this one. |
-| 1756 | `page.Node.querySelector` | method | `querySelector(q)` | Finds the first element below with a class. |
-| 1758 | `page.by` | function | `by = function id` | Finds an element of the fake page by its id. |
-| 1759 | `page.createElement` | function | `createElement = function t` | Makes a fake element. |
-| 1759 | `page.createTextNode` | function | `createTextNode = function t` | Makes a fake text node. |
-| 1759 | `page.querySelectorAll` | function | `querySelectorAll = function ()` | Finds nothing. |
-| 1759 | `page.dispatchEvent` | function | `dispatchEvent = function e` | Notes the name of an event sent to the page. |
-| 1760 | `page.answer` | function | `answer = function (u, method, b)` | Plays Splunk for the packs script: manifest, shelf, pack files, search jobs, installed packs, saved searches and server facts, with what the test wants to fail. |
-| 1780 | `page.fetch` | function | `fetch = function (u, o)` | Fake `fetch`: checks that no address carries `output_mode` twice or a search in a GET, and gives the answer of `answer`. |
-| 1784 | `page.fetch.text` | function | `text = function ()` | Gives the answer as text. |
-| 1784 | `page.fetch.json` | function | `json = function ()` | Gives the answer as parsed JSON. |
-| 1786 | `page.later` | function | `later = function (fn, ms)` | Fake `setTimeout`: notes when the function is due on the test's clock. |
-| 1786 | `page.now` | method | `now()` | Gives the time of the test's clock. |
-| 1787 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
-| 1788 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run. |
-| 1790 | `page.run` | function | `run = function (ms, until)` | Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds. |
-| 1791 | `page.button` | function | `button = function t` | Finds a visible button by its text. |
-| 1791 | `page.text` | function | `text = function id` | Returns the text of the element with an id. |
-| 1792 | `page.now` | function | `now = function ()` | Returns the time of the test's clock. |
-| 1792 | `page.press` | function | `press = function t` | Presses a button by its text; fails when it is missing or switched off. |
-| 1793 | `page.p.idle` | function | `p.idle = function ()` | Lets time pass until the button of the first run can be pressed again. |
-| 1794 | `page.p.report` | function | `p.report = function ()` | Returns the table of the first-run report as an object, state and text by the name of the check. |
-| 1816 | `job` | function | `job = function (q, n)` | Loses the first looks at the install job, then answers 503, then "not done", and in the end lets it finish. |
-| 1817 | `job` | function | `job = function q` | Loses every look at the install job, so that the page has to say that it may still be running. |
-| 1818 | `job` | function | `job = function q` | Says for ever that the install job is not done, so that the page gives up after four minutes. |
-| 1819 | `job` | function | `job = function q` | Says that the install job failed for want of memory. |
-| 1827 | `job` | function | `job = function q` | Loses every look at the install job during "Install all packs". |
-| 1831 | `rec` | function | `rec = function (id, version)` | Makes the record of an installed pack with a given version. |
+| 1545 | `said` | function | `said = function (v)` | Returns the Splunk row of the first-run report for a given Splunk version. |
+| 1559 | `stc` | function | `stc = function (o)` | Returns the health page's rows by check name for a manifest that has data-model detections. |
+| 1632 | `vals` | function | `vals = function r` | Returns the option values of the model list rows. |
+| 1642 | `name` | function | `name = function p` | Returns the provider's name in capitals, as a stand-in for the names Setup shows. |
+| 1654 | `provs` | function | `provs = function t` | Returns the provider ids of a `<select>`, to compare the two provider lists in Setup. |
+| 1673 | `part` | function | `part = function (src, a, b)` | Cuts the text between two named markers out of a script. |
+| 1731 | `no` | function | `no = function (code, error)` | Makes the answer row of a failed detections install with a code and an error text. |
+| 1749 | `packFile` | function | `packFile = function id` | Makes a small valid pack file with one detection. |
+| 1753 | `page` | function | `page(w)` | Loads the real packs script into a fake page with a small DOM, a Splunk of prepared answers and a clock of its own. Returns handles to press buttons, let time pass and read texts. |
+| 1754 | `page.job` | function | `job = function ()` | Answers nothing special for a look at a job, unless a test gives its own. |
+| 1756 | `page.Node` | class |  | A small stand-in for a page element. |
+| 1756 | `page.Node.constructor` | method | `constructor(t)` | Sets the tag and empty children, attributes, styles and handlers. |
+| 1757 | `page.Node.className` | method | `className()` | Returns the class of the element. |
+| 1757 | `page.Node.className` | method | `className(v)` | Sets the class of the element. |
+| 1757 | `page.Node.firstChild` | method | `firstChild()` | Returns the first child, or null. |
+| 1757 | `page.Node.nextSibling` | method | `nextSibling()` | Returns the element after this one in its parent, or null. |
+| 1758 | `page.Node.textContent` | method | `textContent(v)` | Replaces the children by a text. |
+| 1758 | `page.Node.textContent` | method | `textContent()` | Returns the text of the element and all its children. |
+| 1759 | `page.Node.setAttribute` | method | `setAttribute(k, v)` | Sets an attribute as text. |
+| 1759 | `page.Node.getAttribute` | method | `getAttribute(k)` | Returns an attribute, or null. |
+| 1759 | `page.Node.take` | method | `take(c)` | Takes a child away from its old parent and makes this element its parent. |
+| 1760 | `page.Node.appendChild` | method | `appendChild(c)` | Adds a child at the end. |
+| 1760 | `page.Node.insertBefore` | method | `insertBefore(c, b)` | Puts a child before another one, or at the end when that one is not there. |
+| 1761 | `page.Node.addEventListener` | method | `addEventListener(e, fn)` | Keeps one handler for each event. |
+| 1761 | `page.Node.click` | method | `click()` | Runs the click handler unless the element is disabled. |
+| 1761 | `page.Node.click.preventDefault` | method | `preventDefault()` | Does nothing in place of stopping the browser's default action. |
+| 1761 | `page.Node.all` | method | `all()` | Returns all elements below this one. |
+| 1762 | `page.Node.querySelector` | method | `querySelector(q)` | Finds the first element below with a class. |
+| 1764 | `page.by` | function | `by = function id` | Finds an element of the fake page by its id. |
+| 1765 | `page.createElement` | function | `createElement = function t` | Makes a fake element. |
+| 1765 | `page.createTextNode` | function | `createTextNode = function t` | Makes a fake text node. |
+| 1765 | `page.querySelectorAll` | function | `querySelectorAll = function ()` | Finds nothing. |
+| 1765 | `page.dispatchEvent` | function | `dispatchEvent = function e` | Notes the name of an event sent to the page. |
+| 1766 | `page.answer` | function | `answer = function (u, method, b)` | Plays Splunk for the packs script: manifest, shelf, pack files, search jobs, installed packs, saved searches and server facts, with what the test wants to fail. |
+| 1786 | `page.fetch` | function | `fetch = function (u, o)` | Fake `fetch`: checks that no address carries `output_mode` twice or a search in a GET, and gives the answer of `answer`. |
+| 1790 | `page.fetch.text` | function | `text = function ()` | Gives the answer as text. |
+| 1790 | `page.fetch.json` | function | `json = function ()` | Gives the answer as parsed JSON. |
+| 1792 | `page.later` | function | `later = function (fn, ms)` | Fake `setTimeout`: notes when the function is due on the test's clock. |
+| 1792 | `page.now` | method | `now()` | Gives the time of the test's clock. |
+| 1793 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
+| 1794 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run. |
+| 1796 | `page.run` | function | `run = function (ms, until)` | Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds. |
+| 1797 | `page.button` | function | `button = function t` | Finds a visible button by its text. |
+| 1797 | `page.text` | function | `text = function id` | Returns the text of the element with an id. |
+| 1798 | `page.now` | function | `now = function ()` | Returns the time of the test's clock. |
+| 1798 | `page.press` | function | `press = function t` | Presses a button by its text; fails when it is missing or switched off. |
+| 1799 | `page.p.idle` | function | `p.idle = function ()` | Lets time pass until the button of the first run can be pressed again. |
+| 1800 | `page.p.report` | function | `p.report = function ()` | Returns the table of the first-run report as an object, state and text by the name of the check. |
+| 1822 | `job` | function | `job = function (q, n)` | Loses the first looks at the install job, then answers 503, then "not done", and in the end lets it finish. |
+| 1823 | `job` | function | `job = function q` | Loses every look at the install job, so that the page has to say that it may still be running. |
+| 1824 | `job` | function | `job = function q` | Says for ever that the install job is not done, so that the page gives up after four minutes. |
+| 1825 | `job` | function | `job = function q` | Says that the install job failed for want of memory. |
+| 1833 | `job` | function | `job = function q` | Loses every look at the install job during "Install all packs". |
+| 1837 | `rec` | function | `rec = function (id, version)` | Makes the record of an installed pack with a given version. |
 
 
 ### tests/test_fixpass.py
@@ -1837,4 +1841,4 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 [Contents](README.md) | [Back: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md) | [Next: Settings encyclopedia](33-settings-encyclopedia.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

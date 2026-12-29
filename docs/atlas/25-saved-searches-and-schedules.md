@@ -7,11 +7,11 @@ In `aeternae_threat_hunting/default/savedsearches.conf`, above the generated par
 
 ### AETH - Audit coverage
 
-*Line 28. No schedule*
+*Line 28. No schedule. Time: -7d@h to now*
 
 **What it shows.** Which of nine important kinds of Windows event really arrive? Missing means that the detections on that log are blind.
 
-**How it works.** One `tstats` counts all Windows logs, six more count single events with `TERM(EventCode=4688)` and so on. That works because the classic log format writes these words unbroken; logs in XML format are not found this way. `makeresults` adds rows with zero for logs that never came. For failed logons and new services the state is "none seen" when their log does arrive. Not scheduled. The Telemetry page shows it.
+**How it works.** One `tstats` counts all Windows logs, six more count single events with `TERM(EventCode=4688)` and so on. That works because the classic log format writes these words unbroken; logs in XML format are not found this way. `makeresults` adds rows with zero for logs that never came. For failed logons and new services the state is "none seen" when their log does arrive. Not scheduled; it names its own time, the last seven days to now. The Telemetry page shows it.
 
 ```spl
 | tstats count as events where `aeternae_win_all` by sourcetype
@@ -36,7 +36,7 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 ### AETH Alert - Outbound connection to a listed network
 
-*Line 48. Schedule `23 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
+*Line 50. Schedule `23 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
 
 **What it shows.** A program connected to an address on a threat list: botnet control servers, hijacked networks or Tor. Look at the program first. A browser that opened a Tor address is something else than a script host.
 
@@ -49,7 +49,7 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 ### AETH Alert - Listed network reached a sign-in or admin page
 
-*Line 67. Schedule `29 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
+*Line 69. Schedule `29 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
 
 **What it shows.** An address from a botnet or hijacked network got an answer below HTTP 400 to a POST on any path, or to a request for a sign-in, owner or admin page. That alone is no logon: look at what was asked for and what followed.
 
@@ -62,7 +62,7 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 ### AETH Clients - Rebuild map
 
-*Line 86. No schedule. Time: -1m to now*
+*Line 88. No schedule. Time: -1m to now*
 
 **What it shows.** It tells the detections which client a log line belongs to. Nobody reads its result as a report: it writes two tables.
 
@@ -87,7 +87,7 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 ### AETH Alert - SOC engine problem
 
-*Line 105. Schedule `11,41 * * * *`. Time: -70m to now. Action: aeth_queue*
+*Line 107. Schedule `11,41 * * * *`. Time: -70m to now. Action: aeth_queue*
 
 **What it shows.** The app watches itself: no detection search finished, many were skipped, audit events are stuck, rows that a search found were not filed and are not tried again ("alerts not filed"), or rows have waited more than 10 minutes to be filed ("alerts waiting", nothing is lost yet). Take it seriously, because a quiet queue means nothing while it is open. If Splunk itself is down, this alert cannot come.
 
@@ -109,7 +109,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Backup - Nightly copy of the queue
 
-*Line 132. Schedule `17 3 * * *`. Time: -1m to now*
+*Line 134. Schedule `17 3 * * *`. Time: -1m to now*
 
 **What it shows.** It saves alerts, notes, tasks, tunings, clients and settings every night, so a broken KV store or a mistaken bulk change can be undone.
 
@@ -122,7 +122,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Backup - Delete old closed alerts
 
-*Line 143. Schedule `43 4 * * 0`. Time: -1m to now*
+*Line 145. Schedule `43 4 * * 0`. Time: -1m to now*
 
 **What it shows.** It keeps the queue small by deleting alerts that were closed more than a year ago, with their notes. It is off until you switch it on: think of your duty to keep records first.
 
@@ -135,7 +135,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Data - Install test data
 
-*Line 153. Schedule `3-59/10 * * * *`. Time: -1m to now*
+*Line 155. Schedule `3-59/10 * * * *`. Time: -1m to now*
 
 **What it shows.** It fills an index with recorded attacks to test the detections with, bit by bit, after somebody has switched that on in Setup.
 
@@ -148,7 +148,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Audit - Move analysts' audit events
 
-*Line 165. Schedule `*/5 * * * *`. Time: -1m to now*
+*Line 167. Schedule `*/5 * * * *`. Time: -1m to now*
 
 **What it shows.** It completes the audit trail: what analysts did reaches the index even though they may not write to it themselves.
 
@@ -161,7 +161,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Queue - File held rows
 
-*Line 176. Schedule `2-59/5 * * * *`. Time: -1m to now. Action: aeth_queue*
+*Line 178. Schedule `2-59/5 * * * *`. Time: -1m to now. Action: aeth_queue*
 
 **What it shows.** Nothing to look at: it starts the alert action, which files the rows that earlier alert runs had to hold because Splunk's KV store did not answer. When nothing waits it does nothing.
 
@@ -174,7 +174,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH AI - Burnout shift
 
-*Line 193. Schedule `*/10 * * * *`. Time: -1m to now*
+*Line 195. Schedule `*/10 * * * *`. Time: -1m to now*
 
 **What it shows.** In burnout mode the AI looks through new alerts when no analyst has the time. Its verdicts are in the notes of the alerts. High and critical alerts are never closed by it.
 
@@ -187,7 +187,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Alert - Hudson Rock: credentials in infostealer logs
 
-*Line 204. Schedule `17 */6 * * *`. Time: -1m to now. Action: aeth_queue*
+*Line 206. Schedule `17 */6 * * *`. Time: -1m to now. Action: aeth_queue*
 
 **What it shows.** Malware on some computer has stolen a password for one of your domains. Reset the password, end the sessions and find the computer that is named.
 
@@ -200,7 +200,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Alert - Detection on an account found in infostealer logs
 
-*Line 224. Schedule `41 * * * *`. Time: -1m to now. Action: aeth_queue*
+*Line 226. Schedule `41 * * * *`. Time: -1m to now. Action: aeth_queue*
 
 **What it shows.** A detection fired for a user whose password is known to be stolen. That is how the use of a stolen password looks: treat both alerts together, and reset the password first.
 
@@ -213,7 +213,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Hudson - Auto ticket
 
-*Line 243. Schedule `8-59/15 * * * *`. Time: -1m to now*
+*Line 245. Schedule `8-59/15 * * * *`. Time: -1m to now*
 
 **What it shows.** It turns new alerts about stolen passwords into tickets by itself, if that is ticked in Setup.
 
@@ -226,7 +226,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Optimizer - Watch
 
-*Line 254. Schedule `6 * * * *`. Time: -1m to now*
+*Line 256. Schedule `6 * * * *`. Time: -1m to now*
 
 **What it shows.** It notices when a log suddenly floods Splunk or is about to use up the day's licence, and opens a low alert about it. The Optimizer page shows the way out.
 
@@ -239,7 +239,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH Optimizer - Daily check
 
-*Line 266. Schedule `33 2 * * *`. Time: -1m to now*
+*Line 268. Schedule `33 2 * * *`. Time: -1m to now*
 
 **What it shows.** It measures once a night who makes the most logs, starts the most programs, uses the most search time and opens the most alerts. The Optimizer page shows the result in the morning.
 
@@ -252,7 +252,7 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 ### AETH AI - Swarm worker
 
-*Line 278. Schedule `2-59/5 * * * *`. Time: -1m to now*
+*Line 280. Schedule `2-59/5 * * * *`. Time: -1m to now*
 
 **What it shows.** It works on the tasks of the job board that are given to the AI. The Job board shows who found what, and the conclusion is also a note on the alert.
 
@@ -266,4 +266,4 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting savedsearch_nam
 
 [Contents](README.md) | [Back: Page: Triage queue](24-page-triage-queue.md) | [Next: Searches made by the scripts](26-searches-made-by-the-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

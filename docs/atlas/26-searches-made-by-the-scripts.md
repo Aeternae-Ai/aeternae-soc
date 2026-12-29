@@ -172,13 +172,13 @@ The commands and page scripts put these together while they run. Shown as a patt
 | makeresults count=<number of tests> | streamstats count as aeth_n | eval _raw=case(aeth_n=1, "<test event 1>", ...) | spath | search <first part of the detection> | stats values(aeth_n) as hit
 ```
 
-**`checkOne`**, line 413. *A pack is installed: once for each detection, over a single second in 1970.* Finds out whether the search returns rows where there is no data. Such a detection would alert every hour, so it is parked.
+**`checkOne`**, line 415. *A pack is installed: once for each detection, over a single second in 1970.* Finds out whether the search returns rows where there is no data. Such a detection would alert every hour, so it is parked.
 
 ```spl
 <search of the detection> | head 5 | stats count
 ```
 
-**`checkOne`**, line 413. *A pack is installed: once for each detection that passed the test before, over the last 24 hours.* Looks how often it would fire here. With more than 10 results in a day it is parked as too noisy.
+**`checkOne`**, line 415. *A pack is installed: once for each detection that passed the test before, over the last 24 hours.* Looks how often it would fire here. With more than 10 results in a day it is parked as too noisy.
 
 ```spl
 <search of the detection> | head 11 | stats count
@@ -190,19 +190,19 @@ The commands and page scripts put these together while they run. Shown as a patt
 | union maxtime=600 timeout=600 maxout=10000000 [search <detection> | eval aeth_rule_id="pack:<pack>:<detection>"] ... | lookup aeth_rule_state rule_id AS aeth_rule_id OUTPUT state AS aeth_state | where isnull(aeth_state) OR aeth_state!="off" | fields - aeth_state | lookup aeth_pack_rules rule_id AS aeth_rule_id OUTPUT title AS aeth_rule severity AS aeth_severity mitre AS aeth_mitre spl AS aeth_spl | eval aeth_rule="<pack name>: ".aeth_rule | `aeth_client_tail`
 ```
 
-**`one`**, line 909. *Set everything up and check it, in Setup, step 3.* Counts the shipped detections. The report compares the number with the list the app was built with, to find a half-installed package.
+**`one`**, line 911. *Set everything up and check it, in Setup, step 3.* Counts the shipped detections. The report compares the number with the list the app was built with, to find a half-installed package.
 
 ```spl
 | inputlookup aeth_detections | stats count sum(eval(if(enabled="1",1,0))) as live
 ```
 
-**`one`**, line 909. *The same check, over the last 24 hours.* Counts detection runs that failed or were skipped, for the report of the first run.
+**`one`**, line 911. *The same check, over the last 24 hours.* Counts detection runs that failed or were skipped, for the report of the first run.
 
 ```spl
 index=_internal sourcetype=scheduler app=aeternae_threat_hunting (status=failed OR status=skipped) (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*" OR savedsearch_name="AETH Custom*") | stats count
 ```
 
-**`askDetections`**, line 716. *Setup is opened (status); an admin presses "Download and install the detections", "Install all packs" or "Set everything up and check it" (install).* Asks whether the detections are installed, or installs them. "Install them again" adds force=1. It runs as a job of its own, and the page looks at it until it is done.
+**`askDetections`**, line 718. *Setup is opened (status); an admin presses "Download and install the detections", "Install all packs" or "Set everything up and check it" (install).* Asks whether the detections are installed, or installs them. "Install them again" adds force=1. It runs as a job of its own, and the page looks at it until it is done.
 
 ```spl
 | aethdetections action=<status|install>
@@ -535,4 +535,4 @@ index=_internal sourcetype=splunkd_access method=POST uri_path="*inputs*<stanza>
 
 [Contents](README.md) | [Back: Saved searches and schedules](25-saved-searches-and-schedules.md) | [Next: Function encyclopedia](27-function-encyclopedia.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
