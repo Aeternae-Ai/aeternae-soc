@@ -32,8 +32,8 @@ records that the action left behind.
 | `3-59/10 * * * *` | `AETH Data - Install test data` | `aethdata action=run` |
 | (on demand) | `AETH Clients - Rebuild map` | Setup starts it after every save of the clients |
 
-The hand-written `AETH Alert - ...` searches in `default/savedsearches.conf` (Defender, PowerShell, new service, privileged group,
-listed networks) use the same alert action as the packs.
+The hand-written `AETH Alert - ...` searches in `default/savedsearches.conf` (the two on listed networks, the SOC engine's own problems,
+Hudson Rock credentials, detections on an account found in infostealer logs) use the same alert action as the packs.
 
 ### 2.2 Pipeline: from a scheduler tick to a closed alert
 

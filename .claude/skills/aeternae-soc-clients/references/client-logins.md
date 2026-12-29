@@ -47,8 +47,9 @@ While no client was ever defined, there is only one site. With the queue locked,
   is calling and never believes what the page says.
 * **The logs** are protected by Splunk itself: a role can be limited to certain indexes.
 
-Both must be right. A client's user who also holds Splunk's role `user` or `power` sees only its own alerts in the app, and can still read
-**every client's logs** in the search bar, because these roles search every index.
+Both must be right. A client's user who also holds Splunk's role `user` sees only its own alerts in the app, and can still read
+**every client's logs** in the search bar, because that role searches every index. `power` is worse: it searches every index too, and it is a SOC role
+until you take it out of **Setup > Access**, so its holder works every client's alerts.
 
 #### Before you start
 

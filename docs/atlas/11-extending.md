@@ -72,7 +72,7 @@ new profile (soul) is a file `bin/souls/<id>.md` with a header (`name`, `tools`)
 | New | Also needed |
 |---|---|
 | command | stanza in `default/commands.conf` (`chunked = true`, `python.version = python3`, `python.required = 3.9, 3.13`), permission in `metadata/default.meta`, KV through `aeth_access.kv()`, keys through `aeth_access.secrets()`, audit through `aeth_access.audit()`, code that Python 3.7 can compile |
-| collection | `default/collections.conf`, permission in `default.meta`; if client users need it: a line in `RULES` of `bin/aeth_gate.py` and in `tests/test_gate.py`. **If it holds records of clients**, also `LOCKED` in `setup_token.js` (the lock of the queue), `BY_CLIENT` in `bin/aeth_q.py` and `QUEUE_TEXT` in `bin/aeth_ai.py` (searches of the AI); without them it stays open to every role, because `[collections]` in `default.meta` lets everybody read and `admin` and `power` write. The list in `aeth_manifest.json`; a restart of Splunk |
+| collection | `default/collections.conf`, permission in `default.meta`; if client users need it: a line in `RULES` of `bin/aeth_gate.py` and in `tests/test_gate.py`. **If it holds records of clients**, also `LOCKED` in `setup_token.js` (the lock of the queue), `BY_CLIENT` in `bin/aeth_q.py` and `QUEUE_TEXT` in `bin/aeth_ai.py` (searches of the AI); without them it stays open to every role, because `[collections]` in `default.meta` lets everybody read and `admin`, `sc_admin` and `power` write. The list in `aeth_manifest.json`; a restart of Splunk |
 | setting | a field in a record of `aeth_settings`; no secret, every role can read it |
 | removal | leave a harmless stub for one release: the scheduler can still hold searches of the version before |
 

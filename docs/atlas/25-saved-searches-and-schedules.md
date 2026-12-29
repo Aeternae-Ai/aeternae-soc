@@ -51,7 +51,7 @@ o=case(signal="Process creation (4688)",1, signal="Failed logons (4625)",2, sign
 
 *Line 67. Schedule `29 * * * *`. Time: -65m@m to -5m@m. Action: aeth_queue*
 
-**What it shows.** An address from a botnet or hijacked network got a successful answer from a sign-in, owner or admin page. Check whether somebody logged on.
+**What it shows.** An address from a botnet or hijacked network got an answer below HTTP 400 to a POST on any path, or to a request for a sign-in, owner or admin page. That alone is no logon: look at what was asked for and what followed.
 
 **How it works.** Every hour at minute 29, over the hour that ended five minutes ago: status below 400 and a POST or such a path in the web log (macro `aeth_ls_webserver`). Only the lists feodo, sslbl and spamhaus_drop count. The window goes by event time, so a web log that is delivered once a day never falls into it. Severity medium, techniques T1078 and T1190. The alert action `aeth_queue` opens one alert per address, or updates the one that is still open and was seen in the last 24 hours.
 

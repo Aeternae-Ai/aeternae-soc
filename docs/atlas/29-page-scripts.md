@@ -2,7 +2,7 @@
 
 ## Page scripts
 
-JavaScript of the pages. 1,022 entries in 8 files.
+JavaScript of the pages. 1,029 entries in 8 files.
 
 
 ### aeternae_threat_hunting/appserver/static/aeth_detections.js
@@ -457,6 +457,7 @@ JavaScript of the pages. 1,022 entries in 8 files.
 | 854 | `assignTicked.next` | function | `next()` | Assigns the next alert of the batch, counts success or failure, updates the progress text and goes on. |
 | 871 | `pick` | function | `pick(a)` | Returns the tick box of an alert row; a click adds the alert to the ticked ones or removes it, without selecting the row, and redraws the table. |
 | 876 | `runBulk` | function | `runBulk(ids)` | Sends up to 25 ticked alerts, two at a time, to the server search `aethai action=triage mode=act`, counts finished and closed ones, stops at the first failure and reloads the queue. |
+| 885 | `runBulk.next` | function | `next()` | Sends the next two ticked alerts to the AI for triage and counts what came back. When none is left, or one batch failed, it writes how many were sent, finished and closed, and loads the queue again. |
 | 909 | `loadingText` | function | `loadingText()` | Returns the progress text of 'Load all' with the number of alerts read so far. |
 | 910 | `moreButtons` | function | `moreButtons()` | Returns the controls for reading on: progress text and Stop while 'Load all' runs, otherwise 'Load more' (or Retry) and 'Load all', disabled during a read. |
 | 912 | `moreButtons.click` | function | `click = function (e)` | Stops 'Load all' after the page being read and disables the Stop button. |
@@ -659,6 +660,7 @@ JavaScript of the pages. 1,022 entries in 8 files.
 | 300 | `answerBlocks.cells` | function | `cells(l)` | Splits one table row into its trimmed cells, without the bars at the ends. |
 | 301 | `answerBlocks.table` | function | `table(rows)` | Turns markdown table rows into plain text with aligned columns and leaves out the separator row. |
 | 323 | `showActions` | function | `showActions(r)` | Shows a card with 'Do it' and 'No' for each change the model proposes. 'Do it' applies it through `aethai` as the analyst, or triages a list of alerts two at a time. |
+| 336 | `showActions.next` | function | `next()` | Hands the next two alerts of a list the AI proposed to clear to the triage analyst and shows each result as it lands. When the list is done it marks the card Done or Failed and reloads the page's data. |
 | 378 | `answered` | function | `answered(r)` | Reads a record out of an answer of the KV store: the record when it carries its key, an empty object for a 404, and an error, marked when Splunk refused, for everything else. |
 | 385 | `plain` | function | `plain(v)` | Tells whether a value is empty, text, a number, or a yes or no: anything but an object or a list. |
 | 386 | `goodWork` | function | `goodWork(x)` | Tells whether the text stored with an answer holds a list of the model's searches in the form that `showWork` reads. |
@@ -964,7 +966,8 @@ JavaScript of the pages. 1,022 entries in 8 files.
 | 2596 | `openWhenServed.path` | function | `path(u)` | Returns the path of an address, without server, query, anchor and slashes at its end. |
 | 2597 | `openWhenServed.look` | function | `look()` | Asks for the page once and opens it when the answer is good, was not sent on to another page and is not Splunk's own page (its words, or a title that begins with Manager). Otherwise it looks again after 1.5 seconds. |
 | 2623 | `told` | function | `told(v)` | Says in words what the noise limit does: a detection is silenced for a client after that many alerts in 24 hours, or it is off. |
-| 2627 | `fill` | function | `fill = function (d)` | Puts the governor's saved limit into its field, 0 when there is none, says what it means and opens Save. Throws when the value is an object or a list. |
+| 2627 | `load` | function | `load()` | Reads the saved queue setting (the noise governor) with the shared helper that looks again and offers Read again. Save stays shut until the read succeeds. |
+| 2627 | `load.fill` | function | `fill = function (d)` | Puts the governor's saved limit into its field, 0 when there is none, says what it means and opens Save. Throws when the value is an object or a list. |
 | 2655 | `liveClients` | function | `liveClients()` | Returns the stored records of the clients in the list, without edits that are not saved yet, for the Access and Users sections. |
 | 2656 | `say3` | function | `say3(t, cls)` | Shows a message in the status line of the Access section. |
 | 2657 | `ok` | function | `ok(r, what)` | Passes a successful response through; for any other throws an error that carries the HTTP status, with the name of what was read or written and a hint about the admin role on a 403. |
@@ -1020,17 +1023,21 @@ JavaScript of the pages. 1,022 entries in 8 files.
 | 3150 | `readMode` | function | `readMode()` | Reads which detections cannot be grouped per client and which of them are held, and fills in the choice "hold or run". Needs the access settings; opens the form only when all three are read. |
 | 3153 | `readMode.go` | function | `go = function ()` | Reads the held detections again after "Read again", and the access settings above first when those are unread too. |
 | 3166 | `setMode` | function | `setMode(holding, automatic)` | Holds or releases the detections that cannot be split per client by writing or deleting their `aeth_rule_state` records, and saves the choice. Leaves alone what an analyst switched off and stops at a record that cannot be read. |
+| 3170 | `setMode.next` | function | `next()` | Switches the next detection that cannot be split per client off for everyone, with the mark `setup:unsplit`, unless somebody else's switch is already there. Works through the list one after another. |
 | 3188 | `setMode.del` | function | `del()` | Deletes the switch-off record of the next held detection after checking that it is still Setup's own, until all are done. Stops when a record cannot be read. |
+| 3232 | `loadData` | function | `loadData()` | Starts the read of the Data settings with the shared helper that looks again and offers Read again. Opens Scan again and Finish again when the read fails; after a good read it waits for the clients and starts the scan. |
 | 3247 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the AI profile block. |
 | 3253 | `call` | function | `call(method, url, body)` | Sends a JSON REST request with the CSRF header for the AI profile block and returns the fetch promise. |
 | 3256 | `say` | function | `say(t, cls)` | Shows a message in the status line of the AI profile block. |
-| 3257 | `fill` | function | `fill = function (c)` | Puts the saved AI profile settings into the form; throws when a value is an object or a list. |
+| 3257 | `load` | function | `load()` | Reads the saved AI profile settings with the shared helper that looks again and offers Read again. The line under the form says why when it fails, and saving stays off. |
+| 3257 | `load.fill` | function | `fill = function (c)` | Puts the saved AI profile settings into the form; throws when a value is an object or a list. |
 | 3279 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the Hudson Rock block. |
 | 3285 | `call` | function | `call(method, url, body, type)` | Sends a REST request with the CSRF header for the Hudson Rock block. The body is JSON unless another content type is given. |
 | 3288 | `say` | function | `say(t, cls)` | Shows a message in the status line of the Hudson Rock block. |
 | 3291 | `domainsProblem` | function | `domainsProblem(text)` | Checks that every entry of a typed list is a plain domain name. Returns a sentence that names the wrong ones, or an empty string. |
 | 3296 | `when` | function | `when(t)` | Writes a time in epoch seconds as date and time in UTC, or "never" when there is none. |
-| 3297 | `fill` | function | `fill = function (c)` | Puts the saved Hudson Rock settings into the form and keeps them for the next save; throws when a value is an object or a list. |
+| 3297 | `load` | function | `load()` | Reads the saved Hudson Rock settings with the shared helper that looks again and offers Read again, then says when Hudson Rock was last asked and how that ended. Save and Test stay off when the read fails. |
+| 3297 | `load.fill` | function | `fill = function (c)` | Puts the saved Hudson Rock settings into the form and keeps them for the next save; throws when a value is an object or a list. |
 | 3303 | `save` | function | `save()` | Checks the domains and stores the Hudson Rock settings in the `aeth_settings` record `hudson`, with fields it does not show kept. Rejects when a domain is wrong or missing. |
 | 3331 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the test data block. |
 | 3332 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the test data block. |

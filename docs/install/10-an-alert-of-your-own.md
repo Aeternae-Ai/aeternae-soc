@@ -27,8 +27,8 @@ like those of the app. You find it in **Setup > Detection packs**, at the bottom
                        triage queue: new alert, or one more hit on the open one
 ```
 
-The most important sentence of this part: **every row the search returns opens an alert, or updates the one that is open for the same thing.** So the
-search has to return nothing on a normal day.
+The most important sentence of this part: **every row the search returns is handed to the queue, and opens an alert or updates the one that is open for
+the same thing**, unless a mute, a tuning, a switch or a limit you set holds it back (B.9). So the search has to return nothing on a normal day.
 
 
 ### B.2 The form, field by field

@@ -2,7 +2,7 @@
 
 # Index of every function, method, type and macro
 
-3,623 entries, sorted by name. `name` file:line.
+3,630 entries, sorted by name. `name` file:line.
 
 | Name | File and line |
 |---|---|
@@ -1027,11 +1027,11 @@
 | `refresh.fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:406](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `refresh.fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:628](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:2463](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
-| `fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:2627](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
+| `load.fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:2627](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `readAccess.fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:2811](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `load.fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:2993](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
-| `fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:3257](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
-| `fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:3297](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
+| `load.fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:3257](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
+| `load.fill` | [aeternae_threat_hunting/appserver/static/setup_token.js:3297](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `fill` | [aeternae_threat_hunting/bin/aeth_optimize.py:699](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
 | `fill` | [aeternae_threat_hunting/bin/aeth_ticket.py:554](28-server-scripts.md#aeternae_threat_huntingbinaeth_ticketpy) |
 | `fillClients` | [aeternae_threat_hunting/appserver/static/setup_token.js:2799](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -1687,7 +1687,10 @@
 | `load` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:472](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `load` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:685](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `load` | [aeternae_threat_hunting/appserver/static/aeth_tuning.js:673](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_tuningjs) |
+| `load` | [aeternae_threat_hunting/appserver/static/setup_token.js:2627](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `load` | [aeternae_threat_hunting/appserver/static/setup_token.js:2987](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
+| `load` | [aeternae_threat_hunting/appserver/static/setup_token.js:3257](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
+| `load` | [aeternae_threat_hunting/appserver/static/setup_token.js:3297](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `load` | [aeternae_threat_hunting/appserver/static/setup_token.js:3610](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `main.AethMine._load` | [aeternae_threat_hunting/bin/aeth_mine.py:75](28-server-scripts.md#aeternae_threat_huntingbinaeth_minepy) |
 | `Splunk.load` | [aeternae_threat_hunting/bin/aeth_optimize.py:1325](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
@@ -1713,6 +1716,7 @@
 | `loadClientList` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:133](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `loadClientList` | [aeternae_threat_hunting/appserver/static/aeth_tuning.js:102](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_tuningjs) |
 | `loadClients` | [aeternae_threat_hunting/appserver/static/setup_token.js:1075](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
+| `loadData` | [aeternae_threat_hunting/appserver/static/setup_token.js:3232](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `loadingText` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:909](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `loadModels` | [aeternae_threat_hunting/appserver/static/setup_token.js:569](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `loadMore` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:696](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
@@ -1936,10 +1940,13 @@
 | `claimNext.next` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:816](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `closeTicked.next` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:830](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `assignTicked.next` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:854](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
+| `runBulk.next` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:885](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `draw.section.next` | [aeternae_threat_hunting/appserver/static/aeth_tuning.js:704](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_tuningjs) |
+| `showActions.next` | [aeternae_threat_hunting/appserver/static/dashboard.js:336](29-page-scripts.md#aeternae_threat_huntingappserverstaticdashboardjs) |
 | `writeClients.next` | [aeternae_threat_hunting/appserver/static/setup_token.js:1168](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `writeMacros.next` | [aeternae_threat_hunting/appserver/static/setup_token.js:1230](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `checkFields.next` | [aeternae_threat_hunting/appserver/static/setup_token.js:2337](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
+| `setMode.next` | [aeternae_threat_hunting/appserver/static/setup_token.js:3170](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `next_link` | [aeternae_threat_hunting/bin/aeth_okta.py:56](28-server-scripts.md#aeternae_threat_huntingbinaeth_oktapy) |
 | `page.Node.nextSibling` | [tests/test_discover.js:1751](32-tests.md#teststest_discoverjs) |
 | `page.Node.nextSibling` | [tests/test_packs_failures.js:34](32-tests.md#teststest_packs_failuresjs) |

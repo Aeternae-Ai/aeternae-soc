@@ -35,7 +35,7 @@ How the app is built, for people and AI models who want to change it: architectu
 * [Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md)
 * [Tests](32-tests.md)
 * [Settings encyclopedia](33-settings-encyclopedia.md): Alert actions; App definition; KV collections; Search commands; Event types; Indexes; Inputs; Search macros; Source types and extractions; REST endpoint; Saved searches and alerts; Tags; Lookups and transforms; Pages
-* [File inventory](34-file-inventory.md): All files of the release
+* [File inventory](34-file-inventory.md): All files of the source
 * [Index of every function, method, type and macro](35-index-of-every-function-method-type-and-macro.md)
 
 Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

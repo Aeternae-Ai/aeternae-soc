@@ -187,7 +187,9 @@ Everything else in Setup can wait: tickets, AI, keys, clients.
     (C.4). Setup says so under the list: "The client map was written by an earlier version of the app: press Save clients to write it again." **Scan again** and **Finish setup** save the clients too.
     If the page names a problem in the list, put that right first; until then all three buttons stop on it. Do it when no rows wait to be filed (5.3).
 
-**To go back**, install the older package the same way, with "Upgrade app" ticked, and restart. If the records themselves were damaged, bring them back
+**To go back**, install the older package the same way, with "Upgrade app" ticked, and restart. If it is a package without its detections, bring back
+the detections of that build: from build 183 on with **Set everything up and check it** (offline: that build's own detections file in `local/` first), for
+build 182 by unpacking its detections file over the app. Detections of another build are not taken. If the records themselves were damaged, bring them back
 from the backup (3.13).
 
 

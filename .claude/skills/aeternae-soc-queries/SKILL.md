@@ -28,7 +28,7 @@ There is no macro `aeth_my_audit`; the audit trail is `aeth_audit_idx` plus `aet
 `aeth_tuning`, `aeth_job_log`, `aeth_optimizer`, `aeth_groups` and `aeth_chat` have no lookup, so `inputlookup` cannot open them. The lookup `aeth_settings` shows only `soc_roles`.
 `aeth_jobs` comes without `result`, `wait_reason` and `done_at`: read those on the Job board.
 
-**Why not `inputlookup aeth_alerts`.** The collection is closed to everybody but the SOC roles (admin and power as shipped), so a client's user gets nothing from it. Worse is the other way round: it does not
+**Why not `inputlookup aeth_alerts`.** The collection is closed to everybody but the SOC roles (admin and power as shipped; the shipped lists also name `sc_admin`, Splunk Cloud's admin role), so a client's user gets nothing from it. Worse is the other way round: it does not
 narrow anything, so a report that runs with your rights shows every client to whoever opens it. `aeth_my_alerts` asks who runs the search and gives that person's clients. For the same reason:
 
 * It narrows to **the user the search runs as**. A scheduled report, or one saved with Run As: Owner, runs as its owner, and all readers see the owner's rows. For a report that others open: Run As: User and no

@@ -872,7 +872,7 @@ Then build the app with them. The commands run in the folder `pipeline/` and nee
 | `deploy` | Installs the package in the Splunk named in `config.toml`. |
 
 A rule of yours is live after the build only if it passed `validate`: its tests have to pass, and it may have fired at most 25 times in 7 days. The
-Detections page says why the others are not. Never run `build` before `validate`: without results every detection is parked as "not validated".
+Detections page says why the others are not. Run `validate` before `build`: without its results every detection would be parked as "not validated", so `build` stops with an error when `state/validation.csv` is missing or empty.
 
 > The next release of the app does not contain your rules. After an upgrade you have to build again. That is the main reason to prefer a pack.
 
@@ -1102,7 +1102,7 @@ because the installed version is newer: ...". At the end it says "Installed 4 pa
 | **Detect > Tuning** | Switches, mutes and exclusions, also those for pack detections. |
 | `Settings > Searches, reports, and alerts` | The hourly searches, `AETHP ...`. Look, but do not edit them: the next update writes them anew. |
 
-**Engine health** and **ATT&CK coverage** count the detections that came with the app, not those of your packs. For your packs use the searches below.
+**Engine health** counts the searches of your installed packs with the app's own (how many are switched on, their runs, failures and run times). **ATT&CK coverage** counts the detections that came with the app, not those of your packs. For your packs alone use the searches below.
 
 
 #### The first days: measure

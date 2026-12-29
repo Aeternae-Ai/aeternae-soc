@@ -3,9 +3,9 @@
 # File inventory
 
 
-## All files of the release
+## All files of the source
 
-763 files, 34.8 MB. "First saved" is the time (UTC) of the commit that first added the file. The checksum is the start of its SHA-256.
+763 files, 34.8 MB. The books themselves (`docs/atlas`, `docs/install`) and the skills (`.claude/skills`) are made from these files and are not in the list. "First saved" is the time (UTC) of the commit that first added the file. The checksum is the start of its SHA-256.
 
 
 ### Folder (top folder)
@@ -16,9 +16,9 @@
 | `.gitattributes` | 2 | 92 | `cbd7ca4a2da7572c` | 2026-12-24 11:53:52 | Keeps git from changing the line endings of `LICENSE`, so that its checksum stays the same on Windows. |
 | `.gitignore` | 3 | 88 | `fff338173b6c29f9` | 2026-12-20 02:20:28 | Keeps the local settings folder, local metadata and Python caches out of the repository. |
 | `.windsurfrules` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Windsurf reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
-| `AGENTS.md` | 256 | 22,572 | `16504b9a9bc29c51` | 2026-12-20 04:22:26 | Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built. |
+| `AGENTS.md` | 260 | 23,046 | `fc099c9e6198cf0a` | 2026-12-20 04:22:26 | Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built. |
 | `BRANDING.md` | 57 | 4,605 | `c0fdac5d2d12443d` | 2026-12-20 18:34:07 | States the AETERNAE service mark and logo terms that every copy of the app must keep; the source file headers point to it. |
-| `CHANGELOG.md` | 446 | 51,395 | `13d3cb9e08df94c4` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
+| `CHANGELOG.md` | 460 | 53,181 | `d169f398d7136d92` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
 | `CLAUDE.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `CODE_OF_CONDUCT.md` | 24 | 1,285 | `9c1443a6a5df1cde` | 2026-12-24 06:25:33 | Short rules for how contributors and users of the project treat each other. |
 | `CONTRIBUTING.md` | 78 | 6,351 | `b0321734e808ab66` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
@@ -26,10 +26,10 @@
 | `LICENSE` | 674 | 35,149 | `3972dc9744f6499f` | 2026-12-24 11:53:52 | The unchanged text of the GNU General Public License, version 3. Its SHA-256 is written into every source file and checked by the build and by the app. |
 | `LICENSING.md` | 62 | 4,350 | `cf31481f3f8ce221` | 2026-12-20 17:04:12 | Explains to users and contributors which licence applies to the app's own code and to each part taken from others. |
 | `NOTICE.md` | 55 | 4,792 | `2621503dc7360a93` | 2026-12-20 17:04:12 | Lists the third-party projects whose detections, data and files the app carries, with their licences, for anyone redistributing it. |
-| `PACKS.md` | 139 | 9,804 | `2496d74873345181` | 2026-12-22 09:25:16 | Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack. |
-| `README.md` | 280 | 22,812 | `3afb3d65f4058a24` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
+| `PACKS.md` | 139 | 9,803 | `684e3a2f47c1a008` | 2026-12-22 09:25:16 | Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack. |
+| `README.md` | 284 | 23,506 | `4b04ffed358ad586` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
 | `SECURITY.md` | 32 | 2,003 | `e74a0cb497ed3283` | 2026-12-21 20:44:32 | Tells finders of a security hole how to report it in private. |
-| `TENANCY.md` | 384 | 29,799 | `ae7fc405e88d6d2b` | 2026-12-20 23:41:48 | Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow. |
+| `TENANCY.md` | 393 | 30,488 | `5ad309b8e09430c8` | 2026-12-20 23:41:48 | Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow. |
 | `TICKETS.md` | 86 | 5,534 | `cc1ed33f9d98ec03` | 2026-12-22 09:25:16 | Tells admins which ticket systems work with Escalate to ticket and how to describe another one. |
 
 
@@ -361,8 +361,8 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 29 | 2,312 | `ea817fc8ac5a3970` | 2026-12-24 13:12:12 | The way into the documentation: which book or skill answers which question. |
-| `STORY.md` | 53 | 4,176 | `fdd7eac85b63ab6b` | 2026-12-24 13:12:12 | Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product. |
+| `README.md` | 29 | 2,457 | `59d53fe28f4f4251` | 2026-12-24 13:12:12 | The way into the documentation: which book or skill answers which question. |
+| `STORY.md` | 53 | 4,294 | `d74160c1878c9bca` | 2026-12-24 13:12:12 | Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product. |
 
 
 ### Folder docs/pictures
@@ -403,7 +403,7 @@
 |---|---|---|---|---|---|
 | `.gitignore` | 4 | 38 | `c0a5c85b971b5847` | 2026-12-20 04:22:26 | Keeps the pipeline's local settings, state folder and Python caches out of the repository. |
 | `ASTRA_GPT_INSTRUCTIONS.md` | 17 | 1,491 | `7b5c9c337915e632` | 2026-12-20 04:22:26 | Instructions to paste into a GPT so that it works on task bundles exported by the pipeline. |
-| `README.md` | 96 | 6,829 | `5e0fcd01fae5a83a` | 2026-12-20 04:22:26 | Explains to developers how the pipeline turns open rule sets and Aeternae's rules into validated detections. |
+| `README.md` | 96 | 6,879 | `f9bcc46f33e5f700` | 2026-12-20 04:22:26 | Explains to developers how the pipeline turns open rule sets and Aeternae's rules into validated detections. |
 | `RULE_WRITING.md` | 90 | 10,298 | `852e9f9f62fb31ed` | 2026-12-20 07:10:12 | Guide for writing Aeternae's original detections as Sigma YAML with unit tests. |
 | `config.example.toml` | 81 | 6,063 | `2c6e81b2a725f011` | 2026-12-20 04:22:26 | Example pipeline settings that a developer copies to config.toml; keys come from environment variables. |
 | `requirements.txt` | 37 | 4,441 | `84452093a3f174d3` | 2026-12-20 04:22:26 | Python packages the pipeline needs: pySigma, its Splunk backend and PyYAML. |
@@ -420,7 +420,7 @@
 | `lint.py` | 139 | 8,691 | `be82a1880d5d01c7` | 2026-12-20 07:10:12 | Checks and unit-tests the original rules before they are converted. |
 | `llm.py` | 147 | 8,999 | `40bc7464af00190a` | 2026-12-20 04:22:26 | Chat client for the optional model providers; keys come from environment variables. |
 | `logsources.py` | 330 | 27,490 | `9f03f1a4f21936e3` | 2026-12-20 04:22:26 | Table of log source macros and field renames that lets converted detections run in any environment. |
-| `package.py` | 431 | 32,534 | `fe2e947d22bb791c` | 2026-12-24 06:12:18 | Makes the installable .tgz of the app with notices and licences, reproducibly, names the file of detections that belongs to it, and cuts out the smaller packages of a release. |
+| `package.py` | 431 | 32,565 | `dc63a4ca9a1bcf06` | 2026-12-24 06:12:18 | Makes the installable .tgz of the app with notices and licences, reproducibly, names the file of detections that belongs to it, and cuts out the smaller packages of a release. |
 | `packs.py` | 355 | 21,059 | `c0c9a82b439e382a` | 2026-12-22 16:25:23 | Checks detection pack files and converts Sigma, Okta and other rule folders into packs. |
 | `profiles.py` | 170 | 12,648 | `6199337721f72ecd` | 2026-12-20 12:15:24 | Maps field names seen in real data to the names detections filter on, with a model's help. |
 | `replay.py` | 260 | 15,106 | `b33956b59e85309d` | 2026-12-22 05:24:08 | Plans a comparison of changed detections before and after, which the aethreplay command then runs. |
@@ -444,7 +444,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 13 | 1,011 | `c0e30643441c1ec9` | 2026-12-20 10:19:33 | Explains how developers build the attack_data test bed of real events. |
+| `README.md` | 13 | 1,109 | `8495906fa8862423` | 2026-12-20 10:19:33 | Explains how developers build the attack_data test bed of real events. |
 | `build_manifest.py` | 61 | 5,729 | `f30287d6eb98d1f3` | 2026-12-20 10:19:33 | Lists the attack_data files that have a sourcetype, with size and source, as a manifest. |
 | `fetch_attack_data.py` | 73 | 6,426 | `aeba84aade3a5c9a` | 2026-12-20 10:19:33 | Downloads the attack_data files in the manifest, resuming where it stopped. |
 
