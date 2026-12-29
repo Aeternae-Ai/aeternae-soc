@@ -18,8 +18,12 @@ package that comes without its detections (the same 7,770).
   detections).
 * What was run: the test suite on Linux. On the Splunk Enterprise 10.9.0.3 test copy the package was installed over build 186 with
   Splunk's own install: Splunk reads build 187 and the new author line, `btool check` has nothing to say, and the detections came
-  back with the button from the file in `local/` (11 lines, 10 good and the one about the CIM add-on). @@GITHUB@@Not run: an upload to
-  Splunkbase (the owner's step); Windows; Splunk 9.0.0; Splunk Cloud.
+  back with the button from the file in `local/` (11 lines, 10 good and the one about the CIM add-on). Then, with
+  the files as GitHub serves them, a first install of the package for Splunkbase on an emptied test copy: the button fetched the
+  detections from this build's address (the record says `download`, and the checksum is the one the package names). The test
+  copy's disk was down to less than 300 MB by then and Splunk refused to run searches, so three lines of that first report said
+  "Could not be checked", which is what they are meant to say; with space made the button gave the 11 lines, 10 good. Not run: an
+  upload to Splunkbase (the owner's step); Windows; Splunk 9.0.0; Splunk Cloud.
 
 ## 0.11.0 build 186: the package read against Splunk's written rules for apps (28 December 2026)
 
