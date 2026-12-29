@@ -62,6 +62,7 @@ sourcetype names with a slash in them, the stanza `[access_combined]` that gives
 addresses in the examples of one pack. Since build 184 the shipped permissions (`metadata/default.meta`) name `sc_admin` wherever
 they name `admin`, and `tools/check_app.py` refuses a list of roles in that file that names one without the other (a list on the
 line of its key `access`). The lists Setup saves on a server follow its own rules (`TENANCY.md`, "Access") and may differ.
+Since build 186 `tools/check_app.py` also holds what Splunk's page of requirements for apps asks of a package and AppInspect does not look at (`is_visible` 0 or 1, no empty lookup, both ends of every search's time, at most 12 runs an hour, no `index=*`); the changelog of build 186 says where the package departs from that page and why.
 Since build 185 `app.conf` leaves `check_for_updates` on, because Splunkbase's upload page refuses a package that switches it off;
 AppInspect warns about that, with its rule for apps that are not on Splunkbase, and `tools/check_app.py` refuses the setting off.
 

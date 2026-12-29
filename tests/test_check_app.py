@@ -118,6 +118,37 @@ for off in ("false", "False", "0", "no", "off", "f"):
 assert updates_wrong(appconf.replace(ON, "")) == []                           # not said at all: then Splunk looks for updates
 print("check_app: an app.conf that switches the look for updates off is refused")
 
+# ---- what Splunk's page of rules for apps asks for and AppInspect does not look at (build 186)
+def said(change, word):
+    """the errors that hold `word` when the files of the app are changed by `change` ({name: bytes, or None to take it out})"""
+    now = {k: v for k, v in dict(files, **{k: (v, 0o644) for k, v in change.items() if v is not None}).items() if change.get(k, b"") is not None}
+    C.read_app = lambda path: (now, folder, packed)
+    return [m for level, m in C.check(APP) if level == "error" and word in m]
+assert "is_visible = 1\n" in appconf and said({}, "is_visible") == []
+for v in ("true", "True", "yes", "2", ""):
+    assert len(said({CONF: appconf.replace("is_visible = 1\n", "is_visible = %s\n" % v).encode()}, "is_visible")) == 1, v
+assert said({CONF: appconf.replace("is_visible = 1\n", "is_visible = 0\n").encode()}, "is_visible") == []
+assert said({}, "is no lookup") == [] and len(said({"lookups/escu_empty.csv": b""}, "is no lookup")) == 1 and len(said({"lookups/escu_blank.csv": b"\n"}, "is no lookup")) == 1
+assert said({"lookups/escu_names.csv": b"a,b"}, "is no lookup") == []
+for cron, n in (("2-59/5 * * * *", 12), ("*/5 * * * *", 12), ("* * * * *", 60), ("*/4 * * * *", 15), ("23 * * * *", 1), ("11,41 * * * *", 2), ("5/10 * * * *", 6), ("17 3 * * *", 1),
+                ("0,5,10,15,20,25,30,35,40,45,50,55,57 * * * *", 13), ("x * * * *", None), ("", None), ("61 * * * *", None)):
+    assert C.runs_an_hour(cron) == n, (cron, C.runs_an_hour(cron))
+good = {"search": "`aeth_ls_x` a=1", "dispatch.earliest_time": "-65m@m", "dispatch.latest_time": "-5m@m", "enableSched": "1", "cron_schedule": "2-59/5 * * * *"}
+assert C.search_rules(good) == []
+for change, word in (({"cron_schedule": "*/4 * * * *"}, "15 times an hour"), ({"cron_schedule": "* * * * *"}, "60 times an hour"), ({"cron_schedule": "often"}, "cannot be read"),
+                     ({"dispatch.latest_time": ""}, "dispatch.latest_time is missing"), ({"dispatch.earliest_time": "rt-5m"}, "no real-time search"), ({"dispatch.latest_time": "rt"}, "no real-time search"),
+                     ({"search": "index=* a=1"}, "index=*"), ({"search": 'index = "*" a=1'}, "index=*"), ({"search": "`m` | tscollect namespace=x"}, "tscollect")):
+    got = C.search_rules(dict(good, **change)); assert len(got) == 1 and word in got[0], (change, got)
+assert C.search_rules({k: v for k, v in good.items() if k != "dispatch.earliest_time"})[0].startswith("dispatch.earliest_time is missing")
+assert C.search_rules(dict(good, search="index=*x a=1 index=web* index=wineventlog")) == [], "a name with a star in it is a named index"
+assert C.search_rules(dict(good, enableSched="0", cron_schedule="* * * * *")) == [], "a search that is not scheduled has no schedule to count"
+SS = "default/savedsearches.conf"; ss = files[SS][0].decode("utf-8"); TWO = "[AETH - Audit coverage]\ndispatch.earliest_time = -7d@h\ndispatch.latest_time = now\n"
+assert TWO in ss and said({}, "savedsearches.conf [AETH") == [] and said({}, "macros.conf") == []
+assert len(said({SS: ss.replace(TWO, "[AETH - Audit coverage]\n").encode()}, "savedsearches.conf [AETH - Audit coverage]")) == 2, "each search names both ends of its time itself; the [default] stanza does not count"
+assert len(said({"default/macros.conf": files["default/macros.conf"][0] + b"\n[aeth_test_all]\ndefinition = index=* sourcetype=x\n"}, "macros.conf [aeth_test_all]")) == 1
+C.read_app = lambda path: (files, folder, packed)
+print("check_app: is_visible, empty lookups, both ends of a search's time, 12 runs an hour, index=* and tscollect are checked")
+
 # AppInspect's check_runshellscript_command searches every file for this expression; our lists of refused commands must not look like a use of it
 hits = [rel for rel, (data, _) in files.items() if re.search(rb"\|\s*runshellscript", data)]
 assert hits == [], hits

@@ -130,6 +130,40 @@ def detections_source(files, build, version):
     return out
 
 
+INDEX_ALL = re.compile(r'\bindex\s*=\s*"?\*"?(?![\w*-])')
+
+
+def runs_an_hour(cron):
+    """How often a cron_schedule fires in an hour at most: the number of minutes its first field names. None when it cannot be read."""
+    field = (cron.split() or [""])[0]
+    minutes = set()
+    try:
+        for part in field.split(","):
+            span, _, step = part.partition("/")
+            first, dash, last = span.partition("-")
+            if span == "*": a, b = 0, 59
+            else: a = int(first); b = int(last) if dash else (59 if step else a)      # "5/10" starts at 5 and goes to the end of the hour
+            minutes |= set(range(a, b + 1, int(step or 1)))
+    except ValueError:
+        return None
+    return len(minutes) if minutes and min(minutes) >= 0 and max(minutes) <= 59 else None
+
+
+def search_rules(kv):
+    """What is wrong with one saved search by Splunk's rules for apps: a list of sentences, empty when nothing is."""
+    out = []
+    for k in ("dispatch.earliest_time", "dispatch.latest_time"):
+        if not kv.get(k, "").strip(): out.append("%s is missing: every search names both ends of its time" % k)
+        elif re.match(r"^rt", kv[k].strip()): out.append("%s = %s: no real-time search" % (k, kv[k].strip()))
+    if INDEX_ALL.search(kv["search"]): out.append("index=* in the search: name the index, or a macro that does")
+    if re.search(r"\|\s*tscollect\b", kv["search"]): out.append("tscollect is not allowed")
+    if kv.get("enableSched", "0").strip().lower() in ("1", "true"):
+        n = runs_an_hour(kv.get("cron_schedule", ""))
+        if n is None: out.append("cron_schedule %r cannot be read" % kv.get("cron_schedule", ""))
+        elif n > 12: out.append("cron_schedule %s runs %d times an hour, 12 at most (every 5 minutes)" % (kv["cron_schedule"], n))
+    return out
+
+
 def png_size(data):
     return struct.unpack(">II", data[16:24]) if data[:8] == b"\x89PNG\r\n\x1a\n" else None
 
@@ -187,6 +221,7 @@ def check(path):
     if not get("launcher", "author"): err("app.conf [launcher] author is empty")
     if not 10 <= len(get("launcher", "description")) <= 200: err("app.conf [launcher] description has %d characters, 200 at most" % len(get("launcher", "description")))
     if not 5 <= len(get("ui", "label")) <= 80: err("app.conf [ui] label has %d characters, 5 to 80" % len(get("ui", "label")))
+    if get("ui", "is_visible") not in ("0", "1"): err("app.conf [ui] is_visible is %r: Splunk's rules for apps ask for 0 or 1" % get("ui", "is_visible"))
     for k in app.get("triggers", {}):
         if k.startswith("reload.") and k[7:] in KNOWN_CONF: err("app.conf [triggers] %s: only for files that are not Splunk's own" % k)
     if get("ui", "setup_view") and "default/data/ui/views/%s.xml" % get("ui", "setup_view") not in files: err("app.conf [ui] setup_view names a page that is not there")
@@ -196,6 +231,15 @@ def check(path):
     for s, kv, line in conf.get("savedsearches", []):
         for k in sorted(set(kv) & set(REST_NAMES)):
             err("savedsearches.conf [%s]: %s is the REST API's name for it; the file says %s, and Splunk prints \"Invalid key\" for this one at every start" % (s or "default", k, REST_NAMES[k]))
+        # Splunk's rules for searches an app brings (dev.splunk.com, "Splunk Cloud Platform app requirements", savedsearches.conf). AppInspect looks at the earliest time only.
+        if s in ("", "default") or "search" not in kv: continue
+        for m in search_rules(kv): err("savedsearches.conf [%s]: %s" % (s, m))
+    for s, kv, line in conf.get("macros", []):
+        if INDEX_ALL.search(kv.get("definition", "")): err("macros.conf [%s]: index=* in a macro; Splunk's rules ask for a named index" % s)
+
+    # ---- lookups: a file that is there is a CSV, so it has its line of column names
+    for rel in sorted(r for r in files if r.startswith("lookups/") and r.endswith(".csv")):
+        if not files[rel][0].strip(): err("an empty file is no lookup: %s needs at least its column names" % rel)
 
     # ---- scripts
     for rel in sorted(r for r in files if r.endswith(".py")):

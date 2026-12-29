@@ -684,7 +684,7 @@ def write_manifest(app_dir, detections, live, pack_searches):
     cols = re.findall(r"(?m)^\[([A-Za-z0-9_]+)\]", open(os.path.join(app_dir, "default", "collections.conf"), encoding="utf-8").read())
     doc = {"_notice": package.whole(package.NOTICE), "edition": package.EDITION, "version": re.search(r"(?m)^version = (\S+)", conf).group(1), "build": re.search(r"(?m)^build = (\d+)", conf).group(1),
            "detections": detections, "live": live, "waiting": reasons.get("ready_when_source_on", 0), "needs_cim": reasons.get("needs_datamodel", 0),
-           "pack_searches": pack_searches, "collections": sorted(cols), "tested": ["9.0.0", "10.9.0.3"],
+           "pack_searches": pack_searches, "collections": sorted(cols), "tested": ["10.9.0.3"], "tested_before": {"9.0.0": "180"},     # the Splunk this build was run on; and the one the builds up to 180 were run on
            "cim_searches": len(re.findall(r"(?m)^\[AETHD Pack \d+ - cim\]", open(os.path.join(app_dir, "default", "savedsearches.conf"), encoding="utf-8").read())),
            "cim_detections": reasons.get("ready_when_cim_on", 0)}
     with open(os.path.join(app_dir, "appserver", "static", "aeth_manifest.json"), "w", encoding="utf-8", newline="\n") as fh:

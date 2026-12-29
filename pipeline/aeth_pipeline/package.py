@@ -321,7 +321,10 @@ def release_name(app_conf):
 
 
 def first_line(data):
-    return data[:data.find(b"\n") + 1]
+    """The first line of a file with its line end: the column names of a lookup. A file that is one line without a line end is that
+    line: up to build 185 it came out empty, and two lookups of the package without detections were files of 0 bytes."""
+    cut = data.find(b"\n")
+    return data if cut < 0 else data[:cut + 1]
 
 
 def is_detections(name):

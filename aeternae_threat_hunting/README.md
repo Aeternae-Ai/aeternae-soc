@@ -330,11 +330,41 @@ and its confidence floor cannot be set below 50.
 
 ## Requirements
 
-- Splunk Enterprise 9.x. Windows event logs in classic format in index `wineventlog`; Sysmon as XML.
+- Splunk Enterprise. Builds 183 to 186 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
+  first-run report in Setup says which of the two yours is. Windows event logs in classic format in index `wineventlog`;
+  Sysmon as XML.
 - The app brings its own indexes: `aeternae` (status of the threat lists, and the Okta System Log when that is set up) and
   `aeth_audit` (queue evidence and audit).
 - For the ~400 detections on image loads, process access, pipes, remote threads and drivers: run
   `sysmon/upgrade-sysmon-config.cmd` from the repository on the Windows machine (switches Sysmon to the sysmon-modular config).
+
+## What the app connects to
+
+Every connection starts on the Splunk server and uses HTTPS (plain HTTP only to an AI model on the Splunk server itself).
+
+- **From the first day, without being asked:** six public lists, fetched every six hours to once a week by the inputs
+  `aeth_osint://...`: Tor exits (`check.torproject.org`), Spamhaus DROP (`www.spamhaus.org`), FireHOL level 1
+  (`raw.githubusercontent.com`), botnet servers (`feodotracker.abuse.ch`, `sslbl.abuse.ch`) and the networks that addresses
+  belong to (`iptoasn.com`). These are plain downloads: nothing from your Splunk goes with them. To stop one, disable its
+  input (Settings > Data inputs).
+- **When an admin presses the button in Setup:** the detections, when the package came without them. One file from GitHub,
+  of the size and SHA-256 that this package names in `default/aeth_detections_source.json`; anything else is refused, and
+  nothing that was downloaded is run. A Splunk that cannot reach GitHub takes the same file from this app's `local/` folder.
+- **Only after you set it up in Setup:** the AI assistant (the provider you choose), looking up an address, domain or hash
+  (AbuseIPDB, GreyNoise, VirusTotal, Shodan), Hudson Rock, the Okta System Log, your ticket system and your mail server.
+
+The whole table, with how often each address is asked: the installation manual, "Before you start".
+
+## Source, help and reporting a fault
+
+This package holds the app. The source with its tests, the changelog and the manuals are at
+https://github.com/Aeternae-Ai/aeternae-soc ; the documents that files of this app name and that are not in it
+(`CONTRIBUTING.md`, `SECURITY.md`, `TENANCY.md`, `PACKS.md`) are there too.
+
+- A fault or a wish: an issue in that repository, with the version and the build (`default/app.conf`) and what you did.
+  No key, no customer's name and no line of a log in it.
+- A security hole: not a public issue. Use the repository's **Security** tab, **Report a vulnerability**, or write to
+  contact@aeternaeresearch.com with "security" in the subject.
 
 ## Theme
 

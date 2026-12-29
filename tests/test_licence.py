@@ -82,7 +82,7 @@ try:
     assert c == {name: a[name], P.APP + "/LICENSE": a[P.APP + "/LICENSE"], P.APP + "/LICENSING.md": a[P.APP + "/LICENSING.md"]}, sorted(c)
     assert [m.name for m in tarfile.open(src, "r:gz") if m.isdir()] == [m.name for m in tarfile.open(without, "r:gz") if m.isdir()] and not [m for m in tarfile.open(tests, "r:gz") if m.isdir()]
     again = [os.path.join(W, n) for n in ("b.tgz", "c.tgz")]; P.split(src, *again); assert [open(p, "rb").read() for p in again] == [open(p, "rb").read() for p in (without, tests)]
-    for label, files, said in (("no rows", dict(whole, **{P.TESTS: head}), "holds no unit tests"), ("no lookup", {k: v for k, v in whole.items() if k != P.TESTS}, "holds no unit tests"),
+    for label, files, said in (("no rows", dict(whole, **{P.TESTS: head}), "holds no unit tests"), ("no rows and no line end", dict(whole, **{P.TESTS: head.rstrip(b"\r\n")}), "holds no unit tests"), ("no lookup", {k: v for k, v in whole.items() if k != P.TESTS}, "holds no unit tests"),
                                ("no licence", {k: v for k, v in whole.items() if k != "LICENSE"}, "no package without the licence"), ("another licence", dict(whole, LICENSE=b"mine\n"), "no package without the licence"),
                                ("no terms", {k: v for k, v in whole.items() if k != "LICENSING.md"}, "no package without the licence")):
         bad = os.path.join(W, "bad.tgz"); P.write_tar(files, bad, P.APP, P.mode_of, 1700000000)
@@ -92,7 +92,7 @@ try:
         assert not os.path.exists(os.path.join(W, "x.tgz")) and not os.path.exists(os.path.join(W, "y.tgz")), label
     # four packages: the app without tests and detections, and the detections alone; the two together are the app without tests
     ss = b"# notice\n[AETH Own]\nsearch = | aethq\n\n" + P.PACKS_BEGIN.encode() + b"\n[AETHD Pack 001 - x]\nsearch = `m` \"evil.exe -run\"\n" + P.PACKS_END.encode() + b"\n\n# rules\n"
-    full = dict(whole, **{P.SEARCHES: ss, P.CATALOGUE: b"rule_id,spl\nsigma:1,\"`m` \"\"evil.exe -run\"\"\"\n", "lookups/escu_bad.csv": b"name\nmimikatz\n", "lookups/aeth_sources.csv": b"macro\naeth_ls_x\n",
+    full = dict(whole, **{P.SEARCHES: ss, P.CATALOGUE: b"rule_id,spl\nsigma:1,\"`m` \"\"evil.exe -run\"\"\"\n", "lookups/escu_bad.csv": b"name\nmimikatz\n", "lookups/escu_names_only.csv": b"domain,note", "lookups/aeth_sources.csv": b"macro\naeth_ls_x\n",
                            P.SHELF + "index.json": json.dumps({"_notice": "n", "packs": [{"id": "p", "file": "p.aethpack.json"}]}, indent=1).encode() + b"\n", P.SHELF + "p.aethpack.json": b'{"id": "p"}\n',
                            P.MANIFEST: json.dumps({"_notice": "n", "build": "9", "detections": 1, "live": 1, "waiting": 0, "needs_cim": 0, "cim_detections": 0, "cim_searches": 0, "pack_searches": 1, "collections": ["a"]}, indent=1, sort_keys=True).encode() + b"\n",
                            "NOTICE.md": b"who wrote the rules\n", "licenses/DRL-1.1.txt": b"licence of the rules\n"})
@@ -103,11 +103,14 @@ try:
     assert not [m for m in tarfile.open(four[3], "r:gz") if m.isdir()] and [m.name for m in tarfile.open(four[2], "r:gz") if m.isdir()]
     over = dict(bare, **det); assert over == wt and dict(over, **t) == a, "without detections + detections is without tests; + tests is the package"
     assert top + P.SHELF + "p.aethpack.json" not in bare and json.loads(bare[top + P.SHELF + "index.json"][0]) == {"_notice": "n", "packs": []}
+    assert bare[top + "lookups/escu_names_only.csv"][0] == b"domain,note", "a lookup that is one line without a line end stays that line: up to build 185 it came out with 0 bytes"
+    assert not [n for n, (data, _, _) in bare.items() if n.startswith(top + "lookups/") and not data.strip()], "no lookup of the app without detections is an empty file"
+    assert (P.first_line(b"a,b\n1,2\n"), P.first_line(b"a,b\n"), P.first_line(b"a,b"), P.first_line(b"")) == (b"a,b\n", b"a,b\n", b"a,b", b"")
     assert bare[top + P.CATALOGUE][0] == b"rule_id,spl\n" and bare[top + "lookups/escu_bad.csv"][0] == b"name\n" and bare[top + "lookups/aeth_sources.csv"] == a[top + "lookups/aeth_sources.csv"] and bare[top + P.TESTS][0] == head
     left = bare[top + P.SEARCHES][0]; assert b"AETHD Pack" not in left and b"evil.exe" not in left and left.startswith(b"# notice\n[AETH Own]\nsearch = | aethq\n\n" + P.PACKS_BEGIN.encode()) and left.endswith(P.PACKS_END.encode() + b"\n\n# rules\n") and P.DETECTIONS_AT.encode() in left
     man = json.loads(bare[top + P.MANIFEST][0]); assert [man[k] for k in P.COUNTS] == [0] * len(P.COUNTS) and man["detections_download"] == P.DETECTIONS_AT and (man["build"], man["collections"], man["_notice"]) == ("9", ["a"], "n")
     assert not [n for n, (data, _, _) in bare.items() if b"evil.exe" in data or b"mimikatz" in data], "no text of a detection is left in the app without detections"
-    assert set(det) == {top + n for n in (P.SEARCHES, P.CATALOGUE, P.MANIFEST, "lookups/escu_bad.csv", P.SHELF + "index.json", P.SHELF + "p.aethpack.json", "LICENSE", "LICENSING.md", "NOTICE.md", "licenses/DRL-1.1.txt")}
+    assert set(det) == {top + n for n in (P.SEARCHES, P.CATALOGUE, P.MANIFEST, "lookups/escu_bad.csv", "lookups/escu_names_only.csv", P.SHELF + "index.json", P.SHELF + "p.aethpack.json", "LICENSE", "LICENSING.md", "NOTICE.md", "licenses/DRL-1.1.txt")}
     again = [os.path.join(W, "g%d.tgz" % n) for n in range(4)]; P.split(src, *again); assert [open(p, "rb").read() for p in again] == [open(p, "rb").read() for p in four]
     for label, files, said in (("no pack block", dict(full, **{P.SEARCHES: b"[AETH Own]\nsearch = | aethq\n"}), "has no block of pack searches"), ("no notice of the rules", {k: v for k, v in full.items() if k != "NOTICE.md"}, "is no whole package"),
                                ("no licences of the rules", {k: v for k, v in full.items() if not k.startswith("licenses/")}, "is no whole package"), ("no catalogue", {k: v for k, v in full.items() if k != P.CATALOGUE}, "is no whole package")):
