@@ -28,14 +28,6 @@ build 189. This build is those repairs; nothing else in the app changed.
   Finish was pressed, and Finish could leave while the settings were written and the token still was not. Now Save refuses while
   something else runs, says so in its own line, and holds the shared lock until both writes have settled, so Finish stays off until
   then.
-* **An alert about an old event was stamped with the time it was filed.** The app writes its own audit and evidence events
-  with the time of the event they are about. Splunk refuses a time more than 2,000 days old unless the source type says
-  otherwise: it puts the moment of writing in its place and writes a warning in `splunkd.log`, which **Engine health** then
-  shows under "Errors from the app". So an alert found in a lab set, a replay or a backfill after an outage showed today's
-  date on its rows. `[aeth:audit]` and `[aeth:evidence]` now say `MAX_DAYS_AGO = 10951`, Splunk's largest value, as the
-  Sysmon source type in the same file already did. Seen while running the detections against the Boss of the SOC v3 data set
-  (events of 20 August 2018) on Splunk Enterprise 10.9.0.3; the alert's own first and last seen were right all along, it was
-  the rows in the index that moved.
 * **Two lists read backwards.** In Splunk's `sort`, a minus carries onto the fields written after the one it was meant for, so
   `sort 0 - enabled - sev_rank title` sorted the titles Z to A, and `sort 0 - on - live - waiting source` did the same to the
   source names. The detections catalogue and the data sources list now say `+ title` and `+ source`. Measured on Splunk Enterprise
@@ -45,6 +37,16 @@ Looked for and not found: any other point of the 280 that build 189 broke; a mis
 could not reach from a registered entry (21 are page-local copies of shared helpers, one is a convenience wrapper for tests, four
 are interface stubs; none is a gap); a fault in the 118 points the reference could not test without a Splunk, of which 80 were
 measured here on a Splunk Enterprise 10.9.0.3 test copy with made-up events, page by page, and every one of them held.
+
+An alert about an event older than two years is stamped with the time it was filed, and that stays as it is. The app writes
+its audit and evidence events with the time of the event they are about. Splunk refuses a time more than 2,000 days old unless
+the source type says otherwise: it writes the moment of filing in its place and says so in `splunkd.log`, which **Engine health**
+shows under "Errors from the app". Letting the true time through was tried and measured on the test copy: the rows are then
+written with their own date and the index freezes them away within minutes, because the audit index keeps two years. A wrong
+date on the rows loses nothing, a frozen row loses everything, so the source types keep the behaviour, with the reason written
+beside them, and the alert's own first and last seen are the true ones either way (measured: 20 August 2018 on the alert, the
+filing time on its rows). Only a lab set or a replay older than the audit index's retention is affected; a backfill of days or
+weeks is not.
 
 Not changed, and why: the page-local copies of the shared helpers stay (tests reach them directly, and removing them is not a
 repair); the two time limits of the test-data job stay as they are (they are not meant to be equal); the two `sort` clauses of the
