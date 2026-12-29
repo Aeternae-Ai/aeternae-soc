@@ -1,6 +1,6 @@
 # Working the queue for many clients, changing and removing
 
-From the Aeternae SOC manual, version 0.11.0 build 187. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 188. Section numbers are the book's.
 
 ### C.8 Working the queue for many clients
 

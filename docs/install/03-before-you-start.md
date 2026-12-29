@@ -50,7 +50,7 @@ Two things follow from this picture, and most questions of the first day are ans
 
 | | What is needed | Remark |
 |---|---|---|
-| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 187 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
+| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 188 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
 | Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy without data. |
 | Licence | Trial, Developer or Enterprise | See 1.4. Splunk Free does not fill the queue. |
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |
@@ -140,7 +140,7 @@ audit trail and status lines. With a calm queue it is a few megabytes a day.
 ### 1.7 Ways out to the network
 
 The app works without any way out. Each line below can stay closed; then the part in the last column is missing.
-All connections start on the Splunk server. The services of this table are reached over HTTPS on port 443; email goes to the mail server and port that Splunk is set to, and an AI model or a webhook on the Splunk server itself is reached on the port you type in Setup. Only the download of the detections follows a redirect, and only to GitHub's own addresses. The app has no field for a proxy.
+All connections start on the Splunk server. The services of this table are reached over HTTPS on port 443; email goes to the mail server and port that Splunk is set to, and an AI model, a ticket system or a webhook of your own is reached at the address and port you type in Setup (plain `http://` only when it runs on the Splunk server itself). Only the download of the detections follows a redirect, and only to GitHub's own addresses. The app has no field for a proxy.
 
 | Address | For | When it is used |
 |---|---|---|
@@ -150,7 +150,7 @@ All connections start on the Splunk server. The services of this table are reach
 | `feodotracker.abuse.ch`, `sslbl.abuse.ch` | Botnet servers | Every 6 hours, from the first day |
 | `iptoasn.com` | Which network an address belongs to | Once a week, from the first day |
 | `api.openai.com`, `api.anthropic.com`, `api.moonshot.ai`, `api.z.ai`, or your own address | AI assistant | Only the one you choose, after you set it up |
-| `api.abuseipdb.com`, `api.greynoise.io`, `www.virustotal.com`, `api.shodan.io` | Looking up an address, domain or file hash | Somebody presses **Enrich IP** or runs `aethenrich` |
+| `api.abuseipdb.com`, `api.greynoise.io`, `www.virustotal.com`, `api.shodan.io` | Looking up an address, domain or file hash | Somebody presses **Enrich IP** or runs `aethenrich`. GreyNoise answers without a key, so that one is asked also before any key is saved; the others once their keys are in Setup |
 | `api.hudsonrock.com` | Stolen passwords of your domains | Every 6 hours, after you switch it on |
 | Your Okta address | Okta System Log | Every 2 minutes, after you set it up |
 | Your ticket system, your mail server | Tickets | Somebody escalates an alert |
@@ -398,4 +398,4 @@ source whose names were not checked on real logs carries the remark "Its field n
 
 [Contents](README.md) | [Back: Installation and Setup](02-installation-and-setup.md) | [Next: 2. Install](04-install.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 188. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

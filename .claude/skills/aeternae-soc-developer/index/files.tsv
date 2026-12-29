@@ -294,6 +294,7 @@ test_licence.py	tests/test_licence.py	1		Checks the licence guard: the original 
 test_okta.py	tests/test_okta.py	1		Tests the Okta collector's address check, paging and handling of Okta's answers.
 test_optimize.py	tests/test_optimize.py	1		Tests the Optimizer command's measurements, filters and undo against a made-up day of logs.
 test_optimize_ui.js	tests/test_optimize_ui.js	1		Tests the Optimizer page script with Node.
+test_osint.py	tests/test_osint.py	1		Tests the threat-list input: its three lookup files are made when they are missing, also when no list can be reached, and a table with rows is never replaced by an empty one.
 test_packs.py	tests/test_packs.py	1		Tests the offline pack checker and the converters in packs.py.
 test_packs_failures.js	tests/test_packs_failures.js	1		Tests with Node the pack section of Setup while Splunk is starting, refuses, does not answer or gives something else than asked.
 test_pages_failures.js	tests/test_pages_failures.js	1		Tests with Node the triage, job board, Tuning and Optimizer pages and the AI box while Splunk cannot answer.
