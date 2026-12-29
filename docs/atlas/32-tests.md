@@ -2,7 +2,7 @@
 
 ## Tests
 
-What the tests define: checks, and stand-ins for Splunk and outside services. 1,577 entries in 39 files.
+What the tests define: checks, and stand-ins for Splunk and outside services. 1,580 entries in 39 files.
 
 
 ### tests/test_0106.py
@@ -516,15 +516,15 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
 | 42 | `check` | function | `check = function (name, test)` | Pairs the name of a check with the function that runs it. |
-| 48 | `on` | function | `on = function (u, m)` | Plays Splunk for the pack check: lists one search of the pack, and at the first search that is deleted keeps a copy of the installed packs and never answers, like a page that is closed there. |
-| 62 | `on` | function | `on = function (u, m)` | Plays Splunk for the pack check: refuses with 503 the write that marks the pack's record as incomplete. |
-| 77 | `on` | function | `on = function u` | Plays Splunk for the Finish check: answers the request for the first pack file 30 seconds late, so that Setup stays at work. |
-| 86 | `p.window.aethSetupBusy` | function | `p.window.aethSetupBusy = function ()` | Stands in for the packs script and says that Setup is at work. |
-| 93 | `p.window.aethSetupBusy` | function | `p.window.aethSetupBusy = function ()` | Stands in for the packs script and says that Setup is not at work. |
-| 102 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there or not, two pack searches of which one reads a data model, and a 503 for the write that switches that search off or that sets an empty index setting. |
-| 118 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there, and its index settings answer 200 with a body that has no definition. |
-| 131 | `on` | function | `on = function (u, m)` | Answers the requests of the overlap check: it holds the read of the CIM add-on for 30 seconds, so that the guided run stays at work, answers every deletion, and hands back one scheduled search for the pack that is being removed. |
-| 153 | `w.fail` | function | `w.fail = function (m, u)` | Makes every read of a record in `aeth_settings` answer 503 with a page of HTML while the test says the store is down. |
+| 58 | `on` | function | `on = function (u, m)` | Plays Splunk for the pack check: lists one search of the pack, and at the first search that is deleted keeps a copy of the installed packs and never answers, like a page that is closed there. |
+| 72 | `on` | function | `on = function (u, m)` | Plays Splunk for the pack check: refuses with 503 the write that marks the pack's record as incomplete. |
+| 87 | `on` | function | `on = function u` | Plays Splunk for the Finish check: answers the request for the first pack file 30 seconds late, so that Setup stays at work. |
+| 96 | `p.window.aethSetupBusy` | function | `p.window.aethSetupBusy = function ()` | Stands in for the packs script and says that Setup is at work. |
+| 103 | `p.window.aethSetupBusy` | function | `p.window.aethSetupBusy = function ()` | Stands in for the packs script and says that Setup is not at work. |
+| 112 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there or not, two pack searches of which one reads a data model, and a 503 for the write that switches that search off or that sets an empty index setting. |
+| 128 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there, and its index settings answer 200 with a body that has no definition. |
+| 141 | `on` | function | `on = function (u, m)` | Answers the requests of the overlap check: it holds the read of the CIM add-on for 30 seconds, so that the guided run stays at work, answers every deletion, and hands back one scheduled search for the pack that is being removed. |
+| 163 | `w.fail` | function | `w.fail = function (m, u)` | Makes every read of a record in `aeth_settings` answer 503 with a page of HTML while the test says the store is down. |
 
 
 ### tests/test_fixpass.py
@@ -1043,10 +1043,12 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 282 | `on` | function | `on = function u` | Answers 503 for the last run of the Okta collector while `down` is set. |
 | 286 | `on` | function | `on = function (u, m)` | Answers 503 for an add-on or for the saved mode, first of all. |
 | 289 | `on` | function | `on = function u` | Gives a list of macros that is no list or comes with an error. |
-| 291 | `on` | function | `on = function u` | Answers 503 for the report of the last first run while `down` is set. |
-| 293 | `on` | function | `on = function (u, m)` | Gives the old report of the first run so late that a new run has ended meanwhile. |
-| 296 | `on` | function | `on = function (u, m)` | Answers 503 for every write to `aeth_settings`: each must be sent once only. |
-| 299 | `on` | function | `on = function u` | Lets the list of saved searches fail while the CIM add-on is installed. |
+| 292 | `on` | function | `on = function (u, m)` | Gives the pack one saved search and refuses the write of it with 503, so that the switch fails after its first step has begun. |
+| 296 | `on` | function | `on = function (u, m)` | Lists one Windows source that "Work alongside" would rewrite and refuses the write of it with 503, so that the rewrite fails after it has begun. |
+| 300 | `on` | function | `on = function u` | Answers 503 for the report of the last first run while `down` is set. |
+| 302 | `on` | function | `on = function (u, m)` | Gives the old report of the first run so late that a new run has ended meanwhile. |
+| 305 | `on` | function | `on = function (u, m)` | Answers 503 for every write to `aeth_settings`: each must be sent once only. |
+| 308 | `on` | function | `on = function u` | Lets the list of saved searches fail while the CIM add-on is installed. |
 
 
 ### tests/test_pages_failures.js
@@ -1393,7 +1395,7 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 103 | `splunk.rows` | function | `rows = function r` | Makes the answer to a search out of result rows. |
 | 122 | `FULL` | function | `FULL = function ()` | Makes a site with everything saved: settings, the mark of the client map, clients, a group, keys, macros and roles. |
 | 127 | `FULL.fail` | function | `fail = function ()` | Lets nothing fail, unless a test puts its own function here. |
-| 129 | `page` | function | `page(change)` | Loads the real Setup script into the real markup with a fake Splunk and a clock of its own. Returns handles to press buttons, fill in fields, let time pass and read what was sent. |
+| 129 | `page` | function | `page(change)` | Loads the real Setup script into the real markup with a fake Splunk and a clock of its own. Returns handles to press buttons, fill in fields, let time pass, read what was sent, and (build 191) the fake document itself, so that a check can listen for the page's own events. |
 | 133 | `page.by` | function | `by = function id` | Finds an element of the fake page by its id. |
 | 134 | `page.createElement` | function | `createElement = function t` | Makes a fake element. |
 | 134 | `page.createTextNode` | function | `createTextNode = function t` | Makes a fake text node. |
@@ -1454,75 +1456,76 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 270 | `OLD` | function | `OLD = function w` | Sets up a site from before the client registry, with the old client list only. |
 | 271 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 twice for the old client list, which is moved once it can be read. |
 | 272 | `w.fail` | function | `w.fail = function (m, u)` | Gives an object where the client registry should be a list. |
-| 279 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the list of search peers, or says that an evidence index is not there, to see when the client may be saved. |
-| 292 | `w.fail` | function | `w.fail = function (m, u)` | Gives permissions or indexes without their content while access is saved. |
-| 299 | `w.fail` | function | `w.fail = function (m, u)` | Lets the gate answer in a given way, to see what Setup says about it. |
-| 303 | `wizard` | function | `wizard = function (fail, more)` | Goes through the "add a source" form up to Apply, with a given fault, and returns the page with what it said. |
-| 309 | `macro` | function | `macro = function q` | Returns the definition of the firewall macro. |
-| 311 | `HAD` | function | `HAD = function w` | Sets up a site that already has a field mapping for the source type. |
-| 314 | `HIST` | function | `HIST = function w` | Sets up a site with one earlier entry in the history of added sources. |
-| 319 | `scanSays` | function | `scanSays = function s` | Opens Setup for the first time with prepared answers to its searches. |
-| 324 | `tryIt` | function | `tryIt = function a` | Writes an own alert with a prepared answer to its search, presses "Try it" and returns what the page says. |
-| 331 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable while "switch all on" is pressed. |
-| 338 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the settings and the client registry with 403. |
-| 341 | `w.fail` | function | `w.fail = function (m, u)` | Answers for the password store with a given status. |
-| 348 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the store and the app's own list of ticket systems away, for a site that uses a described ticket system. |
-| 349 | `lists` | function | `lists = function ()` | Counts the reads of the lists of ticket systems. |
-| 359 | `w.fail` | function | `w.fail = function (m, u)` | Keeps one of the things the scan waits for away until `off` is cleared. |
-| 366 | `aiShut` | function | `aiShut = function q` | Returns, as a row of 0 and 1, which model fields of the AI form are shut. |
-| 368 | `set` | function | `set = function w` | Sets the saved AI settings, or none, and lets their read fail later. |
-| 368 | `set.w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the AI settings while `off` is set. |
-| 375 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the AI settings after the first read, while they are being saved. |
-| 377 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the AI settings with 403 after the first read, while a key is being saved. |
-| 383 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the first three reads of the client registry, while a client is being typed in. |
-| 387 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the client registry away on a site that has only the old client list. |
-| 393 | `aNote` | function | `aNote = function q` | Returns the status line of the Access section. |
-| 393 | `mNote` | function | `mNote = function q` | Returns the note about the held detections. |
-| 393 | `HOLD` | function | `HOLD = function q` | Finds the choice "hold or run" for detections that cannot be split. |
-| 396 | `w.fail` | function | `w.fail = function (m, u, b)` | Refuses the access settings, and keeps the held detections away or gives them late. |
-| 403 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the access settings with 403, so that two buttons "Read again" have to appear. |
-| 405 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the access settings with 403 and gives one user with a SOC role of the site's own. |
-| 406 | `bob` | function | `bob = function ()` | Returns the text of the list of users. |
-| 408 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the client registry with 403 until `locked` is cleared, to see that the role check runs again after it. |
-| 410 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of roles or users with an error beside it. |
-| 416 | `w.fail` | function | `w.fail = function (m, u)` | Gives something that is not the record when one switched-off detection is read. |
-| 420 | `w.fail` | function | `w.fail = function (m, u)` | Gives client records without keys on a site with an old client list, which must not be moved over them. |
-| 424 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of saved keys with a damaged entry until `torn` is cleared. |
-| 436 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of saved keys as Splunk does for a key without a realm. |
-| 440 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of roles or users with a damaged entry until `torn` is cleared. |
-| 448 | `w.fail` | function | `w.fail = function (m, u, b)` | Puts an object in place of one value of a settings record until `odd` is cleared. |
-| 449 | `press` | function | `press = function ()` | Presses every button of the form that writes. |
-| 450 | `shut` | function | `shut = function say` | Checks that the Save buttons and the fields of a form are shut. |
-| 457 | `w.fail` | function | `w.fail = function (m, u)` | Gives a user whose roles are text and not a list, until `odd` is cleared. |
-| 458 | `w.fail` | function | `w.fail = function (m, u)` | Gives a client whose name is not text, until `odd` is cleared. |
-| 471 | `OWN` | function | `OWN = function list` | Makes a change for a site that uses a ticket system of its own, with the given saved list. |
-| 472 | `line` | function | `line = function q` | Returns the line under the list of own ticket systems. |
-| 472 | `tbox` | function | `tbox = function q` | Returns the box with the list of own ticket systems. |
-| 472 | `mend` | function | `mend = function q` | Returns the button that saves the list of own ticket systems. |
-| 472 | `lists` | function | `lists = function q` | Counts how often the saved list of ticket systems was read. |
-| 491 | `clientLine` | function | `clientLine = function q` | Returns the line under the client list. |
-| 491 | `marks` | function | `marks = function q` | Returns the requests for the mark of the client map. |
-| 493 | `site` | function | `site = function more` | Makes a change for a site whose clients, map and macros are written, plus the given one. |
-| 494 | `rebuilds` | function | `rebuilds = function q` | Counts how often the client map was rebuilt. |
-| 506 | `w.fail` | function | `w.fail = function (m, u)` | Makes the read of the mark of the client map fail. |
-| 513 | `w.fail` | function | `w.fail = function (m, u)` | Makes the write of the mark of the client map fail until `off` is cleared. |
-| 521 | `w.fail` | function | `w.fail = function (m, u)` | Says only after five seconds that there is no mark of the client map. |
-| 526 | `looks` | function | `looks = function q` | Returns the requests for the page of the Command center. |
-| 527 | `finish` | function | `finish = function answer` | Loads Setup with the given answers for the Command center and presses Finish. |
-| 527 | `finish.w.fail` | function | `w.fail = function (m, u)` | Gives the next answer for the Command center and leaves every other request alone. |
-| 547 | `w.fail` | function | `w.fail = function (m, u)` | Refuses to mark the app as configured (403) until `refuse` is cleared. |
-| 551 | `data` | function | `data = function q` | Returns the fields of the Data form. |
-| 551 | `shown` | function | `shown = function q` | Returns what the fields of the Data form show. |
-| 555 | `closed` | function | `closed = function how` | Checks that the Data form is shut and shows nothing of the damaged record, that nothing was written, that Setup was not left, and that there is one button "Read again". |
-| 564 | `w.fail` | function | `w.fail = function (m, u, b)` | Lets the answers to the Data settings and to the scan's search take 20 seconds each. |
-| 568 | `asks` | function | `asks = function q` | Counts how often the Data settings were asked for. |
-| 569 | `saved` | function | `saved = function (q, id, at)` | Presses Scan again or Finish and checks that the settings were written once and that only Finish leaves Setup. |
-| 572 | `w.fail` | function | `w.fail = function (m, u)` | Gives no answer to the Data settings, or one that stops half way, until `well` is set; a case can begin with a 403 or a 503. |
-| 575 | `stopped` | function | `stopped = function how` | Checks how the Data form stands after the last look: fields shut, Scan again and Finish open, one button "Read again", and nothing written. |
-| 586 | `w.fail` | function | `w.fail = function (m, u)` | Answers the first read of the Data settings only after 60 seconds, well, damaged or with a failure. |
-| 590 | `w.fail` | function | `w.fail = function (m, u)` | Answers the first read of the Data settings after 32 seconds and never answers the later ones. |
-| 594 | `w.fail` | function | `w.fail = function (m, u)` | Gives the answer the case has set for the Data settings, or leaves the read alone when there is none. |
-| 598 | `all` | function | `all = function ()` | Returns the requests, the store, the texts and the state of the Data form as one text, to compare before and after. |
+| 286 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the list of search peers, or says that an evidence index is not there, to see when the client may be saved. |
+| 299 | `w.fail` | function | `w.fail = function (m, u)` | Gives permissions or indexes without their content while access is saved. |
+| 306 | `w.fail` | function | `w.fail = function (m, u)` | Lets the gate answer in a given way, to see what Setup says about it. |
+| 310 | `wizard` | function | `wizard = function (fail, more)` | Goes through the "add a source" form up to Apply, with a given fault, and returns the page with what it said. |
+| 316 | `macro` | function | `macro = function q` | Returns the definition of the firewall macro. |
+| 318 | `HAD` | function | `HAD = function w` | Sets up a site that already has a field mapping for the source type. |
+| 321 | `HIST` | function | `HIST = function w` | Sets up a site with one earlier entry in the history of added sources. |
+| 326 | `scanSays` | function | `scanSays = function s` | Opens Setup for the first time with prepared answers to its searches. |
+| 331 | `tryIt` | function | `tryIt = function a` | Writes an own alert with a prepared answer to its search, presses "Try it" and returns what the page says. |
+| 338 | `w.fail` | function | `w.fail = function (m, u)` | Makes the Data settings unreadable while "switch all on" is pressed. |
+| 345 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the settings and the client registry with 403. |
+| 348 | `w.fail` | function | `w.fail = function (m, u)` | Answers for the password store with a given status. |
+| 355 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the store and the app's own list of ticket systems away, for a site that uses a described ticket system. |
+| 356 | `lists` | function | `lists = function ()` | Counts the reads of the lists of ticket systems. |
+| 366 | `w.fail` | function | `w.fail = function (m, u)` | Keeps one of the things the scan waits for away until `off` is cleared. |
+| 373 | `aiShut` | function | `aiShut = function q` | Returns, as a row of 0 and 1, which model fields of the AI form are shut. |
+| 375 | `set` | function | `set = function w` | Sets the saved AI settings, or none, and lets their read fail later. |
+| 375 | `set.w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the AI settings while `off` is set. |
+| 382 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the AI settings after the first read, while they are being saved. |
+| 384 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the AI settings with 403 after the first read, while a key is being saved. |
+| 390 | `w.fail` | function | `w.fail = function (m, u)` | Answers 503 for the first three reads of the client registry, while a client is being typed in. |
+| 394 | `w.fail` | function | `w.fail = function (m, u)` | Keeps the client registry away on a site that has only the old client list. |
+| 400 | `aNote` | function | `aNote = function q` | Returns the status line of the Access section. |
+| 400 | `mNote` | function | `mNote = function q` | Returns the note about the held detections. |
+| 400 | `HOLD` | function | `HOLD = function q` | Finds the choice "hold or run" for detections that cannot be split. |
+| 403 | `w.fail` | function | `w.fail = function (m, u, b)` | Refuses the access settings, and keeps the held detections away or gives them late. |
+| 410 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the access settings with 403, so that two buttons "Read again" have to appear. |
+| 412 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the access settings with 403 and gives one user with a SOC role of the site's own. |
+| 413 | `bob` | function | `bob = function ()` | Returns the text of the list of users. |
+| 415 | `w.fail` | function | `w.fail = function (m, u)` | Refuses the client registry with 403 until `locked` is cleared, to see that the role check runs again after it. |
+| 417 | `w.fail` | function | `w.fail = function (m, u)` | Gives an empty list of roles or users with an error beside it. |
+| 423 | `notes` | function | `notes = function q` | Returns every short note of the Access section as one text. |
+| 432 | `w.fail` | function | `w.fail = function (m, u)` | Gives something that is not the record when one switched-off detection is read. |
+| 436 | `w.fail` | function | `w.fail = function (m, u)` | Gives client records without keys on a site with an old client list, which must not be moved over them. |
+| 440 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of saved keys with a damaged entry until `torn` is cleared. |
+| 452 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of saved keys as Splunk does for a key without a realm. |
+| 456 | `w.fail` | function | `w.fail = function (m, u)` | Answers the list of roles or users with a damaged entry until `torn` is cleared. |
+| 464 | `w.fail` | function | `w.fail = function (m, u, b)` | Puts an object in place of one value of a settings record until `odd` is cleared. |
+| 465 | `press` | function | `press = function ()` | Presses every button of the form that writes. |
+| 466 | `shut` | function | `shut = function say` | Checks that the Save buttons and the fields of a form are shut. |
+| 473 | `w.fail` | function | `w.fail = function (m, u)` | Gives a user whose roles are text and not a list, until `odd` is cleared. |
+| 474 | `w.fail` | function | `w.fail = function (m, u)` | Gives a client whose name is not text, until `odd` is cleared. |
+| 487 | `OWN` | function | `OWN = function list` | Makes a change for a site that uses a ticket system of its own, with the given saved list. |
+| 488 | `line` | function | `line = function q` | Returns the line under the list of own ticket systems. |
+| 488 | `tbox` | function | `tbox = function q` | Returns the box with the list of own ticket systems. |
+| 488 | `mend` | function | `mend = function q` | Returns the button that saves the list of own ticket systems. |
+| 488 | `lists` | function | `lists = function q` | Counts how often the saved list of ticket systems was read. |
+| 507 | `clientLine` | function | `clientLine = function q` | Returns the line under the client list. |
+| 507 | `marks` | function | `marks = function q` | Returns the requests for the mark of the client map. |
+| 509 | `site` | function | `site = function more` | Makes a change for a site whose clients, map and macros are written, plus the given one. |
+| 510 | `rebuilds` | function | `rebuilds = function q` | Counts how often the client map was rebuilt. |
+| 522 | `w.fail` | function | `w.fail = function (m, u)` | Makes the read of the mark of the client map fail. |
+| 529 | `w.fail` | function | `w.fail = function (m, u)` | Makes the write of the mark of the client map fail until `off` is cleared. |
+| 537 | `w.fail` | function | `w.fail = function (m, u)` | Says only after five seconds that there is no mark of the client map. |
+| 542 | `looks` | function | `looks = function q` | Returns the requests for the page of the Command center. |
+| 543 | `finish` | function | `finish = function answer` | Loads Setup with the given answers for the Command center and presses Finish. |
+| 543 | `finish.w.fail` | function | `w.fail = function (m, u)` | Gives the next answer for the Command center and leaves every other request alone. |
+| 563 | `w.fail` | function | `w.fail = function (m, u)` | Refuses to mark the app as configured (403) until `refuse` is cleared. |
+| 567 | `data` | function | `data = function q` | Returns the fields of the Data form. |
+| 567 | `shown` | function | `shown = function q` | Returns what the fields of the Data form show. |
+| 571 | `closed` | function | `closed = function how` | Checks that the Data form is shut and shows nothing of the damaged record, that nothing was written, that Setup was not left, and that there is one button "Read again". |
+| 580 | `w.fail` | function | `w.fail = function (m, u, b)` | Lets the answers to the Data settings and to the scan's search take 20 seconds each. |
+| 584 | `asks` | function | `asks = function q` | Counts how often the Data settings were asked for. |
+| 585 | `saved` | function | `saved = function (q, id, at)` | Presses Scan again or Finish and checks that the settings were written once and that only Finish leaves Setup. |
+| 588 | `w.fail` | function | `w.fail = function (m, u)` | Gives no answer to the Data settings, or one that stops half way, until `well` is set; a case can begin with a 403 or a 503. |
+| 591 | `stopped` | function | `stopped = function how` | Checks how the Data form stands after the last look: fields shut, Scan again and Finish open, one button "Read again", and nothing written. |
+| 602 | `w.fail` | function | `w.fail = function (m, u)` | Answers the first read of the Data settings only after 60 seconds, well, damaged or with a failure. |
+| 606 | `w.fail` | function | `w.fail = function (m, u)` | Answers the first read of the Data settings after 32 seconds and never answers the later ones. |
+| 610 | `w.fail` | function | `w.fail = function (m, u)` | Gives the answer the case has set for the Data settings, or leaves the read alone when there is none. |
+| 614 | `all` | function | `all = function ()` | Returns the requests, the store, the texts and the state of the Data form as one text, to compare before and after. |
 
 
 ### tests/test_tenancy.py
@@ -1897,4 +1900,4 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 [Contents](README.md) | [Back: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md) | [Next: Settings encyclopedia](33-settings-encyclopedia.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 190. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
