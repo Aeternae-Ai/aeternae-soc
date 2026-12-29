@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-232 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 06:15:48 UTC** (December 29, 2026, 1:15:48 AM EST). This book was made from the source as it stood on **2026-12-29 16:13:15 UTC** (December 29, 2026, 11:13:15 AM EST).
+232 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 06:15:48 UTC** (December 29, 2026, 1:15:48 AM EST). This book was made from the source as it stood on **2026-12-29 16:33:33 UTC** (December 29, 2026, 11:33:33 AM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -365,6 +365,7 @@
 | 2026-12-29 02:07:58 | 0.11.0 | 187 | The author line names the Splunkbase account beside the company |
 | 2026-12-29 02:37:53 | 0.11.0 | 188 | What an independent reading of the package found: the list tables are there from the first start, and the README says what the app connects to and keeps |
 | 2026-12-29 06:15:48 | 0.11.0 | 189 | The first minutes of a first install: the status of the threat lists waits for its index, a pack that was cut off is built again, and the report of Setup says what failed |
+| 2026-12-29 16:13:15 | 0.11.0 | 190 | Nothing in Setup starts on top of the guided run or of Finish: the pack buttons, “Work alongside” and Okta Save share one lock, and two lists that Splunk's sort read backwards now read A to Z |
 
 
 ## How it was built
