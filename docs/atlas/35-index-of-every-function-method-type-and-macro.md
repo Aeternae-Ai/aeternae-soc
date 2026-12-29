@@ -296,9 +296,9 @@
 | `roles_wrong.C.read_app` | [tests/test_check_app.py:90](32-tests.md#teststest_check_apppy) |
 | `updates_wrong.C.read_app` | [tests/test_check_app.py:113](32-tests.md#teststest_check_apppy) |
 | `said.C.read_app` | [tests/test_check_app.py:125](32-tests.md#teststest_check_apppy) |
-| `C.read_app` | [tests/test_check_app.py:149](32-tests.md#teststest_check_apppy) |
-| `rest_names.C.read_app` | [tests/test_check_app.py:165](32-tests.md#teststest_check_apppy) |
-| `source.C.read_app` | [tests/test_check_app.py:186](32-tests.md#teststest_check_apppy) |
+| `C.read_app` | [tests/test_check_app.py:153](32-tests.md#teststest_check_apppy) |
+| `rest_names.C.read_app` | [tests/test_check_app.py:169](32-tests.md#teststest_check_apppy) |
+| `source.C.read_app` | [tests/test_check_app.py:190](32-tests.md#teststest_check_apppy) |
 | `Cache` | [tests/test_tenancy_services.py:776](32-tests.md#teststest_tenancy_servicespy) |
 | `cache.query` | [tests/test_tenancy_services.py:793](32-tests.md#teststest_tenancy_servicespy) |
 | `Core.cached` | [aeternae_threat_hunting/bin/aeth_gate.py:162](28-server-scripts.md#aeternae_threat_huntingbinaeth_gatepy) |
@@ -1805,7 +1805,7 @@
 | `main` | [aeternae_threat_hunting/bin/aeth_ticket.py:849](28-server-scripts.md#aeternae_threat_huntingbinaeth_ticketpy) |
 | `main` | [pipeline/aeth_pipeline/__main__.py:428](30-detection-pipeline.md#pipelineaeth_pipeline__main__py) |
 | `main` | [pipeline/aeth_pipeline/packs.py:313](30-detection-pipeline.md#pipelineaeth_pipelinepackspy) |
-| `main` | [tools/check_app.py:310](31-tools-and-sysmon-scripts.md#toolscheck_apppy) |
+| `main` | [tools/check_app.py:311](31-tools-and-sysmon-scripts.md#toolscheck_apppy) |
 | `Core.roles_table.make` | [aeternae_threat_hunting/bin/aeth_gate.py:190](28-server-scripts.md#aeternae_threat_huntingbinaeth_gatepy) |
 | `Core.identity.make` | [aeternae_threat_hunting/bin/aeth_gate.py:215](28-server-scripts.md#aeternae_threat_huntingbinaeth_gatepy) |
 | `make` | [tests/test_discover.js:1000](32-tests.md#teststest_discoverjs) |
@@ -2664,7 +2664,7 @@
 | `respell` | [pipeline/aeth_pipeline/build.py:361](30-detection-pipeline.md#pipelineaeth_pipelinebuildpy) |
 | `rest` | [tests/test_optimize_ui.js:105](32-tests.md#teststest_optimize_uijs) |
 | `rest` | [tests/test_pages_failures.js:40](32-tests.md#teststest_pages_failuresjs) |
-| `rest_names` | [tests/test_check_app.py:164](32-tests.md#teststest_check_apppy) |
+| `rest_names` | [tests/test_check_app.py:168](32-tests.md#teststest_check_apppy) |
 | `restore` | [aeternae_threat_hunting/appserver/static/dashboard.js:417](29-page-scripts.md#aeternae_threat_huntingappserverstaticdashboardjs) |
 | `restore` | [aeternae_threat_hunting/bin/aeth_backup.py:141](28-server-scripts.md#aeternae_threat_huntingbinaeth_backuppy) |
 | `restore` | [aeternae_threat_hunting/bin/aeth_optimize.py:1660](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
@@ -2879,7 +2879,7 @@
 | `scopeOf` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:328](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `scopeOf` | [aeternae_threat_hunting/appserver/static/aeth_tuning.js:297](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_tuningjs) |
 | `script_in` | [aeternae_threat_hunting/bin/aeth_optimize.py:901](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
-| `check.scripted` | [tools/check_app.py:257](31-tools-and-sysmon-scripts.md#toolscheck_apppy) |
+| `check.scripted` | [tools/check_app.py:258](31-tools-and-sysmon-scripts.md#toolscheck_apppy) |
 | `Node.scrollIntoView` | [tests/test_pages_failures.js:32](32-tests.md#teststest_pages_failuresjs) |
 | `Sd` | [tests/test_governor.py:20](32-tests.md#teststest_governorpy) |
 | `SD` | [tests/test_tuning.py:20](32-tests.md#teststest_tuningpy) |
@@ -3057,7 +3057,7 @@
 | `sortClients` | [aeternae_threat_hunting/appserver/static/setup_token.js:1055](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `sorted` | [aeternae_threat_hunting/appserver/static/aeth_optimize.js:111](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_optimizejs) |
 | `main.AethAi._souls` | [aeternae_threat_hunting/bin/aeth_ai.py:1014](28-server-scripts.md#aeternae_threat_huntingbinaeth_aipy) |
-| `source` | [tests/test_check_app.py:185](32-tests.md#teststest_check_apppy) |
+| `source` | [tests/test_check_app.py:189](32-tests.md#teststest_check_apppy) |
 | `source_dir` | [pipeline/aeth_pipeline/__main__.py:92](30-detection-pipeline.md#pipelineaeth_pipeline__main__py) |
 | `sourceMacro` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:42](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `sourcetypes` | [aeternae_threat_hunting/appserver/static/setup_token.js:1380](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -3647,4 +3647,4 @@
 
 [Contents](README.md) | [Back: File inventory](34-file-inventory.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

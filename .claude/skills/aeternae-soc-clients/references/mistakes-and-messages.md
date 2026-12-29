@@ -1,6 +1,6 @@
 # Mistakes, messages, and what lies behind
 
-From the Aeternae SOC manual, version 0.11.0 build 186. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 187. Section numbers are the book's.
 
 ### C.12 Mistakes, and how to notice them
 

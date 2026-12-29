@@ -226,11 +226,11 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 113 | `updates_wrong.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the changed `app.conf` among them. |
 | 122 | `said` | function | `said(change, word)` | Runs the app checker over the app with some files changed, added or taken out and returns the errors that hold a given word. |
 | 125 | `said.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the changes among them. |
-| 149 | `C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files as they are again, after the tests that changed them. |
-| 164 | `rest_names` | function | `rest_names(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API. |
-| 165 | `rest_names.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
-| 185 | `source` | function | `source(doc, gone=False)` | Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors. |
-| 186 | `source.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with this file replaced or left out. |
+| 153 | `C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files as they are again, after the tests that changed them. |
+| 168 | `rest_names` | function | `rest_names(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API. |
+| 169 | `rest_names.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
+| 189 | `source` | function | `source(doc, gone=False)` | Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors. |
+| 190 | `source.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with this file replaced or left out. |
 
 
 ### tests/test_data.py
@@ -1841,4 +1841,4 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 [Contents](README.md) | [Back: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md) | [Next: Settings encyclopedia](33-settings-encyclopedia.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

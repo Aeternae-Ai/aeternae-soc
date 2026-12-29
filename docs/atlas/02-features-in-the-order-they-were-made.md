@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-230 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 01:25:52 UTC** (December 28, 2026, 8:25:52 PM EST). This book was made from the source as it stood on **2026-12-29 01:40:36 UTC** (December 28, 2026, 8:40:36 PM EST).
+230 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 01:25:52 UTC** (December 28, 2026, 8:25:52 PM EST). This book was made from the source as it stood on **2026-12-29 02:07:58 UTC** (December 28, 2026, 9:07:58 PM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -360,6 +360,7 @@
 | 2026-12-28 22:09:07 | 0.11.0 | 184 | The permissions name Splunk Cloud's admin role beside admin |
 | 2026-12-29 00:08:24 | 0.11.0 | 185 | The look for updates is on, as Splunkbase asks; the app's README and one AI profile say what the code does |
 | 2026-12-29 01:25:52 | 0.11.0 | 186 | The package read against Splunk's written rules for apps: two lookups were empty files, and the first-run report no longer calls 9.0.0 the tested version |
+| 2026-12-29 02:07:58 | 0.11.0 | 187 | The author line names the Splunkbase account beside the company |
 
 
 ## How it was built
@@ -376,4 +377,4 @@ The owners planned and directed the work and built it with AI tools. **As the ow
 
 [Contents](README.md) | [Back: About this atlas](01-about-this-atlas.md) | [Next: Architecture](03-architecture.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
