@@ -219,6 +219,7 @@ def check(path):
     # Splunkbase's upload page refuses a package that switches the look for updates off. AppInspect does not look for this: it has the opposite rule, for private apps.
     if get("package", "check_for_updates").strip().lower() in ("false", "f", "0", "no", "n", "off", "disabled"): err("app.conf [package] check_for_updates is switched off: Splunkbase refuses such a package")
     if not get("launcher", "author"): err("app.conf [launcher] author is empty")
+    if len(get("launcher", "author")) > 100 or re.search(r"[<>\"\\]", get("launcher", "author")): err("app.conf [launcher] author: one plain line of 100 characters at most")
     if not 10 <= len(get("launcher", "description")) <= 200: err("app.conf [launcher] description has %d characters, 200 at most" % len(get("launcher", "description")))
     if not 5 <= len(get("ui", "label")) <= 80: err("app.conf [ui] label has %d characters, 5 to 80" % len(get("ui", "label")))
     if get("ui", "is_visible") not in ("0", "1"): err("app.conf [ui] is_visible is %r: Splunk's rules for apps ask for 0 or 1" % get("ui", "is_visible"))

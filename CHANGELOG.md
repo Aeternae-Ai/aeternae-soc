@@ -2,6 +2,25 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 187: the author line names the Splunkbase account (28 December 2026)
+
+Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
+package that comes without its detections (the same 7,770).
+
+* **`[launcher] author` in `app.conf`** is now `Aeternae AI Research LLC (director@aeternaeresearch.com)`. `app.conf.spec` asks an
+  app that goes to Splunkbase to list the splunk.com user name it is published under; the company's name stays in front of it.
+  Splunk shows the line where it lists the apps. No page, no search and no script changed, and the licence and brand check does
+  not read this line.
+* `tools/check_app.py` asks that the line is one plain line of 100 characters at most; `tests/test_check_app.py` tries it empty,
+  too long and with markup.
+* AppInspect 4.4.1, each of its nine groups of checks, on the package for Splunkbase: 0 errors and 0 failures in every one, check
+  for check the results of build 186 (12 warnings without a group, 10 with the Splunk Cloud checks; 13 on the app with its
+  detections).
+* What was run: the test suite on Linux. On the Splunk Enterprise 10.9.0.3 test copy the package was installed over build 186 with
+  Splunk's own install: Splunk reads build 187 and the new author line, `btool check` has nothing to say, and the detections came
+  back with the button from the file in `local/` (11 lines, 10 good and the one about the CIM add-on). @@GITHUB@@Not run: an upload to
+  Splunkbase (the owner's step); Windows; Splunk 9.0.0; Splunk Cloud.
+
 ## 0.11.0 build 186: the package read against Splunk's written rules for apps (28 December 2026)
 
 Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the

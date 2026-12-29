@@ -146,6 +146,10 @@ SS = "default/savedsearches.conf"; ss = files[SS][0].decode("utf-8"); TWO = "[AE
 assert TWO in ss and said({}, "savedsearches.conf [AETH") == [] and said({}, "macros.conf") == []
 assert len(said({SS: ss.replace(TWO, "[AETH - Audit coverage]\n").encode()}, "savedsearches.conf [AETH - Audit coverage]")) == 2, "each search names both ends of its time itself; the [default] stanza does not count"
 assert len(said({"default/macros.conf": files["default/macros.conf"][0] + b"\n[aeth_test_all]\ndefinition = index=* sourcetype=x\n"}, "macros.conf [aeth_test_all]")) == 1
+AUTHOR = "author = Aeternae AI Research LLC (director@aeternaeresearch.com)\n"         # the owners' company, and the splunk.com user name the app is published under (app.conf.spec)
+assert appconf.count(AUTHOR) == 1 and said({}, "[launcher] author") == []
+assert len(said({CONF: appconf.replace(AUTHOR, "author =\n").encode()}, "[launcher] author")) == 1 and len(said({CONF: appconf.replace(AUTHOR, "author = " + "x" * 101 + "\n").encode()}, "[launcher] author")) == 1
+assert len(said({CONF: appconf.replace(AUTHOR, 'author = <b>me</b>\n').encode()}, "[launcher] author")) == 1
 C.read_app = lambda path: (files, folder, packed)
 print("check_app: is_visible, empty lookups, both ends of a search's time, 12 runs an hour, index=* and tscollect are checked")
 
