@@ -5,7 +5,10 @@ GNU General Public License, version 3, and **issues, fixes and new detections ar
 
 **[Join us on Discord](https://discord.gg/V7rcbYpMHk)** to ask, talk or show what you built. Faults go into an [issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose), so that they are not lost.
 
-[![Aeternae SOC in use: the Command center, the triage queue, the AI assistant, an investigation, the job board, the service report, ATT&CK coverage, engine health and Setup](docs/pictures/demo.gif)](https://aeternaeresearch.com/soc#demo)
+[![Aeternae SOC Community Edition, a first install with made-up data: Splunk's Install App From File, Setup fetching the detections from GitHub, the check of the install, the Command center, the triage queue, an investigation and ATT&CK coverage](docs/pictures/demo.gif)](https://aeternaeresearch.com/soc#demo)
+
+The picture is the Community Edition itself: a first install of build 188 on a Splunk Enterprise 10.9.0.3 test copy, from Splunk's own Install App From File to alerts in the
+queue. The data in it is made up: every machine, person and address is invented.
 
 **[Watch the whole walk-through](https://aeternaeresearch.com/soc#demo)**: 14 minutes, no sound, with a list of the pages to jump to. It was recorded in our own Splunk, on the owners' edition: the
 process tree, the page "Indicators and KEV" and the sensor part of Setup in that film are not in the Community Edition.

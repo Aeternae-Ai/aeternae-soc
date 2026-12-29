@@ -55,6 +55,19 @@ before anything was changed. This build is those repairs.
   record says `download`, and the checksum is the one the package names), and the report had the same 11 lines. The 15 pages were
   opened on build 186 and not again: nothing of a page changed since. Not run: an upload to Splunkbase (the owner's step);
   Windows; Splunk 9.0.0; Splunk Cloud.
+* After the release (29 December 2026 UTC; the app and the five release files are as they were): the moving picture on the front
+  page, `docs/pictures/demo.gif`, was recorded again, on the Community Edition. The one before came from the owners' edition and showed
+  pages this edition does not have. The new one is a first install of this build on the Splunk Enterprise 10.9.0.3 test copy, through
+  Splunk's own page (Apps > Manage > Install App From File) with the package for Splunkbase. Setup's button fetched the detections from
+  GitHub (the record says `download`); on that machine it took 75 seconds from the press to "This install matches the build; 1 thing
+  needs you", and the check had its 11 lines, 10 as built. Then made-up events were put into Splunk, ordinary work and one intrusion on
+  four invented machines (names under `harborview.example`, addresses from the ranges kept for documentation). The 230 detection
+  searches that read those logs were started by hand, each with its own times and its alert action, in place of waiting for the
+  scheduler: 135 alerts were in the queue, and one was taken, noted and closed on film. The picture was put together from several
+  recordings of that one install, and waiting is cut out of it.
+* Seen in that install and not repaired: Splunk started the threat-list input about 13 seconds before it had made the app's index
+  `aeternae`, and dropped the input's first status line (one event; Engine health shows Splunk's message under "Errors from the app"
+  for a day). The lists themselves arrived, and the next status line was kept.
 
 ## 0.11.0 build 187: the author line names the Splunkbase account (28 December 2026)
 
