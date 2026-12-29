@@ -1860,7 +1860,7 @@ cmd_licence	pipeline/aeth_pipeline/__main__.py	314	cmd_licence(a)	The `licence` 
 cmd_package	pipeline/aeth_pipeline/__main__.py	321	cmd_package(a)	Refreshes the brand hashes and the source archive the app offers for download, then packs the app as it is, without rebuilding the detections.
 cmd_split	pipeline/aeth_pipeline/__main__.py	327	cmd_split(a)	Cuts a finished package into four more: the app without the unit tests, the tests alone, the app without tests and detections, and the detections alone. Prints name and SHA-256 of each file, the source package included.
 cmd_release	pipeline/aeth_pipeline/__main__.py	341	cmd_release(a)	Runs `package` and then `release`: writes the five files of a release and `SHA256SUMS.txt` into a folder and prints their checksums.
-cmd_deploy	pipeline/aeth_pipeline/__main__.py	350	cmd_deploy(a)	Copies the built package to a folder that Splunk can read and asks Splunk to install it.
+cmd_deploy	pipeline/aeth_pipeline/__main__.py	350	cmd_deploy(a)	Copies the built package to a folder that Splunk can read (the one named in the configuration, or C:\Users\Public\splunk-readable) and asks Splunk to install it.
 cmd_profiles	pipeline/aeth_pipeline/__main__.py	360	cmd_profiles(a)	Exports jobs for mapping vendor fields, or sends them to a model, or imports answers. Accepted mappings go to `state/profile_mappings.json` and the app's `props.conf`.
 cmd_models	pipeline/aeth_pipeline/__main__.py	402	cmd_models(a)	Prints the model names each configured provider offers, or the error it gave.
 cmd_attack	pipeline/aeth_pipeline/__main__.py	410	cmd_attack(a)	Downloads MITRE ATT&CK Enterprise and writes the current Windows techniques to `attack_techniques.json`.

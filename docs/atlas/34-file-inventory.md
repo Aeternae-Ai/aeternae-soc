@@ -18,7 +18,7 @@
 | `.windsurfrules` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Windsurf reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `AGENTS.md` | 260 | 23,046 | `fc099c9e6198cf0a` | 2026-12-20 04:22:26 | Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built. |
 | `BRANDING.md` | 57 | 4,605 | `c0fdac5d2d12443d` | 2026-12-20 18:34:07 | States the AETERNAE service mark and logo terms that every copy of the app must keep; the source file headers point to it. |
-| `CHANGELOG.md` | 831 | 92,542 | `4176d0ca6f2c8993` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
+| `CHANGELOG.md` | 827 | 92,128 | `acbb63a7941149b3` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
 | `CLAUDE.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `CODE_OF_CONDUCT.md` | 24 | 1,285 | `9c1443a6a5df1cde` | 2026-12-24 06:25:33 | Short rules for how contributors and users of the project treat each other. |
 | `CONTRIBUTING.md` | 79 | 6,688 | `1255c4b81aa1c7aa` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
@@ -27,7 +27,7 @@
 | `LICENSING.md` | 62 | 4,350 | `cf31481f3f8ce221` | 2026-12-20 17:04:12 | Explains to users and contributors which licence applies to the app's own code and to each part taken from others. |
 | `NOTICE.md` | 55 | 4,792 | `2621503dc7360a93` | 2026-12-20 17:04:12 | Lists the third-party projects whose detections, data and files the app carries, with their licences, for anyone redistributing it. |
 | `PACKS.md` | 139 | 9,803 | `684e3a2f47c1a008` | 2026-12-22 09:25:16 | Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack. |
-| `README.md` | 287 | 24,233 | `e4888b27a6fe2bbb` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
+| `README.md` | 289 | 24,397 | `80c89f63365b0925` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
 | `SECURITY.md` | 32 | 2,003 | `e74a0cb497ed3283` | 2026-12-21 20:44:32 | Tells finders of a security hole how to report it in private. |
 | `TENANCY.md` | 393 | 30,488 | `5ad309b8e09430c8` | 2026-12-20 23:41:48 | Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow. |
 | `TICKETS.md` | 86 | 5,534 | `cc1ed33f9d98ec03` | 2026-12-22 09:25:16 | Tells admins which ticket systems work with Escalate to ticket and how to describe another one. |
@@ -405,7 +405,7 @@
 | `ASTRA_GPT_INSTRUCTIONS.md` | 17 | 1,491 | `7b5c9c337915e632` | 2026-12-20 04:22:26 | Instructions to paste into a GPT so that it works on task bundles exported by the pipeline. |
 | `README.md` | 96 | 6,879 | `f9bcc46f33e5f700` | 2026-12-20 04:22:26 | Explains to developers how the pipeline turns open rule sets and Aeternae's rules into validated detections. |
 | `RULE_WRITING.md` | 90 | 10,298 | `852e9f9f62fb31ed` | 2026-12-20 07:10:12 | Guide for writing Aeternae's original detections as Sigma YAML with unit tests. |
-| `config.example.toml` | 81 | 6,063 | `2c6e81b2a725f011` | 2026-12-20 04:22:26 | Example pipeline settings that a developer copies to config.toml; keys come from environment variables. |
+| `config.example.toml` | 81 | 6,063 | `544d99ec333564eb` | 2026-12-20 04:22:26 | Example pipeline settings that a developer copies to config.toml; keys come from environment variables. |
 | `requirements.txt` | 37 | 4,441 | `84452093a3f174d3` | 2026-12-20 04:22:26 | Python packages the pipeline needs: pySigma, its Splunk backend and PyYAML. |
 
 
@@ -414,7 +414,7 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `__init__.py` | 34 | 4,387 | `08da02589df89d89` | 2026-12-20 04:22:26 | Empty file that makes aeth_pipeline a Python package. |
-| `__main__.py` | 500 | 29,870 | `7e436dff324f5811` | 2026-12-20 04:22:26 | Command line of the detection pipeline: fetch, convert, validate, build, package, split, release, pack and related commands. |
+| `__main__.py` | 500 | 29,870 | `ee7fac71a72f66a3` | 2026-12-20 04:22:26 | Command line of the detection pipeline: fetch, convert, validate, build, package, split, release, pack and related commands. |
 | `build.py` | 713 | 43,430 | `b6add912a63a85ce` | 2026-12-20 04:22:26 | Writes the app's generated parts: detection catalogue, macros, detection pack searches and lookups. |
 | `escu_import.py` | 493 | 31,409 | `0421d6d7257e1497` | 2026-12-20 04:22:26 | Imports Splunk Security Content detections and renames their macros to aeth_escu names. |
 | `lint.py` | 139 | 8,691 | `be82a1880d5d01c7` | 2026-12-20 07:10:12 | Checks and unit-tests the original rules before they are converted. |

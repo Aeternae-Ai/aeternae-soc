@@ -34,7 +34,7 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 | 321 | `cmd_package` | function | `cmd_package(a)` | Refreshes the brand hashes and the source archive the app offers for download, then packs the app as it is, without rebuilding the detections. |
 | 327 | `cmd_split` | function | `cmd_split(a)` | Cuts a finished package into four more: the app without the unit tests, the tests alone, the app without tests and detections, and the detections alone. Prints name and SHA-256 of each file, the source package included. |
 | 341 | `cmd_release` | function | `cmd_release(a)` | Runs `package` and then `release`: writes the five files of a release and `SHA256SUMS.txt` into a folder and prints their checksums. |
-| 350 | `cmd_deploy` | function | `cmd_deploy(a)` | Copies the built package to a folder that Splunk can read and asks Splunk to install it. |
+| 350 | `cmd_deploy` | function | `cmd_deploy(a)` | Copies the built package to a folder that Splunk can read (the one named in the configuration, or C:\Users\Public\splunk-readable) and asks Splunk to install it. |
 | 360 | `cmd_profiles` | function | `cmd_profiles(a)` | Exports jobs for mapping vendor fields, or sends them to a model, or imports answers. Accepted mappings go to `state/profile_mappings.json` and the app's `props.conf`. |
 | 402 | `cmd_models` | function | `cmd_models(a)` | Prints the model names each configured provider offers, or the error it gave. |
 | 410 | `cmd_attack` | function | `cmd_attack(a)` | Downloads MITRE ATT&CK Enterprise and writes the current Windows techniques to `attack_techniques.json`. |
