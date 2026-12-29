@@ -181,6 +181,6 @@ Then build the app with them. The commands run in the folder `pipeline/` and nee
 | `deploy` | Installs the package in the Splunk named in `config.toml`. |
 
 A rule of yours is live after the build only if it passed `validate`: its tests have to pass, and it may have fired at most 25 times in 7 days. The
-Detections page says why the others are not. Never run `build` before `validate`: without results every detection is parked as "not validated".
+Detections page says why the others are not. Run `validate` before `build`: without its results every detection would be parked as "not validated", so `build` stops with an error when `state/validation.csv` is missing or empty.
 
 > The next release of the app does not contain your rules. After an upgrade you have to build again. That is the main reason to prefer a pack.

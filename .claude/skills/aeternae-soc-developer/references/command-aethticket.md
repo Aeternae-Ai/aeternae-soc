@@ -64,7 +64,7 @@ sync:
 | `email` | `EmailProvider` | a local record, and a mail through Splunk's `sendemail` |
 | `jira` | `JiraProvider` | `/rest/api/2/issue`, `.../comment`, `.../transitions`; `setup`: `/rest/api/3/myself`, `/rest/api/3/project` |
 | `webhook` | `WebhookProvider` | `POST` of `{event, ticket_id, ...}` to the saved address |
-| any other id | `GenericProvider` | the requests of its description, section 4.13 |
+| any other id | `GenericProvider` | the requests of its description, section 4.15 |
 
 **State changed.** `aeth_alerts`, `aeth_notes`, `aeth_tickets` (local and e-mail), `aeth_settings/ticketing` (only `setup`, when Jira names another
 issue type), the audit trail (`ticket_create`, `ticket_comment`, `ticket_close`, `ticket_sync`, `ticket_setup`). Network: the ticket system.

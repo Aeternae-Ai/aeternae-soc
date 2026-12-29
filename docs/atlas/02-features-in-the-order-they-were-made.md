@@ -2,14 +2,14 @@
 
 # Features, in the order they were made
 
-229 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 00:08:24 UTC** (December 28, 2026, 7:08:24 PM EST). This book was made from the source as it stood on **2026-12-29 00:08:29 UTC** (December 28, 2026, 7:08:29 PM EST).
+229 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 00:08:24 UTC** (December 28, 2026, 7:08:24 PM EST). This book was made from the source as it stood on **2026-12-29 00:32:06 UTC** (December 28, 2026, 7:32:06 PM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
 | No. | First created (UTC) | Version | Feature | Area | What it is |
 |---|---|---|---|---|---|
 | 1 | 2026-12-20 00:41:04 | 0.1.0 build 1 | **Keys in Splunk's password store** | Foundation | Every key and token typed into Setup is saved in Splunk's encrypted credential store. A field left empty keeps the key that is saved. |
-| 2 | 2026-12-20 00:41:04 | 0.1.0 build 1 | **Setup page** | Foundation | An admin sets the app up on one page inside Splunk instead of editing files. The page is readable by the admin role only. |
+| 2 | 2026-12-20 00:41:04 | 0.1.0 build 1 | **Setup page** | Foundation | An admin sets the app up on one page inside Splunk instead of editing files. The page is readable by the admin role only (since build 184 the shipped list also names sc_admin, Splunk Cloud's admin role). |
 | 3 | 2026-12-20 00:41:04 | 0.1.0 build 1 | **Splunk app package** | Foundation | One Splunk app that is installed from a single file and brings its pages, searches, commands, lookups and settings. An upgrade installs over the old version and keeps what was saved. |
 | 4 | 2026-12-20 00:41:04 | 0.1.0 build 1 | **Telemetry page** | Foundation | Shows how many Windows events arrive and whether the logs that matter do: process creation, logons, PowerShell script blocks, service installs, Sysmon and Defender, each as collecting, none seen or missing. |
 | 5 | 2026-12-20 00:41:04 | 0.1.0 build 1 | **Windows auditing instructions** | Foundation | Setup shows the commands that make Windows record started programs with their command lines, logons, account changes, tasks and PowerShell script blocks. |
@@ -125,7 +125,7 @@
 | 115 | 2026-12-21 01:24:36 | 0.10.0 build 63 | **Event and summary packs** | Detections | Detections that return events and detections that count run in separate kinds of packs, so no result limit of a subsearch cuts hits off. |
 | 116 | 2026-12-21 01:24:36 | 0.10.0 build 63 | **Evidence index per client** | Clients and access | A client can keep the evidence of its alerts in an index of its own. Setup can create that index and the client's log index. |
 | 117 | 2026-12-21 01:24:36 | 0.10.0 build 63 | **Flood notice** | Triage | When one detection opens 500 or more new alerts for a client in one run, one notice alert says so. No alert is dropped. |
-| 118 | 2026-12-21 01:24:36 | 0.10.0 build 63 | **No limits on alerts** | Clients and access | Whatever a detection finds becomes an alert. No limit per rule, client or run drops or lumps hits. |
+| 118 | 2026-12-21 01:24:36 | 0.10.0 build 63 | **No limits on alerts** | Clients and access | Whatever a detection finds becomes an alert: as shipped no limit per rule, client or run drops or lumps hits. A site can set one of its own (the alert action's max_alerts, 0 as shipped), and mutes, tunings, switches and the noise governor still hold hits back. |
 | 119 | 2026-12-21 01:24:36 | 0.10.0 build 63 | **Search macro per client** | Clients and access | Setup writes a macro aeth_c_<client> that searches exactly that client's data, for searches, dashboards and the AI. |
 | 120 | 2026-12-21 04:17:43 | 0.10.2 build 69 | **Detections that cannot be split per client** | Clients and access | 123 detections whose search cannot keep clients apart are listed, and Setup holds the live ones while clients exist. |
 | 121 | 2026-12-21 04:17:43 | 0.10.2 build 69 | **SOC roles and queue lock** | Clients and access | Setup > Access names the Splunk roles whose users work every client, and can close the alert queue to everybody else. |
@@ -180,7 +180,7 @@
 | 170 | 2026-12-23 05:01:16 | 0.10.17 build 159 | **Try parked detections again** | Packs | An installed pack offers to try its parked detections once more without a new version. |
 | 171 | 2026-12-23 16:31:26 | 0.10.17 build 162 | **Closing an alert closes its Jira ticket** | Tickets | When an alert is closed, its Jira issue takes the step of its own workflow that ends in a finished status. If there is none, the page says that the ticket is still open and why. |
 | 172 | 2026-12-23 17:41:57 | 0.10.17 build 163 | **Declined questions and room to think** | AI | When a model refuses a question on its own safety rules, the app says so and leaves the alert for a person. The answer limit leaves space for the hidden thinking of current models. |
-| 173 | 2026-12-23 17:41:57 | 0.10.17 build 163 | **Model list and model test** | AI | Setup shows the provider's models in a list that loads by itself. "Test the model" asks one short question and says how long it took or why it failed. |
+| 173 | 2026-12-23 17:41:57 | 0.10.17 build 163 | **Model list and model test** | AI | Setup shows the provider's models in a list that loads by itself. "Test the models" asks each saved model one short question and says how long it took or why it failed. |
 | 174 | 2026-12-23 17:47:47 | 0.10.17 build 164 | **Switch for OpenAI Daybreak** | AI | Setup can ask OpenAI for its cyber access program with every question, and says whether OpenAI used it. It gives no access by itself. |
 | 175 | 2026-12-24 06:06:24 | 0.10.17 build 168 | **Whole descriptions of detections** | Detections | Descriptions and false-positive notes are kept whole from the rule file to the page; older texts that had been cut are read again from the rules. |
 | 176 | 2026-12-24 06:09:14 | 0.10.17 build 168 | **Pages that fit from 1024 pixels** | Look and brand | The menu stands in one row and nothing is cut off or runs out of its box between 1024 and 1920 pixels. |

@@ -150,10 +150,10 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 104 | `to_mark` | function | `to_mark(root=ROOT)` | Lists every file that has to carry a licence notice, with the lines of its notice. Files of the private parts get the internal one. |
+| 104 | `to_mark` | function | `to_mark(root=ROOT)` | Lists every file that has to carry a licence notice, with the lines of its notice: the short one for the detection rules of our own and the AI profiles, the full one for everything else. |
 | 113 | `dress` | function | `dress(rel, lines)` | Turns the lines of a notice into a comment of the kind the file takes: `#`, `/* */`, `<!-- -->`, a quoted block in Markdown, a key in JSON. |
 | 123 | `whole` | function | `whole(lines)` | Joins a notice and its rules into one line, for JSON files and AI profile headers. |
-| 128 | `rules_for` | function | `rules_for(lines)` | Picks the full rules that belong to a notice: the GPL ones, or those of the internal files. |
+| 128 | `rules_for` | function | `rules_for(lines)` | Returns the full rules that belong to a notice. There is one set: those of the Community Edition. |
 | 133 | `whole_text` | function | `whole_text(lines)` | Returns the notice and its rules as the lines that go to the end of a Markdown file. |
 | 138 | `with_notice` | function | `with_notice(rel, text, lines)` | Returns the text of a file with the current notice at its top and the full rules at its end, in place of older ones. |
 | 167 | `edition` | function | `edition(root=ROOT, write=True)` | Writes the edition into the app's name, its page script and its two lists, and returns the files that said something else. With `write=False` it only looks. |

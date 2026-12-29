@@ -272,8 +272,8 @@ flowchart TD
   none --> no
 ```
 
-Splunk can protect a collection but not a single record in it. So the queue collections are closed to everybody but the SOC roles, and the gate is the
-one door for client users. The gate asks Splunk who the session belongs to, adds inherited roles, and compares them with the client
+Splunk can protect a collection but not a single record in it. So the queue collections are closed to everybody but the SOC roles (as shipped: `admin` and `power`, and `sc_admin`, the admin role of Splunk
+Cloud, which is an administrator's name and never a client's role), and the gate is the one door for client users. The gate asks Splunk who the session belongs to, adds inherited roles, and compares them with the client
 registry. A SOC user's request is passed on with that user's own session, so the gate lends nobody more rights than they have. A client user's request
 is checked against a table of rules and then carried out by the system. Anything that cannot be found out is refused.
 
@@ -482,8 +482,8 @@ flowchart LR
 ```
 
 Setup is one page for admins, shown one section at a time. *Data* scans what this Splunk already receives, compares it with the signature of every log
-source and points that source's macro at the index: the waiting detections are live from the next run. Everything Setup changes goes into the app's
-`local` folder, the KV store or the password store, so an upgrade of the app replaces none of it. The button "Set everything up and check it" does the first run in one step:
+source and points that source's macro at the index: the waiting detections are live from the next run. What Setup saves (settings, keys, clients, packs you installed, alerts of your own) goes into the app's
+`local` folder, the KV store or the password store, so an upgrade of the app replaces none of it. The detections are different: an update with the package that comes without them takes them out, and the same button brings back the ones of the new build. The button "Set everything up and check it" does the first run in one step:
 it fetches the detections when the package came without them, switches on what has data, installs the two packs that are marked for it and compares the install with the manifest of the build.
 
 

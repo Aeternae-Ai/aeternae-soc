@@ -56,7 +56,7 @@ Two things follow from this picture, and most questions of the first day are ans
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |
 | Disk | 30 MB for the app, plus lists and your logs | See 1.5. |
 | CPU | 12 cores is Splunk's reference, less works with less data | See 1.5. |
-| Rights | A Splunk user with the role `admin` | Setup can be opened by `admin` only. |
+| Rights | A Splunk user with the role `admin` | Setup can be opened by `admin` only. (The shipped list also names `sc_admin`, the admin role of Splunk Cloud; on Splunk Enterprise there is no such role unless you make one.) |
 | Network | Nothing has to be open to the internet | Threat lists and optional services need ways out: 1.7. |
 | Add-ons | None | Splunk's Common Information Model add-on (free) makes 129 more detections run. |
 | A restart | One, after the installation | Plan it: Splunk is away for some minutes. |
@@ -131,7 +131,7 @@ audit trail and status lines. With a calm queue it is a few megabytes a day.
 | Who | Needs | Why |
 |---|---|---|
 | You | Splunk role `admin` | Install, restart, Setup, switching log sources, saving keys. |
-| People who work alerts | One of the SOC roles. As shipped: `admin` and `power` | The queue is closed to everybody else from the first start. |
+| People who work alerts | One of the SOC roles. As shipped: `admin` and `power` | The queue is closed to everybody else from the first start (the shipped lists also name `sc_admin`, an administrator's role: **Setup > Access**). |
 | People who only look at Splunk | Nothing | With the role `user` alone they can open the pages, but not read the queue. |
 | On the Windows machines | A local administrator, once | To switch on auditing and install Sysmon. |
 | The forwarder's account | The right to read the Security and Sysmon logs | The forwarder's local system account has it. A lower account needs the Windows group "Event Log Readers". |
@@ -140,7 +140,7 @@ audit trail and status lines. With a calm queue it is a few megabytes a day.
 ### 1.7 Ways out to the network
 
 The app works without any way out. Each line below can stay closed; then the part in the last column is missing.
-All connections start on the Splunk server and go to port 443. Only the download of the detections follows a redirect, and only to GitHub's own addresses. The app has no field for a proxy.
+All connections start on the Splunk server. The services of this table are reached over HTTPS on port 443; email goes to the mail server and port that Splunk is set to, and an AI model or a webhook on the Splunk server itself is reached on the port you type in Setup. Only the download of the detections follows a redirect, and only to GitHub's own addresses. The app has no field for a proxy.
 
 | Address | For | When it is used |
 |---|---|---|
@@ -352,8 +352,8 @@ source whose names were not checked on real logs carries the remark "Its field n
 
 ### 1.12 Clocks and names
 
-* **Clocks.** Let every machine take its time from a time server. A machine that is 10 minutes ahead or two hours behind sends events outside
-  the hour that the detections read, and nothing fires.
+* **Clocks.** Let every machine take its time from a time server. A machine whose clock is more than an hour behind sends events that lie before
+  the hour the detections read, and nothing fires for them; one whose clock is ahead is read late, when that hour has come.
 * **Host names.** An alert, a mute and an exclusion go by the host name. Give each machine a name that is used once.
 
 

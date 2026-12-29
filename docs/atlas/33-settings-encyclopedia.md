@@ -53,7 +53,7 @@ What the app's configuration files define.
 | 227 | `aeth_audit_outbox` | Holds audit events left by people who may not write to an index. A scheduled search moves them to `aeth_audit` every 5 minutes; the engine watchdog alerts when they get stuck. |
 | 237 | `aeth_packs` | Holds one record per detection pack installed in Setup: version, author, licence, counts of live and parked detections, its searches and whether it is off. Written and read by `aeth_packs.js`. |
 | 252 | `aeth_pack_rules` | Holds every detection of the installed packs: title, severity, ATT&CK ids, search, state and the reason it is parked. Written by `aeth_packs.js`; the packs' own searches and the Detections page read it. |
-| 272 | `aeth_optimizer` | Holds the Optimizer's records: settings, last state, findings, usual hours, the running check, and one per change with the old values so it can be undone. Read and written only by `aeth_optimize.py`. |
+| 272 | `aeth_optimizer` | Holds the Optimizer's records: settings, last state, findings, usual hours, the running check, and one per change with the old values so it can be undone. Read and written by `aeth_optimize.py`; the backup (`aeth_backup.py`) copies it and can bring it back. |
 
 
 ## Search commands
@@ -128,20 +128,20 @@ What the app's configuration files define.
 | 27 | `aeth_client_tstats` | Does the same as `aeth_client` for rows that come from `tstats`, which may carry only the index. Written into tstats detections by the pipeline's `tenancy.py`. |
 | 33 | `aeth_client_cap` | Stands for `aeth_client` and nothing more. No pack uses it since 0.10.0; it stays so that a pack of the release before still runs in the middle of an upgrade. |
 | 38 | `aeth_client_tail` | Ends every detection pack, shipped or installed: rows that a rule has not labelled get their client from their own index, host and sourcetype, by the order of `aeth_client`; a label already set is kept. |
-| 43 | `aeternae_win_security` | Says where the Windows Security log is. Used by the app's own searches on logons, privileges, groups and process starts; an admin edits it when the index has another name. The detections use `aeth_ls_windows_security`. |
-| 47 | `aeternae_win_system` | Says where the Windows System log is. Used by the app's own searches on new services, service start types and cleared logs; edited by an admin when the index differs. |
-| 51 | `aeternae_win_powershell` | Says where the log of Windows PowerShell 5 is (Operational channel). Used by the app's own search for suspicious script blocks, event 4104. |
-| 55 | `aeternae_win_pwsh7` | Says where the log of PowerShell 7 is (`PowerShellCore/Operational`). Used next to `aeternae_win_powershell` by the app's own search for suspicious script blocks. |
-| 59 | `aeternae_win_powershell_classic` | Says where the old `Windows PowerShell` log is. Used by the app's own search on how PowerShell was started, event 400 with its command line. |
-| 63 | `aeternae_win_defender` | Says where the Microsoft Defender log is. Used by the app's own searches on malware found and on protection switched off or exclusions added. |
-| 67 | `aeternae_win_rdp_sessions` | Says where the Remote Desktop session log is (`LocalSessionManager`). Used by the app's own searches on remote sessions and their source addresses. |
-| 71 | `aeternae_win_wmi` | Says where the WMI-Activity log is. Used by the app's own search on temporary and permanent WMI event subscriptions, events 5860 and 5861. |
-| 75 | `aeternae_win_bits` | Says where the log of the Background Intelligent Transfer Service is. Used by the app's own searches on download jobs and their addresses, event 59. |
-| 79 | `aeternae_win_firewall` | Says where the log of the Windows Firewall is. Used by the app's own search on rules that were added, changed or deleted. |
-| 83 | `aeternae_win_codeintegrity` | Says where the Windows Code Integrity log is. Used by the app's own search on DLLs and drivers that did not meet the required signing level. |
-| 87 | `aeternae_sysmon` | Says where the Sysmon log is, in XML form. Used by the app's own searches on process starts, network connections of scripting tools and DNS; the detections use the `aeth_ls_` macros instead. |
+| 43 | `aeternae_win_security` | Says where the Windows Security log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 47 | `aeternae_win_system` | Says where the Windows System log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 51 | `aeternae_win_powershell` | Says where the log of Windows PowerShell 5 is (Operational channel). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 55 | `aeternae_win_pwsh7` | Says where the log of PowerShell 7 is (`PowerShellCore/Operational`). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 59 | `aeternae_win_powershell_classic` | Says where the old `Windows PowerShell` log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 63 | `aeternae_win_defender` | Says where the Microsoft Defender log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 67 | `aeternae_win_rdp_sessions` | Says where the Remote Desktop session log is (`LocalSessionManager`). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 71 | `aeternae_win_wmi` | Says where the WMI-Activity log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 75 | `aeternae_win_bits` | Says where the log of the Background Intelligent Transfer Service is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 79 | `aeternae_win_firewall` | Says where the log of the Windows Firewall is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 83 | `aeternae_win_codeintegrity` | Says where the Windows Code Integrity log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 87 | `aeternae_sysmon` | Says where the Sysmon log is, in XML form. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
 | 91 | `aeternae_win_all` | Selects every Windows event, by index only. Used by the Telemetry, Command center, Investigate and Setup pages and by the report `AETH - Audit coverage` to see which logs arrive. |
-| 96 | `aeternae_service_accounts` | Lists the built-in Windows accounts that log on as services, such as SYSTEM. The app's own search for special privileges at logon leaves them out. |
+| 96 | `aeternae_service_accounts` | Lists the built-in Windows accounts that log on as services, such as SYSTEM. No page and no search of this build uses it any more; it stays for searches of your own. |
 | 101 | `aeternae_bots_win_security` | Selects the Windows Security log in Splunk's practice data BOTS v3. Used by the BOTS v3 lab page for suspicious process launches, event 4688. |
 | 105 | `aeternae_bots_sysmon` | Selects the Sysmon log in the BOTS v3 practice data. Used by three panels of the BOTS v3 lab page: process launches, rare programs and rare outbound connections. |
 | 109 | `aeternae_bots_dns` | Selects the DNS traffic that Splunk Stream recorded in the BOTS v3 practice data. Used by the BOTS v3 lab page to list the rarest names queried. |
@@ -250,7 +250,7 @@ What the app's configuration files define.
 | 20 | `default` | Sets what every saved search of the app starts from unless it says otherwise: the last 7 days, results as a table, opened in this app's Search page, and no schedule. |
 | 28 | `AETH - Audit coverage` | Counts the Windows events that matter most, such as 4688, 4625 and 4104, plus Sysmon and Defender, and says for each: collecting, none seen or missing. Used by the Telemetry page. |
 | 48 | `AETH Alert - Outbound connection to a listed network` | Opens a high alert per host and address when a Windows program connected out to an address on a free threat list in the last hour. Private and reserved ranges are left out. Runs hourly. |
-| 67 | `AETH Alert - Listed network reached a sign-in or admin page` | Opens a medium alert per address when one on a botnet or hijacked-network list got a successful answer from a sign-in, owner or admin page of the web server. Runs hourly. |
+| 67 | `AETH Alert - Listed network reached a sign-in or admin page` | Opens a medium alert per address on a botnet or hijacked-network list that got an answer below HTTP 400 to a POST on any path, or to any request for a sign-in, owner or admin page of the web server. Runs hourly. |
 | 86 | `AETH Clients - Rebuild map` | Builds the two tables that tell which client an event belongs to from the client registry: exact indexes, where a client's evidence index is marked with a key that begins with `ev:`, and patterns, most specific first. Has no schedule; Setup runs it whenever clients are saved. |
 | 105 | `AETH Alert - SOC engine problem` | Opens a high alert when the app itself fails: no detection pack finished in 70 minutes, over 20 pack runs were skipped, audit events are stuck in the outbox, rows were not filed and are not tried again, or held rows have waited more than 10 minutes. Runs every 30 minutes. |
 | 132 | `AETH Backup - Nightly copy of the queue` | Runs `aethbackup` every night at 03:17, which writes the app's KV collections to one compressed file on the server and keeps the last 14. For the admin, who restores from it by hand. |

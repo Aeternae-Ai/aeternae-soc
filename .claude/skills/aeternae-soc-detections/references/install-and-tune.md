@@ -219,7 +219,7 @@ because the installed version is newer: ...". At the end it says "Installed 4 pa
 | **Detect > Tuning** | Switches, mutes and exclusions, also those for pack detections. |
 | `Settings > Searches, reports, and alerts` | The hourly searches, `AETHP ...`. Look, but do not edit them: the next update writes them anew. |
 
-**Engine health** and **ATT&CK coverage** count the detections that came with the app, not those of your packs. For your packs use the searches below.
+**Engine health** counts the searches of your installed packs with the app's own (how many are switched on, their runs, failures and run times). **ATT&CK coverage** counts the detections that came with the app, not those of your packs. For your packs alone use the searches below.
 
 #### The first days: measure
 

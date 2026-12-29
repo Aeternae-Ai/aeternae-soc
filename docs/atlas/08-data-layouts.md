@@ -35,7 +35,7 @@ An update replaces the whole document. A writer therefore reads the record, chan
 | `aeth_audit_outbox` | an audit event that waits | admin | ticket, ai, page, gate |
 | `aeth_validation` | a check result of one detection | every role | browser_validate.js |
 
-The table shows the permissions as shipped (`metadata/default.meta`). Setup > Access rewrites them when the SOC roles or the lock change. "Gate"
+The table shows the permissions as shipped (`metadata/default.meta`); where it says `admin`, the shipped list also names `sc_admin`, the admin role of Splunk Cloud. Setup > Access rewrites the lists of the queue when the SOC roles or the lock change. "Gate"
 means: client users reach it only through `/services/aeth/gate`, narrowed to their clients.
 
 

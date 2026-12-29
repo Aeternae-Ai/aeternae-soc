@@ -90,9 +90,9 @@ What misleads:
 1. Backup first: `| aethbackup action=run` (admin; it names the file). Then `CHANGELOG.md` of the new version, lines "Do once".
 2. Checksum, **Install app from file** with **Upgrade app** ticked, restart, Ctrl+F5 on every open page.
 3. **Setup > Data: Set everything up and check it.** Then **Setup > Access: Save access**, because Splunk keeps the old permission lists
-   over an upgrade and new storage would stay open. With AI: **Test the models**. With clients: look at **Setup > Clients**.
+   over an upgrade and new storage would stay open. With AI: **Test the models**. With clients: look at **Setup > Clients**, and after an update from before build 183 press **Save clients** once (the changelog's "Do once" line says when).
 4. Their settings, keys, alerts, mutes, packs and own alerts stay. Edits in the folder `default` do not; that is why nobody should make any.
-5. Back: the older package, also with **Upgrade app** ticked, and a restart (2.7).
+5. Back: the older package, also with **Upgrade app** ticked, a restart, and the detections of that build again (2.7).
 
 **Removing** has an order (2.8), and the first steps are impossible afterwards: **Undo** in the Optimizer, groups and client roles, then
 the definitions of indexes that Setup made. At the restart Splunk drops the queue with the app, so ask whether they want a copy of
@@ -118,7 +118,7 @@ One or two are enough. All are in `references/`; the number is the section.
 ## What is needed nearly every time
 
 **Sections of Setup.** Address: `.../app/aeternae_threat_hunting/aeternae_setup#data`. The names after `#`: `data`, `clients`, `users`,
-`access`, `keys`, `tickets`, `ai`, `packs`, `endpoints` (the button Endpoints: Windows commands to copy), `test`, `all`. Only the role `admin` can open it.
+`access`, `keys`, `tickets`, `ai`, `packs`, `endpoints` (the button Endpoints: Windows commands to copy), `test`, `all`. Only the role `admin` can open it (the shipped list also names `sc_admin`, Splunk Cloud's admin role).
 
 **Four read-only searches** to hand out. The user runs them as admin on the app's search page (**Hunt > Search**).
 

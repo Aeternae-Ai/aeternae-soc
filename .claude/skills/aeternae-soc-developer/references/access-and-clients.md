@@ -36,8 +36,8 @@ flowchart TD
   none --> no
 ```
 
-Splunk can protect a collection but not a single record in it. So the queue collections are closed to everybody but the SOC roles, and the gate is the
-one door for client users. The gate asks Splunk who the session belongs to, adds inherited roles, and compares them with the client
+Splunk can protect a collection but not a single record in it. So the queue collections are closed to everybody but the SOC roles (as shipped: `admin` and `power`, and `sc_admin`, the admin role of Splunk
+Cloud, which is an administrator's name and never a client's role), and the gate is the one door for client users. The gate asks Splunk who the session belongs to, adds inherited roles, and compares them with the client
 registry. A SOC user's request is passed on with that user's own session, so the gate lends nobody more rights than they have. A client user's request
 is checked against a table of rules and then carried out by the system. Anything that cannot be found out is refused.
 
