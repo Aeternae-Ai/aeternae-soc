@@ -62,8 +62,10 @@ package that comes without its detections (the same 7,770).
 * What was run: the test suite on Linux. On the Splunk Enterprise 10.9.0.3 test copy the package was installed over build 185 with
   Splunk's own install (REST `apps/local` with `update`): Splunk reads build 186, visible, looking for updates, and `btool check`
   has nothing to say; the detections came back with the button from the file in `local/` (11 lines, 10 good and the one about the
-  CIM add-on, the Splunk line among the good ones); all 15 pages opened without a script error and with the legal line. Not run:
-  an upload to Splunkbase (the owner's step); Windows; Splunk 9.0.0; Splunk Cloud.
+  CIM add-on, the Splunk line among the good ones); all 15 pages opened without a script error and with the legal line. Then, with
+  the files as GitHub serves them, a first install of the package for Splunkbase on an emptied test copy: the button fetched the
+  detections from this build's address (the record says `download`, and the checksum is the one the package names) and the report
+  had the same 11 lines. Not run: an upload to Splunkbase (the owner's step); Windows; Splunk 9.0.0; Splunk Cloud.
 
 ## 0.11.0 build 185: the package Splunkbase takes (28 December 2026)
 
