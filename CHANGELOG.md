@@ -374,8 +374,10 @@ Known and not changed in this build:
 
 ## 0.11.0 build 182: the app can come without its detections (27 December 2026)
 
-Install it over the version you have. There is nothing to do afterwards. The complete app is the same as build 181 but for one
-line in Setup.
+With the complete package: install it over the version you have, and there is nothing to do afterwards. The complete app is the
+same as build 181 but for one line in Setup. With the package without the detections there is something to do: unpack the
+detections of this build over the installed app, restart Splunk, then press **Set everything up and check it** in Setup. (From
+build 183 on the button fetches them itself.)
 
 * Virus scanners read the text of a package, and a detection is text that says what an attack looks like. ClamAV and others take
   `default/savedsearches.conf` and the catalogue for malware, also without the test events, so taking those out was not enough.
@@ -387,6 +389,17 @@ line in Setup.
   "differs": its manifest counts what the package holds.
 * Pipeline: `python3 -m aeth_pipeline split [package]` now writes four files: `-without-tests`, `-tests`, `-without-detections`
   and `-detections`.
+  * With no package named it takes `state/aeternae_threat_hunting.tgz`. `--out` names the folder for the files and makes it when
+    it is not there; without it they go beside the package. Their names are the package's name without `.tar.gz`, `.tgz` or
+    `.spl`, then one of the four endings and `.tar.gz`. It prints the SHA-256 of the package and of each file it made; it writes
+    no file of checksums (`release` does, from build 183 on).
+  * It refuses, before it writes a file: a package that is not there; an archive with a file outside the app's folder; a package
+    without the original `LICENSE` or without `LICENSING.md`; one whose `lookups/aeth_tests.csv` is missing or holds its column
+    names only, so a package that was cut once cannot be cut again; and, for the two files of the detections, one without the
+    catalogue, the pack searches and their two marks, the manifest, the shelf's index, `NOTICE.md` or anything in `licenses/`.
+  * The file of the tests and the file of the detections hold files only, no folders, so unpacking one over the app touches
+    those files and nothing else. Both carry `LICENSE` and `LICENSING.md`; the detections also carry `NOTICE.md` and `licenses/`,
+    for the rules of others keep their licences and their authors.
 
 This build has not been installed on a Splunk yet, with or without its detections.
 
@@ -403,13 +416,58 @@ none of them new. What was changed for it:
   it checks its files at start. That is harmless.
 * **Splunk SDK for Python 2.1.1** in place of 1.7.4, unchanged, with the two small libraries it needs (deprecation 2.1.0 and three
   files of packaging 24.0, both Apache 2.0). The releases from 3.0 on need Python 3.13 and would not run on Splunk 9.
+  "Unchanged" was checked again on 28 December 2026: every file of `bin/lib/splunklib` is the same, byte for byte, as in the
+  source of splunk-sdk 2.1.1 on PyPI. What is different in the SDK itself, for whoever writes a command or an input against the
+  copy in the app (of the parts named here the app's own scripts use two: its search commands get their metadata this way, and
+  where they read the password store the app is named, never `-`):
+  * Python 2 is gone from it. `splunklib.six` is still in the folder, but `from splunklib.six.moves ...` does not import on
+    Python 3.12 and later. The 1.7.4 of build 180 carried three methods from six 1.17.0 for exactly that; 2.1.1 imports from the
+    standard library and has no need of them. That is a fault of the SDK only for code that still imports `six.moves`.
+  * `service.storage_passwords` refuses an owner or an app of `-` at once, for reading too; 1.7.4 refused it on create and
+    delete only. `User.role_entities` asks Splunk for the list of roles first and leaves out a role the list does not show,
+    where 1.7.4 raised an error.
+  * The plain socket of `Context.connect()` (the SDK uses it to stream events into an index) is opened with a TLS context that
+    takes neither TLS 1.0 nor 1.1. A new argument, `self_signed_certificate`, true unless it is set, says whether the
+    certificate and the host name are checked on that socket: with true they are not, as before. The HTTP handler and its
+    `verify` are as they were.
+  * Search commands: what Splunk sends with each chunk now updates the command's metadata (the top level only). A reporting
+    command without a `map` of its own takes its own settings in the map phase instead of failing, and the SDK's empty `map`
+    then writes nothing. Without metadata, or with an address of splunkd that is missing, empty or one blank,
+    `service` is `None` and a warning is logged, where 1.7.4 raised an error. `configuration.items()` returns a list, no longer
+    an iterator.
+  * `ResultsReader` and `JSONResultsReader` have no `.next()` any more: iterate over them, or use `next(reader)`. The warning
+    that `ResultsReader` is deprecated comes from the `deprecation` library now and no longer changes the caller's warning
+    filter.
+  * New: `Service.macros` with `Macro` and `Macros`; `EventWriter.log_exception()`, with which a modular input's error is
+    logged with its traceback; `splunklib.utils` (`ensure_binary`, `ensure_str`, `assertRegex`). `from ... import *` gives a
+    few more names: `record` from `data`, `AuthenticationError` from `client`, and `UrlEncoded`, `namespace`, `_encode`,
+    `_make_cookie_header` and `_NoAuthenticationToken` from `binding`. Two messages for wrong use read differently: the
+    `Configuration` decorator on something it cannot decorate, and `validators.List` with something that is no validator.
+  * **A fault of the SDK, in a part the app does not use:** on Windows, the function that `ExternalSearchCommand` registers for
+    Ctrl+C, Ctrl+Break and the end signal takes one argument, and Python hands such a function two. So it would raise a
+    TypeError instead of ending the command. Found by reading and by calling the function alone; no process was started.
 * **`props.conf`:** five sourcetypes stood twice (three Azure AD ones, Office 365 and Okta). Each stands once now. The settings
-  Splunk works out from the file are the same: 59 stanzas and 418 settings were compared.
+  Splunk works out from the file are the same: 59 stanzas and 418 settings were compared. So that it stays that way, the
+  pipeline's `profiles run` and `profiles import` now write the alias of a sourcetype that has a stanza of its own into that
+  stanza, right under its name, take out the aliases they wrote there before, and keep a block of their own only for the other
+  sourcetypes (`pipeline/aeth_pipeline/profiles.py`, `write_props`; `tests/test_pipeline.py` runs it on the old layout and
+  twice over).
 * **One pack search** spells `rm -rf` as `rm -*rf`: Sigma's "Commands to Clear or Remove the Syslog - Builtin". It finds what it
   found and a little more (`rm -vrf`, for one); measured on Splunk 9.0.0. The catalogue keeps the rule as its author wrote it.
+  The build does this, not a hand: `respell()` in `pipeline/aeth_pipeline/build.py` writes the words of its list `SPELLINGS`
+  the other way in every search that goes into a pack, only in quoted text of the search command, where `*` can only add
+  matches. What is excluded (after `NOT` or `!=`), the text of other commands, macro calls and comments stay as they are. A test
+  (`tests/test_pipeline.py`) fails when a file that AppInspect reads still holds such a word, and then somebody has to decide.
 * **The lists of commands a pack or a replay may not use** spell one word another way and refuse the same commands as before.
 * `tools/check_app.py` now refuses what AppInspect refused: a stanza or a setting that stands twice in a .conf file, and a part
-  that runs Python without `python.required`.
+  that runs Python without `python.required`. Two more rules came with it. A blank after the `\` at the end of a line is an
+  error, because Splunk then does not read on in the next line. And `python.required` has to name versions from 3.9, 3.13 and
+  3.14 only, with 3.13 or 3.14 among them: 3.9 alone, 3.7 or `python3` are refused. `tests/test_check_app.py` is new and holds
+  these rules.
+* **Tests:** `tests/test_python_versions.py` now also starts the parts that are no search commands (the threat-list input, the
+  Okta input, the alert action and the gate) the way Splunk starts them, against a small stand-in for splunkd, on every Python
+  it finds, and checks every script in `bin/` for the syntax of Python 3.7. It does not run every search command, and it is no
+  Splunk.
 
 Checked without a Splunk on Python 3.9 and 3.11 to 3.14, and for the syntax of Python 3.7. This build has not been installed on a
 Splunk yet. The new SDK changes how every search command answers Splunk's first question, so try `| aethbrand` first.
@@ -421,7 +479,7 @@ Nothing to install: the app has not changed, and build 180 stays the current ver
 * Splunkbase's upload check turned 0.11.0 away with "Malware detected in the uploaded package". The test events of our own detections are command lines of real
   attacks, written out as text, and virus scanners take such text for the attack. The package for Splunkbase leaves them out:
   [aeternae-soc-without-tests](https://github.com/Aeternae-Ai/aeternae-soc-without-tests). They are a download of their own: [aeternae-soc-test-events](https://github.com/Aeternae-Ai/aeternae-soc-test-events).
-  Only the lookup `aeth_tests` differs between the two apps, and nothing in the installed app reads it. `README.md`, "The package without the test events".
+  Only the lookup `aeth_tests` differs between the two apps, and nothing in the installed app reads it. `README.md`, "The packages for Splunkbase: without the detections, and without the test events" (until build 182 the heading was "The package without the test events").
 * Pipeline: `python3 -m aeth_pipeline split [package]` makes both files out of a package, the same bytes every time. The licence goes along with both.
 
 ## 0.11.0 build 180: faults found while the code was read line by line (25 December 2026)

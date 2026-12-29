@@ -440,7 +440,7 @@ def main():
     rp.add_argument("--out", default="", help="where to write the jobs (default: <after>/lookups/aeth_replay_jobs.json)")
     rp.add_argument("--baseline", type=int, default=0, help="no comparison: the first N live detections once each")
     sl = sub.add_parser("split", help="out of a package: the app without the unit tests, the tests alone, the app without detections, the detections alone")
-    sl.add_argument("package", nargs="?", help="default: state/aeternae_threat_hunting.tgz"); sl.add_argument("--out", help="folder for the two files (default: beside the package)")
+    sl.add_argument("package", nargs="?", help="default: state/aeternae_threat_hunting.tgz"); sl.add_argument("--out", help="folder for the files (default: beside the package)")
     rl = sub.add_parser("release", help="package and split: the five files of a release under their names, with SHA256SUMS.txt"); rl.add_argument("--out", help="folder for the files (default: state/release)")
     li = sub.add_parser("lint"); li.add_argument("dir", nargs="?", default=RULES_DIR)
     pr = sub.add_parser("profiles"); pr.add_argument("what", choices=["export", "run", "import"]); pr.add_argument("file", nargs="?")
