@@ -174,62 +174,62 @@ What the app's configuration files define.
 | 16 | `xmlwineventlog:microsoft-windows-sysmon/operational` | Reads fields out of Sysmon XML for the lower-case sourcetype name that Splunk's BOTS v3 practice data uses, so the lab page and the pipeline's checks see the same fields as live data. |
 | 71 | `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational` | Reads fields out of Sysmon XML, turns escaped characters back, and adds the CIM names (`process_name`, `dest_ip`, `registry_path` and so on). Needed by all Sysmon detections and the CIM event types. |
 | 126 | `aeth:audit` | Reads the queue's audit trail: one JSON object per line, with the time from its `time` field. Written by the alert action, the commands and the outbox search; read by the pages through `aeth_audit_idx`. |
-| 136 | `aeth:evidence` | Reads the evidence rows the alert action saves for each alert: one JSON object per line with its `alert_id`. Read by the triage and Investigate pages, by tickets and by the AI. |
-| 147 | `WinEventLog:Security` | Adds the Sigma, Sysmon and CIM field names to Windows Security events in the classic text format, such as `CommandLine`, `TargetUserName` and `action`. Needed by the Security log detections. |
-| 185 | `wineventlog:security` | Adds CIM and Sysmon-style names (such as `process`, `user`, `action`, `TargetUserName`) to the lower-case Security log sourcetype of the BOTS v3 practice data, for the lab page and the pipeline's checks. |
-| 223 | `WinEventLog:System` | Adds the XML field names (`ServiceName`, `ImagePath`, `StartType`, `Computer`) to classic Windows System events, so detections on service installs read either format. |
-| 226 | `wineventlog:system` | Adds names such as `ServiceName`, `ImagePath`, `StartType`, `Computer` and `dest` to the lower-case System log sourcetype of the BOTS v3 practice data, which the pipeline checks detections against. |
-| 229 | `WinEventLog:Microsoft-Windows-PowerShell/Operational` | Takes `ScriptBlockText`, `Payload` and `ContextInfo` out of the message text of PowerShell 5 events, the fields that the script block and module detections search. |
-| 234 | `WinEventLog:PowerShellCore/Operational` | Takes `ScriptBlockText`, `Payload` and `ContextInfo` out of PowerShell 7 events, so the script block and module detections cover that version too. |
-| 239 | `wineventlog:microsoft-windows-powershell/operational` | Takes the script block and module fields out of PowerShell events under the lower-case sourcetype of the BOTS v3 practice data, for the pipeline's checks. |
-| 244 | `WinEventLog:Windows PowerShell` | Takes `HostApplication`, the command line PowerShell was started with, out of the old Windows PowerShell log. Used by the detections on classic PowerShell starts. |
-| 249 | `access_combined` | Adds the CIM Web names (`url`, `http_method`, `http_user_agent`, `src`, `dest`) to web server access logs, for the web server detections and the CIM Web data model. |
-| 263 | `source::XmlWinEventLog:Microsoft-Windows-Sysmon/Operational` | Gives Sysmon events the same fields when Splunk's Sysmon or Windows add-on has renamed the sourcetype: it selects by the name of the log in `source`. A copy of the stanza by sourcetype. |
-| 313 | `source::WinEventLog:Security` | Gives classic Security events the detection field names on installs with Splunk's Windows add-on, where the sourcetype is only `WinEventLog` and the log's name is in `source`. |
-| 351 | `source::WinEventLog:System` | Gives classic System events the service field names on installs with Splunk's Windows add-on, which leaves the name of the log only in `source`. |
-| 354 | `source::WinEventLog:Microsoft-Windows-PowerShell/Operational` | Takes the script block and module fields out of PowerShell 5 events on installs with Splunk's Windows add-on. A copy of the stanza by sourcetype. |
-| 359 | `source::WinEventLog:PowerShellCore/Operational` | Takes the script block and module fields out of PowerShell 7 events where Splunk's Windows add-on has renamed the sourcetype to `WinEventLog`. |
-| 364 | `source::WinEventLog:Windows PowerShell` | Takes `HostApplication` out of the old Windows PowerShell log where Splunk's Windows add-on has renamed the sourcetype. A copy of the stanza by sourcetype. |
-| 370 | `XmlWinEventLog` | Splits files of Windows event XML into one event each, only where the next `<Event` begins, and takes the time from the event. Matters for exported or replayed files, such as the test data; live inputs split events themselves. |
-| 387 | `source::XmlWinEventLog:Security` | Reads Security events collected as XML and gives them the classic field names, such as `Account_Name` and `New_Process_Name`, and the CIM names, so the same detections work on both formats. |
-| 423 | `sysmon:linux` | Reads fields out of Sysmon for Linux, XML inside a syslog line, and adds the CIM names. Lets the Linux process, network and file detections run with no add-on. |
-| 451 | `source::XmlWinEventLog:System` | Reads System events collected as XML and gives them the classic service names, such as `Service_File_Name`, so detections on service installs read either format. |
-| 457 | `source::XmlWinEventLog:Microsoft-Windows-PowerShell/Operational` | Reads PowerShell events collected as XML and turns escaped characters back in `ScriptBlockText`, `Payload` and `ContextInfo`, for the script block and module detections. |
-| 469 | `aws:cloudtrail` | Parses AWS CloudTrail events as JSON even without Splunk's AWS add-on. Read by the CloudTrail detections and by the BOTS v3 lab page. |
-| 472 | `o365:management:activity` | Parses Microsoft 365 audit events as JSON without the Microsoft add-on and lets `Operation` answer to `eventName` too. Read by the Microsoft 365 detections. |
-| 477 | `azure:monitor:aad` | Parses Entra ID logs from Azure Monitor as JSON and gives sign-in fields the names the detections use, such as `Username` and `RiskState`. Read by the Azure sign-in and audit detections. |
-| 482 | `azure:monitor:activity` | Parses Azure activity logs from Azure Monitor as JSON even without the Microsoft add-on. Read by the Azure activity detections. |
-| 485 | `ms:aad:signin` | Parses Entra ID sign-in events as JSON and gives them names such as `ResultType` and `Username` that the Azure sign-in detections filter on. |
-| 490 | `ms:aad:audit` | Parses Entra ID audit events as JSON and maps names such as `activity` to `OperationName` for the Azure audit detections. |
-| 495 | `gws:reports:login` | Parses Google Workspace login reports as JSON even without the Google add-on. Read by the detections on Workspace logins. |
-| 498 | `gws:reports:admin` | Parses Google Workspace admin reports as JSON even without the Google add-on. Read by the Splunk Security Content detection for multi-factor sign-in switched off. |
-| 501 | `github:enterprise:audit` | Parses the audit log of GitHub Enterprise as JSON, so the GitHub audit detections find the field names GitHub documents. |
-| 504 | `github:cloud:audit` | Parses the audit log of GitHub organizations as JSON. Read by the GitHub audit detections and by those of Splunk Security Content for GitHub organizations. |
-| 507 | `kube:apiserver:audit` | Parses the audit events of a Kubernetes API server as JSON, so the Kubernetes detections find the fields. Not tried on real events here. |
-| 510 | `kube:audit` | Parses Kubernetes audit events that arrive under this second sourcetype name as JSON, for the same Kubernetes detections as `kube:apiserver:audit`. |
-| 513 | `zeek:http:json` | Parses Zeek's HTTP log in JSON form. Read by the Zeek HTTP detections of Sigma and Splunk Security Content. |
-| 516 | `zeek:dns:json` | Parses Zeek's DNS log in JSON form. Read by the Zeek DNS detections, through the macro `aeth_ls_zeek_dns` once Setup has switched it on. |
-| 519 | `zeek:conn:json` | Parses Zeek's connection log in JSON form, so its fields can be searched without an add-on. No log source of the app names this sourcetype. |
-| 522 | `bro:http:json` | Parses the HTTP log of Zeek under its older name Bro as JSON. Read by the same detections as `zeek:http:json`. |
-| 525 | `bro:dns:json` | Parses the DNS log of Zeek under its older name Bro as JSON. Read by the same detections as `zeek:dns:json`. |
-| 528 | `bro:conn:json` | Parses the connection log of Zeek under its older name Bro as JSON. No log source of the app names it; Setup's scan knows its fields from the table of documented data. |
-| 531 | `crowdstrike:events:sensor` | Parses CrowdStrike Falcon's raw endpoint events as JSON. No log source of the app names this sourcetype; Setup can still recognise the data by its documented fields. |
-| 534 | `cisco:duo:administrator` | Parses the administrator log of Cisco Duo as JSON even without Cisco's app. Read by the detections on Duo policy and admin changes. |
-| 537 | `o365:graph:api` | Parses answers of the Microsoft Graph API as JSON. Read by the Splunk Security Content detections on Microsoft 365 Copilot and Graph. |
-| 548 | `OktaIM2:log` | Reads the Okta System Log as `aeth_okta.py` writes it: one JSON object per line, time from `published`, and `target` fields under the names the Okta detections use. |
-| 560 | `google:gcp:pubsub:message` | Parses Google Cloud audit events that come through Pub/Sub as JSON and adds `gcp.audit.method_name`, the name 14 detections use for the method. |
-| 565 | `google:gcp:pubsub:audit:admin_activity` | Parses Google Cloud admin activity audit logs as JSON and adds the name `gcp.audit.method_name`. Matched by the log source `gcp_audit`, which the Google Cloud detections read. |
-| 570 | `google:gcp:pubsub:audit:data_access` | Parses Google Cloud data access audit logs as JSON and adds the name `gcp.audit.method_name`, for the Google Cloud detections on `gcp_audit`. |
-| 575 | `google:gcp:pubsub:audit:system_event` | Parses Google Cloud system event audit logs as JSON with the method name the detections expect. The log source `gcp_audit` takes in every sourcetype of this family. |
-| 580 | `google:gcp:pubsub:audit:policy_denied` | Parses the Google Cloud audit log of calls that policy refused as JSON, with the method name the `gcp_audit` detections filter on. |
-| 585 | `opencanary` | Parses events of OpenCanary, a honeypot, as JSON. Read by the OpenCanary detections. Not tried on real events here. |
-| 588 | `bitbucket:audit` | Parses the Bitbucket audit log as JSON. Read by the Bitbucket audit detections. Not tried on real events here. |
-| 591 | `fortigate_event` | Reads the key=value pairs of FortiGate event logs. Used by the FortiGate event detections and the one on Fortinet's SSL VPN. |
-| 594 | `fgt_event` | Reads the key=value pairs of FortiGate event logs that arrive under this shorter sourcetype name, for the same detections as `fortigate_event`. |
-| 598 | `aws:cloudtrail:lake` | Gives CloudTrail events that come under this sourcetype, with names like `api.operation`, the CloudTrail names the AWS detections filter on, such as `eventName`. The mapping was drafted by a model and not checked per rule. |
-| 601 | `mscs:azure:audit` | Gives Azure audit events from the Microsoft Cloud Services add-on the names `category`, `operationName` and `resourceId` that the Azure activity detections use. |
-| 604 | `stream:http` | Gives HTTP events of Splunk Stream the web proxy names `cs-cookie` and `cs-uri-stem`, so the proxy detections can read them. |
-| 607 | `zeek:http` | Gives Zeek HTTP events from the Zeek add-on the names `c-uri` and `c-useragent`, and flattens two list fields, for the Zeek HTTP detections. |
+| 139 | `aeth:evidence` | Reads the evidence rows the alert action saves for each alert: one JSON object per line with its `alert_id`. Read by the triage and Investigate pages, by tickets and by the AI. |
+| 151 | `WinEventLog:Security` | Adds the Sigma, Sysmon and CIM field names to Windows Security events in the classic text format, such as `CommandLine`, `TargetUserName` and `action`. Needed by the Security log detections. |
+| 189 | `wineventlog:security` | Adds CIM and Sysmon-style names (such as `process`, `user`, `action`, `TargetUserName`) to the lower-case Security log sourcetype of the BOTS v3 practice data, for the lab page and the pipeline's checks. |
+| 227 | `WinEventLog:System` | Adds the XML field names (`ServiceName`, `ImagePath`, `StartType`, `Computer`) to classic Windows System events, so detections on service installs read either format. |
+| 230 | `wineventlog:system` | Adds names such as `ServiceName`, `ImagePath`, `StartType`, `Computer` and `dest` to the lower-case System log sourcetype of the BOTS v3 practice data, which the pipeline checks detections against. |
+| 233 | `WinEventLog:Microsoft-Windows-PowerShell/Operational` | Takes `ScriptBlockText`, `Payload` and `ContextInfo` out of the message text of PowerShell 5 events, the fields that the script block and module detections search. |
+| 238 | `WinEventLog:PowerShellCore/Operational` | Takes `ScriptBlockText`, `Payload` and `ContextInfo` out of PowerShell 7 events, so the script block and module detections cover that version too. |
+| 243 | `wineventlog:microsoft-windows-powershell/operational` | Takes the script block and module fields out of PowerShell events under the lower-case sourcetype of the BOTS v3 practice data, for the pipeline's checks. |
+| 248 | `WinEventLog:Windows PowerShell` | Takes `HostApplication`, the command line PowerShell was started with, out of the old Windows PowerShell log. Used by the detections on classic PowerShell starts. |
+| 253 | `access_combined` | Adds the CIM Web names (`url`, `http_method`, `http_user_agent`, `src`, `dest`) to web server access logs, for the web server detections and the CIM Web data model. |
+| 267 | `source::XmlWinEventLog:Microsoft-Windows-Sysmon/Operational` | Gives Sysmon events the same fields when Splunk's Sysmon or Windows add-on has renamed the sourcetype: it selects by the name of the log in `source`. A copy of the stanza by sourcetype. |
+| 317 | `source::WinEventLog:Security` | Gives classic Security events the detection field names on installs with Splunk's Windows add-on, where the sourcetype is only `WinEventLog` and the log's name is in `source`. |
+| 355 | `source::WinEventLog:System` | Gives classic System events the service field names on installs with Splunk's Windows add-on, which leaves the name of the log only in `source`. |
+| 358 | `source::WinEventLog:Microsoft-Windows-PowerShell/Operational` | Takes the script block and module fields out of PowerShell 5 events on installs with Splunk's Windows add-on. A copy of the stanza by sourcetype. |
+| 363 | `source::WinEventLog:PowerShellCore/Operational` | Takes the script block and module fields out of PowerShell 7 events where Splunk's Windows add-on has renamed the sourcetype to `WinEventLog`. |
+| 368 | `source::WinEventLog:Windows PowerShell` | Takes `HostApplication` out of the old Windows PowerShell log where Splunk's Windows add-on has renamed the sourcetype. A copy of the stanza by sourcetype. |
+| 374 | `XmlWinEventLog` | Splits files of Windows event XML into one event each, only where the next `<Event` begins, and takes the time from the event. Matters for exported or replayed files, such as the test data; live inputs split events themselves. |
+| 391 | `source::XmlWinEventLog:Security` | Reads Security events collected as XML and gives them the classic field names, such as `Account_Name` and `New_Process_Name`, and the CIM names, so the same detections work on both formats. |
+| 427 | `sysmon:linux` | Reads fields out of Sysmon for Linux, XML inside a syslog line, and adds the CIM names. Lets the Linux process, network and file detections run with no add-on. |
+| 455 | `source::XmlWinEventLog:System` | Reads System events collected as XML and gives them the classic service names, such as `Service_File_Name`, so detections on service installs read either format. |
+| 461 | `source::XmlWinEventLog:Microsoft-Windows-PowerShell/Operational` | Reads PowerShell events collected as XML and turns escaped characters back in `ScriptBlockText`, `Payload` and `ContextInfo`, for the script block and module detections. |
+| 473 | `aws:cloudtrail` | Parses AWS CloudTrail events as JSON even without Splunk's AWS add-on. Read by the CloudTrail detections and by the BOTS v3 lab page. |
+| 476 | `o365:management:activity` | Parses Microsoft 365 audit events as JSON without the Microsoft add-on and lets `Operation` answer to `eventName` too. Read by the Microsoft 365 detections. |
+| 481 | `azure:monitor:aad` | Parses Entra ID logs from Azure Monitor as JSON and gives sign-in fields the names the detections use, such as `Username` and `RiskState`. Read by the Azure sign-in and audit detections. |
+| 486 | `azure:monitor:activity` | Parses Azure activity logs from Azure Monitor as JSON even without the Microsoft add-on. Read by the Azure activity detections. |
+| 489 | `ms:aad:signin` | Parses Entra ID sign-in events as JSON and gives them names such as `ResultType` and `Username` that the Azure sign-in detections filter on. |
+| 494 | `ms:aad:audit` | Parses Entra ID audit events as JSON and maps names such as `activity` to `OperationName` for the Azure audit detections. |
+| 499 | `gws:reports:login` | Parses Google Workspace login reports as JSON even without the Google add-on. Read by the detections on Workspace logins. |
+| 502 | `gws:reports:admin` | Parses Google Workspace admin reports as JSON even without the Google add-on. Read by the Splunk Security Content detection for multi-factor sign-in switched off. |
+| 505 | `github:enterprise:audit` | Parses the audit log of GitHub Enterprise as JSON, so the GitHub audit detections find the field names GitHub documents. |
+| 508 | `github:cloud:audit` | Parses the audit log of GitHub organizations as JSON. Read by the GitHub audit detections and by those of Splunk Security Content for GitHub organizations. |
+| 511 | `kube:apiserver:audit` | Parses the audit events of a Kubernetes API server as JSON, so the Kubernetes detections find the fields. Not tried on real events here. |
+| 514 | `kube:audit` | Parses Kubernetes audit events that arrive under this second sourcetype name as JSON, for the same Kubernetes detections as `kube:apiserver:audit`. |
+| 517 | `zeek:http:json` | Parses Zeek's HTTP log in JSON form. Read by the Zeek HTTP detections of Sigma and Splunk Security Content. |
+| 520 | `zeek:dns:json` | Parses Zeek's DNS log in JSON form. Read by the Zeek DNS detections, through the macro `aeth_ls_zeek_dns` once Setup has switched it on. |
+| 523 | `zeek:conn:json` | Parses Zeek's connection log in JSON form, so its fields can be searched without an add-on. No log source of the app names this sourcetype. |
+| 526 | `bro:http:json` | Parses the HTTP log of Zeek under its older name Bro as JSON. Read by the same detections as `zeek:http:json`. |
+| 529 | `bro:dns:json` | Parses the DNS log of Zeek under its older name Bro as JSON. Read by the same detections as `zeek:dns:json`. |
+| 532 | `bro:conn:json` | Parses the connection log of Zeek under its older name Bro as JSON. No log source of the app names it; Setup's scan knows its fields from the table of documented data. |
+| 535 | `crowdstrike:events:sensor` | Parses CrowdStrike Falcon's raw endpoint events as JSON. No log source of the app names this sourcetype; Setup can still recognise the data by its documented fields. |
+| 538 | `cisco:duo:administrator` | Parses the administrator log of Cisco Duo as JSON even without Cisco's app. Read by the detections on Duo policy and admin changes. |
+| 541 | `o365:graph:api` | Parses answers of the Microsoft Graph API as JSON. Read by the Splunk Security Content detections on Microsoft 365 Copilot and Graph. |
+| 552 | `OktaIM2:log` | Reads the Okta System Log as `aeth_okta.py` writes it: one JSON object per line, time from `published`, and `target` fields under the names the Okta detections use. |
+| 564 | `google:gcp:pubsub:message` | Parses Google Cloud audit events that come through Pub/Sub as JSON and adds `gcp.audit.method_name`, the name 14 detections use for the method. |
+| 569 | `google:gcp:pubsub:audit:admin_activity` | Parses Google Cloud admin activity audit logs as JSON and adds the name `gcp.audit.method_name`. Matched by the log source `gcp_audit`, which the Google Cloud detections read. |
+| 574 | `google:gcp:pubsub:audit:data_access` | Parses Google Cloud data access audit logs as JSON and adds the name `gcp.audit.method_name`, for the Google Cloud detections on `gcp_audit`. |
+| 579 | `google:gcp:pubsub:audit:system_event` | Parses Google Cloud system event audit logs as JSON with the method name the detections expect. The log source `gcp_audit` takes in every sourcetype of this family. |
+| 584 | `google:gcp:pubsub:audit:policy_denied` | Parses the Google Cloud audit log of calls that policy refused as JSON, with the method name the `gcp_audit` detections filter on. |
+| 589 | `opencanary` | Parses events of OpenCanary, a honeypot, as JSON. Read by the OpenCanary detections. Not tried on real events here. |
+| 592 | `bitbucket:audit` | Parses the Bitbucket audit log as JSON. Read by the Bitbucket audit detections. Not tried on real events here. |
+| 595 | `fortigate_event` | Reads the key=value pairs of FortiGate event logs. Used by the FortiGate event detections and the one on Fortinet's SSL VPN. |
+| 598 | `fgt_event` | Reads the key=value pairs of FortiGate event logs that arrive under this shorter sourcetype name, for the same detections as `fortigate_event`. |
+| 602 | `aws:cloudtrail:lake` | Gives CloudTrail events that come under this sourcetype, with names like `api.operation`, the CloudTrail names the AWS detections filter on, such as `eventName`. The mapping was drafted by a model and not checked per rule. |
+| 605 | `mscs:azure:audit` | Gives Azure audit events from the Microsoft Cloud Services add-on the names `category`, `operationName` and `resourceId` that the Azure activity detections use. |
+| 608 | `stream:http` | Gives HTTP events of Splunk Stream the web proxy names `cs-cookie` and `cs-uri-stem`, so the proxy detections can read them. |
+| 611 | `zeek:http` | Gives Zeek HTTP events from the Zeek add-on the names `c-uri` and `c-useragent`, and flattens two list fields, for the Zeek HTTP detections. |
 
 
 ## REST endpoint
