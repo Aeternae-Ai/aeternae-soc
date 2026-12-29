@@ -6,7 +6,7 @@ license: GPL-3.0-only, full text in LICENSE
 
 # Changing the code of Aeternae SOC
 
-Aeternae SOC is a Splunk app: scheduled detections open alerts in a queue, people and an AI work them. This skill is for its source. It belongs to version 0.11.0 build 187; `default/app.conf` says
+Aeternae SOC is a Splunk app: scheduled detections open alerts in a queue, people and an AI work them. This skill is for its source. It belongs to version 0.11.0 build 188; `default/app.conf` says
 what you have. On another build the names mostly stay, line numbers and limits may not: search the source for the name and believe the source.
 
 You need the source tree (with `tests/` and `pipeline/`), not only the installed app. A change made inside an installed app is gone with the next upgrade. Without the tree, say what you could not look at.
@@ -89,8 +89,8 @@ copy it to the others. Limits spread further than functions: before you change a
 6. **Ship it.** A line in `CHANGELOG.md`, with "Do once:" if an admin has to act after the upgrade. For a package of your own raise the build in **two** files, or `test_discover.js` fails:
 
    ```sh
-   sed -i 's/^build = 187$/build = 188/' aeternae_threat_hunting/default/app.conf
-   sed -i 's/"build": "187"/"build": "188"/' aeternae_threat_hunting/appserver/static/aeth_manifest.json
+   sed -i 's/^build = 188$/build = 189/' aeternae_threat_hunting/default/app.conf
+   sed -i 's/"build": "188"/"build": "189"/' aeternae_threat_hunting/appserver/static/aeth_manifest.json
    cd pipeline && python3 -m aeth_pipeline package      # writes state/aeternae_threat_hunting.tgz
    ```
 

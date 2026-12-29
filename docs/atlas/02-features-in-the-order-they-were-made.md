@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-230 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 01:25:52 UTC** (December 28, 2026, 8:25:52 PM EST). This book was made from the source as it stood on **2026-12-29 02:07:58 UTC** (December 28, 2026, 9:07:58 PM EST).
+231 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 02:37:53 UTC** (December 28, 2026, 9:37:53 PM EST). This book was made from the source as it stood on **2026-12-29 02:37:53 UTC** (December 28, 2026, 9:37:53 PM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -238,6 +238,7 @@
 | 228 | 2026-12-28 22:09:07 | 0.11.0 build 184 | **Permissions name Splunk Cloud's admin role** | Clients and access | Every list of roles in the app's permissions that names admin names sc_admin too, the role Splunk Cloud gives a customer's administrators. The app's own checker refuses a list that names one without the other. The app has not been tried on Splunk Cloud. |
 | 229 | 2026-12-29 00:08:24 | 0.11.0 build 185 | **The look for updates is on, as Splunkbase asks** | Release | app.conf leaves check_for_updates on, because Splunkbase's upload page refuses a package that switches it off. Splunk then looks on Splunkbase for a newer version of the app and offers it. The app's own checker refuses the setting switched off. |
 | 230 | 2026-12-29 01:25:52 | 0.11.0 build 186 | **The package read against Splunk's written rules for apps** | Release | The package for Splunkbase was read against Splunk's page of requirements for apps, beside its checker AppInspect. Two lookups that were empty files are their line of column names again, app.conf says is_visible as 1, every search names both ends of its time, and the first-run report no longer calls Splunk 9.0.0 the version this build was tested on. The app's own checker keeps these rules, and the changelog lists where the package departs from the page and why the app is not offered for Splunk Cloud. |
+| 231 | 2026-12-29 02:37:53 | 0.11.0 build 188 | **The list tables are there from the first start** | Investigation and enrichment | The threat-list input makes its three lookup files when they are missing, with their column names and no rows, before it asks for any list. On a server that cannot reach the lists the two alerts on listed networks now run and find nothing, where they failed for want of the files. A table with rows is never replaced by an empty one. |
 
 
 ## Versions
@@ -361,6 +362,7 @@
 | 2026-12-29 00:08:24 | 0.11.0 | 185 | The look for updates is on, as Splunkbase asks; the app's README and one AI profile say what the code does |
 | 2026-12-29 01:25:52 | 0.11.0 | 186 | The package read against Splunk's written rules for apps: two lookups were empty files, and the first-run report no longer calls 9.0.0 the tested version |
 | 2026-12-29 02:07:58 | 0.11.0 | 187 | The author line names the Splunkbase account beside the company |
+| 2026-12-29 02:37:53 | 0.11.0 | 188 | What an independent reading of the package found: the list tables are there from the first start, and the README says what the app connects to and keeps |
 
 
 ## How it was built
@@ -377,4 +379,4 @@ The owners planned and directed the work and built it with AI tools. **As the ow
 
 [Contents](README.md) | [Back: About this atlas](01-about-this-atlas.md) | [Next: Architecture](03-architecture.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 188. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

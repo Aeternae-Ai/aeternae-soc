@@ -2,7 +2,7 @@
 
 ## Tests
 
-What the tests define: checks, and stand-ins for Splunk and outside services. 1,537 entries in 37 files.
+What the tests define: checks, and stand-ins for Splunk and outside services. 1,542 entries in 38 files.
 
 
 ### tests/test_0106.py
@@ -226,11 +226,11 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 113 | `updates_wrong.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the changed `app.conf` among them. |
 | 122 | `said` | function | `said(change, word)` | Runs the app checker over the app with some files changed, added or taken out and returns the errors that hold a given word. |
 | 125 | `said.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the changes among them. |
-| 153 | `C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files as they are again, after the tests that changed them. |
-| 168 | `rest_names` | function | `rest_names(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API. |
-| 169 | `rest_names.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
-| 189 | `source` | function | `source(doc, gone=False)` | Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors. |
-| 190 | `source.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with this file replaced or left out. |
+| 156 | `C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files as they are again, after the tests that changed them. |
+| 171 | `rest_names` | function | `rest_names(changed=None)` | Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API. |
+| 172 | `rest_names.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with the replaced ones among them. |
+| 192 | `source` | function | `source(doc, gone=False)` | Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors. |
+| 193 | `source.C.read_app` | function | `C.read_app = lambda path` | Gives the checker the app's files with this file replaced or left out. |
 
 
 ### tests/test_data.py
@@ -872,6 +872,19 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 105 | `rest` | function | `rest = function ()` | Waits a few milliseconds so that the page's pending promises finish. |
 | 105 | `row` | function | `row = function (o, ok)` | Wraps a value as the single result row the `aethoptimize` command returns. |
 | 108 | `having` | function | `having = function o` | Returns a deep copy of the base check report with the given fields changed. |
+
+
+### tests/test_osint.py
+
+*Tests the threat-list input: its three lookup files are made when they are missing, also when no list can be reached, and a table with rows is never replaced by an empty one.*
+
+| Line | Name | Kind | Signature | What it does |
+|---|---|---|---|---|
+| 32 | `read` | function | `read = lambda name` | Returns the bytes of one file in the test's lookups folder. |
+| 36 | `run_input` | function | `run_input(lists)` | Runs the input's `main()` the way Splunk starts it for the given lists and returns what it wrote to Splunk. |
+| 70 | `no_route` | function | `no_route(url, limit=0)` | Stands in for the download and fails like a server that cannot reach the list. |
+| 79 | `O.fetch` | function | `O.fetch = lambda url, limit=0` | Stands in for the download and answers with a list of two addresses. |
+| 92 | `broken` | function | `broken()` | Stands in for `ensure_tables` and fails like a folder that cannot be written. |
 
 
 ### tests/test_packs_failures.js
@@ -1841,4 +1854,4 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 [Contents](README.md) | [Back: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md) | [Next: Settings encyclopedia](33-settings-encyclopedia.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 188. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

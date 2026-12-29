@@ -2,7 +2,7 @@
 
 ## Server scripts
 
-Python that runs inside Splunk: search commands, the alert action, inputs and the gate. 804 entries in 18 files.
+Python that runs inside Splunk: search commands, the alert action, inputs and the gate. 805 entries in 18 files.
 
 
 ### aeternae_threat_hunting/bin/aeth_access.py
@@ -259,48 +259,48 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 73 | `DetectionsError` | class | `DetectionsError(Exception)` | Is a failure of the detections installer: a code for the Setup page and a text that is safe to show. |
-| 76 | `DetectionsError.__init__` | method | `__init__(self, code, text)` | Keeps the code beside the text of the error. |
-| 81 | `path_of` | function | `path_of(root, rel)` | Turns a path with slashes, relative to the app folder, into a path of this operating system. |
-| 85 | `read` | function | `read(path)` | Returns the whole content of a file as bytes. |
-| 90 | `read_or` | function | `read_or(path, other=b'')` | Returns the content of a file, or the given substitute when it cannot be read. |
-| 97 | `reason` | function | `reason(exc)` | Returns the short reason out of an error of the operating system or the network, in one line of at most 200 characters, with secrets blacked out. |
-| 105 | `load_source` | function | `load_source(root)` | Reads `default/aeth_detections_source.json`, which names the one file of detections that belongs to this build. Raises the code `no_pin` when it is missing or any field is not in the form the pipeline writes. |
-| 118 | `parts` | function | `parts(data)` | Splits `savedsearches.conf` at its two marks into what stands before the pack searches, the pack searches, and what stands after. Returns None unless each mark is there exactly once. |
-| 126 | `rows_of` | function | `rows_of(data)` | Counts the detections in the catalogue CSV: its rows without the heading. A search in it can have several lines, so lines are not counted. |
-| 135 | `count_packs` | function | `count_packs(data)` | Counts the pack searches in the text of `savedsearches.conf` by the start of their stanza names. |
-| 139 | `as_dict` | function | `as_dict(data)` | Parses JSON bytes and returns the object, or an empty dict when they are not JSON or not an object. |
-| 147 | `may_write` | function | `may_write(root)` | Tells whether this script may write into every folder the detections go to, and into `local/`. For a folder that is not there yet, the nearest one above it answers. |
-| 158 | `look` | function | `look(root, source=None)` | Returns what is in place now, in the fields of the command's answer: installed or not, number of detections, pack searches and packs, and whether the folders are writable. Detections of another build count as not installed. |
-| 174 | `address_ok` | function | `address_ok(url)` | Tells whether an address may be fetched from: https, one of GitHub's hosts, the usual port, and no name or password in it. |
-| 183 | `_NoRedirect` | class | `_NoRedirect(HTTPRedirectHandler)` | Is a URL handler that follows no redirect, so that `download` can check each new address itself. |
-| 184 | `_NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None, so that the redirect comes back as an answer and is not followed. |
-| 188 | `ask` | function | `ask(url, timeout)` | Sends one request with the certificate checked, through the proxy of Splunk's environment, and follows no redirect. Returns the answer, whatever its status. |
-| 197 | `download` | function | `download(source, now=time.time)` | Fetches the file of detections from the address in the package, over at most `REDIRECTS` redirects between GitHub's hosts and within `DOWNLOAD_S` seconds. Never reads more than one byte beyond the named size. Raises `not_there` for a 404 and `no_route` for the rest. |
-| 202 | `download.no_route` | function | `no_route = lambda why` | Makes the `no_route` error, with the reason why the file could not be fetched from GitHub. |
-| 236 | `host_of` | function | `host_of(url)` | Returns the host name of an address with only safe characters, or an empty string. |
-| 243 | `get_file` | function | `get_file(root, source)` | Returns the file of detections and where it came from: from `local/` when it lies there under its own name, else by download. Raises `bad_hash` when its size or SHA-256 is not the one the package names. |
-| 262 | `bad` | function | `bad(text)` | Makes the `bad_package` error, which says why the file was not installed and that nothing was changed. |
-| 266 | `shown` | function | `shown(name)` | Returns a name out of the downloaded file with every unusual character replaced, at most 120 characters, safe to show. |
-| 271 | `members` | function | `members(data)` | Unpacks the archive in memory and returns its files by their path in the app. Refuses it when it is too big, or holds an odd or double name, a link, a cut-off file or a path that does not belong to the detections. Writes nothing. |
-| 312 | `only_packs` | function | `only_packs(block)` | Tells whether the block between the two marks holds only pack searches. Another stanza there would change a search of the app itself, because Splunk joins stanzas of one name. |
-| 327 | `check` | function | `check(root, files)` | Compares the unpacked files with the installed app: needed files present, licences and the app's own searches unchanged, version and build the same. Raises `bad_package` at the first fault; returns the files to write, without the licences. |
-| 353 | `swap` | function | `swap(tmp, path)` | Puts a finished temporary file in the place of the old one. On Windows it tries up to four times, because somebody may be reading the old file. |
-| 364 | `beside` | function | `beside(path, data)` | Writes bytes under a temporary name in the folder of the target, flushed to the disk, and returns that name. Leaves nothing behind when it fails. |
-| 379 | `drop` | function | `drop(path)` | Deletes a file; one that is not there or cannot be deleted is passed over. |
-| 386 | `sweep` | function | `sweep(root)` | Removes the temporary files that a killed install left in the folders of the detections and in `local/`, and nothing else. Follows no link that leads out of the app. Only for the run that holds the lock. |
-| 402 | `put` | function | `put(root, files)` | Writes all files or none: first each beside its place, then each into its place, the searches and the manifest last. When a step fails it puts the replaced files back and raises `not_writable`. |
-| 435 | `put_back` | function | `put_back(root, olds)` | Undoes a half-done `put`: writes the old content back or deletes what was new. Returns the names it could not put back. |
-| 453 | `take_lock` | function | `take_lock(root, now=time.time)` | Takes the lock file in `local/`, so that only one install runs at a time, and returns the text it wrote there. Raises `busy` while another run holds a lock younger than ten minutes; an older one is put aside. |
-| 457 | `take_lock.no_lock` | function | `no_lock = lambda path, exc` | Makes the `not_writable` error for a folder or lock file that cannot be written. |
-| 495 | `free_lock` | function | `free_lock(root, mine)` | Deletes the lock file, but only when it is still the one this run wrote. |
-| 501 | `reload_searches` | function | `reload_searches(service)` | Asks Splunk to read the app's saved searches again. Returns whether Splunk took the request; it never raises. |
-| 510 | `install` | function | `install(service, root, source, who)` | Does the whole install under the lock: sweeps leftovers, gets and checks the file, writes it, reloads the searches, notes it in `local/` and writes an audit event. Returns where the file came from and anything worth saying. |
-| 536 | `tidy` | function | `tidy(root)` | Removes the leftovers of a killed install when a press finds everything in place already. Does nothing while another run holds the lock. |
-| 549 | `answer` | function | `answer(service, action, force=False, root=APP_ROOT)` | Makes the one result row of `aethdetections` for `status` or `install`. Only a holder of `admin_all_objects` learns what is on the server; every failure becomes a code and a text in the row. |
-| 590 | `main` | function | `main()` | Defines the `aethdetections` search command and hands control to Splunk's command protocol. |
-| 594 | `main.AethDetections` | class | `AethDetections(GeneratingCommand)` | Is the generating search command `aethdetections`, with the options `action` (status or install) and `force`, which installs again what is in place. |
-| 598 | `main.AethDetections.generate` | method | `generate(self)` | Yields the one row that `answer` makes for the chosen action. |
+| 74 | `DetectionsError` | class | `DetectionsError(Exception)` | Is a failure of the detections installer: a code for the Setup page and a text that is safe to show. |
+| 77 | `DetectionsError.__init__` | method | `__init__(self, code, text)` | Keeps the code beside the text of the error. |
+| 82 | `path_of` | function | `path_of(root, rel)` | Turns a path with slashes, relative to the app folder, into a path of this operating system. |
+| 86 | `read` | function | `read(path)` | Returns the whole content of a file as bytes. |
+| 91 | `read_or` | function | `read_or(path, other=b'')` | Returns the content of a file, or the given substitute when it cannot be read. |
+| 98 | `reason` | function | `reason(exc)` | Returns the short reason out of an error of the operating system or the network, in one line of at most 200 characters, with secrets blacked out. |
+| 106 | `load_source` | function | `load_source(root)` | Reads `default/aeth_detections_source.json`, which names the one file of detections that belongs to this build. Raises the code `no_pin` when it is missing or any field is not in the form the pipeline writes. |
+| 119 | `parts` | function | `parts(data)` | Splits `savedsearches.conf` at its two marks into what stands before the pack searches, the pack searches, and what stands after. Returns None unless each mark is there exactly once. |
+| 127 | `rows_of` | function | `rows_of(data)` | Counts the detections in the catalogue CSV: its rows without the heading. A search in it can have several lines, so lines are not counted. |
+| 136 | `count_packs` | function | `count_packs(data)` | Counts the pack searches in the text of `savedsearches.conf` by the start of their stanza names. |
+| 140 | `as_dict` | function | `as_dict(data)` | Parses JSON bytes and returns the object, or an empty dict when they are not JSON or not an object. |
+| 148 | `may_write` | function | `may_write(root)` | Tells whether this script may write into every folder the detections go to, and into `local/`. For a folder that is not there yet, the nearest one above it answers. |
+| 159 | `look` | function | `look(root, source=None)` | Returns what is in place now, in the fields of the command's answer: installed or not, number of detections, pack searches and packs, and whether the folders are writable. Detections of another build count as not installed. |
+| 175 | `address_ok` | function | `address_ok(url)` | Tells whether an address may be fetched from: https, one of GitHub's hosts, the usual port, and no name or password in it. |
+| 184 | `_NoRedirect` | class | `_NoRedirect(HTTPRedirectHandler)` | Is a URL handler that follows no redirect, so that `download` can check each new address itself. |
+| 185 | `_NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None, so that the redirect comes back as an answer and is not followed. |
+| 189 | `ask` | function | `ask(url, timeout)` | Sends one request with the certificate checked, through the proxy of Splunk's environment, and follows no redirect. Returns the answer, whatever its status. |
+| 198 | `download` | function | `download(source, now=time.time)` | Fetches the file of detections from the address in the package, over at most `REDIRECTS` redirects between GitHub's hosts and within `DOWNLOAD_S` seconds. Never reads more than one byte beyond the named size. Raises `not_there` for a 404 and `no_route` for the rest. |
+| 203 | `download.no_route` | function | `no_route = lambda why` | Makes the `no_route` error, with the reason why the file could not be fetched from GitHub. |
+| 237 | `host_of` | function | `host_of(url)` | Returns the host name of an address with only safe characters, or an empty string. |
+| 244 | `get_file` | function | `get_file(root, source)` | Returns the file of detections and where it came from: from `local/` when it lies there under its own name, else by download. Raises `bad_hash` when its size or SHA-256 is not the one the package names. |
+| 263 | `bad` | function | `bad(text)` | Makes the `bad_package` error, which says why the file was not installed and that nothing was changed. |
+| 267 | `shown` | function | `shown(name)` | Returns a name out of the downloaded file with every unusual character replaced, at most 120 characters, safe to show. |
+| 272 | `members` | function | `members(data)` | Unpacks the archive in memory and returns its files by their path in the app. Refuses it when it is too big, or holds an odd or double name, a link, a cut-off file or a path that does not belong to the detections. Writes nothing. |
+| 313 | `only_packs` | function | `only_packs(block)` | Tells whether the block between the two marks holds only pack searches. Another stanza there would change a search of the app itself, because Splunk joins stanzas of one name. |
+| 328 | `check` | function | `check(root, files)` | Compares the unpacked files with the installed app: needed files present, licences and the app's own searches unchanged, version and build the same. Raises `bad_package` at the first fault; returns the files to write, without the licences. |
+| 354 | `swap` | function | `swap(tmp, path)` | Puts a finished temporary file in the place of the old one. On Windows it tries up to four times, because somebody may be reading the old file. |
+| 365 | `beside` | function | `beside(path, data)` | Writes bytes under a temporary name in the folder of the target, flushed to the disk, and returns that name. Leaves nothing behind when it fails. |
+| 380 | `drop` | function | `drop(path)` | Deletes a file; one that is not there or cannot be deleted is passed over. |
+| 387 | `sweep` | function | `sweep(root)` | Removes the temporary files that a killed install left in the folders of the detections and in `local/`, and nothing else. Follows no link that leads out of the app. Only for the run that holds the lock. |
+| 403 | `put` | function | `put(root, files)` | Writes all files or none: first each beside its place, then each into its place, the searches and the manifest last. When a step fails it puts the replaced files back and raises `not_writable`. |
+| 436 | `put_back` | function | `put_back(root, olds)` | Undoes a half-done `put`: writes the old content back or deletes what was new. Returns the names it could not put back. |
+| 454 | `take_lock` | function | `take_lock(root, now=time.time)` | Takes the lock file in `local/`, so that only one install runs at a time, and returns the text it wrote there. Raises `busy` while another run holds a lock younger than ten minutes; an older one is put aside. |
+| 458 | `take_lock.no_lock` | function | `no_lock = lambda path, exc` | Makes the `not_writable` error for a folder or lock file that cannot be written. |
+| 496 | `free_lock` | function | `free_lock(root, mine)` | Deletes the lock file, but only when it is still the one this run wrote. |
+| 502 | `reload_searches` | function | `reload_searches(service)` | Asks Splunk to read the app's saved searches again. Returns whether Splunk took the request; it never raises. |
+| 511 | `install` | function | `install(service, root, source, who)` | Does the whole install under the lock: sweeps leftovers, gets and checks the file, writes it, reloads the searches, notes it in `local/` and writes an audit event. Returns where the file came from and anything worth saying. |
+| 537 | `tidy` | function | `tidy(root)` | Removes the leftovers of a killed install when a press finds everything in place already. Does nothing while another run holds the lock. |
+| 550 | `answer` | function | `answer(service, action, force=False, root=APP_ROOT)` | Makes the one result row of `aethdetections` for `status` or `install`. Only a holder of `admin_all_objects` learns what is on the server; every failure becomes a code and a text in the row. |
+| 591 | `main` | function | `main()` | Defines the `aethdetections` search command and hands control to Splunk's command protocol. |
+| 595 | `main.AethDetections` | class | `AethDetections(GeneratingCommand)` | Is the generating search command `aethdetections`, with the options `action` (status or install) and `force`, which installs again what is in place. |
+| 599 | `main.AethDetections.generate` | method | `generate(self)` | Yields the one row that `answer` makes for the chosen action. |
 
 
 ### aeternae_threat_hunting/bin/aeth_gate.py
@@ -663,22 +663,23 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
 | 62 | `lookups_dir` | function | `lookups_dir()` | Returns the path of the app's `lookups` folder, from SPLUNK_HOME or, without it, from the place of this script. |
-| 67 | `NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | A URL handler that refuses redirects, so a threat list is only ever taken from the address written in the code. |
-| 68 | `NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Raises HTTPError with the text "Redirect refused" instead of following the redirect. |
-| 72 | `fetch` | function | `fetch(url, limit=64 * 1024 * 1024)` | Downloads one list over https and returns its bytes. Raises ValueError for another scheme or for more than `limit` bytes (64 MB). |
-| 82 | `networks` | function | `networks(name, body)` | Reads a downloaded list, plain text or one JSON object per line, into pairs of network and note. Skips comments, malformed lines and private, loopback, reserved or multicast ranges. |
-| 114 | `write_csv` | function | `write_csv(path, header, rows)` | Writes a header and rows to a temporary file and swaps it into place. Tries for up to 20 seconds, because on Windows another process can hold the file open. |
-| 130 | `FileLock` | class | `FileLock(object)` | A lock shared between processes, made with an exclusive lock file, because the inputs of several lists run at the same time. |
-| 133 | `FileLock.__init__` | method | `__init__(self, path, timeout=120)` | Keeps the lock file's path and how many seconds to wait for it. |
-| 136 | `FileLock.__enter__` | method | `__enter__(self)` | Creates the lock file and waits while another process holds it. Removes a lock older than five minutes; raises RuntimeError when the wait runs out. |
-| 153 | `FileLock.__exit__` | method | `__exit__(self, *exc)` | Removes the lock file, and ignores one that is already gone. |
-| 160 | `rebuild_combined` | function | `rebuild_combined()` | Takes the lock and rebuilds the combined IP lookup from the cache files. Returns the number of rows. |
-| 166 | `_rebuild_combined` | function | `_rebuild_combined(d)` | Joins the cache files of all IP lists into `aeth_osint_ip.csv` with list name, category, note and time. Leaves out the ASN table and returns the row count. |
-| 179 | `UnrecognisedAnswer` | class | `UnrecognisedAnswer(ValueError)` | Error raised when a download holds no usable entry and does not look like a genuinely empty list, so the last good copy is kept. |
-| 183 | `run_list` | function | `run_list(name)` | Downloads one list and writes its lookup files: the two ASN tables for `iptoasn`, otherwise the list's cache file and the combined IP lookup. Returns the row count; raises on an answer that looks wrong or cut off. |
-| 190 | `run_list.asn_lines` | function | `asn_lines()` | Unpacks the ASN download and yields it line by line. Raises ValueError when a line, the total size or the number of lines is over its limit. |
-| 237 | `emit` | function | `emit(out, data, stanza)` | Writes the status record of one run as an `aeth:osint` event to the modular input's output stream. |
-| 242 | `main` | function | `main()` | Entry point of the modular input. Prints the scheme or runs the list of every configured stanza, and writes one status event for each, also when it failed. |
+| 73 | `ensure_tables` | function | `ensure_tables()` | Makes each of the three lookup files of the list input that is not there yet, with its column names and no rows, and returns the names it made. A file that is there is never touched, so a table another run has just written is not replaced by an empty one. |
+| 94 | `NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | A URL handler that refuses redirects, so a threat list is only ever taken from the address written in the code. |
+| 95 | `NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Raises HTTPError with the text "Redirect refused" instead of following the redirect. |
+| 99 | `fetch` | function | `fetch(url, limit=64 * 1024 * 1024)` | Downloads one list over https and returns its bytes. Raises ValueError for another scheme or for more than `limit` bytes (64 MB). |
+| 109 | `networks` | function | `networks(name, body)` | Reads a downloaded list, plain text or one JSON object per line, into pairs of network and note. Skips comments, malformed lines and private, loopback, reserved or multicast ranges. |
+| 141 | `write_csv` | function | `write_csv(path, header, rows)` | Writes a header and rows to a temporary file and swaps it into place. Tries for up to 20 seconds, because on Windows another process can hold the file open. |
+| 157 | `FileLock` | class | `FileLock(object)` | A lock shared between processes, made with an exclusive lock file, because the inputs of several lists run at the same time. |
+| 160 | `FileLock.__init__` | method | `__init__(self, path, timeout=120)` | Keeps the lock file's path and how many seconds to wait for it. |
+| 163 | `FileLock.__enter__` | method | `__enter__(self)` | Creates the lock file and waits while another process holds it. Removes a lock older than five minutes; raises RuntimeError when the wait runs out. |
+| 180 | `FileLock.__exit__` | method | `__exit__(self, *exc)` | Removes the lock file, and ignores one that is already gone. |
+| 187 | `rebuild_combined` | function | `rebuild_combined()` | Takes the lock and rebuilds the combined IP lookup from the cache files. Returns the number of rows. |
+| 193 | `_rebuild_combined` | function | `_rebuild_combined(d)` | Joins the cache files of all IP lists into `aeth_osint_ip.csv` with list name, category, note and time. Leaves out the ASN table and returns the row count. |
+| 206 | `UnrecognisedAnswer` | class | `UnrecognisedAnswer(ValueError)` | Error raised when a download holds no usable entry and does not look like a genuinely empty list, so the last good copy is kept. |
+| 210 | `run_list` | function | `run_list(name)` | Downloads one list and writes its lookup files: the two ASN tables for `iptoasn`, otherwise the list's cache file and the combined IP lookup. Returns the row count; raises on an answer that looks wrong or cut off. |
+| 217 | `run_list.asn_lines` | function | `asn_lines()` | Unpacks the ASN download and yields it line by line. Raises ValueError when a line, the total size or the number of lines is over its limit. |
+| 264 | `emit` | function | `emit(out, data, stanza)` | Writes the status record of one run as an `aeth:osint` event to the modular input's output stream. |
+| 269 | `main` | function | `main()` | Entry point of the modular input. Prints the scheme or runs the list of every configured stanza, and writes one status event for each, also when it failed. Before any list is asked for it makes the lookup files that are missing (`ensure_tables`), so that they are there also when no list can be reached. |
 
 
 ### aeternae_threat_hunting/bin/aeth_q.py
@@ -937,23 +938,23 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 51 | `NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | A URL handler that refuses redirects, so a provider's API key is never sent on to another address. |
-| 52 | `NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Raises HTTPError with the text "Redirect refused" instead of following the redirect. |
-| 56 | `get_json` | function | `get_json(url, headers, timeout=20)` | Sends one GET over https with the given headers and returns the parsed JSON answer. Raises ValueError for an address that is not https. |
-| 64 | `kind_of` | function | `kind_of(value)` | Tells what a value is: `ip` for a public address, `private` for any other address, `hash`, `domain`, or an empty string. |
-| 77 | `abuseipdb` | function | `abuseipdb(key, value, kind)` | Asks AbuseIPDB about an IP address over the last 90 days. Returns score, number of reports, usage type, provider and Tor flag; an empty dict for other kinds. |
-| 85 | `greynoise` | function | `greynoise(key, value, kind)` | Asks GreyNoise's community API about an IP address, with or without a key. Returns class, name, noise flags and last seen, or `not_seen` when the address is unknown. |
-| 98 | `virustotal` | function | `virustotal(key, value, kind)` | Asks VirusTotal about an IP address, file hash or domain. Returns the counts of malicious and suspicious verdicts, reputation, name and tags, or "not found". |
-| 113 | `shodan` | function | `shodan(key, value, kind)` | Asks Shodan about an IP address. Returns open ports, organisation, operating system and known vulnerabilities, or "no data". |
-| 131 | `AethEnrich` | class | `AethEnrich(StreamingCommand)` | The `aethenrich` streaming command, which adds threat intelligence fields to each row. Its options name the field, the value type, the providers and the limit of new lookups. |
-| 137 | `AethEnrich.prepare` | method | `prepare(self)` | Loads the provider keys, the list of wanted providers and the cache collection once per search, and resets the counters. When the cache cannot be read it notes why, and then nothing is looked up. |
-| 167 | `AethEnrich.no_cache` | method | `no_cache(exc)` | Returns why nothing is looked up after a failed read of the cache: the store does not answer, or Splunk refused. Empty when there is no cache collection at all, which stops nothing. |
-| 175 | `AethEnrich.records` | method | `records(self, ck)` | Returns what the cache holds under one key: an empty list or its one record. Raises when the answer is anything else. |
-| 179 | `AethEnrich.lookup` | method | `lookup(self, value)` | Returns the `osint_` fields for one value from memory, from the 24 hour KV cache or from the providers. Makes no lookup while the cache cannot be read, counts new lookups against the limit and reports errors in `osint_errors`. |
-| 264 | `AethEnrich.stream` | method | `stream(self, records)` | Looks up the chosen field of each record, adds the answers to the record and passes it on. Records with an empty field pass unchanged. |
+| 52 | `NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | A URL handler that refuses redirects, so a provider's API key is never sent on to another address. |
+| 53 | `NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Raises HTTPError with the text "Redirect refused" instead of following the redirect. |
+| 57 | `get_json` | function | `get_json(url, headers, timeout=20)` | Sends one GET over https with the given headers and returns the parsed JSON answer. Raises ValueError for an address that is not https. |
+| 65 | `kind_of` | function | `kind_of(value)` | Tells what a value is: `ip` for a public address, `private` for any other address, `hash`, `domain`, or an empty string. |
+| 78 | `abuseipdb` | function | `abuseipdb(key, value, kind)` | Asks AbuseIPDB about an IP address over the last 90 days. Returns score, number of reports, usage type, provider and Tor flag; an empty dict for other kinds. |
+| 86 | `greynoise` | function | `greynoise(key, value, kind)` | Asks GreyNoise's community API about an IP address, with or without a key. Returns class, name, noise flags and last seen, or `not_seen` when the address is unknown. |
+| 99 | `virustotal` | function | `virustotal(key, value, kind)` | Asks VirusTotal about an IP address, file hash or domain. Returns the counts of malicious and suspicious verdicts, reputation, name and tags, or "not found". |
+| 114 | `shodan` | function | `shodan(key, value, kind)` | Asks Shodan about an IP address. Returns open ports, organisation, operating system and known vulnerabilities, or "no data". |
+| 132 | `AethEnrich` | class | `AethEnrich(StreamingCommand)` | The `aethenrich` streaming command, which adds threat intelligence fields to each row. Its options name the field, the value type, the providers and the limit of new lookups. |
+| 138 | `AethEnrich.prepare` | method | `prepare(self)` | Loads the provider keys, the list of wanted providers and the cache collection once per search, and resets the counters. When the cache cannot be read it notes why, and then nothing is looked up. |
+| 168 | `AethEnrich.no_cache` | method | `no_cache(exc)` | Returns why nothing is looked up after a failed read of the cache: the store does not answer, or Splunk refused. Empty when there is no cache collection at all, which stops nothing. |
+| 176 | `AethEnrich.records` | method | `records(self, ck)` | Returns what the cache holds under one key: an empty list or its one record. Raises when the answer is anything else. |
+| 180 | `AethEnrich.lookup` | method | `lookup(self, value)` | Returns the `osint_` fields for one value from memory, from the 24 hour KV cache or from the providers. Makes no lookup while the cache cannot be read, counts new lookups against the limit and reports errors in `osint_errors`. |
+| 265 | `AethEnrich.stream` | method | `stream(self, records)` | Looks up the chosen field of each record, adds the answers to the record and passes it on. Records with an empty field pass unchanged. |
 
 ---
 
 [Contents](README.md) | [Back: Function encyclopedia](27-function-encyclopedia.md) | [Next: Page scripts](29-page-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 188. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

@@ -1,6 +1,6 @@
 # Command aethticket
 
-From the Aeternae SOC manual, version 0.11.0 build 187. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 188. Section numbers are the book's.
 
 ### 3.4 `aethticket`: open, comment, close and refresh tickets
 
