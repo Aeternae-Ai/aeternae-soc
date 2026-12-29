@@ -18,7 +18,7 @@
 | `.windsurfrules` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Windsurf reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `AGENTS.md` | 260 | 23,046 | `fc099c9e6198cf0a` | 2026-12-20 04:22:26 | Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built. |
 | `BRANDING.md` | 57 | 4,605 | `c0fdac5d2d12443d` | 2026-12-20 18:34:07 | States the AETERNAE service mark and logo terms that every copy of the app must keep; the source file headers point to it. |
-| `CHANGELOG.md` | 816 | 90,798 | `7ec660b01463a0e3` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
+| `CHANGELOG.md` | 831 | 92,542 | `4176d0ca6f2c8993` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
 | `CLAUDE.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `CODE_OF_CONDUCT.md` | 24 | 1,285 | `9c1443a6a5df1cde` | 2026-12-24 06:25:33 | Short rules for how contributors and users of the project treat each other. |
 | `CONTRIBUTING.md` | 79 | 6,688 | `1255c4b81aa1c7aa` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
@@ -215,7 +215,7 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `aeth_brand.json` | 89 | 7,842 | `7d221a5361e08047` | 2026-12-20 18:34:07 | SHA-256 hashes of the brand images and the mark's details that aethbrand compares the installed files with. |
-| `aeth_detections_source.json` | 9 | 363 | `f7830e3c7e755904` | 2026-12-27 23:07:39 | Names the one file of detections that belongs to this build: address, size and SHA-256. `package` writes it, and aethdetections installs no other file. |
+| `aeth_detections_source.json` | 9 | 363 | `d1b8621cc6f039e7` | 2026-12-27 23:07:39 | Names the one file of detections that belongs to this build: address, size and SHA-256. `package` writes it, and aethdetections installs no other file. |
 | `alert_actions.conf` | 64 | 5,868 | `48bbeb42e80065f0` | 2026-12-20 04:01:34 | Registers the aeth_queue alert action and its default severity, entity, rule and de-duplication settings. |
 | `app.conf` | 60 | 5,306 | `4bb0d24b9638b33f` | 2026-12-20 00:41:04 | Identifies the app to Splunk: name, label, author, version, build and Setup page. |
 | `collections.conf` | 297 | 12,354 | `99b02b83b28e362d` | 2026-12-20 04:01:34 | Defines the KV store collections that hold alerts, notes, clients, tickets, tuning, jobs and the other app state. |
@@ -224,7 +224,7 @@
 | `indexes.conf` | 49 | 5,062 | `801837ab21a56f9b` | 2026-12-20 04:01:34 | Defines the indexes aeth_audit and aeternae and how long aeth_audit keeps data. |
 | `inputs.conf` | 94 | 5,885 | `413c0301864b1320` | 2026-12-20 00:41:04 | Schedules the downloads of the free threat lists and the Okta collector script. |
 | `macros.conf` | 11,331 | 297,394 | `1018073b6e39991c` | 2026-12-20 00:41:04 | Search macros: client resolution, log source macros and imported ESCU macros that detections, pages and reports use. |
-| `props.conf` | 629 | 57,668 | `ebf2aa4318abbb3e` | 2026-12-20 00:41:04 | Parsing and search-time field rules for the app's source types and for Windows, Sysmon and web logs. |
+| `props.conf` | 633 | 58,068 | `b96d2401b156b405` | 2026-12-20 00:41:04 | Parsing and search-time field rules for the app's source types and for Windows, Sysmon and web logs. |
 | `restmap.conf` | 47 | 4,946 | `89467294dbb61350` | 2026-12-22 05:24:08 | Registers the gate REST endpoint, /services/aeth/gate, handled by aeth_gate.py. |
 | `savedsearches.conf` | 10,122 | 5,569,835 | `ef6ec6e987ff33c0` | 2026-12-20 00:41:04 | Saved searches: detection packs, scheduled upkeep jobs, the filing of held rows, and the hunting reports used by pages and analysts. |
 | `tags.conf` | 66 | 4,996 | `a8438328e5ee7e71` | 2026-12-22 18:31:42 | CIM tags for the app's event types, so that CIM data models pick up the events. |
