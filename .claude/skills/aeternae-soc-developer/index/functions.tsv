@@ -198,95 +198,95 @@ passing	aeternae_threat_hunting/appserver/static/aeth_packs.js	232	passing(e)	Te
 why	aeternae_threat_hunting/appserver/static/aeth_packs.js	234	why(e, store)	Turns an error into words: refused by Splunk, the store is still starting (only for reads of the store), an unreadable answer, no answer, or the error's own text without its full stop.
 allDone	aeternae_threat_hunting/appserver/static/aeth_packs.js	244	allDone(got)	Returns the closing sentence of "Install all packs" from the result of each pack: packs installed, detections live and parked, and every pack that failed with its reason.
 allDone.sum	aeternae_threat_hunting/appserver/static/aeth_packs.js	245	sum = function (k)	Adds up one number, such as `live` or `parked`, over the packs that were installed without an error.
-parityRows	aeternae_threat_hunting/appserver/static/aeth_packs.js	252	parityRows(m, seen)	Compares what the first-run check measured with the build's manifest. Returns one row per check with a state (`ok`, `differs` or `you`) and a sentence that explains it. What could not be read is `differs`, never `ok`.
+parityRows	aeternae_threat_hunting/appserver/static/aeth_packs.js	252	parityRows(m, seen)	Compares what the first-run check measured with the build's manifest. Returns one row per check with a state (`ok`, `differs` or `you`) and a sentence that explains it. What could not be read is `differs`, never `ok`. The Splunk row is `ok` only on a version this very build was run on; on one that only older builds were run on it says up to which build.
 parityRows.row	aeternae_threat_hunting/appserver/static/aeth_packs.js	254	row(what, state, text)	Adds one check to the first-run report: what was checked, its state and its sentence. A check whose reading failed becomes `differs` with "Could not be checked" and the reason.
-reportHead	aeternae_threat_hunting/appserver/static/aeth_packs.js	282	reportHead(good, rest, when)	Builds the line that the folded part of the first-run report shows: how many checks came out as built, and when they were made.
-reportText	aeternae_threat_hunting/appserver/static/aeth_packs.js	285	reportText(m, rows, when)	Writes the first-run report as plain text for the clipboard: a dated title, one marked line per check, and how many differ or need the reader.
-splitLead	aeternae_threat_hunting/appserver/static/aeth_packs.js	291	splitLead(text, want)	Splits a long description into `lead` (whole sentences up to the wanted length, 280 by default) and `rest`. A text that is only a little longer comes back whole.
-oktaUrlProblem	aeternae_threat_hunting/appserver/static/aeth_packs.js	300	oktaUrlProblem(u)	Returns an error sentence when an address is not a plain https address of an Okta organisation on one of the four Okta domains, or an empty string when it is.
-aloneDef	aeternae_threat_hunting/appserver/static/aeth_packs.js	307	aloneDef(def)	Rewrites a source macro definition back to plain `sourcetype=` conditions by taking out the log-name alternatives that `alongsideDef` adds.
-alongsideDef	aeternae_threat_hunting/appserver/static/aeth_packs.js	310	alongsideDef(def)	Rewrites a source macro definition so that each Windows event log is found by its source type or by its log name in `source`. Splunk's Windows add-ons rename only the source type.
-addonWrites	aeternae_threat_hunting/appserver/static/aeth_packs.js	314	addonWrites(macros, on)	Picks the app's log-source macros whose definition changes when "Work alongside" is switched on or off, and returns each with its new and its old definition.
-key	aeternae_threat_hunting/appserver/static/aeth_packs.js	321	key()	Returns the form key of this Splunk Web from the cookie `splunkweb_csrf_token_<port>`, or an empty string when there is none.
-call	aeternae_threat_hunting/appserver/static/aeth_packs.js	322	call(method, url, body, ctype)	Sends a REST request to Splunk with the CSRF header and `output_mode=json`, and returns the fetch promise. The body is form-encoded unless another content type is given.
-form	aeternae_threat_hunting/appserver/static/aeth_packs.js	325	form(o)	Encodes an object as a URL-encoded form body for a REST call.
-ok	aeternae_threat_hunting/appserver/static/aeth_packs.js	326	ok(r)	Passes a successful REST response through. For any other it throws an error that carries the HTTP status and Splunk's own message, or the status as text when there is no message.
-el	aeternae_threat_hunting/appserver/static/aeth_packs.js	327	el(tag, attrs, kids)	Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the given child nodes or strings.
-copyText	aeternae_threat_hunting/appserver/static/aeth_packs.js	334	copyText(text, btn)	Copies text to the clipboard and shows the outcome on the button for 2.5 seconds. Falls back to the browser's old copy command where the clipboard API is missing or refuses.
-copyText.done	aeternae_threat_hunting/appserver/static/aeth_packs.js	336	done(ok)	Shows "Copied" or a hint to copy by hand on the button, and puts its own text back after 2.5 seconds.
-copyText.byHand	aeternae_threat_hunting/appserver/static/aeth_packs.js	337	byHand()	Copies the text through a hidden text area and the browser's old copy command, and returns whether that worked.
-pool	aeternae_threat_hunting/appserver/static/aeth_packs.js	347	pool(items, width, job, tick)	Runs a job for each item with a limited number at the same time, and calls `tick` with the count done. Resolves to all results in order; a failed job gives `{error}` and never rejects.
-pool.next	aeternae_threat_hunting/appserver/static/aeth_packs.js	350	next()	Starts the next waiting job of the pool and calls itself when that job ends. Resolves the pool once every item is done.
-lookAgain	aeternae_threat_hunting/appserver/static/aeth_packs.js	360	lookAgain(read, times, ms)	Runs a read and, when it fails in a way that may pass, waits `ms` and tries again, up to `times` tries in all. For reads only.
-counted	aeternae_threat_hunting/appserver/static/aeth_packs.js	364	counted(row, k)	Returns a count out of a result row as a number, and throws when the row or the number is missing, so that no count is not taken for 0.
-listed	aeternae_threat_hunting/appserver/static/aeth_packs.js	366	listed(j)	Returns the entries of a REST list. Throws when there is no list, or when an empty list comes with an error message of Splunk's.
-odd	aeternae_threat_hunting/appserver/static/aeth_packs.js	372	odd()	Returns the error for an answer that arrived but does not have the form that was asked for.
-tried	aeternae_threat_hunting/appserver/static/aeth_packs.js	376	tried(ask, lead, parser, count)	Asks Splunk to parse or run one search of a pack, three tries for passing faults. Resolves to `bad` with the reason when the search itself is refused, fails, or gives nothing after 25 seconds or more; throws when Splunk is busy or gives no usable answer.
-testOne	aeternae_threat_hunting/appserver/static/aeth_packs.js	398	testOne(d)	Runs the test events of a detection on this Splunk as a one-shot search. Resolves to an empty string when it has none or they come out right, otherwise to the reason they do not; throws when Splunk gave no verdict.
-askParser	aeternae_threat_hunting/appserver/static/aeth_packs.js	407	askParser(full)	Sends a search to Splunk's parser as a POST, which Splunk 9.0.0 and 10.9 both take, and falls back to a GET only when the POST is refused as a method (405).
-checkOne	aeternae_threat_hunting/appserver/static/aeth_packs.js	413	checkOne(q)	Tries a search on this Splunk: it must parse, find nothing in one second of 1970, and return at most 10 results over the last 24 hours. Resolves to the reason it fails, or an empty string; throws when Splunk gave no verdict.
-describe	aeternae_threat_hunting/appserver/static/aeth_packs.js	434	describe(text, by)	Builds the description block of a pack: who made it, its first sentences, and the rest behind a "More about this pack" fold.
-packText	aeternae_threat_hunting/appserver/static/aeth_packs.js	441	packText(p)	Returns the description to show for an installed pack. Uses the full text shipped with the app if the versions match, and marks an old record that was cut at 600 characters.
-facts	aeternae_threat_hunting/appserver/static/aeth_packs.js	447	facts(rows)	Builds a definition list from pairs of a label and a text or node. Empty rows are skipped.
-parkedTable	aeternae_threat_hunting/appserver/static/aeth_packs.js	452	parkedTable(rows)	Builds the table of parked detections with two columns: the detection and why it was parked.
-say	aeternae_threat_hunting/appserver/static/aeth_packs.js	456	say(t, cls)	Shows a message in the status line above the list of installed packs, with an optional class for its colour.
-readButton	aeternae_threat_hunting/appserver/static/aeth_packs.js	459	readButton(line, look)	Puts the button "Read again" under a status line, or takes it away when no `look` is given. A press removes the button and runs the read once more; it writes nothing.
-readHave	aeternae_threat_hunting/appserver/static/aeth_packs.js	467	readHave()	Reads the installed packs from `aeth_packs` into `have` and marks them as read. Throws when the answer is not a list.
-needHave	aeternae_threat_hunting/appserver/static/aeth_packs.js	471	needHave()	Reads the installed packs before an install, up to six tries five seconds apart, and throws "the installed packs could not be read" with the reason when none succeeds.
-load	aeternae_threat_hunting/appserver/static/aeth_packs.js	472	load(n)	Reads the installed packs and redraws the list and the shelf. When the read fails it empties the list, says why, looks again every five seconds for about three minutes, and then offers "Read again".
-searchesOf	aeternae_threat_hunting/appserver/static/aeth_packs.js	484	searchesOf(id)	Asks Splunk for the saved searches of one pack and resolves to the names that start with `AETHP <pack id>`. An answer that is no list throws.
-removePack	aeternae_threat_hunting/appserver/static/aeth_packs.js	488	removePack(p, keepRecord, starts)	Deletes a pack's scheduled searches, its records in `aeth_pack_rules` and its own source macros, and then its `aeth_packs` record unless the caller keeps that for an update. Calls `starts` before the first deletion and stops with an error when a step fails.
-asIsNow	aeternae_threat_hunting/appserver/static/aeth_packs.js	498	asIsNow(p)	Reads the installed packs again and returns the current record of the given pack. Throws when they cannot be read or the pack is no longer among them; Remove and the on/off switch ask it first.
-setOff	aeternae_threat_hunting/appserver/static/aeth_packs.js	504	setOff(p, off)	Switches all scheduled searches of a pack off or on and stores the new state in its `aeth_packs` record. Throws the first error when a search could not be changed.
-parkedOf	aeternae_threat_hunting/appserver/static/aeth_packs.js	508	parkedOf(p, into)	Reads the parked detections of a pack from `aeth_pack_rules` and shows them with their reasons in the given element.
-draw	aeternae_threat_hunting/appserver/static/aeth_packs.js	515	draw()	Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons read the current record first, and Remove needs a second click within six seconds.
-install	aeternae_threat_hunting/appserver/static/aeth_packs.js	542	install(pack, rules, msg, btn, byItself)	Installs or updates a pack: tries every detection on this Splunk first, then takes the old version out, writes the source macros, the records in `aeth_pack_rules`, the hourly searches and the `aeth_packs` record. Changes nothing when Splunk gives no verdict or more than a few tries are too slow.
-install.defOf	aeternae_threat_hunting/appserver/static/aeth_packs.js	546	defOf(k)	Returns the search that defines one of the pack's own sources, as its macro will hold it.
-install.asTried	aeternae_threat_hunting/appserver/static/aeth_packs.js	547	asTried(q)	Replaces the pack's own source macros in a search by their definitions, so that a detection can be tried before any macro is written.
-fromShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	610	fromShelf(p, msg)	Fetches the file of a pack from the app's shelf, checks its form and installs it without a click. Resolves to the pack's name with its counts or its error.
-rd.onload	aeternae_threat_hunting/appserver/static/aeth_packs.js	621	rd.onload = function ()	Shows what the chosen pack file contains as soon as the browser has read it.
-rd.onerror	aeternae_threat_hunting/appserver/static/aeth_packs.js	622	rd.onerror = function ()	Says next to the file chooser that the chosen pack file could not be read.
-refuse	aeternae_threat_hunting/appserver/static/aeth_packs.js	626	refuse(why)	Shows "This pack cannot be installed" with the list of reasons in the preview box, next to the file chooser.
-show	aeternae_threat_hunting/appserver/static/aeth_packs.js	632	show(text)	Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet.
-readShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	656	readShelf()	Reads the index of the packs shipped with the app and returns those with a proper file name. A missing index (404) is an empty shelf; any other failure throws.
-drawShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	660	drawShelf()	Draws the shelf of shipped packs with "Install all packs" and, per pack, a button to look at it, at its update or older version, or to try its parked detections again. Without detections it says that they come first.
-wait	aeternae_threat_hunting/appserver/static/aeth_packs.js	708	wait(ms)	Returns a promise that resolves after the given number of milliseconds.
-said	aeternae_threat_hunting/appserver/static/aeth_packs.js	709	said(node, t, cls)	Writes a text with its colour class into a status line.
-soFar	aeternae_threat_hunting/appserver/static/aeth_packs.js	710	soFar(n)	Returns the end of a progress line: the seconds so far when more than four have passed, and an ellipsis.
-lock	aeternae_threat_hunting/appserver/static/aeth_packs.js	711	lock()	Shuts or opens the buttons for the detections, "Install all packs" and the first run, depending on whether one of these chains is running.
-started	aeternae_threat_hunting/appserver/static/aeth_packs.js	712	started(what)	Marks that a chain of installs (`all`, `first` or the detections) is running and shuts the buttons that could start another one.
-ended	aeternae_threat_hunting/appserver/static/aeth_packs.js	713	ended()	Marks that the running chain has ended and opens the buttons again.
-askDetections	aeternae_threat_hunting/appserver/static/aeth_packs.js	716	askDetections(what, tell)	Runs `aethdetections` as a search job with the given action, watches it and tells the seconds so far. Resolves to its result row; a failed start, a lost job or more than four minutes come back as a row with `ok` 0, a code and a text.
-askDetections.stop	aeternae_threat_hunting/appserver/static/aeth_packs.js	718	stop(code, text)	Returns an error with a code, which ends the watching of the `aethdetections` job at once.
-askDetections.read	aeternae_threat_hunting/appserver/static/aeth_packs.js	719	read(url)	Reads one Splunk address as JSON and throws on an HTTP error.
-askDetections.look	aeternae_threat_hunting/appserver/static/aeth_packs.js	720	look(job, n)	Waits, reads the state of the `aethdetections` job and, when it is done, its result row. Passes over up to five failed looks in a row; ends when the job failed or the time is over.
-known	aeternae_threat_hunting/appserver/static/aeth_packs.js	740	known(r)	Merges the answer of `aethdetections` with what was known before: old codes, errors and messages are cleared, and empty new values do not replace known ones.
-readManifest	aeternae_threat_hunting/appserver/static/aeth_packs.js	741	readManifest()	Reads the build's manifest `aeth_manifest.json` fresh from the app's static files; throws when the package has none.
-fetchDetections	aeternae_threat_hunting/appserver/static/aeth_packs.js	744	fetchDetections(more, tell)	Installs the detections through `aethdetections`, then reads the manifest again, tells the rest of Setup with the event `aeth-detections-changed`, and reloads the packs. Resolves to the command's answer.
-drawDetections	aeternae_threat_hunting/appserver/static/aeth_packs.js	755	drawDetections()	Draws the box "Detections" in Setup: their state, where the file comes from, what the button does, the way without GitHub, and the button to install, install again or look again.
-lookDetections	aeternae_threat_hunting/appserver/static/aeth_packs.js	776	lookDetections()	Asks `aethdetections` for the state of the detections, shows it and, when they are not installed, draws the shelf again.
-field	aeternae_threat_hunting/appserver/static/aeth_packs.js	796	field(label, input, hint)	Wraps an input in a label with its name above it and an optional hint under it.
-heads	aeternae_threat_hunting/appserver/static/aeth_packs.js	798	heads(list)	Builds a table head from a list of column names; text after a bar in a name becomes the CSS class of that column.
-saved	aeternae_threat_hunting/appserver/static/aeth_packs.js	809	saved(name)	Reads one record of `aeth_settings` by its name. Resolves to null only on a 404, and throws, marked as a store error, when the answer is anything but that record.
-keep	aeternae_threat_hunting/appserver/static/aeth_packs.js	814	keep(rec)	Writes a record of `aeth_settings` under its key; when Splunk says that there is none yet (404), creates it. Any other failure throws.
-relook	aeternae_threat_hunting/appserver/static/aeth_packs.js	820	relook(what, e, n, look, line)	After a failed read, sets the next look five seconds later, for about three minutes, or offers "Read again" when it is not a passing fault. Returns the sentence that says which.
-addonState	aeternae_threat_hunting/appserver/static/aeth_packs.js	828	addonState()	Finds out which of Splunk's CIM, Windows and Sysmon add-ons are installed and enabled, with their versions, and whether "Work alongside" is saved as on. Only a 404 means not installed; any other failure throws.
-setAlongside	aeternae_threat_hunting/appserver/static/aeth_packs.js	835	setAlongside(on)	Rewrites the app's Windows source macros for "Work alongside" on or off and stores the mode in the `aeth_settings` record `addons`. Resolves to the number of macros it changed; throws when the macros cannot be listed.
-drawAddons	aeternae_threat_hunting/appserver/static/aeth_packs.js	847	drawAddons(n)	Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again.
-status	aeternae_threat_hunting/appserver/static/aeth_packs.js	869	status(n)	Reads the record of the last Okta collector run from `aeth_settings` and shows its time and result under the form, or says that it has not run yet. After a failed read it says why and looks again.
-shut	aeternae_threat_hunting/appserver/static/aeth_packs.js	877	shut(yes)	Shuts or opens the Okta form: its address, its switch and its Save button.
-fill	aeternae_threat_hunting/appserver/static/aeth_packs.js	878	fill(n)	Reads the saved Okta settings into the form and opens it. When the read fails the form stays shut, so nothing can be saved over them, and the page looks again.
-settled	aeternae_threat_hunting/appserver/static/aeth_packs.js	904	settled(node, limit)	Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan.
-settled.look	aeternae_threat_hunting/appserver/static/aeth_packs.js	906	look()	Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text.
-one	aeternae_threat_hunting/appserver/static/aeth_packs.js	909	one(spl, earliest)	Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer.
-content	aeternae_threat_hunting/appserver/static/aeth_packs.js	916	content(path)	Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing.
-show	aeternae_threat_hunting/appserver/static/aeth_packs.js	919	show(m, rows, when)	Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text.
-show.table	aeternae_threat_hunting/appserver/static/aeth_packs.js	925	table(list)	Builds the table of the given first-run checks with the columns Check, Result and What was found.
-lastReport	aeternae_threat_hunting/appserver/static/aeth_packs.js	934	lastReport(n)	Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again.
-say1	aeternae_threat_hunting/appserver/static/aeth_packs.js	946	say1(t)	Shows the current step of the first-run check in the line next to its button.
-unread	aeternae_threat_hunting/appserver/static/aeth_packs.js	948	unread(rows, p)	Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there.
-storage	aeternae_threat_hunting/appserver/static/aeth_packs.js	950	storage(names, times)	Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds.
-isCim	aeternae_threat_hunting/appserver/static/aeth_packs.js	1020	isCim = function (e)	Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`.
+reportHead	aeternae_threat_hunting/appserver/static/aeth_packs.js	284	reportHead(good, rest, when)	Builds the line that the folded part of the first-run report shows: how many checks came out as built, and when they were made.
+reportText	aeternae_threat_hunting/appserver/static/aeth_packs.js	287	reportText(m, rows, when)	Writes the first-run report as plain text for the clipboard: a dated title, one marked line per check, and how many differ or need the reader.
+splitLead	aeternae_threat_hunting/appserver/static/aeth_packs.js	293	splitLead(text, want)	Splits a long description into `lead` (whole sentences up to the wanted length, 280 by default) and `rest`. A text that is only a little longer comes back whole.
+oktaUrlProblem	aeternae_threat_hunting/appserver/static/aeth_packs.js	302	oktaUrlProblem(u)	Returns an error sentence when an address is not a plain https address of an Okta organisation on one of the four Okta domains, or an empty string when it is.
+aloneDef	aeternae_threat_hunting/appserver/static/aeth_packs.js	309	aloneDef(def)	Rewrites a source macro definition back to plain `sourcetype=` conditions by taking out the log-name alternatives that `alongsideDef` adds.
+alongsideDef	aeternae_threat_hunting/appserver/static/aeth_packs.js	312	alongsideDef(def)	Rewrites a source macro definition so that each Windows event log is found by its source type or by its log name in `source`. Splunk's Windows add-ons rename only the source type.
+addonWrites	aeternae_threat_hunting/appserver/static/aeth_packs.js	316	addonWrites(macros, on)	Picks the app's log-source macros whose definition changes when "Work alongside" is switched on or off, and returns each with its new and its old definition.
+key	aeternae_threat_hunting/appserver/static/aeth_packs.js	323	key()	Returns the form key of this Splunk Web from the cookie `splunkweb_csrf_token_<port>`, or an empty string when there is none.
+call	aeternae_threat_hunting/appserver/static/aeth_packs.js	324	call(method, url, body, ctype)	Sends a REST request to Splunk with the CSRF header and `output_mode=json`, and returns the fetch promise. The body is form-encoded unless another content type is given.
+form	aeternae_threat_hunting/appserver/static/aeth_packs.js	327	form(o)	Encodes an object as a URL-encoded form body for a REST call.
+ok	aeternae_threat_hunting/appserver/static/aeth_packs.js	328	ok(r)	Passes a successful REST response through. For any other it throws an error that carries the HTTP status and Splunk's own message, or the status as text when there is no message.
+el	aeternae_threat_hunting/appserver/static/aeth_packs.js	329	el(tag, attrs, kids)	Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the given child nodes or strings.
+copyText	aeternae_threat_hunting/appserver/static/aeth_packs.js	336	copyText(text, btn)	Copies text to the clipboard and shows the outcome on the button for 2.5 seconds. Falls back to the browser's old copy command where the clipboard API is missing or refuses.
+copyText.done	aeternae_threat_hunting/appserver/static/aeth_packs.js	338	done(ok)	Shows "Copied" or a hint to copy by hand on the button, and puts its own text back after 2.5 seconds.
+copyText.byHand	aeternae_threat_hunting/appserver/static/aeth_packs.js	339	byHand()	Copies the text through a hidden text area and the browser's old copy command, and returns whether that worked.
+pool	aeternae_threat_hunting/appserver/static/aeth_packs.js	349	pool(items, width, job, tick)	Runs a job for each item with a limited number at the same time, and calls `tick` with the count done. Resolves to all results in order; a failed job gives `{error}` and never rejects.
+pool.next	aeternae_threat_hunting/appserver/static/aeth_packs.js	352	next()	Starts the next waiting job of the pool and calls itself when that job ends. Resolves the pool once every item is done.
+lookAgain	aeternae_threat_hunting/appserver/static/aeth_packs.js	362	lookAgain(read, times, ms)	Runs a read and, when it fails in a way that may pass, waits `ms` and tries again, up to `times` tries in all. For reads only.
+counted	aeternae_threat_hunting/appserver/static/aeth_packs.js	366	counted(row, k)	Returns a count out of a result row as a number, and throws when the row or the number is missing, so that no count is not taken for 0.
+listed	aeternae_threat_hunting/appserver/static/aeth_packs.js	368	listed(j)	Returns the entries of a REST list. Throws when there is no list, or when an empty list comes with an error message of Splunk's.
+odd	aeternae_threat_hunting/appserver/static/aeth_packs.js	374	odd()	Returns the error for an answer that arrived but does not have the form that was asked for.
+tried	aeternae_threat_hunting/appserver/static/aeth_packs.js	378	tried(ask, lead, parser, count)	Asks Splunk to parse or run one search of a pack, three tries for passing faults. Resolves to `bad` with the reason when the search itself is refused, fails, or gives nothing after 25 seconds or more; throws when Splunk is busy or gives no usable answer.
+testOne	aeternae_threat_hunting/appserver/static/aeth_packs.js	400	testOne(d)	Runs the test events of a detection on this Splunk as a one-shot search. Resolves to an empty string when it has none or they come out right, otherwise to the reason they do not; throws when Splunk gave no verdict.
+askParser	aeternae_threat_hunting/appserver/static/aeth_packs.js	409	askParser(full)	Sends a search to Splunk's parser as a POST, which Splunk 9.0.0 and 10.9 both take, and falls back to a GET only when the POST is refused as a method (405).
+checkOne	aeternae_threat_hunting/appserver/static/aeth_packs.js	415	checkOne(q)	Tries a search on this Splunk: it must parse, find nothing in one second of 1970, and return at most 10 results over the last 24 hours. Resolves to the reason it fails, or an empty string; throws when Splunk gave no verdict.
+describe	aeternae_threat_hunting/appserver/static/aeth_packs.js	436	describe(text, by)	Builds the description block of a pack: who made it, its first sentences, and the rest behind a "More about this pack" fold.
+packText	aeternae_threat_hunting/appserver/static/aeth_packs.js	443	packText(p)	Returns the description to show for an installed pack. Uses the full text shipped with the app if the versions match, and marks an old record that was cut at 600 characters.
+facts	aeternae_threat_hunting/appserver/static/aeth_packs.js	449	facts(rows)	Builds a definition list from pairs of a label and a text or node. Empty rows are skipped.
+parkedTable	aeternae_threat_hunting/appserver/static/aeth_packs.js	454	parkedTable(rows)	Builds the table of parked detections with two columns: the detection and why it was parked.
+say	aeternae_threat_hunting/appserver/static/aeth_packs.js	458	say(t, cls)	Shows a message in the status line above the list of installed packs, with an optional class for its colour.
+readButton	aeternae_threat_hunting/appserver/static/aeth_packs.js	461	readButton(line, look)	Puts the button "Read again" under a status line, or takes it away when no `look` is given. A press removes the button and runs the read once more; it writes nothing.
+readHave	aeternae_threat_hunting/appserver/static/aeth_packs.js	469	readHave()	Reads the installed packs from `aeth_packs` into `have` and marks them as read. Throws when the answer is not a list.
+needHave	aeternae_threat_hunting/appserver/static/aeth_packs.js	473	needHave()	Reads the installed packs before an install, up to six tries five seconds apart, and throws "the installed packs could not be read" with the reason when none succeeds.
+load	aeternae_threat_hunting/appserver/static/aeth_packs.js	474	load(n)	Reads the installed packs and redraws the list and the shelf. When the read fails it empties the list, says why, looks again every five seconds for about three minutes, and then offers "Read again".
+searchesOf	aeternae_threat_hunting/appserver/static/aeth_packs.js	486	searchesOf(id)	Asks Splunk for the saved searches of one pack and resolves to the names that start with `AETHP <pack id>`. An answer that is no list throws.
+removePack	aeternae_threat_hunting/appserver/static/aeth_packs.js	490	removePack(p, keepRecord, starts)	Deletes a pack's scheduled searches, its records in `aeth_pack_rules` and its own source macros, and then its `aeth_packs` record unless the caller keeps that for an update. Calls `starts` before the first deletion and stops with an error when a step fails.
+asIsNow	aeternae_threat_hunting/appserver/static/aeth_packs.js	500	asIsNow(p)	Reads the installed packs again and returns the current record of the given pack. Throws when they cannot be read or the pack is no longer among them; Remove and the on/off switch ask it first.
+setOff	aeternae_threat_hunting/appserver/static/aeth_packs.js	506	setOff(p, off)	Switches all scheduled searches of a pack off or on and stores the new state in its `aeth_packs` record. Throws the first error when a search could not be changed.
+parkedOf	aeternae_threat_hunting/appserver/static/aeth_packs.js	510	parkedOf(p, into)	Reads the parked detections of a pack from `aeth_pack_rules` and shows them with their reasons in the given element.
+draw	aeternae_threat_hunting/appserver/static/aeth_packs.js	517	draw()	Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons read the current record first, and Remove needs a second click within six seconds.
+install	aeternae_threat_hunting/appserver/static/aeth_packs.js	544	install(pack, rules, msg, btn, byItself)	Installs or updates a pack: tries every detection on this Splunk first, then takes the old version out, writes the source macros, the records in `aeth_pack_rules`, the hourly searches and the `aeth_packs` record. Changes nothing when Splunk gives no verdict or more than a few tries are too slow.
+install.defOf	aeternae_threat_hunting/appserver/static/aeth_packs.js	548	defOf(k)	Returns the search that defines one of the pack's own sources, as its macro will hold it.
+install.asTried	aeternae_threat_hunting/appserver/static/aeth_packs.js	549	asTried(q)	Replaces the pack's own source macros in a search by their definitions, so that a detection can be tried before any macro is written.
+fromShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	612	fromShelf(p, msg)	Fetches the file of a pack from the app's shelf, checks its form and installs it without a click. Resolves to the pack's name with its counts or its error.
+rd.onload	aeternae_threat_hunting/appserver/static/aeth_packs.js	623	rd.onload = function ()	Shows what the chosen pack file contains as soon as the browser has read it.
+rd.onerror	aeternae_threat_hunting/appserver/static/aeth_packs.js	624	rd.onerror = function ()	Says next to the file chooser that the chosen pack file could not be read.
+refuse	aeternae_threat_hunting/appserver/static/aeth_packs.js	628	refuse(why)	Shows "This pack cannot be installed" with the list of reasons in the preview box, next to the file chooser.
+show	aeternae_threat_hunting/appserver/static/aeth_packs.js	634	show(text)	Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet.
+readShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	658	readShelf()	Reads the index of the packs shipped with the app and returns those with a proper file name. A missing index (404) is an empty shelf; any other failure throws.
+drawShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	662	drawShelf()	Draws the shelf of shipped packs with "Install all packs" and, per pack, a button to look at it, at its update or older version, or to try its parked detections again. Without detections it says that they come first.
+wait	aeternae_threat_hunting/appserver/static/aeth_packs.js	710	wait(ms)	Returns a promise that resolves after the given number of milliseconds.
+said	aeternae_threat_hunting/appserver/static/aeth_packs.js	711	said(node, t, cls)	Writes a text with its colour class into a status line.
+soFar	aeternae_threat_hunting/appserver/static/aeth_packs.js	712	soFar(n)	Returns the end of a progress line: the seconds so far when more than four have passed, and an ellipsis.
+lock	aeternae_threat_hunting/appserver/static/aeth_packs.js	713	lock()	Shuts or opens the buttons for the detections, "Install all packs" and the first run, depending on whether one of these chains is running.
+started	aeternae_threat_hunting/appserver/static/aeth_packs.js	714	started(what)	Marks that a chain of installs (`all`, `first` or the detections) is running and shuts the buttons that could start another one.
+ended	aeternae_threat_hunting/appserver/static/aeth_packs.js	715	ended()	Marks that the running chain has ended and opens the buttons again.
+askDetections	aeternae_threat_hunting/appserver/static/aeth_packs.js	718	askDetections(what, tell)	Runs `aethdetections` as a search job with the given action, watches it and tells the seconds so far. Resolves to its result row; a failed start, a lost job or more than four minutes come back as a row with `ok` 0, a code and a text.
+askDetections.stop	aeternae_threat_hunting/appserver/static/aeth_packs.js	720	stop(code, text)	Returns an error with a code, which ends the watching of the `aethdetections` job at once.
+askDetections.read	aeternae_threat_hunting/appserver/static/aeth_packs.js	721	read(url)	Reads one Splunk address as JSON and throws on an HTTP error.
+askDetections.look	aeternae_threat_hunting/appserver/static/aeth_packs.js	722	look(job, n)	Waits, reads the state of the `aethdetections` job and, when it is done, its result row. Passes over up to five failed looks in a row; ends when the job failed or the time is over.
+known	aeternae_threat_hunting/appserver/static/aeth_packs.js	742	known(r)	Merges the answer of `aethdetections` with what was known before: old codes, errors and messages are cleared, and empty new values do not replace known ones.
+readManifest	aeternae_threat_hunting/appserver/static/aeth_packs.js	743	readManifest()	Reads the build's manifest `aeth_manifest.json` fresh from the app's static files; throws when the package has none.
+fetchDetections	aeternae_threat_hunting/appserver/static/aeth_packs.js	746	fetchDetections(more, tell)	Installs the detections through `aethdetections`, then reads the manifest again, tells the rest of Setup with the event `aeth-detections-changed`, and reloads the packs. Resolves to the command's answer.
+drawDetections	aeternae_threat_hunting/appserver/static/aeth_packs.js	757	drawDetections()	Draws the box "Detections" in Setup: their state, where the file comes from, what the button does, the way without GitHub, and the button to install, install again or look again.
+lookDetections	aeternae_threat_hunting/appserver/static/aeth_packs.js	778	lookDetections()	Asks `aethdetections` for the state of the detections, shows it and, when they are not installed, draws the shelf again.
+field	aeternae_threat_hunting/appserver/static/aeth_packs.js	798	field(label, input, hint)	Wraps an input in a label with its name above it and an optional hint under it.
+heads	aeternae_threat_hunting/appserver/static/aeth_packs.js	800	heads(list)	Builds a table head from a list of column names; text after a bar in a name becomes the CSS class of that column.
+saved	aeternae_threat_hunting/appserver/static/aeth_packs.js	811	saved(name)	Reads one record of `aeth_settings` by its name. Resolves to null only on a 404, and throws, marked as a store error, when the answer is anything but that record.
+keep	aeternae_threat_hunting/appserver/static/aeth_packs.js	816	keep(rec)	Writes a record of `aeth_settings` under its key; when Splunk says that there is none yet (404), creates it. Any other failure throws.
+relook	aeternae_threat_hunting/appserver/static/aeth_packs.js	822	relook(what, e, n, look, line)	After a failed read, sets the next look five seconds later, for about three minutes, or offers "Read again" when it is not a passing fault. Returns the sentence that says which.
+addonState	aeternae_threat_hunting/appserver/static/aeth_packs.js	830	addonState()	Finds out which of Splunk's CIM, Windows and Sysmon add-ons are installed and enabled, with their versions, and whether "Work alongside" is saved as on. Only a 404 means not installed; any other failure throws.
+setAlongside	aeternae_threat_hunting/appserver/static/aeth_packs.js	837	setAlongside(on)	Rewrites the app's Windows source macros for "Work alongside" on or off and stores the mode in the `aeth_settings` record `addons`. Resolves to the number of macros it changed; throws when the macros cannot be listed.
+drawAddons	aeternae_threat_hunting/appserver/static/aeth_packs.js	849	drawAddons(n)	Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again.
+status	aeternae_threat_hunting/appserver/static/aeth_packs.js	871	status(n)	Reads the record of the last Okta collector run from `aeth_settings` and shows its time and result under the form, or says that it has not run yet. After a failed read it says why and looks again.
+shut	aeternae_threat_hunting/appserver/static/aeth_packs.js	879	shut(yes)	Shuts or opens the Okta form: its address, its switch and its Save button.
+fill	aeternae_threat_hunting/appserver/static/aeth_packs.js	880	fill(n)	Reads the saved Okta settings into the form and opens it. When the read fails the form stays shut, so nothing can be saved over them, and the page looks again.
+settled	aeternae_threat_hunting/appserver/static/aeth_packs.js	906	settled(node, limit)	Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan.
+settled.look	aeternae_threat_hunting/appserver/static/aeth_packs.js	908	look()	Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text.
+one	aeternae_threat_hunting/appserver/static/aeth_packs.js	911	one(spl, earliest)	Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer.
+content	aeternae_threat_hunting/appserver/static/aeth_packs.js	918	content(path)	Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing.
+show	aeternae_threat_hunting/appserver/static/aeth_packs.js	921	show(m, rows, when)	Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text.
+show.table	aeternae_threat_hunting/appserver/static/aeth_packs.js	927	table(list)	Builds the table of the given first-run checks with the columns Check, Result and What was found.
+lastReport	aeternae_threat_hunting/appserver/static/aeth_packs.js	936	lastReport(n)	Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again.
+say1	aeternae_threat_hunting/appserver/static/aeth_packs.js	948	say1(t)	Shows the current step of the first-run check in the line next to its button.
+unread	aeternae_threat_hunting/appserver/static/aeth_packs.js	950	unread(rows, p)	Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there.
+storage	aeternae_threat_hunting/appserver/static/aeth_packs.js	952	storage(names, times)	Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds.
+isCim	aeternae_threat_hunting/appserver/static/aeth_packs.js	1022	isCim = function (e)	Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`.
 formKey	aeternae_threat_hunting/appserver/static/aeth_triage.js	45	formKey()	Returns Splunk's form key for write requests, from `Splunk.util.getFormKey` or else from the `splunkweb_csrf_token` cookie of the current port.
 req	aeternae_threat_hunting/appserver/static/aeth_triage.js	51	req(method, url, body, type)	Sends a request to Splunk, through the gate when it applies, with the form key and session cookie; refuses redirects. Resolves to JSON or plain text; an HTTP error is thrown with its status.
 el	aeternae_threat_hunting/appserver/static/aeth_triage.js	62	el(tag, attrs, kids)	Creates an HTML element with attributes, `text` content and `on` event listeners, and appends the children; strings become text nodes and empty children are skipped.
@@ -1887,7 +1887,7 @@ apply_overrides	pipeline/aeth_pipeline/build.py	559	apply_overrides(rows, valida
 write_source_fields	pipeline/aeth_pipeline/build.py	605	write_source_fields(rows, validation, app_dir)	Writes `lookups/aeth_source_fields.csv`: for each source, the fields its shipped rules filter on and how many rules use each. Returns the number of pairs.
 write_known_data	pipeline/aeth_pipeline/build.py	625	write_known_data(app_dir, security_content)	Writes `lookups/aeth_known_data.csv` from Security Content's data source files: per source type the add-on and field names. Setup uses it to recognise unknown data; returns the row count.
 write_brand	pipeline/aeth_pipeline/build.py	656	write_brand(app_dir)	Writes `default/aeth_brand.json` with the SHA-256 of every logo and brand file in the app, but only when the content changed, because the newest file gives a package its time. Returns the hashes.
-write_manifest	pipeline/aeth_pipeline/build.py	675	write_manifest(app_dir, detections, live, pack_searches)	Writes `aeth_manifest.json` with version, build, detection counts, pack count, collections and the Splunk versions the app was run on. Setup compares an install with it.
+write_manifest	pipeline/aeth_pipeline/build.py	675	write_manifest(app_dir, detections, live, pack_searches)	Writes `aeth_manifest.json` with version, build, detection counts, pack count, collections, the Splunk version this build was run on (`tested`) and the one the builds up to 180 were run on (`tested_before`). Setup compares an install with it.
 severity	pipeline/aeth_pipeline/escu_import.py	159	severity(doc)	Returns the severity of an ESCU detection: critical for a score of 70 or more, otherwise by its type.
 load_macros	pipeline/aeth_pipeline/escu_import.py	174	load_macros(root)	Reads all macro files of Security Content. Returns a dict from macro name, with its argument count, to definition and arguments.
 rename_macros	pipeline/aeth_pipeline/escu_import.py	185	rename_macros(spl)	Gives every macro in a search the app's own prefix: `aeth_escu_src_` for a data source, `aeth_escu_` for the rest.
@@ -1940,13 +1940,13 @@ write_tar	pipeline/aeth_pipeline/package.py	260	write_tar(files, out, top, mode=
 app_files	pipeline/aeth_pipeline/package.py	267	app_files(app_dir, root=ROOT)	Collects what goes into the app package: the wanted app files, the notices, the licence and the third-party licence texts.
 write_app	pipeline/aeth_pipeline/package.py	279	write_app(app_dir, out, root=ROOT, when=None)	Writes the installable app package, with the file that names its detections, and returns its path. Ends the program when a notice or the licence texts are missing.
 release_name	pipeline/aeth_pipeline/package.py	316	release_name(app_conf)	Reads version and build out of the text of `default/app.conf` and returns them with the name that the files of a release begin with. Ends the program when one is missing.
-first_line	pipeline/aeth_pipeline/package.py	323	first_line(data)	Returns the first line of a file's bytes with its line break: the column names of a CSV.
-is_detections	pipeline/aeth_pipeline/package.py	327	is_detections(name)	Tells whether a file of the package belongs to the detections: the catalogue, the searches, the manifest, the shelf of packs and the ESCU lookups.
-detections_tar	pipeline/aeth_pipeline/package.py	332	detections_tar(files, when)	Returns the bytes of the package with the detections alone and the number of files in it, licences and notice included. Both `package` and `split` use it, so that the checksum and the file cannot differ.
-write_source	pipeline/aeth_pipeline/package.py	339	write_source(app_dir, files, when)	Writes `default/aeth_detections_source.json`: name, size, SHA-256 and address of the one file of detections that belongs to this build. Returns its path.
-without_detections	pipeline/aeth_pipeline/package.py	350	without_detections(files)	Returns the files of an app without its detections: lookups with their column names only, no pack searches, an empty shelf, and a manifest with zero counts and the place where the detections are.
-split	pipeline/aeth_pipeline/package.py	368	split(src, without, tests, bare=None, detections=None)	Writes the smaller packages out of a whole one: without tests, tests alone and, when asked for, without detections and detections alone. Ends the program before writing when the package lacks the licence or a needed file. Returns each file's SHA-256.
-release	pipeline/aeth_pipeline/package.py	396	release(src, folder)	Writes the five files of a release under their published names, with `SHA256SUMS.txt`. Ends the program when the detections are not the file that the package names, because Setup would refuse them.
+first_line	pipeline/aeth_pipeline/package.py	323	first_line(data)	Returns the first line of a file's bytes with its line break: the column names of a CSV. A file that is one line without a line break is returned whole; up to build 185 it came out empty.
+is_detections	pipeline/aeth_pipeline/package.py	330	is_detections(name)	Tells whether a file of the package belongs to the detections: the catalogue, the searches, the manifest, the shelf of packs and the ESCU lookups.
+detections_tar	pipeline/aeth_pipeline/package.py	335	detections_tar(files, when)	Returns the bytes of the package with the detections alone and the number of files in it, licences and notice included. Both `package` and `split` use it, so that the checksum and the file cannot differ.
+write_source	pipeline/aeth_pipeline/package.py	342	write_source(app_dir, files, when)	Writes `default/aeth_detections_source.json`: name, size, SHA-256 and address of the one file of detections that belongs to this build. Returns its path.
+without_detections	pipeline/aeth_pipeline/package.py	353	without_detections(files)	Returns the files of an app without its detections: lookups with their column names only, no pack searches, an empty shelf, and a manifest with zero counts and the place where the detections are.
+split	pipeline/aeth_pipeline/package.py	371	split(src, without, tests, bare=None, detections=None)	Writes the smaller packages out of a whole one: without tests, tests alone and, when asked for, without detections and detections alone. Ends the program before writing when the package lacks the licence or a needed file. Returns each file's SHA-256.
+release	pipeline/aeth_pipeline/package.py	399	release(src, folder)	Writes the five files of a release under their published names, with `SHA256SUMS.txt`. Ends the program when the detections are not the file that the package names, because Setup would refuse them.
 balanced	pipeline/aeth_pipeline/packs.py	42	balanced(q)	Returns True when the square brackets and double quotes of a search are paired.
 mitre_list	pipeline/aeth_pipeline/packs.py	61	mitre_list(m)	Turns a list or a comma-separated text of ATT&CK techniques into a list of upper-case ids.
 detection_problem	pipeline/aeth_pipeline/packs.py	70	detection_problem(pack, d, seen)	Checks one detection of a pack: id, title, severity, techniques, search, blanks to fill in, source and tests. Returns the first problem as text, or an empty string.
@@ -2248,10 +2248,13 @@ roles_wrong	tests/test_check_app.py	89	roles_wrong(text)	Runs the app checker ov
 roles_wrong.C.read_app	tests/test_check_app.py	90	C.read_app = lambda path	Gives the checker the app's files with the changed permissions file among them.
 updates_wrong	tests/test_check_app.py	112	updates_wrong(text)	Runs the app checker over the app with another `app.conf` and returns the errors about `check_for_updates`.
 updates_wrong.C.read_app	tests/test_check_app.py	113	C.read_app = lambda path	Gives the checker the app's files with the changed `app.conf` among them.
-rest_names	tests/test_check_app.py	133	rest_names(changed=None)	Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API.
-rest_names.C.read_app	tests/test_check_app.py	134	C.read_app = lambda path	Gives the checker the app's files with the replaced ones among them.
-source	tests/test_check_app.py	154	source(doc, gone=False)	Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors.
-source.C.read_app	tests/test_check_app.py	155	C.read_app = lambda path	Gives the checker the app's files with this file replaced or left out.
+said	tests/test_check_app.py	122	said(change, word)	Runs the app checker over the app with some files changed, added or taken out and returns the errors that hold a given word.
+said.C.read_app	tests/test_check_app.py	125	C.read_app = lambda path	Gives the checker the app's files with the changes among them.
+C.read_app	tests/test_check_app.py	149	C.read_app = lambda path	Gives the checker the app's files as they are again, after the tests that changed them.
+rest_names	tests/test_check_app.py	164	rest_names(changed=None)	Runs the app checker over the app with some files replaced and returns the errors about setting names of the REST API.
+rest_names.C.read_app	tests/test_check_app.py	165	C.read_app = lambda path	Gives the checker the app's files with the replaced ones among them.
+source	tests/test_check_app.py	185	source(doc, gone=False)	Runs the app checker over the app with another file that names the detections, or without that file, and returns all errors.
+source.C.read_app	tests/test_check_app.py	186	C.read_app = lambda path	Gives the checker the app's files with this file replaced or left out.
 take	tests/test_data.py	41	take = lambda *a, **k	Returns the row numbers one batch would take from the small manifest, and the reason it stops.
 Sp	tests/test_data.py	51	Sp	Stands in for Splunk in the test data installer: saved state, licence use, index creation, file hand-over and a file that stays 'being read' for some checks.
 Sp.__init__	tests/test_data.py	52	__init__(self, used=0, quota=10 * GB, slow=0, state=None)	Sets used and daily licence bytes, how many times a file is reported as still read, and the starting installer state.
@@ -2450,59 +2453,60 @@ one	tests/test_discover.js	1429	one = function (f)	Applies one change to the fir
 withTests	tests/test_discover.js	1473	withTests = function (f)	Gives the first detection a test event, applies one change and returns that rule's problem.
 ph	tests/test_discover.js	1489	ph = function q	Returns what the pack check says about one search, to test the rule for blanks.
 st	tests/test_discover.js	1529	st = function (o)	Returns the health page's state per check for a changed set of facts.
-stc	tests/test_discover.js	1553	stc = function (o)	Returns the health page's rows by check name for a manifest that has data-model detections.
-vals	tests/test_discover.js	1626	vals = function r	Returns the option values of the model list rows.
-name	tests/test_discover.js	1636	name = function p	Returns the provider's name in capitals, as a stand-in for the names Setup shows.
-provs	tests/test_discover.js	1648	provs = function t	Returns the provider ids of a `<select>`, to compare the two provider lists in Setup.
-part	tests/test_discover.js	1667	part = function (src, a, b)	Cuts the text between two named markers out of a script.
-no	tests/test_discover.js	1725	no = function (code, error)	Makes the answer row of a failed detections install with a code and an error text.
-packFile	tests/test_discover.js	1743	packFile = function id	Makes a small valid pack file with one detection.
-page	tests/test_discover.js	1747	page(w)	Loads the real packs script into a fake page with a small DOM, a Splunk of prepared answers and a clock of its own. Returns handles to press buttons, let time pass and read texts.
-page.job	tests/test_discover.js	1748	job = function ()	Answers nothing special for a look at a job, unless a test gives its own.
-page.Node	tests/test_discover.js	1750	Node	A small stand-in for a page element.
-page.Node.constructor	tests/test_discover.js	1750	constructor(t)	Sets the tag and empty children, attributes, styles and handlers.
-page.Node.className	tests/test_discover.js	1751	className()	Returns the class of the element.
-page.Node.className	tests/test_discover.js	1751	className(v)	Sets the class of the element.
-page.Node.firstChild	tests/test_discover.js	1751	firstChild()	Returns the first child, or null.
-page.Node.nextSibling	tests/test_discover.js	1751	nextSibling()	Returns the element after this one in its parent, or null.
-page.Node.textContent	tests/test_discover.js	1752	textContent(v)	Replaces the children by a text.
-page.Node.textContent	tests/test_discover.js	1752	textContent()	Returns the text of the element and all its children.
-page.Node.setAttribute	tests/test_discover.js	1753	setAttribute(k, v)	Sets an attribute as text.
-page.Node.getAttribute	tests/test_discover.js	1753	getAttribute(k)	Returns an attribute, or null.
-page.Node.take	tests/test_discover.js	1753	take(c)	Takes a child away from its old parent and makes this element its parent.
-page.Node.appendChild	tests/test_discover.js	1754	appendChild(c)	Adds a child at the end.
-page.Node.insertBefore	tests/test_discover.js	1754	insertBefore(c, b)	Puts a child before another one, or at the end when that one is not there.
-page.Node.addEventListener	tests/test_discover.js	1755	addEventListener(e, fn)	Keeps one handler for each event.
-page.Node.click	tests/test_discover.js	1755	click()	Runs the click handler unless the element is disabled.
-page.Node.click.preventDefault	tests/test_discover.js	1755	preventDefault()	Does nothing in place of stopping the browser's default action.
-page.Node.all	tests/test_discover.js	1755	all()	Returns all elements below this one.
-page.Node.querySelector	tests/test_discover.js	1756	querySelector(q)	Finds the first element below with a class.
-page.by	tests/test_discover.js	1758	by = function id	Finds an element of the fake page by its id.
-page.createElement	tests/test_discover.js	1759	createElement = function t	Makes a fake element.
-page.createTextNode	tests/test_discover.js	1759	createTextNode = function t	Makes a fake text node.
-page.querySelectorAll	tests/test_discover.js	1759	querySelectorAll = function ()	Finds nothing.
-page.dispatchEvent	tests/test_discover.js	1759	dispatchEvent = function e	Notes the name of an event sent to the page.
-page.answer	tests/test_discover.js	1760	answer = function (u, method, b)	Plays Splunk for the packs script: manifest, shelf, pack files, search jobs, installed packs, saved searches and server facts, with what the test wants to fail.
-page.fetch	tests/test_discover.js	1780	fetch = function (u, o)	Fake `fetch`: checks that no address carries `output_mode` twice or a search in a GET, and gives the answer of `answer`.
-page.fetch.text	tests/test_discover.js	1784	text = function ()	Gives the answer as text.
-page.fetch.json	tests/test_discover.js	1784	json = function ()	Gives the answer as parsed JSON.
-page.later	tests/test_discover.js	1786	later = function (fn, ms)	Fake `setTimeout`: notes when the function is due on the test's clock.
-page.now	tests/test_discover.js	1786	now()	Gives the time of the test's clock.
-page.constructor	tests/test_discover.js	1787	constructor(t)	Stand-in for `CustomEvent`: keeps the name.
-page.quiet	tests/test_discover.js	1788	quiet = function ()	Lets all promises that are ready run.
-page.run	tests/test_discover.js	1790	run = function (ms, until)	Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds.
-page.button	tests/test_discover.js	1791	button = function t	Finds a visible button by its text.
-page.text	tests/test_discover.js	1791	text = function id	Returns the text of the element with an id.
-page.now	tests/test_discover.js	1792	now = function ()	Returns the time of the test's clock.
-page.press	tests/test_discover.js	1792	press = function t	Presses a button by its text; fails when it is missing or switched off.
-page.p.idle	tests/test_discover.js	1793	p.idle = function ()	Lets time pass until the button of the first run can be pressed again.
-page.p.report	tests/test_discover.js	1794	p.report = function ()	Returns the table of the first-run report as an object, state and text by the name of the check.
-job	tests/test_discover.js	1816	job = function (q, n)	Loses the first looks at the install job, then answers 503, then "not done", and in the end lets it finish.
-job	tests/test_discover.js	1817	job = function q	Loses every look at the install job, so that the page has to say that it may still be running.
-job	tests/test_discover.js	1818	job = function q	Says for ever that the install job is not done, so that the page gives up after four minutes.
-job	tests/test_discover.js	1819	job = function q	Says that the install job failed for want of memory.
-job	tests/test_discover.js	1827	job = function q	Loses every look at the install job during "Install all packs".
-rec	tests/test_discover.js	1831	rec = function (id, version)	Makes the record of an installed pack with a given version.
+said	tests/test_discover.js	1545	said = function (v)	Returns the Splunk row of the first-run report for a given Splunk version.
+stc	tests/test_discover.js	1559	stc = function (o)	Returns the health page's rows by check name for a manifest that has data-model detections.
+vals	tests/test_discover.js	1632	vals = function r	Returns the option values of the model list rows.
+name	tests/test_discover.js	1642	name = function p	Returns the provider's name in capitals, as a stand-in for the names Setup shows.
+provs	tests/test_discover.js	1654	provs = function t	Returns the provider ids of a `<select>`, to compare the two provider lists in Setup.
+part	tests/test_discover.js	1673	part = function (src, a, b)	Cuts the text between two named markers out of a script.
+no	tests/test_discover.js	1731	no = function (code, error)	Makes the answer row of a failed detections install with a code and an error text.
+packFile	tests/test_discover.js	1749	packFile = function id	Makes a small valid pack file with one detection.
+page	tests/test_discover.js	1753	page(w)	Loads the real packs script into a fake page with a small DOM, a Splunk of prepared answers and a clock of its own. Returns handles to press buttons, let time pass and read texts.
+page.job	tests/test_discover.js	1754	job = function ()	Answers nothing special for a look at a job, unless a test gives its own.
+page.Node	tests/test_discover.js	1756	Node	A small stand-in for a page element.
+page.Node.constructor	tests/test_discover.js	1756	constructor(t)	Sets the tag and empty children, attributes, styles and handlers.
+page.Node.className	tests/test_discover.js	1757	className()	Returns the class of the element.
+page.Node.className	tests/test_discover.js	1757	className(v)	Sets the class of the element.
+page.Node.firstChild	tests/test_discover.js	1757	firstChild()	Returns the first child, or null.
+page.Node.nextSibling	tests/test_discover.js	1757	nextSibling()	Returns the element after this one in its parent, or null.
+page.Node.textContent	tests/test_discover.js	1758	textContent(v)	Replaces the children by a text.
+page.Node.textContent	tests/test_discover.js	1758	textContent()	Returns the text of the element and all its children.
+page.Node.setAttribute	tests/test_discover.js	1759	setAttribute(k, v)	Sets an attribute as text.
+page.Node.getAttribute	tests/test_discover.js	1759	getAttribute(k)	Returns an attribute, or null.
+page.Node.take	tests/test_discover.js	1759	take(c)	Takes a child away from its old parent and makes this element its parent.
+page.Node.appendChild	tests/test_discover.js	1760	appendChild(c)	Adds a child at the end.
+page.Node.insertBefore	tests/test_discover.js	1760	insertBefore(c, b)	Puts a child before another one, or at the end when that one is not there.
+page.Node.addEventListener	tests/test_discover.js	1761	addEventListener(e, fn)	Keeps one handler for each event.
+page.Node.click	tests/test_discover.js	1761	click()	Runs the click handler unless the element is disabled.
+page.Node.click.preventDefault	tests/test_discover.js	1761	preventDefault()	Does nothing in place of stopping the browser's default action.
+page.Node.all	tests/test_discover.js	1761	all()	Returns all elements below this one.
+page.Node.querySelector	tests/test_discover.js	1762	querySelector(q)	Finds the first element below with a class.
+page.by	tests/test_discover.js	1764	by = function id	Finds an element of the fake page by its id.
+page.createElement	tests/test_discover.js	1765	createElement = function t	Makes a fake element.
+page.createTextNode	tests/test_discover.js	1765	createTextNode = function t	Makes a fake text node.
+page.querySelectorAll	tests/test_discover.js	1765	querySelectorAll = function ()	Finds nothing.
+page.dispatchEvent	tests/test_discover.js	1765	dispatchEvent = function e	Notes the name of an event sent to the page.
+page.answer	tests/test_discover.js	1766	answer = function (u, method, b)	Plays Splunk for the packs script: manifest, shelf, pack files, search jobs, installed packs, saved searches and server facts, with what the test wants to fail.
+page.fetch	tests/test_discover.js	1786	fetch = function (u, o)	Fake `fetch`: checks that no address carries `output_mode` twice or a search in a GET, and gives the answer of `answer`.
+page.fetch.text	tests/test_discover.js	1790	text = function ()	Gives the answer as text.
+page.fetch.json	tests/test_discover.js	1790	json = function ()	Gives the answer as parsed JSON.
+page.later	tests/test_discover.js	1792	later = function (fn, ms)	Fake `setTimeout`: notes when the function is due on the test's clock.
+page.now	tests/test_discover.js	1792	now()	Gives the time of the test's clock.
+page.constructor	tests/test_discover.js	1793	constructor(t)	Stand-in for `CustomEvent`: keeps the name.
+page.quiet	tests/test_discover.js	1794	quiet = function ()	Lets all promises that are ready run.
+page.run	tests/test_discover.js	1796	run = function (ms, until)	Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds.
+page.button	tests/test_discover.js	1797	button = function t	Finds a visible button by its text.
+page.text	tests/test_discover.js	1797	text = function id	Returns the text of the element with an id.
+page.now	tests/test_discover.js	1798	now = function ()	Returns the time of the test's clock.
+page.press	tests/test_discover.js	1798	press = function t	Presses a button by its text; fails when it is missing or switched off.
+page.p.idle	tests/test_discover.js	1799	p.idle = function ()	Lets time pass until the button of the first run can be pressed again.
+page.p.report	tests/test_discover.js	1800	p.report = function ()	Returns the table of the first-run report as an object, state and text by the name of the check.
+job	tests/test_discover.js	1822	job = function (q, n)	Loses the first looks at the install job, then answers 503, then "not done", and in the end lets it finish.
+job	tests/test_discover.js	1823	job = function q	Loses every look at the install job, so that the page has to say that it may still be running.
+job	tests/test_discover.js	1824	job = function q	Says for ever that the install job is not done, so that the page gives up after four minutes.
+job	tests/test_discover.js	1825	job = function q	Says that the install job failed for want of memory.
+job	tests/test_discover.js	1833	job = function q	Loses every look at the install job during "Install all packs".
+rec	tests/test_discover.js	1837	rec = function (id, version)	Makes the record of an installed pack with a given version.
 logged	tests/test_fixpass.py	43	logged()	Captures standard error while a queue helper is called directly and yields the buffer, then restores it.
 volume	tests/test_fixpass.py	50	volume(**cols)	Points the queue action at the fake REST-level Splunk of the volume test and resets its collections to those given.
 test_q1_one_clients_entity_cannot_take_another_clients_key	tests/test_fixpass.py	61	test_q1_one_clients_entity_cannot_take_another_clients_key()	Tests that a bar in a site entity name cannot make the same dedupe key as another client's entity.
@@ -3620,11 +3624,13 @@ read_app	tools/check_app.py	54	read_app(path)	Reads an app folder or package int
 python_required	tools/check_app.py	76	python_required(kv)	Returns what is wrong with the `python.required` of a stanza that runs a script: missing, an unknown version, or neither 3.13 nor 3.14. Empty when nothing is.
 stanzas	tools/check_app.py	86	stanzas(text, faults=None)	Parses a conf file into a list of stanzas with their settings and line numbers. Raises ValueError for a line that is no setting, and notes in `faults` a stanza or key that stands twice and a blank after a line's last backslash.
 detections_source	tools/check_app.py	114	detections_source(files, build, version)	Returns what is wrong with the file that names the download of the detections: missing, damaged, unknown or missing keys, odd values, or another build or version than `app.conf`.
-png_size	tools/check_app.py	133	png_size(data)	Returns width and height from the header of a PNG file, or None when the data is not a PNG.
-check	tools/check_app.py	137	check(path)	Checks an app against the rules Splunk's AppInspect applies, and one of Splunkbase's upload page: files, conf files, version, Python versions, scripts, inputs, indexes, pages, icons, paths, the file that names the detections, that `app.conf` does not switch `check_for_updates` off, and that a list of roles on a line of the key `access` in the permissions names `admin` and `sc_admin` together or neither. Returns a list of errors and notes.
-check.err	tools/check_app.py	140	err = lambda m	Adds one finding of the level `error`, which makes the check fail.
-check.note	tools/check_app.py	140	note = lambda m	Adds one finding of the level `note`, which a person has to judge.
-check.text	tools/check_app.py	142	text = lambda rel	Returns the contents of one file of the app as text.
-check.get	tools/check_app.py	174	get = lambda s, k	Returns one setting from `app.conf`, or an empty string when it is not set.
-check.scripted	tools/check_app.py	213	scripted = lambda s	Returns True when an inputs stanza is a scripted input, which starts with `script://`.
-main	tools/check_app.py	266	main(argv)	Checks the given path, or the app of this repository, prints every finding and a total. Returns 1 when there is an error.
+runs_an_hour	tools/check_app.py	136	runs_an_hour(cron)	Says how often a `cron_schedule` fires in an hour at most, from the minutes its first field names. `None` when the field cannot be read.
+search_rules	tools/check_app.py	152	search_rules(kv)	Lists what is wrong with one saved search by Splunk's rules for apps: an end of its time missing, a real-time window, `index=*`, `tscollect`, or a schedule of more than 12 runs an hour. Empty when nothing is.
+png_size	tools/check_app.py	167	png_size(data)	Returns width and height from the header of a PNG file, or None when the data is not a PNG.
+check	tools/check_app.py	171	check(path)	Checks an app against the rules Splunk's AppInspect applies, one of Splunkbase's upload page and those of Splunk's page of requirements for apps: files, conf files, version, Python versions, scripts, inputs, indexes, pages, icons, paths, the file that names the detections, that `app.conf` does not switch `check_for_updates` off and says `is_visible` as 0 or 1, that no lookup is an empty file, that every search names both ends of its time and breaks none of `search_rules`, that no macro uses `index=*`, and that a list of roles on a line of the key `access` in the permissions names `admin` and `sc_admin` together or neither. Returns a list of errors and notes.
+check.err	tools/check_app.py	174	err = lambda m	Adds one finding of the level `error`, which makes the check fail.
+check.note	tools/check_app.py	174	note = lambda m	Adds one finding of the level `note`, which a person has to judge.
+check.text	tools/check_app.py	176	text = lambda rel	Returns the contents of one file of the app as text.
+check.get	tools/check_app.py	208	get = lambda s, k	Returns one setting from `app.conf`, or an empty string when it is not set.
+check.scripted	tools/check_app.py	257	scripted = lambda s	Returns True when an inputs stanza is a scripted input, which starts with `script://`.
+main	tools/check_app.py	310	main(argv)	Checks the given path, or the app of this repository, prints every finding and a total. Returns 1 when there is an error.

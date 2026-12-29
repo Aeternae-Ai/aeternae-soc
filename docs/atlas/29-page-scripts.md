@@ -235,95 +235,95 @@ JavaScript of the pages. 1,029 entries in 8 files.
 | 234 | `why` | function | `why(e, store)` | Turns an error into words: refused by Splunk, the store is still starting (only for reads of the store), an unreadable answer, no answer, or the error's own text without its full stop. |
 | 244 | `allDone` | function | `allDone(got)` | Returns the closing sentence of "Install all packs" from the result of each pack: packs installed, detections live and parked, and every pack that failed with its reason. |
 | 245 | `allDone.sum` | function | `sum = function (k)` | Adds up one number, such as `live` or `parked`, over the packs that were installed without an error. |
-| 252 | `parityRows` | function | `parityRows(m, seen)` | Compares what the first-run check measured with the build's manifest. Returns one row per check with a state (`ok`, `differs` or `you`) and a sentence that explains it. What could not be read is `differs`, never `ok`. |
+| 252 | `parityRows` | function | `parityRows(m, seen)` | Compares what the first-run check measured with the build's manifest. Returns one row per check with a state (`ok`, `differs` or `you`) and a sentence that explains it. What could not be read is `differs`, never `ok`. The Splunk row is `ok` only on a version this very build was run on; on one that only older builds were run on it says up to which build. |
 | 254 | `parityRows.row` | function | `row(what, state, text)` | Adds one check to the first-run report: what was checked, its state and its sentence. A check whose reading failed becomes `differs` with "Could not be checked" and the reason. |
-| 282 | `reportHead` | function | `reportHead(good, rest, when)` | Builds the line that the folded part of the first-run report shows: how many checks came out as built, and when they were made. |
-| 285 | `reportText` | function | `reportText(m, rows, when)` | Writes the first-run report as plain text for the clipboard: a dated title, one marked line per check, and how many differ or need the reader. |
-| 291 | `splitLead` | function | `splitLead(text, want)` | Splits a long description into `lead` (whole sentences up to the wanted length, 280 by default) and `rest`. A text that is only a little longer comes back whole. |
-| 300 | `oktaUrlProblem` | function | `oktaUrlProblem(u)` | Returns an error sentence when an address is not a plain https address of an Okta organisation on one of the four Okta domains, or an empty string when it is. |
-| 307 | `aloneDef` | function | `aloneDef(def)` | Rewrites a source macro definition back to plain `sourcetype=` conditions by taking out the log-name alternatives that `alongsideDef` adds. |
-| 310 | `alongsideDef` | function | `alongsideDef(def)` | Rewrites a source macro definition so that each Windows event log is found by its source type or by its log name in `source`. Splunk's Windows add-ons rename only the source type. |
-| 314 | `addonWrites` | function | `addonWrites(macros, on)` | Picks the app's log-source macros whose definition changes when "Work alongside" is switched on or off, and returns each with its new and its old definition. |
-| 321 | `key` | function | `key()` | Returns the form key of this Splunk Web from the cookie `splunkweb_csrf_token_<port>`, or an empty string when there is none. |
-| 322 | `call` | function | `call(method, url, body, ctype)` | Sends a REST request to Splunk with the CSRF header and `output_mode=json`, and returns the fetch promise. The body is form-encoded unless another content type is given. |
-| 325 | `form` | function | `form(o)` | Encodes an object as a URL-encoded form body for a REST call. |
-| 326 | `ok` | function | `ok(r)` | Passes a successful REST response through. For any other it throws an error that carries the HTTP status and Splunk's own message, or the status as text when there is no message. |
-| 327 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the given child nodes or strings. |
-| 334 | `copyText` | function | `copyText(text, btn)` | Copies text to the clipboard and shows the outcome on the button for 2.5 seconds. Falls back to the browser's old copy command where the clipboard API is missing or refuses. |
-| 336 | `copyText.done` | function | `done(ok)` | Shows "Copied" or a hint to copy by hand on the button, and puts its own text back after 2.5 seconds. |
-| 337 | `copyText.byHand` | function | `byHand()` | Copies the text through a hidden text area and the browser's old copy command, and returns whether that worked. |
-| 347 | `pool` | function | `pool(items, width, job, tick)` | Runs a job for each item with a limited number at the same time, and calls `tick` with the count done. Resolves to all results in order; a failed job gives `{error}` and never rejects. |
-| 350 | `pool.next` | function | `next()` | Starts the next waiting job of the pool and calls itself when that job ends. Resolves the pool once every item is done. |
-| 360 | `lookAgain` | function | `lookAgain(read, times, ms)` | Runs a read and, when it fails in a way that may pass, waits `ms` and tries again, up to `times` tries in all. For reads only. |
-| 364 | `counted` | function | `counted(row, k)` | Returns a count out of a result row as a number, and throws when the row or the number is missing, so that no count is not taken for 0. |
-| 366 | `listed` | function | `listed(j)` | Returns the entries of a REST list. Throws when there is no list, or when an empty list comes with an error message of Splunk's. |
-| 372 | `odd` | function | `odd()` | Returns the error for an answer that arrived but does not have the form that was asked for. |
-| 376 | `tried` | function | `tried(ask, lead, parser, count)` | Asks Splunk to parse or run one search of a pack, three tries for passing faults. Resolves to `bad` with the reason when the search itself is refused, fails, or gives nothing after 25 seconds or more; throws when Splunk is busy or gives no usable answer. |
-| 398 | `testOne` | function | `testOne(d)` | Runs the test events of a detection on this Splunk as a one-shot search. Resolves to an empty string when it has none or they come out right, otherwise to the reason they do not; throws when Splunk gave no verdict. |
-| 407 | `askParser` | function | `askParser(full)` | Sends a search to Splunk's parser as a POST, which Splunk 9.0.0 and 10.9 both take, and falls back to a GET only when the POST is refused as a method (405). |
-| 413 | `checkOne` | function | `checkOne(q)` | Tries a search on this Splunk: it must parse, find nothing in one second of 1970, and return at most 10 results over the last 24 hours. Resolves to the reason it fails, or an empty string; throws when Splunk gave no verdict. |
-| 434 | `describe` | function | `describe(text, by)` | Builds the description block of a pack: who made it, its first sentences, and the rest behind a "More about this pack" fold. |
-| 441 | `packText` | function | `packText(p)` | Returns the description to show for an installed pack. Uses the full text shipped with the app if the versions match, and marks an old record that was cut at 600 characters. |
-| 447 | `facts` | function | `facts(rows)` | Builds a definition list from pairs of a label and a text or node. Empty rows are skipped. |
-| 452 | `parkedTable` | function | `parkedTable(rows)` | Builds the table of parked detections with two columns: the detection and why it was parked. |
-| 456 | `say` | function | `say(t, cls)` | Shows a message in the status line above the list of installed packs, with an optional class for its colour. |
-| 459 | `readButton` | function | `readButton(line, look)` | Puts the button "Read again" under a status line, or takes it away when no `look` is given. A press removes the button and runs the read once more; it writes nothing. |
-| 467 | `readHave` | function | `readHave()` | Reads the installed packs from `aeth_packs` into `have` and marks them as read. Throws when the answer is not a list. |
-| 471 | `needHave` | function | `needHave()` | Reads the installed packs before an install, up to six tries five seconds apart, and throws "the installed packs could not be read" with the reason when none succeeds. |
-| 472 | `load` | function | `load(n)` | Reads the installed packs and redraws the list and the shelf. When the read fails it empties the list, says why, looks again every five seconds for about three minutes, and then offers "Read again". |
-| 484 | `searchesOf` | function | `searchesOf(id)` | Asks Splunk for the saved searches of one pack and resolves to the names that start with `AETHP <pack id>`. An answer that is no list throws. |
-| 488 | `removePack` | function | `removePack(p, keepRecord, starts)` | Deletes a pack's scheduled searches, its records in `aeth_pack_rules` and its own source macros, and then its `aeth_packs` record unless the caller keeps that for an update. Calls `starts` before the first deletion and stops with an error when a step fails. |
-| 498 | `asIsNow` | function | `asIsNow(p)` | Reads the installed packs again and returns the current record of the given pack. Throws when they cannot be read or the pack is no longer among them; Remove and the on/off switch ask it first. |
-| 504 | `setOff` | function | `setOff(p, off)` | Switches all scheduled searches of a pack off or on and stores the new state in its `aeth_packs` record. Throws the first error when a search could not be changed. |
-| 508 | `parkedOf` | function | `parkedOf(p, into)` | Reads the parked detections of a pack from `aeth_pack_rules` and shows them with their reasons in the given element. |
-| 515 | `draw` | function | `draw()` | Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons read the current record first, and Remove needs a second click within six seconds. |
-| 542 | `install` | function | `install(pack, rules, msg, btn, byItself)` | Installs or updates a pack: tries every detection on this Splunk first, then takes the old version out, writes the source macros, the records in `aeth_pack_rules`, the hourly searches and the `aeth_packs` record. Changes nothing when Splunk gives no verdict or more than a few tries are too slow. |
-| 546 | `install.defOf` | function | `defOf(k)` | Returns the search that defines one of the pack's own sources, as its macro will hold it. |
-| 547 | `install.asTried` | function | `asTried(q)` | Replaces the pack's own source macros in a search by their definitions, so that a detection can be tried before any macro is written. |
-| 610 | `fromShelf` | function | `fromShelf(p, msg)` | Fetches the file of a pack from the app's shelf, checks its form and installs it without a click. Resolves to the pack's name with its counts or its error. |
-| 621 | `rd.onload` | function | `rd.onload = function ()` | Shows what the chosen pack file contains as soon as the browser has read it. |
-| 622 | `rd.onerror` | function | `rd.onerror = function ()` | Says next to the file chooser that the chosen pack file could not be read. |
-| 626 | `refuse` | function | `refuse(why)` | Shows "This pack cannot be installed" with the list of reasons in the preview box, next to the file chooser. |
-| 632 | `show` | function | `show(text)` | Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet. |
-| 656 | `readShelf` | function | `readShelf()` | Reads the index of the packs shipped with the app and returns those with a proper file name. A missing index (404) is an empty shelf; any other failure throws. |
-| 660 | `drawShelf` | function | `drawShelf()` | Draws the shelf of shipped packs with "Install all packs" and, per pack, a button to look at it, at its update or older version, or to try its parked detections again. Without detections it says that they come first. |
-| 708 | `wait` | function | `wait(ms)` | Returns a promise that resolves after the given number of milliseconds. |
-| 709 | `said` | function | `said(node, t, cls)` | Writes a text with its colour class into a status line. |
-| 710 | `soFar` | function | `soFar(n)` | Returns the end of a progress line: the seconds so far when more than four have passed, and an ellipsis. |
-| 711 | `lock` | function | `lock()` | Shuts or opens the buttons for the detections, "Install all packs" and the first run, depending on whether one of these chains is running. |
-| 712 | `started` | function | `started(what)` | Marks that a chain of installs (`all`, `first` or the detections) is running and shuts the buttons that could start another one. |
-| 713 | `ended` | function | `ended()` | Marks that the running chain has ended and opens the buttons again. |
-| 716 | `askDetections` | function | `askDetections(what, tell)` | Runs `aethdetections` as a search job with the given action, watches it and tells the seconds so far. Resolves to its result row; a failed start, a lost job or more than four minutes come back as a row with `ok` 0, a code and a text. |
-| 718 | `askDetections.stop` | function | `stop(code, text)` | Returns an error with a code, which ends the watching of the `aethdetections` job at once. |
-| 719 | `askDetections.read` | function | `read(url)` | Reads one Splunk address as JSON and throws on an HTTP error. |
-| 720 | `askDetections.look` | function | `look(job, n)` | Waits, reads the state of the `aethdetections` job and, when it is done, its result row. Passes over up to five failed looks in a row; ends when the job failed or the time is over. |
-| 740 | `known` | function | `known(r)` | Merges the answer of `aethdetections` with what was known before: old codes, errors and messages are cleared, and empty new values do not replace known ones. |
-| 741 | `readManifest` | function | `readManifest()` | Reads the build's manifest `aeth_manifest.json` fresh from the app's static files; throws when the package has none. |
-| 744 | `fetchDetections` | function | `fetchDetections(more, tell)` | Installs the detections through `aethdetections`, then reads the manifest again, tells the rest of Setup with the event `aeth-detections-changed`, and reloads the packs. Resolves to the command's answer. |
-| 755 | `drawDetections` | function | `drawDetections()` | Draws the box "Detections" in Setup: their state, where the file comes from, what the button does, the way without GitHub, and the button to install, install again or look again. |
-| 776 | `lookDetections` | function | `lookDetections()` | Asks `aethdetections` for the state of the detections, shows it and, when they are not installed, draws the shelf again. |
-| 796 | `field` | function | `field(label, input, hint)` | Wraps an input in a label with its name above it and an optional hint under it. |
-| 798 | `heads` | function | `heads(list)` | Builds a table head from a list of column names; text after a bar in a name becomes the CSS class of that column. |
-| 809 | `saved` | function | `saved(name)` | Reads one record of `aeth_settings` by its name. Resolves to null only on a 404, and throws, marked as a store error, when the answer is anything but that record. |
-| 814 | `keep` | function | `keep(rec)` | Writes a record of `aeth_settings` under its key; when Splunk says that there is none yet (404), creates it. Any other failure throws. |
-| 820 | `relook` | function | `relook(what, e, n, look, line)` | After a failed read, sets the next look five seconds later, for about three minutes, or offers "Read again" when it is not a passing fault. Returns the sentence that says which. |
-| 828 | `addonState` | function | `addonState()` | Finds out which of Splunk's CIM, Windows and Sysmon add-ons are installed and enabled, with their versions, and whether "Work alongside" is saved as on. Only a 404 means not installed; any other failure throws. |
-| 835 | `setAlongside` | function | `setAlongside(on)` | Rewrites the app's Windows source macros for "Work alongside" on or off and stores the mode in the `aeth_settings` record `addons`. Resolves to the number of macros it changed; throws when the macros cannot be listed. |
-| 847 | `drawAddons` | function | `drawAddons(n)` | Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again. |
-| 869 | `status` | function | `status(n)` | Reads the record of the last Okta collector run from `aeth_settings` and shows its time and result under the form, or says that it has not run yet. After a failed read it says why and looks again. |
-| 877 | `shut` | function | `shut(yes)` | Shuts or opens the Okta form: its address, its switch and its Save button. |
-| 878 | `fill` | function | `fill(n)` | Reads the saved Okta settings into the form and opens it. When the read fails the form stays shut, so nothing can be saved over them, and the page looks again. |
-| 904 | `settled` | function | `settled(node, limit)` | Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan. |
-| 906 | `settled.look` | function | `look()` | Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text. |
-| 909 | `one` | function | `one(spl, earliest)` | Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer. |
-| 916 | `content` | function | `content(path)` | Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing. |
-| 919 | `show` | function | `show(m, rows, when)` | Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text. |
-| 925 | `show.table` | function | `table(list)` | Builds the table of the given first-run checks with the columns Check, Result and What was found. |
-| 934 | `lastReport` | function | `lastReport(n)` | Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again. |
-| 946 | `say1` | function | `say1(t)` | Shows the current step of the first-run check in the line next to its button. |
-| 948 | `unread` | function | `unread(rows, p)` | Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there. |
-| 950 | `storage` | function | `storage(names, times)` | Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds. |
-| 1020 | `isCim` | function | `isCim = function (e)` | Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`. |
+| 284 | `reportHead` | function | `reportHead(good, rest, when)` | Builds the line that the folded part of the first-run report shows: how many checks came out as built, and when they were made. |
+| 287 | `reportText` | function | `reportText(m, rows, when)` | Writes the first-run report as plain text for the clipboard: a dated title, one marked line per check, and how many differ or need the reader. |
+| 293 | `splitLead` | function | `splitLead(text, want)` | Splits a long description into `lead` (whole sentences up to the wanted length, 280 by default) and `rest`. A text that is only a little longer comes back whole. |
+| 302 | `oktaUrlProblem` | function | `oktaUrlProblem(u)` | Returns an error sentence when an address is not a plain https address of an Okta organisation on one of the four Okta domains, or an empty string when it is. |
+| 309 | `aloneDef` | function | `aloneDef(def)` | Rewrites a source macro definition back to plain `sourcetype=` conditions by taking out the log-name alternatives that `alongsideDef` adds. |
+| 312 | `alongsideDef` | function | `alongsideDef(def)` | Rewrites a source macro definition so that each Windows event log is found by its source type or by its log name in `source`. Splunk's Windows add-ons rename only the source type. |
+| 316 | `addonWrites` | function | `addonWrites(macros, on)` | Picks the app's log-source macros whose definition changes when "Work alongside" is switched on or off, and returns each with its new and its old definition. |
+| 323 | `key` | function | `key()` | Returns the form key of this Splunk Web from the cookie `splunkweb_csrf_token_<port>`, or an empty string when there is none. |
+| 324 | `call` | function | `call(method, url, body, ctype)` | Sends a REST request to Splunk with the CSRF header and `output_mode=json`, and returns the fetch promise. The body is form-encoded unless another content type is given. |
+| 327 | `form` | function | `form(o)` | Encodes an object as a URL-encoded form body for a REST call. |
+| 328 | `ok` | function | `ok(r)` | Passes a successful REST response through. For any other it throws an error that carries the HTTP status and Splunk's own message, or the status as text when there is no message. |
+| 329 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the given child nodes or strings. |
+| 336 | `copyText` | function | `copyText(text, btn)` | Copies text to the clipboard and shows the outcome on the button for 2.5 seconds. Falls back to the browser's old copy command where the clipboard API is missing or refuses. |
+| 338 | `copyText.done` | function | `done(ok)` | Shows "Copied" or a hint to copy by hand on the button, and puts its own text back after 2.5 seconds. |
+| 339 | `copyText.byHand` | function | `byHand()` | Copies the text through a hidden text area and the browser's old copy command, and returns whether that worked. |
+| 349 | `pool` | function | `pool(items, width, job, tick)` | Runs a job for each item with a limited number at the same time, and calls `tick` with the count done. Resolves to all results in order; a failed job gives `{error}` and never rejects. |
+| 352 | `pool.next` | function | `next()` | Starts the next waiting job of the pool and calls itself when that job ends. Resolves the pool once every item is done. |
+| 362 | `lookAgain` | function | `lookAgain(read, times, ms)` | Runs a read and, when it fails in a way that may pass, waits `ms` and tries again, up to `times` tries in all. For reads only. |
+| 366 | `counted` | function | `counted(row, k)` | Returns a count out of a result row as a number, and throws when the row or the number is missing, so that no count is not taken for 0. |
+| 368 | `listed` | function | `listed(j)` | Returns the entries of a REST list. Throws when there is no list, or when an empty list comes with an error message of Splunk's. |
+| 374 | `odd` | function | `odd()` | Returns the error for an answer that arrived but does not have the form that was asked for. |
+| 378 | `tried` | function | `tried(ask, lead, parser, count)` | Asks Splunk to parse or run one search of a pack, three tries for passing faults. Resolves to `bad` with the reason when the search itself is refused, fails, or gives nothing after 25 seconds or more; throws when Splunk is busy or gives no usable answer. |
+| 400 | `testOne` | function | `testOne(d)` | Runs the test events of a detection on this Splunk as a one-shot search. Resolves to an empty string when it has none or they come out right, otherwise to the reason they do not; throws when Splunk gave no verdict. |
+| 409 | `askParser` | function | `askParser(full)` | Sends a search to Splunk's parser as a POST, which Splunk 9.0.0 and 10.9 both take, and falls back to a GET only when the POST is refused as a method (405). |
+| 415 | `checkOne` | function | `checkOne(q)` | Tries a search on this Splunk: it must parse, find nothing in one second of 1970, and return at most 10 results over the last 24 hours. Resolves to the reason it fails, or an empty string; throws when Splunk gave no verdict. |
+| 436 | `describe` | function | `describe(text, by)` | Builds the description block of a pack: who made it, its first sentences, and the rest behind a "More about this pack" fold. |
+| 443 | `packText` | function | `packText(p)` | Returns the description to show for an installed pack. Uses the full text shipped with the app if the versions match, and marks an old record that was cut at 600 characters. |
+| 449 | `facts` | function | `facts(rows)` | Builds a definition list from pairs of a label and a text or node. Empty rows are skipped. |
+| 454 | `parkedTable` | function | `parkedTable(rows)` | Builds the table of parked detections with two columns: the detection and why it was parked. |
+| 458 | `say` | function | `say(t, cls)` | Shows a message in the status line above the list of installed packs, with an optional class for its colour. |
+| 461 | `readButton` | function | `readButton(line, look)` | Puts the button "Read again" under a status line, or takes it away when no `look` is given. A press removes the button and runs the read once more; it writes nothing. |
+| 469 | `readHave` | function | `readHave()` | Reads the installed packs from `aeth_packs` into `have` and marks them as read. Throws when the answer is not a list. |
+| 473 | `needHave` | function | `needHave()` | Reads the installed packs before an install, up to six tries five seconds apart, and throws "the installed packs could not be read" with the reason when none succeeds. |
+| 474 | `load` | function | `load(n)` | Reads the installed packs and redraws the list and the shelf. When the read fails it empties the list, says why, looks again every five seconds for about three minutes, and then offers "Read again". |
+| 486 | `searchesOf` | function | `searchesOf(id)` | Asks Splunk for the saved searches of one pack and resolves to the names that start with `AETHP <pack id>`. An answer that is no list throws. |
+| 490 | `removePack` | function | `removePack(p, keepRecord, starts)` | Deletes a pack's scheduled searches, its records in `aeth_pack_rules` and its own source macros, and then its `aeth_packs` record unless the caller keeps that for an update. Calls `starts` before the first deletion and stops with an error when a step fails. |
+| 500 | `asIsNow` | function | `asIsNow(p)` | Reads the installed packs again and returns the current record of the given pack. Throws when they cannot be read or the pack is no longer among them; Remove and the on/off switch ask it first. |
+| 506 | `setOff` | function | `setOff(p, off)` | Switches all scheduled searches of a pack off or on and stores the new state in its `aeth_packs` record. Throws the first error when a search could not be changed. |
+| 510 | `parkedOf` | function | `parkedOf(p, into)` | Reads the parked detections of a pack from `aeth_pack_rules` and shows them with their reasons in the given element. |
+| 517 | `draw` | function | `draw()` | Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons read the current record first, and Remove needs a second click within six seconds. |
+| 544 | `install` | function | `install(pack, rules, msg, btn, byItself)` | Installs or updates a pack: tries every detection on this Splunk first, then takes the old version out, writes the source macros, the records in `aeth_pack_rules`, the hourly searches and the `aeth_packs` record. Changes nothing when Splunk gives no verdict or more than a few tries are too slow. |
+| 548 | `install.defOf` | function | `defOf(k)` | Returns the search that defines one of the pack's own sources, as its macro will hold it. |
+| 549 | `install.asTried` | function | `asTried(q)` | Replaces the pack's own source macros in a search by their definitions, so that a detection can be tried before any macro is written. |
+| 612 | `fromShelf` | function | `fromShelf(p, msg)` | Fetches the file of a pack from the app's shelf, checks its form and installs it without a click. Resolves to the pack's name with its counts or its error. |
+| 623 | `rd.onload` | function | `rd.onload = function ()` | Shows what the chosen pack file contains as soon as the browser has read it. |
+| 624 | `rd.onerror` | function | `rd.onerror = function ()` | Says next to the file chooser that the chosen pack file could not be read. |
+| 628 | `refuse` | function | `refuse(why)` | Shows "This pack cannot be installed" with the list of reasons in the preview box, next to the file chooser. |
+| 634 | `show` | function | `show(text)` | Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet. |
+| 658 | `readShelf` | function | `readShelf()` | Reads the index of the packs shipped with the app and returns those with a proper file name. A missing index (404) is an empty shelf; any other failure throws. |
+| 662 | `drawShelf` | function | `drawShelf()` | Draws the shelf of shipped packs with "Install all packs" and, per pack, a button to look at it, at its update or older version, or to try its parked detections again. Without detections it says that they come first. |
+| 710 | `wait` | function | `wait(ms)` | Returns a promise that resolves after the given number of milliseconds. |
+| 711 | `said` | function | `said(node, t, cls)` | Writes a text with its colour class into a status line. |
+| 712 | `soFar` | function | `soFar(n)` | Returns the end of a progress line: the seconds so far when more than four have passed, and an ellipsis. |
+| 713 | `lock` | function | `lock()` | Shuts or opens the buttons for the detections, "Install all packs" and the first run, depending on whether one of these chains is running. |
+| 714 | `started` | function | `started(what)` | Marks that a chain of installs (`all`, `first` or the detections) is running and shuts the buttons that could start another one. |
+| 715 | `ended` | function | `ended()` | Marks that the running chain has ended and opens the buttons again. |
+| 718 | `askDetections` | function | `askDetections(what, tell)` | Runs `aethdetections` as a search job with the given action, watches it and tells the seconds so far. Resolves to its result row; a failed start, a lost job or more than four minutes come back as a row with `ok` 0, a code and a text. |
+| 720 | `askDetections.stop` | function | `stop(code, text)` | Returns an error with a code, which ends the watching of the `aethdetections` job at once. |
+| 721 | `askDetections.read` | function | `read(url)` | Reads one Splunk address as JSON and throws on an HTTP error. |
+| 722 | `askDetections.look` | function | `look(job, n)` | Waits, reads the state of the `aethdetections` job and, when it is done, its result row. Passes over up to five failed looks in a row; ends when the job failed or the time is over. |
+| 742 | `known` | function | `known(r)` | Merges the answer of `aethdetections` with what was known before: old codes, errors and messages are cleared, and empty new values do not replace known ones. |
+| 743 | `readManifest` | function | `readManifest()` | Reads the build's manifest `aeth_manifest.json` fresh from the app's static files; throws when the package has none. |
+| 746 | `fetchDetections` | function | `fetchDetections(more, tell)` | Installs the detections through `aethdetections`, then reads the manifest again, tells the rest of Setup with the event `aeth-detections-changed`, and reloads the packs. Resolves to the command's answer. |
+| 757 | `drawDetections` | function | `drawDetections()` | Draws the box "Detections" in Setup: their state, where the file comes from, what the button does, the way without GitHub, and the button to install, install again or look again. |
+| 778 | `lookDetections` | function | `lookDetections()` | Asks `aethdetections` for the state of the detections, shows it and, when they are not installed, draws the shelf again. |
+| 798 | `field` | function | `field(label, input, hint)` | Wraps an input in a label with its name above it and an optional hint under it. |
+| 800 | `heads` | function | `heads(list)` | Builds a table head from a list of column names; text after a bar in a name becomes the CSS class of that column. |
+| 811 | `saved` | function | `saved(name)` | Reads one record of `aeth_settings` by its name. Resolves to null only on a 404, and throws, marked as a store error, when the answer is anything but that record. |
+| 816 | `keep` | function | `keep(rec)` | Writes a record of `aeth_settings` under its key; when Splunk says that there is none yet (404), creates it. Any other failure throws. |
+| 822 | `relook` | function | `relook(what, e, n, look, line)` | After a failed read, sets the next look five seconds later, for about three minutes, or offers "Read again" when it is not a passing fault. Returns the sentence that says which. |
+| 830 | `addonState` | function | `addonState()` | Finds out which of Splunk's CIM, Windows and Sysmon add-ons are installed and enabled, with their versions, and whether "Work alongside" is saved as on. Only a 404 means not installed; any other failure throws. |
+| 837 | `setAlongside` | function | `setAlongside(on)` | Rewrites the app's Windows source macros for "Work alongside" on or off and stores the mode in the `aeth_settings` record `addons`. Resolves to the number of macros it changed; throws when the macros cannot be listed. |
+| 849 | `drawAddons` | function | `drawAddons(n)` | Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again. |
+| 871 | `status` | function | `status(n)` | Reads the record of the last Okta collector run from `aeth_settings` and shows its time and result under the form, or says that it has not run yet. After a failed read it says why and looks again. |
+| 879 | `shut` | function | `shut(yes)` | Shuts or opens the Okta form: its address, its switch and its Save button. |
+| 880 | `fill` | function | `fill(n)` | Reads the saved Okta settings into the form and opens it. When the read fails the form stays shut, so nothing can be saved over them, and the page looks again. |
+| 906 | `settled` | function | `settled(node, limit)` | Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan. |
+| 908 | `settled.look` | function | `look()` | Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text. |
+| 911 | `one` | function | `one(spl, earliest)` | Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer. |
+| 918 | `content` | function | `content(path)` | Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing. |
+| 921 | `show` | function | `show(m, rows, when)` | Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text. |
+| 927 | `show.table` | function | `table(list)` | Builds the table of the given first-run checks with the columns Check, Result and What was found. |
+| 936 | `lastReport` | function | `lastReport(n)` | Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again. |
+| 948 | `say1` | function | `say1(t)` | Shows the current step of the first-run check in the line next to its button. |
+| 950 | `unread` | function | `unread(rows, p)` | Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there. |
+| 952 | `storage` | function | `storage(names, times)` | Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds. |
+| 1022 | `isCim` | function | `isCim = function (e)` | Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`. |
 
 
 ### aeternae_threat_hunting/appserver/static/aeth_triage.js
@@ -1101,4 +1101,4 @@ JavaScript of the pages. 1,029 entries in 8 files.
 
 [Contents](README.md) | [Back: Server scripts](28-server-scripts.md) | [Next: Detection pipeline](30-detection-pipeline.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
