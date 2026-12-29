@@ -59,7 +59,7 @@
     <panel>
       <title>Activity over time</title>
       <chart>
-        <search><query>(`aeternae_win_all`) OR index=aeternae $entity|s$ | timechart count by sourcetype</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+        <search><query>((`aeternae_win_all`) OR index=aeternae) ($entity|s$ OR host=$entity|s$) | timechart count by sourcetype</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
         <option name="charting.chart">column</option><option name="charting.chart.stackMode">stacked</option><option name="height">230</option><option name="charting.backgroundColor">#0d0e11</option><option name="charting.foregroundColor">#2a2c31</option><option name="charting.fontColor">#aab2bc</option><option name="charting.legend.placement">bottom</option><option name="charting.axisTitleX.visibility">collapsed</option><option name="charting.seriesColors">[0xc1121f,0xff6b6b,0x8d99ae,0xe09f3e,0x6c757d,0x9d0208,0xf48c06,0x457b9d,0xffb3b9,0x495057]</option>
       </chart>
     </panel>
@@ -110,7 +110,7 @@
     <panel>
       <title>Website requests</title>
       <table>
-        <search><query>`aeth_ls_webserver` $entity|s$ | stats count latest(_time) as l by clientip method status uri_path | sort 200 - count | eval "Last seen"=strftime(l,"%m-%d %H:%M") | rename clientip as "Client IP" method as Method status as Status uri_path as Path count as Count | table "Client IP" Method Status Path Count "Last seen"</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
+        <search><query>`aeth_ls_webserver` ($entity|s$ OR host=$entity|s$) | stats count latest(_time) as l by clientip method status uri_path | sort 200 - count | eval "Last seen"=strftime(l,"%m-%d %H:%M") | rename clientip as "Client IP" method as Method status as Status uri_path as Path count as Count | table "Client IP" Method Status Path Count "Last seen"</query><earliest>$t.earliest$</earliest><latest>$t.latest$</latest></search>
         <option name="count">8</option><option name="drilldown">cell</option>
         <drilldown><link>aeth_investigate?form.entity=$click.value2$</link></drilldown>
       </table>

@@ -3161,6 +3161,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       if (!ids.length || ids.length !== res[0].length) throw new Error('Could not read the list of detections');
       applyMode.disabled = false;
       modeNote.textContent = ' ' + ids.length + ' detections use join, transaction or append and cannot be grouped per client. ' + (res[1].length ? res[1].length + ' are held now.' : 'They run now.');
+      /* Held with no client left (2026-12-29): the removal of the last client lets them run again, but only if the page stays open
+         until that is done. A page closed straight after "Saved" left them switched off for everyone, with nothing to bring them back.
+         Once the client list is read and holds none, Run is chosen and the line says why; nothing is written until Apply is pressed. */
+      Promise.resolve(clientsReady).then(function () {
+        if (registryDown || liveClients().length || !res[1].length || mode.value !== 'hold' || applyMode.disabled) return;
+        mode.value = 'run';
+        modeNote.textContent = ' ' + res[1].length + ' detections are held, but no client is left: holding is for while clients exist. Run is chosen; press Apply to switch them back on.';
+      }, function () { /* the client list was not read: nothing is said about it here */ });
       return true;
     }).catch(function (e) { if (!e.told) { modeNote.textContent = ' Could not read the list of detections. Press Read again.'; window.aethShut([mode]); window.aethReadButton(modeNote, readMode); } return false; }); }
     readMode();

@@ -9,7 +9,8 @@ package that comes without its detections (the same 7,770).
 
 Build 190 closed the four buttons that could start on top of the guided run. Reading Setup again, from the write side this time,
 turned up three places where the page says one thing and Splunk holds another, and one tile that showed nothing instead of nought.
-Each of them was read against the code and given a test that fails on build 190.
+Then every page, every Setup control, every command and the AI were pressed on Splunk 10.9.0.3, which found two more. Each of them
+was read against the code and given a test that fails on build 190.
 
 * **Setup: saving the clients was called finished before the lock and the clients' macros were written.** The client save
   started that follow-up work and then said it was done, without waiting for it. **Finish setup** waits on the client save, so it
@@ -24,6 +25,15 @@ Each of them was read against the code and given a test that fails on build 190.
 * **Setup: the guided run switched sources on from an older scan.** "Set everything up and check it" waited for whatever scan the
   page itself had run and then pressed "switch on all". A source whose data arrived after that scan was not seen. The step now
   presses **Scan** itself and waits for that answer before switching anything on.
+* **Setup: detections stayed held after the last client was removed, if the page was closed too soon.** The detections that cannot
+  be split per client are held while clients exist, and removing the last client lets them run again, but only while the page stays
+  open: that takes a few seconds after "Saved: 0 clients". A page closed at once left them switched off for everyone, and nothing
+  brought them back (measured: 99 of 123 still held). Setup now notices on opening: with held detections and no client left, Run is
+  chosen and the line says why; one press of Apply switches them back on. Nothing is written until Apply is pressed.
+* **Investigate: a host name found nothing in the web server's logs.** An access log does not hold the name of the server it comes
+  from; Splunk keeps that in the host field. Website requests and Activity over time looked only at the words of the events, so the
+  host of an alert showed no requests at all. They now also match host=<the name>.
+* "Work alongside" said "1 sources rewritten"; it says "1 source" now.
 * **Sources page: two tiles were blank instead of 0.** With no source in the list, "Live detections" and "Waiting for data" ran a
   `stats sum(...)`, which returns no row at all on empty input, so the tiles showed nothing. They now keep their row and show 0.
   Measured on Splunk 10.9.0.3.

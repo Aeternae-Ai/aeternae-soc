@@ -418,6 +418,15 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   // a list of unsplittable detections that cannot be used: the button is there, and reads it
   p = page(w => { w.search = { aeth_unsplittable: [] }; }); await p.run(1000); assert.ok(/Could not read the list of detections\. Press Read again\./.test(mNote(p))); assert.ok(HOLD(p).disabled && p.button('Apply', 'aeth-access').disabled); p.w.search = {}; p.button('Read again', 'aeth-access').click(); await p.run(1000); assert.ok(/They run now/.test(mNote(p)), mNote(p)); allOn(p, ' stayed off after the list was read');
 
+  // ---- held with no client left (2026-12-29): a page closed straight after the last client was removed left the detections held for
+  // everyone. With no client in the list, Run is chosen and the line says why; nothing is written until Apply. With a client, Hold stays.
+  { const notes = q => q.by('aeth-access').querySelectorAll('.ae-note').map(x => x.textContent).join(' ');
+    p = page(w => { w.kv.aeth_clients = {}; w.kv.aeth_rule_state = { r1: { rule_id: 'r1', state: 'off', by: 'setup:unsplit' } }; w.kv.aeth_settings.access.unsplit = 'hold'; }); await p.run(1000);
+    assert.strictEqual(HOLD(p).value, 'run', 'no client left: Run is chosen'); assert.ok(/1 detections are held, but no client is left/.test(notes(p)), notes(p));
+    assert.deepStrictEqual(p.writes().filter(x => /aeth_rule_state|aeth_settings\/access/.test(x.at)).map(x => x.at), [], 'nothing is written before Apply');
+    p.button('Apply', 'aeth-access').click(); await p.run(1000); assert.ok(!('r1' in p.w.kv.aeth_rule_state), 'Apply lets it run');
+    p = page(w => { w.kv.aeth_rule_state = { r1: { rule_id: 'r1', state: 'off', by: 'setup:unsplit' } }; w.kv.aeth_settings.access.unsplit = 'hold'; }); await p.run(1000);
+    assert.strictEqual(HOLD(p).value, 'hold', 'with a client the hold stays chosen'); assert.ok(!/no client is left/.test(notes(p)), notes(p)); }
   // ---- Hold and Run: the switch of a detection that comes back as something else is not "switched off by an analyst", and not "not ours" either
   for (const [want, was, wrong] of [['hold', {}, { messages: [{ type: 'ERROR', text: 'not now' }] }], ['run', { r1: { rule_id: 'r1', state: 'off', by: 'setup:unsplit' } }, { messages: [{ type: 'ERROR', text: 'not now' }] }], ['hold', {}, {}], ['run', { r1: { rule_id: 'r1', state: 'off', by: 'setup:unsplit' } }, {}]]) {
     let odd = true; p = page(w => { w.kv.aeth_rule_state = was; w.kv.aeth_settings.access.unsplit = want === 'hold' ? 'run' : 'hold'; w.fail = (m, u) => odd && m === 'GET' && /aeth_rule_state\/r1/.test(u) ? { json: wrong } : null; }); await p.run(1000); p.forget();

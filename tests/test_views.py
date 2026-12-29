@@ -118,6 +118,12 @@ for name in MINE + ["aeth_soc", "aeth_triage", "aeth_investigate", "aeth_service
             else:
                 break
 
+# Investigate (2026-12-29): a host name is often only in the host field (a web server's access log does not hold its own name), so the
+# website requests and the activity over time also match host=<entity>, and not only the words of the events.
+inv = {"".join(q.itertext()).strip()[:60]: "".join(q.itertext()) for q in views["aeth_investigate"].iter("query")}
+for start in ("`aeth_ls_webserver`", "((`aeternae_win_all`)"):
+    q = [v for k, v in inv.items() if k.startswith(start)]
+    assert len(q) == 1 and "host=$entity|s$" in q[0], start
 print("page tests passed: %d views" % len(views))
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
