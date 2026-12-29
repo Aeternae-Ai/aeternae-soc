@@ -350,7 +350,7 @@ def cmd_release(a):
 def cmd_deploy(a):
     cfg = config()
     sp = Splunk(cfg.get("splunk", {}))
-    target_dir = cfg.get("deploy", {}).get("splunk_readable_dir", r"C:\Users\Public\aeternae-splunk")
+    target_dir = cfg.get("deploy", {}).get("splunk_readable_dir", r"C:\Users\Public\splunk-readable")
     os.makedirs(target_dir, exist_ok=True)
     dest = os.path.join(target_dir, "aeternae_threat_hunting-pipeline.tgz")
     shutil.copy(os.path.join(STATE, "aeternae_threat_hunting.tgz"), dest)

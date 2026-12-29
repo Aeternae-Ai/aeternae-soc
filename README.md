@@ -93,8 +93,9 @@ Go over the daily amount on three days within 30 and Splunk Free stops searching
 
 The short way is here; the long one, with every step and what to do when it goes wrong, is in the [manual](docs/install/README.md).
 
-1. **Download** `aeternae-soc-community-0.11.0.tgz` and `SHA256SUMS.txt` from the Releases page and compare the checksum:
-   `sha256sum -c SHA256SUMS.txt --ignore-missing` on Linux, `Get-FileHash aeternae-soc-community-0.11.0.tgz` in PowerShell.
+1. **Download** the complete app (`aeternae-soc-community-0.11.0-build<N>.tgz`, the newest build on the Releases page) and
+   `SHA256SUMS.txt` beside it, and compare the checksum: `sha256sum -c SHA256SUMS.txt --ignore-missing` on Linux,
+   `Get-FileHash <the file>` in PowerShell.
 2. **Install it** in Splunk Web as an admin: the gear next to Apps, **Install app from file**, choose the file, **Upload**.
 3. **Restart Splunk** once, also when it does not ask (Settings > Server controls). The part that serves logins with limited
    rights is read only when Splunk starts.
@@ -102,6 +103,7 @@ The short way is here; the long one, with every step and what to do when it goes
    the detections that can read them, installs the packs that come with the app and compares the result with what this version
    should look like. This can take several minutes; the page says what it is doing.
 5. **Say who works the queue**: **Setup > Access**, choose the roles, press **Save access**. On your own, `admin` is enough.
+6. **Press Finish setup**, at the foot of Setup. Nothing else marks the app as set up, and it opens the Command center.
 
 To remove it: `splunk remove app aeternae_threat_hunting` on the command line, or delete the folder
 `etc/apps/aeternae_threat_hunting`; then restart. Its indexes
@@ -120,7 +122,7 @@ goes to Splunkbase comes without the detections, and they are a download of thei
 
 | File | What it is | Where |
 |---|---|---|
-| `aeternae-soc-community-0.11.0.tgz` | the complete app, detections and test events included | this repository, Releases |
+| `aeternae-soc-community-0.11.0-build<N>.tgz` | the complete app, detections and test events included | this repository, Releases |
 | `...-without-detections.tar.gz` | the app without detections and test events: what goes to Splunkbase | [aeternae-soc-without-tests](https://github.com/Aeternae-Ai/aeternae-soc-without-tests) |
 | `...-detections.tar.gz` | the detections, the lookups of the imported rules and the packs, with their licences | [aeternae-soc-without-tests](https://github.com/Aeternae-Ai/aeternae-soc-without-tests) |
 | `...-tests.tar.gz` | the test events alone, with the licence | [aeternae-soc-test-events](https://github.com/Aeternae-Ai/aeternae-soc-test-events) |

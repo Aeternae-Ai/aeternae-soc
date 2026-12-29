@@ -7,16 +7,13 @@ Newest first. "Do once" lines are steps an admin has to take after installing th
 Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
 package that comes without its detections (the same 7,770).
 
-Build 189 taught Setup's **Finish setup** button to refuse while Setup is working. A review of that work by a second AI reviewer
-that had not made it, against the whole page, found that the refusal was only on one side: the guided run and Finish were guarded,
-the buttons beside them were not. It also went over an owner's own 280-point reference of build 186 against this build, one point
-at a time. Every one of those points still holds on build 190 but one, and that one is a sentence in the reference, not a fault in
-the app (the first batch of test data gets a 90-second job whose worker stops taking new files after 45 seconds, so that it can
-save its place and be carried on by the scheduled run). Each new finding was read against the code and given a test that fails on
-build 189. This build is those repairs; nothing else in the app changed.
+Build 189 taught Setup's **Finish setup** button to refuse while Setup is working. Reading the whole page again showed that the
+refusal was only on one side: the guided run and Finish were guarded, the buttons beside them were not. Each finding was read
+against the code and given a test that fails on build 189. This build is those repairs; nothing else in the app changed.
 
-* **Setup: a switch, a removal, "Work alongside" or an install could start on top of the guided run or of Finish.** Everything in
-  Setup that changes something shares one lock. Three of its buttons looked only at part of it: **Switch on**/**Switch off** and
+* **Setup: a switch, a removal, "Work alongside" or an install could start on top of the guided run or of Finish.** The pack
+  section and the add-ons share one lock with the guided run and with Finish (the settings forms above them do not: they keep
+  their own buttons switched off while they save). Three of its buttons looked only at part of that lock: **Switch on**/**Switch off** and
   **Remove** on an installed pack, and **Work alongside** under the add-ons, looked at `busy`, which the guided run deliberately
   leaves off while its own chain runs; **Install this pack** looked at `busy` and at Finish but not at the chain. So a click during
   "Set everything up and check it", or after Finish was pressed and while it was saving and waiting for Splunk Web to serve the
@@ -33,17 +30,17 @@ build 189. This build is those repairs; nothing else in the app changed.
   source names. The detections catalogue and the data sources list now say `+ title` and `+ source`. Measured on Splunk Enterprise
   10.9.0.3. A test now reads every `sort` of the app's own pages and fails on a name field that is left to a minus.
 
-Looked for and not found: any other point of the 280 that build 189 broke; a missing feature behind the 26 functions the reference
-could not reach from a registered entry (21 are page-local copies of shared helpers, one is a convenience wrapper for tests, four
-are interface stubs; none is a gap); a fault in the 118 points the reference could not test without a Splunk, of which 80 were
-measured here on a Splunk Enterprise 10.9.0.3 test copy with made-up events, page by page, and every one of them held.
+Looked for and not found: anything else in Setup that changes something without taking the lock; a missing feature behind the 26
+definitions that nothing in the app calls (21 are page-local copies of shared helpers, one is a convenience wrapper for the tests,
+four are interface stubs; none is a gap); a fault in the panels of the eleven pages, of which 80 checks were measured here on a
+Splunk Enterprise 10.9.0.3 test copy with made-up events, page by page, and every one of them held.
 
 An alert about an event older than two years is stamped with the time it was filed, and that stays as it is. The app writes
 its audit and evidence events with the time of the event they are about. Splunk refuses a time more than 2,000 days old unless
 the source type says otherwise: it writes the moment of filing in its place and says so in `splunkd.log`, which **Engine health**
 shows under "Errors from the app". Letting the true time through was tried and measured on the test copy: the rows are then
 written with their own date and the index freezes them away within minutes, because the audit index keeps two years. A wrong
-date on the rows loses nothing, a frozen row loses everything, so the source types keep the behaviour, with the reason written
+date on the rows keeps them readable and findable by alert, a frozen row is gone altogether, so the source types keep the behaviour, with the reason written
 beside them, and the alert's own first and last seen are the true ones either way (measured: 20 August 2018 on the alert, the
 filing time on its rows). Only a lab set or a replay older than the audit index's retention is affected; a backfill of days or
 weeks is not.
@@ -57,9 +54,8 @@ with switch, removal, install and "Work alongside"), each of which starts a requ
 `tests/test_packs_failures.js` gains the Okta lock, its release after a failure, its refusal of a second click and its clearing of
 the token; `tests/test_views.py` gains the `sort` reading. The whole suite passes; `tools/check_app.py` says 0 errors, 0 notes.
 
-What was run: the whole suite; AppInspect 4.4.1 on the package for Splunkbase and on the app with its detections; the checks of the
-owner's reference replayed in full against build 186 and build 190; 80 of its Splunk-dependent points measured live on the test
-copy; and the detections themselves on real attack data for the first time: the Boss of the SOC v3 set (2,030,269 events of 20
+What was run: the whole suite; AppInspect 4.4.1 on the package for Splunkbase and on the app with its detections; 80 panel checks
+measured live on a Splunk Enterprise 10.9.0.3 test copy; and the detections themselves on real attack data for the first time: the Boss of the SOC v3 set (2,030,269 events of 20
 August 2018, 107 source types) was loaded into a Splunk Enterprise 10.9.0.3 test copy, the log-source macros were pointed at it,
 64 of the detection searches were run over it, and two that fired were dispatched with their alert action: seven alerts reached
 the queue with their evidence, audit trail, drilldowns and ATT&CK techniques, and the Command center, Triage and Engine health

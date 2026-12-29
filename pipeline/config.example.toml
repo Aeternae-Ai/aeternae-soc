@@ -26,7 +26,7 @@ verify_tls = false                  # local Splunk uses its own certificate
 concurrency = 3
 
 [deploy]
-splunk_readable_dir = 'C:\Users\Public\aeternae-splunk'   # Splunk's service account can read this folder
+splunk_readable_dir = 'C:\Users\Public\splunk-readable'   # Splunk's service account can read this folder
 
 # Any OpenAI-compatible provider works. Run `python -m aeth_pipeline models` to see the model IDs your key can use.
 [providers.kimi]
