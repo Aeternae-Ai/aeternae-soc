@@ -302,7 +302,8 @@ one opens, with the times of the rows. Its audit event says in `held_s` how many
 The AI button (bottom right of every page) opens a box you can drag anywhere. It answers questions and, on the
 triage page, gives a verdict on the selected alert with the rule, evidence and history as context. Providers:
 OpenAI, Anthropic (Claude), Kimi (Moonshot), GLM (Zhipu) or any OpenAI-compatible address (Ollama, LM Studio,
-vLLM). Choose one, save its key and pick a model in Setup (section AI); the key lives in Splunk's credential store
+vLLM). Choose one, save its key and pick a model in Setup (section AI); the key lives in Splunk's credential store (and in
+the sealed copy for analysts that "What the app keeps on the server" below describes)
 and calls are made by the search head, never by the browser. Alert content is sent to the provider you chose.
 The job board and burnout mode can use a provider and model of their own. A new provider's key can be saved before you
 have picked its model: the old one stays in use until then. "Test the models" asks each model in use one short question.
@@ -330,30 +331,54 @@ and its confidence floor cannot be set below 50.
 
 ## Requirements
 
-- Splunk Enterprise. Builds 183 to 187 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
+- Splunk Enterprise. Builds 183 to 188 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
   first-run report in Setup says which of the two yours is. Windows event logs in classic format in index `wineventlog`;
   Sysmon as XML.
 - The app brings its own indexes: `aeternae` (status of the threat lists, and the Okta System Log when that is set up) and
   `aeth_audit` (queue evidence and audit).
-- For the ~400 detections on image loads, process access, pipes, remote threads and drivers: run
+- For the about 290 detections on image loads, process access, pipes, remote threads and drivers: run
   `sysmon/upgrade-sysmon-config.cmd` from the repository on the Windows machine (switches Sysmon to the sysmon-modular config).
 
 ## What the app connects to
 
-Every connection starts on the Splunk server and uses HTTPS (plain HTTP only to an AI model on the Splunk server itself).
+What the app itself sends starts on the Splunk server and uses HTTPS, to the address and port of each service. Two things are
+not HTTPS: an AI model or a ticket system that runs on the Splunk server itself may be given as `http://127.0.0.1` or
+`http://localhost`, and email goes the way Splunk's own mail settings say. Links you click (a rule's source, GitHub, this
+project's site) open in your browser, not from the server.
 
 - **From the first day, without being asked:** six public lists, fetched every six hours to once a week by the inputs
   `aeth_osint://...`: Tor exits (`check.torproject.org`), Spamhaus DROP (`www.spamhaus.org`), FireHOL level 1
   (`raw.githubusercontent.com`), botnet servers (`feodotracker.abuse.ch`, `sslbl.abuse.ch`) and the networks that addresses
-  belong to (`iptoasn.com`). These are plain downloads: nothing from your Splunk goes with them. To stop one, disable its
-  input (Settings > Data inputs).
-- **When an admin presses the button in Setup:** the detections, when the package came without them. One file from GitHub,
-  of the size and SHA-256 that this package names in `default/aeth_detections_source.json`; anything else is refused, and
-  nothing that was downloaded is run. A Splunk that cannot reach GitHub takes the same file from this app's `local/` folder.
-- **Only after you set it up in Setup:** the AI assistant (the provider you choose), looking up an address, domain or hash
-  (AbuseIPDB, GreyNoise, VirusTotal, Shodan), Hudson Rock, the Okta System Log, your ticket system and your mail server.
+  belong to (`iptoasn.com`). These are plain downloads: no log and no key goes with them, only what every download shows (your
+  server's address and the name the app gives itself). To stop one, disable its input (Settings > Data inputs). The Okta
+  poller also starts every two minutes from the first day, and asks nobody until Okta is set up.
+- **When an admin presses a button in Setup:** the detections, when the package came without them. One file from GitHub, of the
+  size and SHA-256 that this package names in `default/aeth_detections_source.json`; anything else is refused. No file of it is
+  run as a program: it holds searches, lookups and packs, and its searches then run in Splunk on their schedules, as the
+  detections they are. A Splunk that cannot reach GitHub takes the same file from this app's `local/` folder. **Install test
+  data** fetches recorded attack logs of Splunk's `attack_data` project from GitHub (`media.githubusercontent.com`,
+  `raw.githubusercontent.com`).
+- **When somebody starts a lookup** (**Full lookup with your keys** on the OSINT page, or `| aethenrich`): the address, domain
+  or hash that is looked up goes to GreyNoise, which answers without a key, so this works before anything is set up; and to
+  AbuseIPDB, VirusTotal and Shodan once their keys are saved. Opening the page asks nobody: it reads the lists above.
+- **Only after you set it up in Setup:** the AI assistant (the provider you choose; it is sent the alert and what it asks to
+  look at), Hudson Rock (your domains), the Okta System Log, your ticket system and your mail server (the alert and its evidence).
 
 The whole table, with how often each address is asked: the installation manual, "Before you start".
+
+## What the app keeps on the server
+
+- **Keys** (AI, tickets, lookups, Hudson Rock, Okta) are in Splunk's password store. So that an analyst, who may not read that
+  store, can use the AI, the tickets and the lookups, the keys of those three are also copied into
+  `local/aeth_keys.sealed` in this app's folder: encrypted and signed with a key made from this server's `splunk.secret`,
+  which the app reads for that. No page and no command gives a key back.
+- **Outside the app's folder**, under `$SPLUNK_HOME/var`: `aeternae_backup` (the nightly copies of the app's records, the last
+  14), `aeternae_held` (rows of alerts that could not be filed yet, see above) and `spool/aeternae_attackdata` (test data on
+  its way into the index). They hold what your alerts hold. The first two are made for the user Splunk runs as alone; on
+  Windows they take the rights of the folder above them.
+- **In the app's folder:** the three tables of the lists in `lookups/` (made empty at the input's first run, also when no list
+  can be reached, so that the searches that read them find nothing instead of failing), the installed detections, and in
+  `local/` what Setup saves.
 
 ## Source, help and reporting a fault
 

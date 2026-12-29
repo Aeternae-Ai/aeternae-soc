@@ -26,7 +26,8 @@ size and SHA-256. status says what is in place and changes nothing. install puts
   4. Each file is written beside its place and then put there in one step; when one fails, all of them are put back.
   5. Splunk reads the searches again, without a restart.
 
-It writes the files of the detections, and its lock and its record in local/. Nothing that was downloaded is ever run.
+It writes the files of the detections, and its lock and its record in local/. No file that was downloaded is run as a program:
+what comes is searches, lookups and packs, and the searches then run in Splunk as the detections they are.
 Only an admin may use it. The answer is one row; an error is a sentence in it, never a line on stderr.
 """
 import csv

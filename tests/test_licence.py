@@ -82,7 +82,7 @@ try:
     assert c == {name: a[name], P.APP + "/LICENSE": a[P.APP + "/LICENSE"], P.APP + "/LICENSING.md": a[P.APP + "/LICENSING.md"]}, sorted(c)
     assert [m.name for m in tarfile.open(src, "r:gz") if m.isdir()] == [m.name for m in tarfile.open(without, "r:gz") if m.isdir()] and not [m for m in tarfile.open(tests, "r:gz") if m.isdir()]
     again = [os.path.join(W, n) for n in ("b.tgz", "c.tgz")]; P.split(src, *again); assert [open(p, "rb").read() for p in again] == [open(p, "rb").read() for p in (without, tests)]
-    for label, files, said in (("no rows", dict(whole, **{P.TESTS: head}), "holds no unit tests"), ("no rows and no line end", dict(whole, **{P.TESTS: head.rstrip(b"\r\n")}), "holds no unit tests"), ("no lookup", {k: v for k, v in whole.items() if k != P.TESTS}, "holds no unit tests"),
+    for label, files, said in (("no rows", dict(whole, **{P.TESTS: head}), "holds no unit tests"), ("no rows and no line end", dict(whole, **{P.TESTS: head.rstrip(b"\r\n")}), "holds no unit tests"), ("blank lines for rows", dict(whole, **{P.TESTS: head + b"\n \t\n"}), "holds no unit tests"), ("no lookup", {k: v for k, v in whole.items() if k != P.TESTS}, "holds no unit tests"),
                                ("no licence", {k: v for k, v in whole.items() if k != "LICENSE"}, "no package without the licence"), ("another licence", dict(whole, LICENSE=b"mine\n"), "no package without the licence"),
                                ("no terms", {k: v for k, v in whole.items() if k != "LICENSING.md"}, "no package without the licence")):
         bad = os.path.join(W, "bad.tgz"); P.write_tar(files, bad, P.APP, P.mode_of, 1700000000)

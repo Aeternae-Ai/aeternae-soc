@@ -64,6 +64,33 @@ def lookups_dir():
     return os.path.join(home, "etc", "apps", APP, "lookups")
 
 
+# The three lookup files of transforms.conf that this input writes, with their column names.
+TABLES = {"aeth_osint_ip.csv": ["cidr", "list", "list_name", "category", "note", "updated"],
+          "aeth_asn.csv": ["cidr", "asn"],
+          "aeth_asn_name.csv": ["asn", "as_name", "as_country"]}
+
+
+def ensure_tables():
+    """Makes each of the three lookup files that is not there yet: its column names and no rows. Returns the names it made.
+
+    They are not in the package: an update would put empty files over the full ones. But a search that uses a lookup whose file
+    is not there fails, where it should find nothing, and on a server that cannot reach the lists the files would never come. So
+    every run of the input makes the missing ones first. A file that is there is never touched: the file is made with "create,
+    and fail if it exists", so a list that another run of the input has just written is not replaced by an empty one."""
+    d, made = lookups_dir(), []
+    if not os.path.isdir(d):
+        return made
+    for name, header in TABLES.items():
+        try:
+            fd = os.open(os.path.join(d, name), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        except FileExistsError:
+            continue
+        with io.open(fd, "w", encoding="utf-8", newline="") as fh:
+            csv.writer(fh, lineterminator="\n").writerow(header)
+        made.append(name)
+    return made
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise HTTPError(req.full_url, code, "Redirect refused", headers, fp)
@@ -172,7 +199,7 @@ def _rebuild_combined(d):
         with io.open(cache, encoding="utf-8", newline="") as fh:
             for r in csv.DictReader(fh):
                 rows.append((r["cidr"], name, label, category, r.get("note", ""), r.get("updated", "")))
-    write_csv(os.path.join(d, "aeth_osint_ip.csv"), ["cidr", "list", "list_name", "category", "note", "updated"], rows)
+    write_csv(os.path.join(d, "aeth_osint_ip.csv"), TABLES["aeth_osint_ip.csv"], rows)
     return len(rows)
 
 
@@ -216,9 +243,9 @@ def run_list(name):
             raise ValueError("ASN table looks truncated (%d rows)" % len(rows))
         # Two files keep the CIDR table small enough for Splunk to hold in memory (big CSVs get indexed, and
         # indexed lookups cannot do CIDR matching): cidr -> asn, then asn -> owner and country.
-        write_csv(os.path.join(d, "aeth_asn_name.csv"), ["asn", "as_name", "as_country"],
+        write_csv(os.path.join(d, "aeth_asn_name.csv"), TABLES["aeth_asn_name.csv"],
                   [(a, n, c) for a, (n, c) in sorted(names.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0)])
-        write_csv(os.path.join(d, "aeth_asn.csv"), ["cidr", "asn"], rows)
+        write_csv(os.path.join(d, "aeth_asn.csv"), TABLES["aeth_asn.csv"], rows)
         return len(rows)
     nets = networks(name, body)
     if not nets:
@@ -248,6 +275,10 @@ def main():
     doc = xml.dom.minidom.parseString(sys.stdin.read())
     out = sys.stdout
     out.write("<stream>")
+    try:
+        ensure_tables()                 # before any list is asked for: also when none can be reached
+    except Exception:
+        pass                            # a folder that cannot be written shows in the status of the list below
     for st in doc.getElementsByTagName("stanza"):
         stanza = st.getAttribute("name")
         params = {p.getAttribute("name"): (p.firstChild.data if p.firstChild else "") for p in st.getElementsByTagName("param")}

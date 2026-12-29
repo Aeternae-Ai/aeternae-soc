@@ -130,23 +130,26 @@ def detections_source(files, build, version):
     return out
 
 
-INDEX_ALL = re.compile(r'\bindex\s*=\s*"?\*"?(?![\w*-])')
+# index=*, index = "*", and a bare * in index IN (...). It reads text, not SPL: the same words in a comment or a quoted string are found too.
+INDEX_ALL = re.compile(r'\bindex\s*=\s*"?\*"?(?![\w*-])|\bindex\s+(?i:in)\s*\(\s*(?:[^()]*,\s*)?"?\*"?\s*(?:,[^()]*)?\)')
 
 
 def runs_an_hour(cron):
-    """How often a cron_schedule fires in an hour at most: the number of minutes its first field names. None when it cannot be read."""
-    field = (cron.split() or [""])[0]
+    """How often a cron_schedule fires in an hour at most: the number of minutes its first field names. None when the schedule
+    does not have five fields or its minutes cannot be read (a step of 0, a minute above 59, a range the wrong way round).
+    The other four fields are not looked at."""
+    fields = cron.split()
+    if len(fields) != 5: return None
     minutes = set()
-    try:
-        for part in field.split(","):
-            span, _, step = part.partition("/")
-            first, dash, last = span.partition("-")
-            if span == "*": a, b = 0, 59
-            else: a = int(first); b = int(last) if dash else (59 if step else a)      # "5/10" starts at 5 and goes to the end of the hour
-            minutes |= set(range(a, b + 1, int(step or 1)))
-    except ValueError:
-        return None
-    return len(minutes) if minutes and min(minutes) >= 0 and max(minutes) <= 59 else None
+    for part in fields[0].split(","):
+        m = re.match(r"^(\*|(\d{1,2})(?:-(\d{1,2}))?)(?:/(\d{1,2}))?$", part)
+        if not m or (m.group(4) is not None and int(m.group(4)) < 1): return None
+        step = int(m.group(4) or 1)
+        if m.group(1) == "*": a, b = 0, 59
+        else: a = int(m.group(2)); b = int(m.group(3)) if m.group(3) is not None else (59 if m.group(4) else a)      # "5/10" starts at 5 and goes to the end of the hour
+        if not 0 <= a <= b <= 59: return None
+        minutes |= set(range(a, b + 1, step))
+    return len(minutes)
 
 
 def search_rules(kv):

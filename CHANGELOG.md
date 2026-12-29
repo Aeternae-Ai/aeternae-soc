@@ -2,6 +2,57 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 188: what an independent reading of the package found (28 December 2026)
+
+Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
+package that comes without its detections (the same 7,770).
+
+Build 186 was handed to a second AI reviewer that had not made it, with the package, the source and Splunk's rules, and the order
+to find what was wrong or unseen. Its answer was "upload after the listed repairs". Each finding was read against the code
+before anything was changed. This build is those repairs.
+
+* **Three lookup files were not there until a list had arrived.** `transforms.conf` names `aeth_osint_ip.csv`, `aeth_asn.csv` and
+  `aeth_asn_name.csv`; the threat-list input writes them, and the package does not bring them, because an update would put empty
+  files over the full ones. But the input made each file only after it had fetched a list. On a server that cannot reach the
+  lists the files never came, and the two alerts on listed networks failed every hour with "Could not construct lookup" (seen on
+  the test copy with the files taken away). Now every run of the input first makes the files that are missing, with their column
+  names and no rows, and never touches one that is there. On a server without a way out the alerts run and find nothing.
+* **The app's README said too little in four places**, all in the section build 186 added:
+  * A lookup that somebody starts (**Full lookup with your keys**, or `| aethenrich`) reaches GreyNoise without a key, so also
+    before anything is set up in Setup. It said all lookups wait for Setup.
+  * Plain HTTP is allowed to an AI model **and to a ticket system** on the Splunk server itself; it said the AI model only. A
+    service of your own may be given with any port, and email goes the way Splunk's mail settings say.
+  * Of the downloaded detections it said "nothing that was downloaded is run". No file of it is run as a program; its searches
+    do run, in Splunk, as the detections they are.
+  * It did not say that **Install test data** fetches from GitHub, nor what the app keeps on the server. A new section, "What
+    the app keeps on the server", names the sealed copy of three keys in `local/aeth_keys.sealed` (for analysts, who may not
+    read Splunk's password store), the three folders under `$SPLUNK_HOME/var`, and the three list tables.
+  * "About 290" detections need the fuller Sysmon configuration, not "~400": 223 read image loads, process access, pipes,
+    remote threads and drivers through the app's own source macros, and 70 more of the imported Splunk rules read the same
+    events by their numbers.
+* **The entry of build 186 below was corrected** where it was wrong or said too little: three searches run every 5 minutes, not
+  two; 523 of the 530 searches with a schedule are switched on; one AppInspect warning names four addresses (it said four
+  warnings); and the list of places where the package departs from Splunk's rules for Cloud apps has three more lines (the
+  sealed copy of the keys and the reading of `splunk.secret`, the folders under `var`, the ticket system over local HTTP and
+  ports other than 443).
+* Two comments in the code said the same wrong things and were corrected (`bin/aethenrich.py`, `bin/aeth_detections.py`).
+* `tools/check_app.py`: a schedule that does not have five fields, or whose minutes cannot be read (a step of 0, a minute above
+  59, a range the wrong way round), is refused instead of counted; `index IN (*)` is found like `index=*`. It reads text, not
+  SPL: the same words in a comment or a quoted string are found too. `pipeline/aeth_pipeline/package.py`: `split` refuses a
+  lookup of tests that holds its column names and blank lines only. `tests/test_osint.py` is new.
+* **Not taken from the review:** a nicer sentence in the first-run report for a manifest that names no tested version (the
+  pipeline always writes one); refusing a lookup with bare carriage returns in the packager (none exists); a screenshot of a
+  page of the app in place of the logo in `static/screenshot.png` and "Author:" and "Description:" labels in the README (the
+  owners' choice). What it could not check from files alone, it said so: the runs on Splunk, the upload, Splunk Cloud.
+* AppInspect 4.4.1, the same nine runs, on the package for Splunkbase: 0 errors and 0 failures in every one, check for check the
+  results of build 187 (12 warnings without a tag, 10 with the Splunk Cloud tag; 13 on the app with its detections).
+* What was run: the test suite on Linux. On the Splunk Enterprise 10.9.0.3 test copy the package was installed over build 187 with
+  Splunk's own install. Then the list tables were taken away and Splunk was started without a way out to the network: all six
+  lists reported their error, the three tables were there with their column names (42, 9 and 23 bytes), and the two alerts and a
+  lookup in each table ran without an error. With the network back the tables filled, and the detections came back with the button
+  from the file in `local/` (11 lines, 10 good and the one about the CIM add-on). @@GITHUB@@Not run: an upload to Splunkbase (the
+  owner's step); Windows; Splunk 9.0.0; Splunk Cloud.
+
 ## 0.11.0 build 187: the author line names the Splunkbase account (28 December 2026)
 
 Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
@@ -13,7 +64,7 @@ package that comes without its detections (the same 7,770).
   not read this line.
 * `tools/check_app.py` asks that the line is one plain line of 100 characters at most; `tests/test_check_app.py` tries it empty,
   too long and with markup.
-* AppInspect 4.4.1, each of its nine groups of checks, on the package for Splunkbase: 0 errors and 0 failures in every one, check
+* AppInspect 4.4.1, the same nine runs as for build 186, on the package for Splunkbase: 0 errors and 0 failures in every one, check
   for check the results of build 186 (12 warnings without a group, 10 with the Splunk Cloud checks; 13 on the app with its
   detections).
 * What was run: the test suite on Linux. On the Splunk Enterprise 10.9.0.3 test copy the package was installed over build 186 with
@@ -46,9 +97,9 @@ package that comes without its detections (the same 7,770).
   manifest says it with `tested` and `tested_before`.
 * **The alert "Listed network reached a sign-in or admin page"** describes itself as its search is: an answer below HTTP 400 to a
   POST on any path, or to a request for a sign-in, owner or admin page. That alone is no logon.
-* **The app's own README** now says what the app connects to (six public lists from the first day; GitHub when an admin fetches
-  the detections; everything else only after it is set up in Setup), where the source and the documents are that the app's files
-  name, and how to report a fault or a security hole. Its line of requirements still said "Splunk Enterprise 9.x".
+* **The app's own README** now says what the app connects to, where the source and the documents are that the app's files
+  name, and how to report a fault or a security hole. Its line of requirements still said "Splunk Enterprise 9.x". (As written
+  in this build the new section said too little in four places; build 188 corrected it, and this entry with it.)
 * `tools/check_app.py` keeps these rules from now on: `is_visible` is 0 or 1; no lookup is an empty file; every search names both
   ends of its time, none is real-time, none uses `index=*` (no macro either) or `tscollect`, and none is scheduled more than 12
   times an hour. `tests/test_check_app.py` and `tests/test_licence.py` try each of them.
@@ -59,11 +110,12 @@ package that comes without its detections (the same 7,770).
   `default.meta`: everything writable by `admin` and `sc_admin`, `export = none` as the rule and for the saved searches, and
   `system` for the kinds the page names for it (lookups, macros, props, transforms, eventtypes, tags, the alert action, seven of
   the twelve commands, the gate in `restmap`) and for two it does not name: the gate's two lines in `web.conf`, without which
-  Splunk Web cannot reach it, and the three workflow actions, which are meant to show in every app. 530 scheduled searches in the complete app (14 in the package without detections), none real-time, the two
-  most frequent every 5 minutes. `indexes.conf` with the allowed settings and `$SPLUNK_DB` paths only. One modular input and one
+  Splunk Web cannot reach it, and the three workflow actions, which are meant to show in every app. 530 searches with a schedule
+  in the complete app, 523 of them switched on (the seven of the CIM packs wait for the CIM add-on), and 14 in the package
+  without detections; none real-time, the three most frequent every 5 minutes. `indexes.conf` with the allowed settings and `$SPLUNK_DB` paths only. One modular input and one
   scripted input, both scripts in `bin/` and described in `README/inputs.conf.spec`. Workflow actions that lead into the app
   only. All 15 pages are Simple XML 1.1, none has an iframe. Icons of 36 and 72 pixels, logos of 160x40 and 320x80, a screenshot
-  of 623x350. 70 lookups, each a valid CSV. Keys are in Splunk's password store.
+  of 623x350. 70 lookups, each a valid CSV. Keys are in Splunk's password store (and three of them in a sealed copy, below).
 * **Where the package does not follow that page, and stays so.** The page is written for Splunk Cloud. These are the reasons the
   app is offered for Splunk Enterprise and not for Splunk Cloud:
   * The app installs its detections itself, into its own `default/`, `lookups/` and `appserver/static/` folders. On Splunk Cloud
@@ -74,14 +126,23 @@ package that comes without its detections (the same 7,770).
   * `props.conf` has a stanza for `access_combined`, a sourcetype of Splunk's own: seven `EVAL-` lines that give web server logs
     the field names of the Common Information Model, shared with all apps. The page allows an app to change only host, source
     and sourcetype for such a sourcetype, and AppInspect warns about it twice. None of Splunk's own settings for that sourcetype
-    is overwritten: its stanza has no `EVAL-` line.
-  * An AI model on the Splunk server itself may be reached over plain HTTP (`http://127.0.0.1`). Everything else is HTTPS.
+    is overwritten: its stanza has no `EVAL-` line (read in `system/default/props.conf` of Splunk 10.9.0.3). Another add-on's
+    fields of the same names are a different matter: the two would meet.
+  * An AI model or a ticket system on the Splunk server itself may be reached over plain HTTP (`http://127.0.0.1`,
+    `http://localhost`), a service of your own may be given with another port than 443, and email goes the way Splunk's mail
+    settings say. Everything else is HTTPS on port 443.
+  * The keys for the AI, the tickets and the lookups are copied from Splunk's password store into `local/aeth_keys.sealed`, so
+    that analysts, who may not read that store, can use them: encrypted and signed with a key made from this server's
+    `splunk.secret`, which the app reads for it. The page allows secrets in the password store only.
+  * Three folders under `$SPLUNK_HOME/var`, outside the app: `aeternae_backup` (the nightly copies of the app's records),
+    `aeternae_held` (alert rows that could not be filed yet) and `spool/aeternae_attackdata` (test data on its way in).
   * The Splunk SDK for Python is 2.1.1, and AppInspect asks for 3.0.0 or later (a warning). 3.x needs Python 3.13, which Splunk 9
     does not have.
-* AppInspect 4.4.1 was run with each of its nine groups of checks on the package for Splunkbase: 0 errors and 0 failures in every
-  one; 12 warnings without a group, 10 with the Splunk Cloud checks; check for check the results of build 185. On the app with
-  its detections: 0 errors, 0 failures, 13 warnings. Four of the warnings are addresses that are none: the version number
-  10.9.0.3, twice, and two addresses of a reserved range that a search leaves out.
+* AppInspect 4.4.1 was run nine times on the package for Splunkbase, once without a tag and once with each of eight of its nine
+  tags (all but the deprecated `private_app`): 0 errors and 0 failures every time; 12 warnings without a tag, 10 with the Splunk
+  Cloud tag; check for check the results of build 185. On the app with its detections: 0 errors, 0 failures, 13 warnings. One
+  warning of the package names four addresses, and none is a machine's: the version number 10.9.0.3, twice, and two addresses of
+  a reserved range that a search leaves out.
 * What was run: the test suite on Linux. On the Splunk Enterprise 10.9.0.3 test copy the package was installed over build 185 with
   Splunk's own install (REST `apps/local` with `update`): Splunk reads build 186, visible, looking for updates, and `btool check`
   has nothing to say; the detections came back with the button from the file in `local/` (11 lines, 10 good and the one about the

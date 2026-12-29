@@ -131,16 +131,19 @@ assert said({CONF: appconf.replace("is_visible = 1\n", "is_visible = 0\n").encod
 assert said({}, "is no lookup") == [] and len(said({"lookups/escu_empty.csv": b""}, "is no lookup")) == 1 and len(said({"lookups/escu_blank.csv": b"\n"}, "is no lookup")) == 1
 assert said({"lookups/escu_names.csv": b"a,b"}, "is no lookup") == []
 for cron, n in (("2-59/5 * * * *", 12), ("*/5 * * * *", 12), ("* * * * *", 60), ("*/4 * * * *", 15), ("23 * * * *", 1), ("11,41 * * * *", 2), ("5/10 * * * *", 6), ("17 3 * * *", 1),
-                ("0,5,10,15,20,25,30,35,40,45,50,55,57 * * * *", 13), ("x * * * *", None), ("", None), ("61 * * * *", None)):
+                ("0,5,10,15,20,25,30,35,40,45,50,55,57 * * * *", 13), ("x * * * *", None), ("", None), ("61 * * * *", None),
+                ("*/5 * * *", None), ("*/5 * * * * *", None), ("*/5", None), ("*/0 * * * *", None), ("0-60/61 * * * *", None), ("*/ * * * *", None), ("59-1 * * * *", None), ("0,0,5 * * * *", 2)):
     assert C.runs_an_hour(cron) == n, (cron, C.runs_an_hour(cron))
 good = {"search": "`aeth_ls_x` a=1", "dispatch.earliest_time": "-65m@m", "dispatch.latest_time": "-5m@m", "enableSched": "1", "cron_schedule": "2-59/5 * * * *"}
 assert C.search_rules(good) == []
 for change, word in (({"cron_schedule": "*/4 * * * *"}, "15 times an hour"), ({"cron_schedule": "* * * * *"}, "60 times an hour"), ({"cron_schedule": "often"}, "cannot be read"),
                      ({"dispatch.latest_time": ""}, "dispatch.latest_time is missing"), ({"dispatch.earliest_time": "rt-5m"}, "no real-time search"), ({"dispatch.latest_time": "rt"}, "no real-time search"),
-                     ({"search": "index=* a=1"}, "index=*"), ({"search": 'index = "*" a=1'}, "index=*"), ({"search": "`m` | tscollect namespace=x"}, "tscollect")):
+                     ({"search": "index=* a=1"}, "index=*"), ({"search": 'index = "*" a=1'}, "index=*"), ({"search": "`m` | tscollect namespace=x"}, "tscollect"),
+                     ({"search": "index IN (*) a=1"}, "index=*"), ({"search": 'index in ("*") a=1'}, "index=*"), ({"search": "index IN (main, *) a=1"}, "index=*"), ({"search": "index IN (*, main) a=1"}, "index=*"),
+                     ({"cron_schedule": "*/5 * * *"}, "cannot be read"), ({"cron_schedule": "*/5 * * * * *"}, "cannot be read")):
     got = C.search_rules(dict(good, **change)); assert len(got) == 1 and word in got[0], (change, got)
 assert C.search_rules({k: v for k, v in good.items() if k != "dispatch.earliest_time"})[0].startswith("dispatch.earliest_time is missing")
-assert C.search_rules(dict(good, search="index=*x a=1 index=web* index=wineventlog")) == [], "a name with a star in it is a named index"
+assert C.search_rules(dict(good, search="index=*x a=1 index=web* index=wineventlog index IN (web*, main) index IN (a, *x)")) == [], "a name with a star in it is a named index"
 assert C.search_rules(dict(good, enableSched="0", cron_schedule="* * * * *")) == [], "a search that is not scheduled has no schedule to count"
 SS = "default/savedsearches.conf"; ss = files[SS][0].decode("utf-8"); TWO = "[AETH - Audit coverage]\ndispatch.earliest_time = -7d@h\ndispatch.latest_time = now\n"
 assert TWO in ss and said({}, "savedsearches.conf [AETH") == [] and said({}, "macros.conf") == []

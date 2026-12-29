@@ -19,7 +19,8 @@
     ... | aethenrich field=sha256 type=hash providers=virustotal
 
 Keys live in Splunk's credential store (realm aeth_osint, user = provider name), saved from the
-app's Setup page. Providers without a key are skipped. Answers are cached 24h in the KV collection
+app's Setup page. Providers without a key are skipped, but for GreyNoise, whose community API answers without one: a lookup
+that somebody starts goes there also before any key is saved. Answers are cached 24h in the KV collection
 aeth_enrich_cache and at most `limit` new values are looked up per search, to protect rate limits.
 """
 import ipaddress

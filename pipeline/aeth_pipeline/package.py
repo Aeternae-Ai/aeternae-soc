@@ -380,7 +380,7 @@ def split(src, without, tests, bare=None, detections=None):
     if hashlib.sha256(files.get(LICENCE, b"")).hexdigest() != LICENCE_SHA256 or [n for n in WITH_TESTS if n not in files]:
         raise SystemExit("no package without the licence: %s has to hold the original %s" % (src, " and ".join(WITH_TESTS)))
     rows = files.get(TESTS, b""); head = first_line(rows)
-    if not head or head == rows: raise SystemExit("%s holds no unit tests (%s): nothing to take out" % (src, TESTS))
+    if not head or not rows[len(head):].strip(): raise SystemExit("%s holds no unit tests (%s): nothing to take out" % (src, TESTS))      # its column names alone, or blank lines after them
     untested = dict(files, **{TESTS: head})
     made = [src, without, tests]
     if bare and detections:
