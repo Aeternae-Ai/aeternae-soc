@@ -152,7 +152,7 @@ function page(change) {
   const field = (box, k) => by(box).querySelector('[data-k="' + k + '"]');
   // the writes since the mark, "POST collection/key" for the store and the end of the address for the rest; searches are not writes
   const writes = re => sent.filter(s => s.method !== 'GET' && !/search\/jobs/.test(s.at) && (!re || re.test(s.at)));
-  return { w, born, by, run, text, button, field, sent, writes, window, body, forget: () => { sent.length = 0; }, set: (box, k, v) => { const f = field(box, k); f.value = v; f.fire('change'); } };
+  return { w, born, by, run, text, button, field, sent, writes, window, body, document, forget: () => { sent.length = 0; }, set: (box, k, v) => { const f = field(box, k); f.value = v; f.fire('change'); } };
 }
 const rec = (p, k) => p.w.kv.aeth_settings[k], is503 = re => (m, u) => m === 'GET' && re.test(u) ? DOWN : null, SETTINGS = /aeth_settings\//, PASSWORDS = /storage\/passwords\?/;
 const UNREADABLE = { '503': DOWN, 'no answer': { none: true }, 'a page of HTML with 200': { html: true }, 'the wrong shape': { json: [] }, 'an empty object with 200': { json: {} }, 'refused': { status: 403, json: {} } };
@@ -275,6 +275,13 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   p.button('Save access', 'aeth-access').click(); await p.run(1000); assert.deepStrictEqual(p.writes().map(x => x.at), [], 'the access lists are not written without the clients');
   // the audit macro, and the search peers (Astra 11, A1 13)
   const MAP = { 'Rebuild map': [{ count: '1' }], 'aeth_client_map_local.csv': [{ rows: '1', rules: '1', own: '1' }] };
+  /* Saving the clients is not finished until the lock and the clients' macros have been written too (2026-12-29). Finish waits on the
+     client save, so if it is called finished while that follow-up is still running, Finish can leave the page in the middle of the writes. */
+  { p = page(w => { w.search = MAP; }); await p.run(1000);
+    let atEvent = null; p.document.addEventListener('aeth-clients-saved', function () { atEvent = p.writes().length; });
+    p.button('Save clients', 'aeth-clients').click(); await p.run(10000);
+    assert.ok(atEvent !== null, 'the clients were never called saved');
+    assert.strictEqual(atEvent, p.writes().length, 'writes went on after the clients were called saved: ' + atEvent + ' then ' + p.writes().length); }
   p = page(w => { w.search = MAP; w.fail = is503(/conf-macros\/aeth_audit_idx/); }); await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(1000); assert.strictEqual(p.w.conf.macros.aeth_audit_idx.definition, 'mine'); assert.ok(/aeth_audit_idx was not updated \(HTTP 503\)/.test(p.text('aeth-clients')));
   for (const refused of [true, false]) { p = page(w => { w.search = MAP; w.fail = (m, u) => /distributed\/peers/.test(u) && refused ? { status: 403, json: {} } : /data\/indexes/.test(u) ? { status: 404, json: {} } : null; }); await p.run(1000); const ev = p.by('aeth-clients').querySelector('.aeth-cl-evi'); ev.value = 'acme_ev'; ev.fire('input'); p.button('Save clients', 'aeth-clients').click(); await p.run(1000); assert.strictEqual(p.w.kv.aeth_clients.acme.evidence_index === 'acme_ev', refused); }
 

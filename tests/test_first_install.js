@@ -31,7 +31,7 @@ const setup = fs.readFileSync(path.join(target, 'aeternae_threat_hunting/appserv
 let harness = fs.readFileSync(path.join(original, 'tests/test_packs_failures.js'), 'utf8').split('  (async () => {')[0];
 harness = harness.replace(/  let through = false; process\.on\('exit',[^\n]+\n/, '');
 harness = harness.replace("pj = fs.readFileSync(path.join(root, 'appserver', 'static', 'aeth_packs.js'), 'utf8')", 'pj = subject');
-harness = harness.replace("'aeth-enable-all', 'aeth-packs'", "'aeth-enable-all', 'aeth-finish', 'aeth-packs'");
+harness = harness.replace("'aeth-enable-all', 'aeth-packs'", "'aeth-enable-all', 'aeth-finish', 'aeth-scan', 'aeth-packs'");
 const host = { location: { pathname: '/en-US/app/aeternae_threat_hunting/aeternae_setup', port: '8000', protocol: 'http:' } };
 harness = harness.replace("{ location: { pathname: '/en-US/app/aeternae_threat_hunting/aeternae_setup', port: '8000', protocol: 'http:' } }", 'host');
 const { page, ready, rec, others, FIRST, ALL } = new Function('require', '__dirname', 'subject', 'host', harness + '\nreturn { page, ready, rec, others, FIRST, ALL }; }')(require, path.join(original, 'tests'), packs, host);
@@ -41,6 +41,16 @@ s = s.replace("js = fs.readFileSync(path.join(root, 'appserver', 'static', 'setu
 const setupPage = new Function('require', '__dirname', 'subject', s + '\nreturn page;')(require, path.join(original, 'tests'), setup);
 const check = (name, test) => ({ name, test });
 const tests = [
+  check('rescan', async () => {
+    // The guided run switches on every source that has data. What the page scanned when it was opened can be older than the sources
+    // added since, so the step presses Scan itself and waits for that answer before it switches anything on.
+    const order = [];
+    const t = await ready({ packs: [] });
+    t.by('aeth-scan').addEventListener('click', () => order.push('scan'));
+    t.by('aeth-enable-all').addEventListener('click', () => order.push('all'));
+    t.press(FIRST); await t.run(400000);
+    assert.deepStrictEqual(order, ['scan', 'all'], 'the guided step looks again, then switches on: ' + JSON.stringify(order));
+  }),
   check('pack', async () => {
     // Somebody tries the parked detections of a pack again, which installs the same version again. The page is closed at the
     // first search that is taken out: nothing is rejected, because a page that is closed runs no catch().

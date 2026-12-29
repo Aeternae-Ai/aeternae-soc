@@ -1334,7 +1334,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
           sayClients(text, 'err');        // nothing new was written this time: say it, and do not hold up the scan or Finish again
         });
       });
-    }).then(function () { savingClients = null; cu.save.disabled = false; drawClients(); if (afterClientsSaved) afterClientsSaved(); document.dispatchEvent(new CustomEvent('aeth-clients-saved')); },
+    }).then(function () { return afterClientsSaved ? afterClientsSaved() : null; })        // the lock and the clients' macros follow: Finish and the scan wait for them too
+      .then(function () { savingClients = null; cu.save.disabled = false; drawClients(); document.dispatchEvent(new CustomEvent('aeth-clients-saved')); },
       function (e) { savingClients = null; cu.save.disabled = false; drawClients(); sayClients(e.message, 'err'); if (!e.clients) e = stop(e.message); throw e; });
     return savingClients;
   }
@@ -2860,7 +2861,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     afterClientsSaved = function () {
       var soc = doc.soc_roles || roles.value, want = locked ? lockReaders(soc, liveClients()) : ['*'];        // locked or not, the roles the clients name must be able to write
       /* Never from a state that was not read: "not locked" would be a guess, and acting on it would open the queue to every role. */
-      (accessLoaded ? Promise.all([readers(), call('GET', CONF + 'aeth_alerts').then(function (r) { return ok(r, 'aeth_alerts').json(); })]) : Promise.reject(new Error('the access settings are not read'))).then(function (res) {
+      return (accessLoaded ? Promise.all([readers(), call('GET', CONF + 'aeth_alerts').then(function (r) { return ok(r, 'aeth_alerts').json(); })]) : Promise.reject(new Error('the access settings are not read'))).then(function (res) {
         var w = ((((res[1].entry || [])[0] || {}).acl || {}).perms || {}).write || [];
         var same = res[0].every(function (list, i) { return sameReaders(list, collRead(LOCKED[i], want, soc, list)); }) && sameReaders(w, collWrite('aeth_alerts', soc, liveClients(), w));
         if (same) return applyMap(soc, locked);                 // the collections are as they should be; the clients' macros follow the roles just saved

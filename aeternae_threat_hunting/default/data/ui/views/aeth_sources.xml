@@ -19,8 +19,8 @@
   <row>
     <panel><single><title>Sources switched on</title><search base="src"><query>| stats count(eval(on="yes")) as n</query></search><option name="underLabel">their macro names an index</option><option name="height">110</option><option name="drilldown">none</option></single></panel>
     <panel><single><title>Sources not switched on</title><search base="src"><query>| stats count(eval(on="no")) as n</query></search><option name="underLabel">no logs found for them</option><option name="height">110</option><option name="drilldown">none</option></single></panel>
-    <panel><single><title>Live detections</title><search base="src"><query>| stats sum(live) as n | eval n=coalesce(n,0)</query></search><option name="underLabel">on those sources</option><option name="height">110</option><option name="drilldown">none</option></single></panel>
-    <panel><single><title>Waiting for data</title><search base="src"><query>| stats sum(waiting) as n | eval n=coalesce(n,0)</query></search><option name="underLabel">detections ready to start</option><option name="height">110</option><option name="drilldown">none</option></single></panel>
+    <panel><single><title>Live detections</title><search base="src"><query>| stats count as rows sum(live) as n | eval n=coalesce(n,0) | fields n</query></search><option name="underLabel">on those sources</option><option name="height">110</option><option name="drilldown">none</option></single></panel>
+    <panel><single><title>Waiting for data</title><search base="src"><query>| stats count as rows sum(waiting) as n | eval n=coalesce(n,0) | fields n</query></search><option name="underLabel">detections ready to start</option><option name="height">110</option><option name="drilldown">none</option></single></panel>
   </row>
   <row>
     <panel>

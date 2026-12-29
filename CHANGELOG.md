@@ -2,6 +2,32 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 191: a half-done change says so (29 December 2026)
+
+Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
+package that comes without its detections (the same 7,770).
+
+Build 190 closed the four buttons that could start on top of the guided run. Reading Setup again, from the write side this time,
+turned up three places where the page says one thing and Splunk holds another, and one tile that showed nothing instead of nought.
+Each of them was read against the code and given a test that fails on build 190.
+
+* **Setup: saving the clients was called finished before the lock and the clients' macros were written.** The client save
+  started that follow-up work and then said it was done, without waiting for it. **Finish setup** waits on the client save, so it
+  could leave the page in the middle of those writes. The save now waits for the follow-up, and only then reports itself finished.
+  Measured on build 190: 19 writes went on after the clients were called saved; on this build, none.
+* **Setup: "Not changed" after a change that had already begun.** Switching a pack off writes its searches and then the pack's
+  own record; "Work alongside" rewrites the Windows sources and then the mode. When the first of those two steps had begun and
+  something then failed, both said "Not changed", while some searches or sources had in fact been written. They now say what was
+  left half done and that pressing again writes every one of them (which is what it does). A failure *before* any write still
+  says plainly that nothing was changed, as it did. The add-ons table is drawn again after such a failure, so it shows the mode
+  as Splunk holds it.
+* **Setup: the guided run switched sources on from an older scan.** "Set everything up and check it" waited for whatever scan the
+  page itself had run and then pressed "switch on all". A source whose data arrived after that scan was not seen. The step now
+  presses **Scan** itself and waits for that answer before switching anything on.
+* **Sources page: two tiles were blank instead of 0.** With no source in the list, "Live detections" and "Waiting for data" ran a
+  `stats sum(...)`, which returns no row at all on empty input, so the tiles showed nothing. They now keep their row and show 0.
+  Measured on Splunk 10.9.0.3.
+
 ## 0.11.0 build 190: nothing starts on top of Setup (29 December 2026)
 
 Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
