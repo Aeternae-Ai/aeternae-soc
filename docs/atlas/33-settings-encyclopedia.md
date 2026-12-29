@@ -20,7 +20,7 @@ What the app's configuration files define.
 
 | Line | Name | What it is for |
 |---|---|---|
-| 16 | `install` | Marks a new install as not configured, so Splunk opens Setup first, and holds the build number that browsers and Splunk use to tell versions apart. `check_app.py` refuses a package where it is wrong. |
+| 16 | `install` | Marks a new install as not configured, so Splunk opens Setup first, and holds the build number (191) that browsers and Splunk use to tell versions apart. `check_app.py` refuses a package where it is wrong. |
 | 21 | `launcher` | Gives the author, the description and the version (0.11.0) that Splunk shows for the app in its app list and launcher. The author line names the owners' company and, as `app.conf.spec` asks of an app on Splunkbase, the splunk.com user name it is published under. `check_app.py` compares this version with the one in `[id]`. |
 | 26 | `ui` | Makes the app visible in Splunk Web (`is_visible = 1`: Splunk's rules for apps ask for 0 or 1) under the name Aeternae SOC Community Edition and names `aeternae_setup` as the page Splunk sends a new admin to. |
 | 32 | `package` | Names the app's folder id, `aeternae_threat_hunting`, for Splunk's packaging and leaves Splunk's look for updates of the app on: Splunkbase refuses a package that switches it off, and so does `check_app.py`. |
@@ -332,13 +332,13 @@ What the app's configuration files define.
 | 1 | `aeth_attack` | Shows which MITRE ATT&CK techniques for Windows have a live detection, a waiting or parked one, or none, and the alerts per technique in 30 days. A click opens the detections or alerts. |
 | 1 | `aeth_detections` | Lists every detection of the app with origin, severity, state and why it does not run, and below it those of installed packs. Live detections come first, the severest first within each state and the titles from A to Z. A click opens its description and search (`aeth_detections.js`). |
 | 1 | `aeth_health` | Shows whether the detection searches run, fail or take long, queue errors, unit tests, detections that are parked, muted or switched off, and how fresh the threat lists are. Refreshes every 10 minutes. |
-| 1 | `aeth_investigate` | Takes a host, user, address, file, hash or domain and shows its alerts, evidence, threat list entries, processes, logons, network, scripts, web requests and files on one page. |
+| 1 | `aeth_investigate` | Takes a host, user, address, file, hash or domain and shows its alerts, evidence, threat list entries, processes, logons, network, scripts, web requests and files on one page. Web requests and activity over time also match a host name kept only in Splunk's host field (build 191). |
 | 1 | `aeth_jobs` | Shows the Job board: tasks for people and for the AI in three columns, to do, in progress and done, each free or tied to an alert. Drawn by `aeth_jobs.js` from the collection `aeth_jobs`. |
 | 1 | `aeth_optimize` | Shows what floods this Splunk with logs, searches and alerts, who causes it and what it costs, and switches a noise off or back on. Drawn by `aeth_optimize.js`; the work is done by `aethoptimize`. |
 | 1 | `aeth_osint` | Looks up an address in the free threat lists with its network and country, and shows web visitors and outbound connections that are on a list and alerts with such findings. |
 | 1 | `aeth_service` | Reports alerts opened and closed in a period, times to pick up and to close, figures per client, and the open alerts the next shift inherits. Counts only the clients the reader may work. |
 | 1 | `aeth_soc` | Shows the whole SOC on the app's start page, the Command center: open alerts, live detections, alerts by severity and tactic, the most urgent alerts, the busiest hosts and rules, and the state of the engine and its data. Reloads itself. |
-| 1 | `aeth_sources` | Lists every log source the detections can read, whether it is switched on here, what its macro reads and how many detections run or wait on it, the switched-on ones first and their names from A to Z, plus what this Splunk received in 24 hours. |
+| 1 | `aeth_sources` | Lists every log source the detections can read, whether it is switched on here, what its macro reads and how many detections run or wait on it, the switched-on ones first and their names from A to Z, plus what this Splunk received in 24 hours. The four tiles at the top show 0, not an empty box, when no source is listed (build 191). |
 | 1 | `aeth_triage` | Lets analysts work the triage queue: claim, close, mute, note, escalate to a ticket, or hand alerts to the AI. Drawn by `aeth_triage.js`; also sends a saved search's results to the queue and charts the week's activity. |
 | 1 | `aeth_tuning` | Lists every exclusion, mute and switched-off detection with who made it, why and how much it removed, each with Undo, and has the form for a new exclusion. Drawn by `aeth_tuning.js`. |
 
@@ -900,4 +900,4 @@ The pipeline writes these parts between marker comments; nobody edits them by ha
 
 [Contents](README.md) | [Back: Tests](32-tests.md) | [Next: File inventory](34-file-inventory.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 190. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

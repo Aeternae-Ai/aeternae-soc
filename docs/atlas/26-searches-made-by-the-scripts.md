@@ -190,19 +190,19 @@ The commands and page scripts put these together while they run. Shown as a patt
 | union maxtime=600 timeout=600 maxout=10000000 [search <detection> | eval aeth_rule_id="pack:<pack>:<detection>"] ... | lookup aeth_rule_state rule_id AS aeth_rule_id OUTPUT state AS aeth_state | where isnull(aeth_state) OR aeth_state!="off" | fields - aeth_state | lookup aeth_pack_rules rule_id AS aeth_rule_id OUTPUT title AS aeth_rule severity AS aeth_severity mitre AS aeth_mitre spl AS aeth_spl | eval aeth_rule="<pack name>: ".aeth_rule | `aeth_client_tail`
 ```
 
-**`one`**, line 922. *Set everything up and check it, in Setup, step 3.* Counts the shipped detections. The report compares the number with the list the app was built with, to find a half-installed package.
+**`one`**, line 939. *Set everything up and check it, in Setup, step 3.* Counts the shipped detections. The report compares the number with the list the app was built with, to find a half-installed package.
 
 ```spl
 | inputlookup aeth_detections | stats count sum(eval(if(enabled="1",1,0))) as live
 ```
 
-**`one`**, line 922. *The same check, over the last 24 hours.* Counts detection runs that failed or were skipped, for the report of the first run.
+**`one`**, line 939. *The same check, over the last 24 hours.* Counts detection runs that failed or were skipped, for the report of the first run.
 
 ```spl
 index=_internal sourcetype=scheduler app=aeternae_threat_hunting (status=failed OR status=skipped) (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*" OR savedsearch_name="AETH Custom*") | stats count
 ```
 
-**`askDetections`**, line 728. *Setup is opened (status); an admin presses "Download and install the detections", "Install all packs" or "Set everything up and check it" (install).* Asks whether the detections are installed, or installs them. "Install them again" adds force=1. It runs as a job of its own, and the page looks at it until it is done.
+**`askDetections`**, line 737. *Setup is opened (status); an admin presses "Download and install the detections", "Install all packs" or "Set everything up and check it" (install).* Asks whether the detections are installed, or installs them. "Install them again" adds force=1. It runs as a job of its own, and the page looks at it until it is done.
 
 ```spl
 | aethdetections action=<status|install>
@@ -255,49 +255,49 @@ index=_internal sourcetype=scheduler app=aeternae_threat_hunting (status=failed 
 | tstats count where (index="<evidence index>" OR ...) NOT sourcetype=aeth:* by index sourcetype
 ```
 
-**`scan`**, line 2253. *Setup is opened, Scan again is pressed, or a source was switched; the look-back time chosen there.* Lists all that this Splunk receives. The code matches it with the signature of every source and offers the ones that fit.
+**`scan`**, line 2254. *Setup is opened, Scan again is pressed, or a source was switched; the look-back time chosen there.* Lists all that this Splunk receives. The code matches it with the signature of every source and offers the ones that fit.
 
 ```spl
 | tstats count where <index=* or the chosen indexes> by index sourcetype
 ```
 
-**`scan`**, line 2253. *The same scan, when data with these two source types was found.* The Windows add-on gives all logs one source type and keeps the name of the log in source, so that has to be asked for as well.
+**`scan`**, line 2254. *The same scan, when data with these two source types was found.* The Windows add-on gives all logs one source type and keeps the name of the log in source, so that has to be asked for as well.
 
 ```spl
 | tstats count where <indexes> (sourcetype=WinEventLog OR sourcetype=XmlWinEventLog) by index sourcetype source
 ```
 
-**`scan`**, line 2253. *The same scan.* Reads the list of log sources the detections know, with the signature that recognises each.
+**`scan`**, line 2254. *The same scan.* Reads the list of log sources the detections know, with the signature that recognises each.
 
 ```spl
 | inputlookup aeth_sources | table source macro vendor available rules live ready signature field_checked
 ```
 
-**`scan`**, line 2253. *The same scan.* Reads where each source's macro points now. From that the page knows what is on, what is off, and what misses an index.
+**`scan`**, line 2254. *The same scan.* Reads where each source's macro points now. From that the page knows what is on, what is off, and what misses an index.
 
 ```spl
 | rest /servicesNS/nobody/aeternae_threat_hunting/admin/macros count=0 splunk_server=local | search title="aeth_ls_*" OR title="aeth_escu_src_*" | table title definition
 ```
 
-**`loadTables`**, line 2302. *The first field check after a scan.* Reads which fields the detections of each source need, and how many detections need each.
+**`loadTables`**, line 2303. *The first field check after a scan.* Reads which fields the detections of each source need, and how many detections need each.
 
 ```spl
 | inputlookup aeth_source_fields.csv | table macro field rules
 ```
 
-**`loadTables`**, line 2302. *The first field check after a scan.* Reads other names under which products write the same field. They become the proposals for a mapping.
+**`loadTables`**, line 2303. *The first field check after a scan.* Reads other names under which products write the same field. They become the proposals for a mapping.
 
 ```spl
 | inputlookup aeth_field_synonyms.csv | table field candidates
 ```
 
-**`loadTables`**, line 2302. *The first field check after a scan.* Reads the documented source types with their fields, so that unknown data can be recognised by the fields it carries.
+**`loadTables`**, line 2303. *The first field check after a scan.* Reads the documented source types with their fields, so that unknown data can be recognised by the fields it carries.
 
 ```spl
 | inputlookup aeth_known_data.csv | table sourcetype source label addon addon_url fields
 ```
 
-**`sample`**, line 2311. *After a scan, for each source that has data, and for up to 12 unknown source types. The answers are kept for half an hour.* Finds out which fields the newest events really have. The page shows how many detections can work, and which field names to map. It is the expensive part of the scan.
+**`sample`**, line 2312. *After a scan, for each source that has data, and for up to 12 unknown source types. The answers are kept for half an hour.* Finds out which fields the newest events really have. The page shows how many detections can work, and which field names to map. It is the expensive part of the scan.
 
 ```spl
 <definition of a source, or index and sourcetype> | head 20000 | fieldsummary maxvals=0 | where count>0 | fields field
@@ -363,7 +363,7 @@ index="<index>" sourcetype="<sourcetype>" | head 2000 | spath | fieldsummary max
 | `aeth_detections_now` | eval live=if(enabled="1" OR enabled=1,1,0), waiting=if(live=0 AND in(reason,"ready_when_source_on","ready_when_cim_on"),1,0) | stats count as total sum(live) as live sum(waiting) as waiting values(license) as licence by source | sort - total
 ```
 
-**`alertBody`**, line 3580. *Try it, on an alert of your own; the time range of its schedule. Saved with Add the alert, it runs by schedule under the name AETH Custom - <name>.* Shows whether Splunk accepts the search, how many rows it finds and whether the entity fields are in them. A search that writes, deletes or sends is refused.
+**`alertBody`**, line 3589. *Try it, on an alert of your own; the time range of its schedule. Saved with Add the alert, it runs by schedule under the name AETH Custom - <name>.* Shows whether Splunk accepts the search, how many rows it finds and whether the entity fields are in them. A search that writes, deletes or sends is refused.
 
 ```spl
 <the search of the user>
@@ -535,4 +535,4 @@ index=_internal sourcetype=splunkd_access method=POST uri_path="*inputs*<stanza>
 
 [Contents](README.md) | [Back: Saved searches and schedules](25-saved-searches-and-schedules.md) | [Next: Function encyclopedia](27-function-encyclopedia.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 190. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

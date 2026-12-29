@@ -50,10 +50,10 @@
 
 **What it shows.** How many detections run on the sources that are switched on.
 
-**How it works.** Continues the shared base: the sum of `live`, which is the sound detections of a source that is on. It can differ from the number on the Detections page, which counts the catalogue rule by rule.
+**How it works.** Continues the shared base: the sum of `live`, which is the sound detections of a source that is on. `count as rows` is there so that `stats` returns a row even when no source is listed (a bare `sum` returns none, and the tile stayed blank); `coalesce` then makes it 0. It can differ from the number on the Detections page, which counts the catalogue rule by rule.
 
 ```spl
-| stats sum(live) as n | eval n=coalesce(n,0)
+| stats count as rows sum(live) as n | eval n=coalesce(n,0) | fields n
 ```
 
 
@@ -63,10 +63,10 @@
 
 **What it shows.** How many detections would start if their log were connected. Sort the table below by Waiting to see which log would bring the most.
 
-**How it works.** Continues the shared base: the sum of `waiting`, the sound detections of sources that are off.
+**How it works.** Continues the shared base: the sum of `waiting`, the sound detections of sources that are off. `count as rows` keeps one row when no source is listed, so that the tile shows 0 rather than nothing.
 
 ```spl
-| stats sum(waiting) as n | eval n=coalesce(n,0)
+| stats count as rows sum(waiting) as n | eval n=coalesce(n,0) | fields n
 ```
 
 
@@ -99,4 +99,4 @@
 
 [Contents](README.md) | [Back: Page: Command center](16-page-command-center.md) | [Next: Page: Detections](18-page-detections.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 190. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

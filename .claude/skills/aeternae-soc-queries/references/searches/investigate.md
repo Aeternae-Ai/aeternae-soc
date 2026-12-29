@@ -50,10 +50,10 @@
 
 **What it shows.** When was this host, user or address active, and in which log? A burst at an unusual hour, or a start on a certain day, tells where to look in the panels below.
 
-**How it works.** Searches index wineventlog (macro `aeternae_win_all`) and index aeternae for the term as text and counts by source type. The brackets matter little here: `OR` binds tighter than the invisible `AND`, so the term applies to both sides. It opens every matching event, so a busy host over a long range is slow.
+**How it works.** Searches index wineventlog (macro `aeternae_win_all`) and index aeternae, in brackets of their own, for the term as text or as the host field, and counts by source type. The host field matters for logs that do not carry the machine's name in the event itself. It opens every matching event, so a busy host over a long range is slow.
 
 ```spl
-(`aeternae_win_all`) OR index=aeternae $entity|s$ | timechart count by sourcetype
+((`aeternae_win_all`) OR index=aeternae) ($entity|s$ OR host=$entity|s$) | timechart count by sourcetype
 ```
 
 
@@ -126,12 +126,12 @@
 
 *Line 113. Table. Time: the time chosen on the page*
 
-**What it shows.** What did this address ask the web server for, and what did it get? Many different paths with status 404 look like a scan. A 200 on an admin page is worth a question.
+**What it shows.** What did this address ask the web server for, and what did it get, or what was asked of this web server? Many different paths with status 404 look like a scan. A 200 on an admin page is worth a question.
 
-**How it works.** The web server log that Setup has switched on (macro `aeth_ls_webserver`, by default index aeternae, source type access_combined) with the term, grouped by address, method, status and path, the 200 most frequent.
+**How it works.** The web server log that Setup has switched on (macro `aeth_ls_webserver`, by default index aeternae, source type access_combined) with the term as text or as the host field, grouped by address, method, status and path, the 200 most frequent. An access log does not hold the name of its own server, so a host name is found only through the host field.
 
 ```spl
-`aeth_ls_webserver` $entity|s$ | stats count latest(_time) as l by clientip method status uri_path | sort 200 - count | eval "Last seen"=strftime(l,"%m-%d %H:%M") | rename clientip as "Client IP" method as Method status as Status uri_path as Path count as Count | table "Client IP" Method Status Path Count "Last seen"
+`aeth_ls_webserver` ($entity|s$ OR host=$entity|s$) | stats count latest(_time) as l by clientip method status uri_path | sort 200 - count | eval "Last seen"=strftime(l,"%m-%d %H:%M") | rename clientip as "Client IP" method as Method status as Status uri_path as Path count as Count | table "Client IP" Method Status Path Count "Last seen"
 ```
 
 
