@@ -285,6 +285,7 @@ test_check_app.py	tests/test_check_app.py	1		Tests the app checker: stanzas and 
 test_data.py	tests/test_data.py	1		Tests the attack_data test bed installer: its limits, the notes beside the files, and one batch at a time.
 test_detections.py	tests/test_detections.py	1		Tests aethdetections: download, checks against damaged and hostile files, writing all or nothing, the lock and the leftovers of a killed install.
 test_discover.js	tests/test_discover.js	1		Tests with Node the data discovery matching of the Setup page script.
+test_first_install.js	tests/test_first_install.js	1		Tests with Node the first minutes of a first install in Setup: a pack whose replacement is cut off by closing the page, a log source that could not be switched on, "Finish setup" pressed while Setup is at work, writes for the CIM add-on that Splunk refuses, and an answer that is not JSON. Runs the whole of `aeth_packs.js` and `setup_token.js` in the stand-ins of `test_packs_failures.js` and `test_setup_failures.js`.
 test_fixpass.py	tests/test_fixpass.py	1		Regression tests for defects fixed in the queue action, AI and Hudson Rock commands.
 test_gate.py	tests/test_gate.py	1		Tests who gets which records from the gate, against a stand-in Splunk.
 test_governor.py	tests/test_governor.py	1		Tests the noise governor and mutes of the queue action.
@@ -294,7 +295,7 @@ test_licence.py	tests/test_licence.py	1		Checks the licence guard: the original 
 test_okta.py	tests/test_okta.py	1		Tests the Okta collector's address check, paging and handling of Okta's answers.
 test_optimize.py	tests/test_optimize.py	1		Tests the Optimizer command's measurements, filters and undo against a made-up day of logs.
 test_optimize_ui.js	tests/test_optimize_ui.js	1		Tests the Optimizer page script with Node.
-test_osint.py	tests/test_osint.py	1		Tests the threat-list input: its three lookup files are made when they are missing, also when no list can be reached, and a table with rows is never replaced by an empty one.
+test_osint.py	tests/test_osint.py	1		Tests the threat-list input: its three lookup files are made when they are missing, also when no list can be reached, and a table with rows is never replaced by an empty one. And the wait after a first install: the status of a list is written only when a stand-in for Splunk says that its index is open, the list is fetched and written once, a refusal or no answer ends the wait, and an answer that never ends does not hold the input.
 test_packs.py	tests/test_packs.py	1		Tests the offline pack checker and the converters in packs.py.
 test_packs_failures.js	tests/test_packs_failures.js	1		Tests with Node the pack section of Setup while Splunk is starting, refuses, does not answer or gives something else than asked.
 test_pages_failures.js	tests/test_pages_failures.js	1		Tests with Node the triage, job board, Tuning and Optimizer pages and the AI box while Splunk cannot answer.

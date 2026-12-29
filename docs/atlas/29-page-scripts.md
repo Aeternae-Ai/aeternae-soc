@@ -2,7 +2,7 @@
 
 ## Page scripts
 
-JavaScript of the pages. 1,029 entries in 8 files.
+JavaScript of the pages. 1,030 entries in 8 files.
 
 
 ### aeternae_threat_hunting/appserver/static/aeth_detections.js
@@ -235,95 +235,96 @@ JavaScript of the pages. 1,029 entries in 8 files.
 | 234 | `why` | function | `why(e, store)` | Turns an error into words: refused by Splunk, the store is still starting (only for reads of the store), an unreadable answer, no answer, or the error's own text without its full stop. |
 | 244 | `allDone` | function | `allDone(got)` | Returns the closing sentence of "Install all packs" from the result of each pack: packs installed, detections live and parked, and every pack that failed with its reason. |
 | 245 | `allDone.sum` | function | `sum = function (k)` | Adds up one number, such as `live` or `parked`, over the packs that were installed without an error. |
-| 252 | `parityRows` | function | `parityRows(m, seen)` | Compares what the first-run check measured with the build's manifest. Returns one row per check with a state (`ok`, `differs` or `you`) and a sentence that explains it. What could not be read is `differs`, never `ok`. The Splunk row is `ok` only on a version this very build was run on; on one that only older builds were run on it says up to which build. |
+| 252 | `parityRows` | function | `parityRows(m, seen)` | Compares what the first-run check measured with the build's manifest. Returns one row per check with a state (`ok`, `differs` or `you`) and a sentence that explains it. What could not be read is `differs`, never `ok`. The Data row is `differs` when Setup marked the line under "Scan again" as an error, when that line is empty or when it says the scan failed or has not ended. The row of the data-model detections is `differs`, with the reason, when something could not be done with the CIM add-on's index settings or searches. The Splunk row is `ok` only on a version this very build was run on; on one that only older builds were run on it says up to which build. |
 | 254 | `parityRows.row` | function | `row(what, state, text)` | Adds one check to the first-run report: what was checked, its state and its sentence. A check whose reading failed becomes `differs` with "Could not be checked" and the reason. |
-| 284 | `reportHead` | function | `reportHead(good, rest, when)` | Builds the line that the folded part of the first-run report shows: how many checks came out as built, and when they were made. |
-| 287 | `reportText` | function | `reportText(m, rows, when)` | Writes the first-run report as plain text for the clipboard: a dated title, one marked line per check, and how many differ or need the reader. |
-| 293 | `splitLead` | function | `splitLead(text, want)` | Splits a long description into `lead` (whole sentences up to the wanted length, 280 by default) and `rest`. A text that is only a little longer comes back whole. |
-| 302 | `oktaUrlProblem` | function | `oktaUrlProblem(u)` | Returns an error sentence when an address is not a plain https address of an Okta organisation on one of the four Okta domains, or an empty string when it is. |
-| 309 | `aloneDef` | function | `aloneDef(def)` | Rewrites a source macro definition back to plain `sourcetype=` conditions by taking out the log-name alternatives that `alongsideDef` adds. |
-| 312 | `alongsideDef` | function | `alongsideDef(def)` | Rewrites a source macro definition so that each Windows event log is found by its source type or by its log name in `source`. Splunk's Windows add-ons rename only the source type. |
-| 316 | `addonWrites` | function | `addonWrites(macros, on)` | Picks the app's log-source macros whose definition changes when "Work alongside" is switched on or off, and returns each with its new and its old definition. |
-| 323 | `key` | function | `key()` | Returns the form key of this Splunk Web from the cookie `splunkweb_csrf_token_<port>`, or an empty string when there is none. |
-| 324 | `call` | function | `call(method, url, body, ctype)` | Sends a REST request to Splunk with the CSRF header and `output_mode=json`, and returns the fetch promise. The body is form-encoded unless another content type is given. |
-| 327 | `form` | function | `form(o)` | Encodes an object as a URL-encoded form body for a REST call. |
-| 328 | `ok` | function | `ok(r)` | Passes a successful REST response through. For any other it throws an error that carries the HTTP status and Splunk's own message, or the status as text when there is no message. |
-| 329 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the given child nodes or strings. |
-| 336 | `copyText` | function | `copyText(text, btn)` | Copies text to the clipboard and shows the outcome on the button for 2.5 seconds. Falls back to the browser's old copy command where the clipboard API is missing or refuses. |
-| 338 | `copyText.done` | function | `done(ok)` | Shows "Copied" or a hint to copy by hand on the button, and puts its own text back after 2.5 seconds. |
-| 339 | `copyText.byHand` | function | `byHand()` | Copies the text through a hidden text area and the browser's old copy command, and returns whether that worked. |
-| 349 | `pool` | function | `pool(items, width, job, tick)` | Runs a job for each item with a limited number at the same time, and calls `tick` with the count done. Resolves to all results in order; a failed job gives `{error}` and never rejects. |
-| 352 | `pool.next` | function | `next()` | Starts the next waiting job of the pool and calls itself when that job ends. Resolves the pool once every item is done. |
-| 362 | `lookAgain` | function | `lookAgain(read, times, ms)` | Runs a read and, when it fails in a way that may pass, waits `ms` and tries again, up to `times` tries in all. For reads only. |
-| 366 | `counted` | function | `counted(row, k)` | Returns a count out of a result row as a number, and throws when the row or the number is missing, so that no count is not taken for 0. |
-| 368 | `listed` | function | `listed(j)` | Returns the entries of a REST list. Throws when there is no list, or when an empty list comes with an error message of Splunk's. |
-| 374 | `odd` | function | `odd()` | Returns the error for an answer that arrived but does not have the form that was asked for. |
-| 378 | `tried` | function | `tried(ask, lead, parser, count)` | Asks Splunk to parse or run one search of a pack, three tries for passing faults. Resolves to `bad` with the reason when the search itself is refused, fails, or gives nothing after 25 seconds or more; throws when Splunk is busy or gives no usable answer. |
-| 400 | `testOne` | function | `testOne(d)` | Runs the test events of a detection on this Splunk as a one-shot search. Resolves to an empty string when it has none or they come out right, otherwise to the reason they do not; throws when Splunk gave no verdict. |
-| 409 | `askParser` | function | `askParser(full)` | Sends a search to Splunk's parser as a POST, which Splunk 9.0.0 and 10.9 both take, and falls back to a GET only when the POST is refused as a method (405). |
-| 415 | `checkOne` | function | `checkOne(q)` | Tries a search on this Splunk: it must parse, find nothing in one second of 1970, and return at most 10 results over the last 24 hours. Resolves to the reason it fails, or an empty string; throws when Splunk gave no verdict. |
-| 436 | `describe` | function | `describe(text, by)` | Builds the description block of a pack: who made it, its first sentences, and the rest behind a "More about this pack" fold. |
-| 443 | `packText` | function | `packText(p)` | Returns the description to show for an installed pack. Uses the full text shipped with the app if the versions match, and marks an old record that was cut at 600 characters. |
-| 449 | `facts` | function | `facts(rows)` | Builds a definition list from pairs of a label and a text or node. Empty rows are skipped. |
-| 454 | `parkedTable` | function | `parkedTable(rows)` | Builds the table of parked detections with two columns: the detection and why it was parked. |
-| 458 | `say` | function | `say(t, cls)` | Shows a message in the status line above the list of installed packs, with an optional class for its colour. |
-| 461 | `readButton` | function | `readButton(line, look)` | Puts the button "Read again" under a status line, or takes it away when no `look` is given. A press removes the button and runs the read once more; it writes nothing. |
-| 469 | `readHave` | function | `readHave()` | Reads the installed packs from `aeth_packs` into `have` and marks them as read. Throws when the answer is not a list. |
-| 473 | `needHave` | function | `needHave()` | Reads the installed packs before an install, up to six tries five seconds apart, and throws "the installed packs could not be read" with the reason when none succeeds. |
-| 474 | `load` | function | `load(n)` | Reads the installed packs and redraws the list and the shelf. When the read fails it empties the list, says why, looks again every five seconds for about three minutes, and then offers "Read again". |
-| 486 | `searchesOf` | function | `searchesOf(id)` | Asks Splunk for the saved searches of one pack and resolves to the names that start with `AETHP <pack id>`. An answer that is no list throws. |
-| 490 | `removePack` | function | `removePack(p, keepRecord, starts)` | Deletes a pack's scheduled searches, its records in `aeth_pack_rules` and its own source macros, and then its `aeth_packs` record unless the caller keeps that for an update. Calls `starts` before the first deletion and stops with an error when a step fails. |
-| 500 | `asIsNow` | function | `asIsNow(p)` | Reads the installed packs again and returns the current record of the given pack. Throws when they cannot be read or the pack is no longer among them; Remove and the on/off switch ask it first. |
-| 506 | `setOff` | function | `setOff(p, off)` | Switches all scheduled searches of a pack off or on and stores the new state in its `aeth_packs` record. Throws the first error when a search could not be changed. |
-| 510 | `parkedOf` | function | `parkedOf(p, into)` | Reads the parked detections of a pack from `aeth_pack_rules` and shows them with their reasons in the given element. |
-| 517 | `draw` | function | `draw()` | Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons read the current record first, and Remove needs a second click within six seconds. |
-| 544 | `install` | function | `install(pack, rules, msg, btn, byItself)` | Installs or updates a pack: tries every detection on this Splunk first, then takes the old version out, writes the source macros, the records in `aeth_pack_rules`, the hourly searches and the `aeth_packs` record. Changes nothing when Splunk gives no verdict or more than a few tries are too slow. |
-| 548 | `install.defOf` | function | `defOf(k)` | Returns the search that defines one of the pack's own sources, as its macro will hold it. |
-| 549 | `install.asTried` | function | `asTried(q)` | Replaces the pack's own source macros in a search by their definitions, so that a detection can be tried before any macro is written. |
-| 612 | `fromShelf` | function | `fromShelf(p, msg)` | Fetches the file of a pack from the app's shelf, checks its form and installs it without a click. Resolves to the pack's name with its counts or its error. |
-| 623 | `rd.onload` | function | `rd.onload = function ()` | Shows what the chosen pack file contains as soon as the browser has read it. |
-| 624 | `rd.onerror` | function | `rd.onerror = function ()` | Says next to the file chooser that the chosen pack file could not be read. |
-| 628 | `refuse` | function | `refuse(why)` | Shows "This pack cannot be installed" with the list of reasons in the preview box, next to the file chooser. |
-| 634 | `show` | function | `show(text)` | Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet. |
-| 658 | `readShelf` | function | `readShelf()` | Reads the index of the packs shipped with the app and returns those with a proper file name. A missing index (404) is an empty shelf; any other failure throws. |
-| 662 | `drawShelf` | function | `drawShelf()` | Draws the shelf of shipped packs with "Install all packs" and, per pack, a button to look at it, at its update or older version, or to try its parked detections again. Without detections it says that they come first. |
-| 710 | `wait` | function | `wait(ms)` | Returns a promise that resolves after the given number of milliseconds. |
-| 711 | `said` | function | `said(node, t, cls)` | Writes a text with its colour class into a status line. |
-| 712 | `soFar` | function | `soFar(n)` | Returns the end of a progress line: the seconds so far when more than four have passed, and an ellipsis. |
-| 713 | `lock` | function | `lock()` | Shuts or opens the buttons for the detections, "Install all packs" and the first run, depending on whether one of these chains is running. |
-| 714 | `started` | function | `started(what)` | Marks that a chain of installs (`all`, `first` or the detections) is running and shuts the buttons that could start another one. |
-| 715 | `ended` | function | `ended()` | Marks that the running chain has ended and opens the buttons again. |
-| 718 | `askDetections` | function | `askDetections(what, tell)` | Runs `aethdetections` as a search job with the given action, watches it and tells the seconds so far. Resolves to its result row; a failed start, a lost job or more than four minutes come back as a row with `ok` 0, a code and a text. |
-| 720 | `askDetections.stop` | function | `stop(code, text)` | Returns an error with a code, which ends the watching of the `aethdetections` job at once. |
-| 721 | `askDetections.read` | function | `read(url)` | Reads one Splunk address as JSON and throws on an HTTP error. |
-| 722 | `askDetections.look` | function | `look(job, n)` | Waits, reads the state of the `aethdetections` job and, when it is done, its result row. Passes over up to five failed looks in a row; ends when the job failed or the time is over. |
-| 742 | `known` | function | `known(r)` | Merges the answer of `aethdetections` with what was known before: old codes, errors and messages are cleared, and empty new values do not replace known ones. |
-| 743 | `readManifest` | function | `readManifest()` | Reads the build's manifest `aeth_manifest.json` fresh from the app's static files; throws when the package has none. |
-| 746 | `fetchDetections` | function | `fetchDetections(more, tell)` | Installs the detections through `aethdetections`, then reads the manifest again, tells the rest of Setup with the event `aeth-detections-changed`, and reloads the packs. Resolves to the command's answer. |
-| 757 | `drawDetections` | function | `drawDetections()` | Draws the box "Detections" in Setup: their state, where the file comes from, what the button does, the way without GitHub, and the button to install, install again or look again. |
-| 778 | `lookDetections` | function | `lookDetections()` | Asks `aethdetections` for the state of the detections, shows it and, when they are not installed, draws the shelf again. |
-| 798 | `field` | function | `field(label, input, hint)` | Wraps an input in a label with its name above it and an optional hint under it. |
-| 800 | `heads` | function | `heads(list)` | Builds a table head from a list of column names; text after a bar in a name becomes the CSS class of that column. |
-| 811 | `saved` | function | `saved(name)` | Reads one record of `aeth_settings` by its name. Resolves to null only on a 404, and throws, marked as a store error, when the answer is anything but that record. |
-| 816 | `keep` | function | `keep(rec)` | Writes a record of `aeth_settings` under its key; when Splunk says that there is none yet (404), creates it. Any other failure throws. |
-| 822 | `relook` | function | `relook(what, e, n, look, line)` | After a failed read, sets the next look five seconds later, for about three minutes, or offers "Read again" when it is not a passing fault. Returns the sentence that says which. |
-| 830 | `addonState` | function | `addonState()` | Finds out which of Splunk's CIM, Windows and Sysmon add-ons are installed and enabled, with their versions, and whether "Work alongside" is saved as on. Only a 404 means not installed; any other failure throws. |
-| 837 | `setAlongside` | function | `setAlongside(on)` | Rewrites the app's Windows source macros for "Work alongside" on or off and stores the mode in the `aeth_settings` record `addons`. Resolves to the number of macros it changed; throws when the macros cannot be listed. |
-| 849 | `drawAddons` | function | `drawAddons(n)` | Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again. |
-| 871 | `status` | function | `status(n)` | Reads the record of the last Okta collector run from `aeth_settings` and shows its time and result under the form, or says that it has not run yet. After a failed read it says why and looks again. |
-| 879 | `shut` | function | `shut(yes)` | Shuts or opens the Okta form: its address, its switch and its Save button. |
-| 880 | `fill` | function | `fill(n)` | Reads the saved Okta settings into the form and opens it. When the read fails the form stays shut, so nothing can be saved over them, and the page looks again. |
-| 906 | `settled` | function | `settled(node, limit)` | Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan. |
-| 908 | `settled.look` | function | `look()` | Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text. |
-| 911 | `one` | function | `one(spl, earliest)` | Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer. |
-| 918 | `content` | function | `content(path)` | Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing. |
-| 921 | `show` | function | `show(m, rows, when)` | Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text. |
-| 927 | `show.table` | function | `table(list)` | Builds the table of the given first-run checks with the columns Check, Result and What was found. |
-| 936 | `lastReport` | function | `lastReport(n)` | Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again. |
-| 948 | `say1` | function | `say1(t)` | Shows the current step of the first-run check in the line next to its button. |
-| 950 | `unread` | function | `unread(rows, p)` | Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there. |
-| 952 | `storage` | function | `storage(names, times)` | Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds. |
-| 1022 | `isCim` | function | `isCim = function (e)` | Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`. |
+| 285 | `reportHead` | function | `reportHead(good, rest, when)` | Builds the line that the folded part of the first-run report shows: how many checks came out as built, and when they were made. |
+| 288 | `reportText` | function | `reportText(m, rows, when)` | Writes the first-run report as plain text for the clipboard: a dated title, one marked line per check, and how many differ or need the reader. |
+| 294 | `splitLead` | function | `splitLead(text, want)` | Splits a long description into `lead` (whole sentences up to the wanted length, 280 by default) and `rest`. A text that is only a little longer comes back whole. |
+| 303 | `oktaUrlProblem` | function | `oktaUrlProblem(u)` | Returns an error sentence when an address is not a plain https address of an Okta organisation on one of the four Okta domains, or an empty string when it is. |
+| 310 | `aloneDef` | function | `aloneDef(def)` | Rewrites a source macro definition back to plain `sourcetype=` conditions by taking out the log-name alternatives that `alongsideDef` adds. |
+| 313 | `alongsideDef` | function | `alongsideDef(def)` | Rewrites a source macro definition so that each Windows event log is found by its source type or by its log name in `source`. Splunk's Windows add-ons rename only the source type. |
+| 317 | `addonWrites` | function | `addonWrites(macros, on)` | Picks the app's log-source macros whose definition changes when "Work alongside" is switched on or off, and returns each with its new and its old definition. |
+| 324 | `key` | function | `key()` | Returns the form key of this Splunk Web from the cookie `splunkweb_csrf_token_<port>`, or an empty string when there is none. |
+| 325 | `call` | function | `call(method, url, body, ctype)` | Sends a REST request to Splunk with the CSRF header and `output_mode=json`, and returns the fetch promise. The body is form-encoded unless another content type is given. |
+| 328 | `form` | function | `form(o)` | Encodes an object as a URL-encoded form body for a REST call. |
+| 329 | `ok` | function | `ok(r)` | Passes a successful REST response through. For any other it throws an error that carries the HTTP status and Splunk's own message, or the status as text when there is no message. |
+| 330 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the given child nodes or strings. |
+| 337 | `copyText` | function | `copyText(text, btn)` | Copies text to the clipboard and shows the outcome on the button for 2.5 seconds. Falls back to the browser's old copy command where the clipboard API is missing or refuses. |
+| 339 | `copyText.done` | function | `done(ok)` | Shows "Copied" or a hint to copy by hand on the button, and puts its own text back after 2.5 seconds. |
+| 340 | `copyText.byHand` | function | `byHand()` | Copies the text through a hidden text area and the browser's old copy command, and returns whether that worked. |
+| 350 | `pool` | function | `pool(items, width, job, tick)` | Runs a job for each item with a limited number at the same time, and calls `tick` with the count done. Resolves to all results in order; a failed job gives `{error}` and never rejects. |
+| 353 | `pool.next` | function | `next()` | Starts the next waiting job of the pool and calls itself when that job ends. Resolves the pool once every item is done. |
+| 363 | `lookAgain` | function | `lookAgain(read, times, ms)` | Runs a read and, when it fails in a way that may pass, waits `ms` and tries again, up to `times` tries in all. For reads only. |
+| 367 | `counted` | function | `counted(row, k)` | Returns a count out of a result row as a number, and throws when the row or the number is missing, so that no count is not taken for 0. |
+| 369 | `listed` | function | `listed(j)` | Returns the entries of a REST list. Throws when there is no list, or when an empty list comes with an error message of Splunk's. |
+| 375 | `odd` | function | `odd()` | Returns the error for an answer that arrived but does not have the form that was asked for. |
+| 379 | `tried` | function | `tried(ask, lead, parser, count)` | Asks Splunk to parse or run one search of a pack, three tries for passing faults. Resolves to `bad` with the reason when the search itself is refused, fails, or gives nothing after 25 seconds or more; throws when Splunk is busy or gives no usable answer. |
+| 401 | `testOne` | function | `testOne(d)` | Runs the test events of a detection on this Splunk as a one-shot search. Resolves to an empty string when it has none or they come out right, otherwise to the reason they do not; throws when Splunk gave no verdict. |
+| 410 | `askParser` | function | `askParser(full)` | Sends a search to Splunk's parser as a POST, which Splunk 9.0.0 and 10.9 both take, and falls back to a GET only when the POST is refused as a method (405). |
+| 416 | `checkOne` | function | `checkOne(q)` | Tries a search on this Splunk: it must parse, find nothing in one second of 1970, and return at most 10 results over the last 24 hours. Resolves to the reason it fails, or an empty string; throws when Splunk gave no verdict. |
+| 437 | `describe` | function | `describe(text, by)` | Builds the description block of a pack: who made it, its first sentences, and the rest behind a "More about this pack" fold. |
+| 444 | `packText` | function | `packText(p)` | Returns the description to show for an installed pack. Uses the full text shipped with the app if the versions match, and marks an old record that was cut at 600 characters. |
+| 450 | `facts` | function | `facts(rows)` | Builds a definition list from pairs of a label and a text or node. Empty rows are skipped. |
+| 455 | `parkedTable` | function | `parkedTable(rows)` | Builds the table of parked detections with two columns: the detection and why it was parked. |
+| 459 | `say` | function | `say(t, cls)` | Shows a message in the status line above the list of installed packs, with an optional class for its colour. |
+| 462 | `readButton` | function | `readButton(line, look)` | Puts the button "Read again" under a status line, or takes it away when no `look` is given. A press removes the button and runs the read once more; it writes nothing. |
+| 470 | `readHave` | function | `readHave()` | Reads the installed packs from `aeth_packs` into `have` and marks them as read. Throws when the answer is not a list. |
+| 474 | `needHave` | function | `needHave()` | Reads the installed packs before an install, up to six tries five seconds apart, and throws "the installed packs could not be read" with the reason when none succeeds. |
+| 475 | `load` | function | `load(n)` | Reads the installed packs and redraws the list and the shelf. When the read fails it empties the list, says why, looks again every five seconds for about three minutes, and then offers "Read again". |
+| 487 | `searchesOf` | function | `searchesOf(id)` | Asks Splunk for the saved searches of one pack and resolves to the names that start with `AETHP <pack id>`. An answer that is no list throws. |
+| 491 | `removePack` | function | `removePack(p, keepRecord, starts)` | Deletes a pack's scheduled searches, its records in `aeth_pack_rules` and its own source macros, and then its `aeth_packs` record unless the caller keeps that for an update. Calls `starts` before the first deletion and waits for what it returns; when that fails nothing is deleted. Stops with an error when a step fails. |
+| 501 | `asIsNow` | function | `asIsNow(p)` | Reads the installed packs again and returns the current record of the given pack. Throws when they cannot be read or the pack is no longer among them; Remove and the on/off switch ask it first. |
+| 507 | `setOff` | function | `setOff(p, off)` | Switches all scheduled searches of a pack off or on and stores the new state in its `aeth_packs` record. Throws the first error when a search could not be changed. |
+| 511 | `parkedOf` | function | `parkedOf(p, into)` | Reads the parked detections of a pack from `aeth_pack_rules` and shows them with their reasons in the given element. |
+| 518 | `draw` | function | `draw()` | Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons read the current record first, and Remove needs a second click within six seconds. |
+| 545 | `install` | function | `install(pack, rules, msg, btn, byItself)` | Installs or updates a pack: tries every detection on this Splunk first, then takes the old version out, writes the source macros, the records in `aeth_pack_rules`, the hourly searches and the `aeth_packs` record. Before the first thing of an installed version goes, its record is marked "(incomplete)", so that a page that is closed in the middle leaves a pack the next run builds again; when the mark cannot be written nothing is taken out. Changes nothing when Splunk gives no verdict or more than a few tries are too slow. |
+| 549 | `install.defOf` | function | `defOf(k)` | Returns the search that defines one of the pack's own sources, as its macro will hold it. |
+| 550 | `install.asTried` | function | `asTried(q)` | Replaces the pack's own source macros in a search by their definitions, so that a detection can be tried before any macro is written. |
+| 619 | `fromShelf` | function | `fromShelf(p, msg)` | Fetches the file of a pack from the app's shelf, checks its form and installs it without a click. Resolves to the pack's name with its counts or its error. |
+| 630 | `rd.onload` | function | `rd.onload = function ()` | Shows what the chosen pack file contains as soon as the browser has read it. |
+| 631 | `rd.onerror` | function | `rd.onerror = function ()` | Says next to the file chooser that the chosen pack file could not be read. |
+| 635 | `refuse` | function | `refuse(why)` | Shows "This pack cannot be installed" with the list of reasons in the preview box, next to the file chooser. |
+| 641 | `show` | function | `show(text)` | Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet, and the install button does nothing while another install or "Finish setup" is at work. |
+| 665 | `readShelf` | function | `readShelf()` | Reads the index of the packs shipped with the app and returns those with a proper file name. A missing index (404) is an empty shelf; any other failure throws. |
+| 669 | `drawShelf` | function | `drawShelf()` | Draws the shelf of shipped packs with "Install all packs" and, per pack, a button to look at it, at its update or older version, or to try its parked detections again. Without detections it says that they come first. |
+| 717 | `wait` | function | `wait(ms)` | Returns a promise that resolves after the given number of milliseconds. |
+| 718 | `said` | function | `said(node, t, cls)` | Writes a text with its colour class into a status line. |
+| 719 | `soFar` | function | `soFar(n)` | Returns the end of a progress line: the seconds so far when more than four have passed, and an ellipsis. |
+| 722 | `window.aethSetupBusy` | function | `window.aethSetupBusy = function ()` | Says whether an install or one of the chains of this script (the detections, "Install all packs", the first run) is at work. "Finish setup" in `setup_token.js` asks it before it leaves the page. |
+| 723 | `lock` | function | `lock()` | Shuts or opens the buttons for the detections, "Install all packs", the first run and "Finish setup", depending on whether one of these chains is running: the chains run in the page, and leaving it would end them half done. |
+| 724 | `started` | function | `started(what)` | Marks that a chain of installs (`all`, `first` or the detections) is running and shuts the buttons that could start another one. |
+| 725 | `ended` | function | `ended()` | Marks that the running chain has ended and opens the buttons again. |
+| 728 | `askDetections` | function | `askDetections(what, tell)` | Runs `aethdetections` as a search job with the given action, watches it and tells the seconds so far. Resolves to its result row; a failed start, a lost job or more than four minutes come back as a row with `ok` 0, a code and a text. |
+| 730 | `askDetections.stop` | function | `stop(code, text)` | Returns an error with a code, which ends the watching of the `aethdetections` job at once. |
+| 731 | `askDetections.read` | function | `read(url)` | Reads one Splunk address as JSON and throws on an HTTP error. |
+| 732 | `askDetections.look` | function | `look(job, n)` | Waits, reads the state of the `aethdetections` job and, when it is done, its result row. Passes over up to five failed looks in a row; ends when the job failed or the time is over. |
+| 752 | `known` | function | `known(r)` | Merges the answer of `aethdetections` with what was known before: old codes, errors and messages are cleared, and empty new values do not replace known ones. |
+| 753 | `readManifest` | function | `readManifest()` | Reads the build's manifest `aeth_manifest.json` fresh from the app's static files; throws when the package has none. |
+| 756 | `fetchDetections` | function | `fetchDetections(more, tell)` | Installs the detections through `aethdetections`, then reads the manifest again, tells the rest of Setup with the event `aeth-detections-changed`, and reloads the packs. Resolves to the command's answer. |
+| 767 | `drawDetections` | function | `drawDetections()` | Draws the box "Detections" in Setup: their state, where the file comes from, what the button does, the way without GitHub, and the button to install, install again or look again. |
+| 788 | `lookDetections` | function | `lookDetections()` | Asks `aethdetections` for the state of the detections, shows it and, when they are not installed, draws the shelf again. |
+| 808 | `field` | function | `field(label, input, hint)` | Wraps an input in a label with its name above it and an optional hint under it. |
+| 810 | `heads` | function | `heads(list)` | Builds a table head from a list of column names; text after a bar in a name becomes the CSS class of that column. |
+| 821 | `saved` | function | `saved(name)` | Reads one record of `aeth_settings` by its name. Resolves to null only on a 404, and throws, marked as a store error, when the answer is anything but that record. |
+| 826 | `keep` | function | `keep(rec)` | Writes a record of `aeth_settings` under its key; when Splunk says that there is none yet (404), creates it. Any other failure throws. |
+| 832 | `relook` | function | `relook(what, e, n, look, line)` | After a failed read, sets the next look five seconds later, for about three minutes, or offers "Read again" when it is not a passing fault. Returns the sentence that says which. |
+| 840 | `addonState` | function | `addonState()` | Finds out which of Splunk's CIM, Windows and Sysmon add-ons are installed and enabled, with their versions, and whether "Work alongside" is saved as on. Only a 404 means not installed; any other failure throws. |
+| 847 | `setAlongside` | function | `setAlongside(on)` | Rewrites the app's Windows source macros for "Work alongside" on or off and stores the mode in the `aeth_settings` record `addons`. Resolves to the number of macros it changed; throws when the macros cannot be listed. |
+| 859 | `drawAddons` | function | `drawAddons(n)` | Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again. |
+| 881 | `status` | function | `status(n)` | Reads the record of the last Okta collector run from `aeth_settings` and shows its time and result under the form, or says that it has not run yet. After a failed read it says why and looks again. |
+| 889 | `shut` | function | `shut(yes)` | Shuts or opens the Okta form: its address, its switch and its Save button. |
+| 890 | `fill` | function | `fill(n)` | Reads the saved Okta settings into the form and opens it. When the read fails the form stays shut, so nothing can be saved over them, and the page looks again. |
+| 916 | `settled` | function | `settled(node, limit)` | Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan. |
+| 918 | `settled.look` | function | `look()` | Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text. |
+| 921 | `one` | function | `one(spl, earliest)` | Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer. |
+| 928 | `content` | function | `content(path)` | Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing. |
+| 931 | `show` | function | `show(m, rows, when)` | Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text. |
+| 937 | `show.table` | function | `table(list)` | Builds the table of the given first-run checks with the columns Check, Result and What was found. |
+| 946 | `lastReport` | function | `lastReport(n)` | Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again. |
+| 958 | `say1` | function | `say1(t)` | Shows the current step of the first-run check in the line next to its button. |
+| 960 | `unread` | function | `unread(rows, p)` | Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there. |
+| 962 | `storage` | function | `storage(names, times)` | Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds. |
+| 1041 | `isCim` | function | `isCim = function (e)` | Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`. |
 
 
 ### aeternae_threat_hunting/appserver/static/aeth_triage.js
@@ -965,140 +966,140 @@ JavaScript of the pages. 1,029 entries in 8 files.
 | 2595 | `openWhenServed.go` | function | `go()` | Opens the page, once, and stops the clock. |
 | 2596 | `openWhenServed.path` | function | `path(u)` | Returns the path of an address, without server, query, anchor and slashes at its end. |
 | 2597 | `openWhenServed.look` | function | `look()` | Asks for the page once and opens it when the answer is good, was not sent on to another page and is not Splunk's own page (its words, or a title that begins with Manager). Otherwise it looks again after 1.5 seconds. |
-| 2623 | `told` | function | `told(v)` | Says in words what the noise limit does: a detection is silenced for a client after that many alerts in 24 hours, or it is off. |
-| 2627 | `load` | function | `load()` | Reads the saved queue setting (the noise governor) with the shared helper that looks again and offers Read again. Save stays shut until the read succeeds. |
-| 2627 | `load.fill` | function | `fill = function (d)` | Puts the governor's saved limit into its field, 0 when there is none, says what it means and opens Save. Throws when the value is an object or a list. |
-| 2655 | `liveClients` | function | `liveClients()` | Returns the stored records of the clients in the list, without edits that are not saved yet, for the Access and Users sections. |
-| 2656 | `say3` | function | `say3(t, cls)` | Shows a message in the status line of the Access section. |
-| 2657 | `ok` | function | `ok(r, what)` | Passes a successful response through; for any other throws an error that carries the HTTP status, with the name of what was read or written and a hint about the admin role on a 403. |
-| 2659 | `hint` | function | `hint(t)` | Creates a small explanation text for a settings row in the Access section. |
-| 2675 | `checkRoles` | function | `checkRoles()` | Checks that the server-side gate runs and that no client role or client user can see more than its own clients. Shows every role and user that breaks the split and what to change. Gives no verdict on what could not be read. |
-| 2679 | `checkRoles.gateUnknown` | function | `gateUnknown(why, then)` | Returns the sentence "Could not check whether the gate is running", with the reason and what to do next. |
-| 2717 | `keysSync` | function | `keysSync = function ()` | Runs `aethai action=keys`, which updates the sealed copy of the API keys that analysts' commands use, and shows which keys are ready and which are not. |
-| 2731 | `setRead` | function | `setRead(coll, readers, soc)` | Sets who may read and write one KV collection of the app over REST, with its sharing and owner kept. Throws when the present permissions cannot be read. Resolves to the lists it asked for, so that the caller can compare. |
-| 2742 | `readList` | function | `readList(coll, includeWrite)` | Reads the roles that may open a KV collection, or both its read and write lists. Throws an error when Splunk's answer holds no valid list. |
-| 2753 | `readers` | function | `readers()` | Reads the read lists of all collections that belong to the alert queue lock and resolves to them in the same order. |
-| 2756 | `setAcl` | function | `setAcl(url, read, write)` | Sets the read and write roles of one knowledge object, such as a lookup or a macro, with its sharing and owner kept. An object that does not exist is skipped; one whose permissions cannot be read throws. |
-| 2766 | `applyMap` | function | `applyMap(soc, isLocked)` | Sets who may read the client map lookups and each client's search macro to match the lock. Tries all of them and then throws an error that names those that failed. |
-| 2769 | `applyMap.each` | function | `each()` | Sets the permissions of the next lookup or macro in the list and notes its name when that fails, until all are done. |
-| 2776 | `sameReaders` | function | `sameReaders(list, want)` | Tells whether two lists of roles hold the same roles, in whatever order. |
-| 2777 | `applyReads` | function | `applyReads(want, soc)` | Sets the read and write roles of all queue collections, reads them back to check what Splunk saved, and then sets the client map and macros. Throws an error that names what failed. |
-| 2780 | `applyReads.each` | function | `each()` | Sets the permissions of the next collection and keeps what was asked for or that it failed, until all are done. |
-| 2799 | `fillClients` | function | `fillClients()` | Fills the client list of the "Role for a client" row with the saved clients that are not removed. |
-| 2807 | `byClients` | function | `byClients()` | Checks the roles and fills the client list once the client registry has been read, so that no client is missed. |
-| 2811 | `readAccess` | function | `readAccess()` | Reads the access settings and who may read each locked collection, and fills in the Access form. The form opens only after both reads and the fill. Resolves to true, or false when they failed. |
-| 2811 | `readAccess.fill` | function | `fill = function (res)` | Puts the SOC roles, the rights of external users and the state of the lock into the Access form, and says whether the lock is open, complete or incomplete. |
-| 2811 | `readAccess.go` | function | `go = function ()` | Reads the access settings again when "Read again" is pressed, with the held detections when those wait too, and tells the page with the event `aeth-access-asked`. |
-| 2843 | `saveAccess` | function | `saveAccess(a, next)` | Applies the lock to the collections and then stores the SOC roles, the lock and what client logins may do in the `aeth_settings` record `access`. Shows whether all of it was saved. |
-| 2855 | `afterClientsSaved` | function | `afterClientsSaved = function ()` | Brings the access lists and client macros up to date after the clients were saved. Holds the detections that cannot be split while no choice was made, and releases them when no client is left. A failure is said, with the button to press next. |
-| 2905 | `ensureClientRole` | function | `ensureClientRole(rec)` | Creates or updates the Splunk role of one client, limited to its indexes, and the base role `aeth_analyst` it inherits. Creates only after a 404, and refuses a client that shares an index with others. |
-| 2944 | `groupId` | function | `groupId(name, taken)` | Makes a group id from its name: lower case, letters, digits and `_`, at most 30 characters, with a number added when it is taken. |
-| 2949 | `groupRole` | function | `groupRole(id)` | Returns the name of the Splunk role that stands for a group: `aeth_g_` and the group id. |
-| 2951 | `rolesAfter` | function | `rolesAfter(current, add, remove)` | Returns the role list of a user after roles were added and taken off, each role once and in the old order. |
-| 2956 | `rolesWithInherited` | function | `rolesWithInherited(list, table)` | Returns the given roles and all roles they inherit, in lower case. |
-| 2963 | `userSees` | function | `userSees(userRoles, table, socRoles, clientList)` | Works out from a user's roles whether they see every client or which ones, and which of their own roles search every index. |
-| 2978 | `sayG` | function | `sayG(t, cls)` | Shows a message in the status line above the groups. |
-| 2979 | `sayU` | function | `sayU(t, cls)` | Shows a message in the status line above the list of users. |
-| 2980 | `socNow` | function | `socNow()` | Returns the SOC roles as last saved, or as typed in the form when nothing is saved, with admin first. |
-| 2981 | `clientList` | function | `clientList()` | Returns the saved clients with their names, the roles that work each one, and whether a Splunk role can be limited to the client's own indexes. |
-| 2984 | `mayText` | function | `mayText(g)` | Returns in words what the members of a client group may do in the app, or "look only" when nothing is ticked. |
-| 2987 | `load` | function | `load()` | Reads the groups, the Splunk users and the Splunk roles, prepares them for the page and redraws both lists. Says so when Splunk needs a restart before groups can be used, and gives way to a newer read. |
-| 2993 | `load.fill` | function | `fill = function (res)` | Prepares groups, users and roles for the page, draws both lists and opens the button for a new group when groups can be used. |
-| 3004 | `members` | function | `members(g)` | Returns the users who hold the Splunk role of a group, which is what makes them its members. |
-| 3005 | `draw` | function | `draw()` | Redraws the list of groups and the list of users. |
-| 3007 | `namesCell` | function | `namesCell(names, none)` | Builds a table cell with client names: up to eight in full, more of them folded behind their number. |
-| 3011 | `drawGroups` | function | `drawGroups()` | Draws the table of groups with kind, clients, permissions, number of members and Splunk role, and buttons to edit or, with a second click, delete each one. Calls a client "removed" only when the client list was read. |
-| 3029 | `openForm` | function | `openForm(g)` | Opens the form to add or edit a group: name, kind, the clients it sees and what its members may do. Checks the input and saves the group with its Splunk role. |
-| 3037 | `openForm.sayF` | function | `sayF(t, cls)` | Shows a message next to the buttons of the group form. |
-| 3043 | `openForm.show` | function | `show()` | Shows the client and permission rows of the group form only for a client team. |
-| 3060 | `writeRole` | function | `writeRole(role, imports)` | Creates or updates a Splunk role so that it inherits exactly the given roles. Creates only after a 404 and throws an error when Splunk refuses. |
-| 3067 | `socRolesWith` | function | `socRolesWith(role, on)` | Adds a group's role to the SOC roles in the Access form or takes it out, and presses "Save access". Returns whether anything had to change. |
-| 3074 | `saveGroup` | function | `saveGroup(g, name, kind, ids, may)` | Saves a group: makes the roles of its clients, writes the group's Splunk role and the `aeth_groups` record, and updates the SOC roles. A new group never overwrites one with the same id. Resolves to the sentence to show. |
-| 3091 | `setRoles` | function | `setRoles(u, next)` | Sets the roles of a Splunk user over REST. Refuses to leave a user without any role, and explains when the user comes from an outside directory. |
-| 3097 | `removeGroup` | function | `removeGroup(g)` | Takes the group's role from all members, deletes that Splunk role and the group record, and takes it off the SOC roles. Stops first if a member would be left without a role. |
-| 3107 | `drawUsers` | function | `drawUsers()` | Draws up to 200 Splunk users that match the filter, with what each sees, their groups and roles, controls to add or remove a group, and a warning when a role searches every index. |
-| 3136 | `change` | function | `change(u, next, told)` | Sets new roles for a user, shows the given sentence or the error, and loads users and groups again. |
-| 3143 | `afterBoth` | function | `afterBoth()` | Loads groups and users after the access settings and the clients have been read, or have failed to. |
-| 3148 | `held` | function | `held()` | Reads from `aeth_rule_state` the detections that Setup switched off because they cannot be split per client. |
-| 3150 | `readMode` | function | `readMode()` | Reads which detections cannot be grouped per client and which of them are held, and fills in the choice "hold or run". Needs the access settings; opens the form only when all three are read. |
-| 3153 | `readMode.go` | function | `go = function ()` | Reads the held detections again after "Read again", and the access settings above first when those are unread too. |
-| 3166 | `setMode` | function | `setMode(holding, automatic)` | Holds or releases the detections that cannot be split per client by writing or deleting their `aeth_rule_state` records, and saves the choice. Leaves alone what an analyst switched off and stops at a record that cannot be read. |
-| 3170 | `setMode.next` | function | `next()` | Switches the next detection that cannot be split per client off for everyone, with the mark `setup:unsplit`, unless somebody else's switch is already there. Works through the list one after another. |
-| 3188 | `setMode.del` | function | `del()` | Deletes the switch-off record of the next held detection after checking that it is still Setup's own, until all are done. Stops when a record cannot be read. |
-| 3232 | `loadData` | function | `loadData()` | Starts the read of the Data settings with the shared helper that looks again and offers Read again. Opens Scan again and Finish again when the read fails; after a good read it waits for the clients and starts the scan. |
-| 3247 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the AI profile block. |
-| 3253 | `call` | function | `call(method, url, body)` | Sends a JSON REST request with the CSRF header for the AI profile block and returns the fetch promise. |
-| 3256 | `say` | function | `say(t, cls)` | Shows a message in the status line of the AI profile block. |
-| 3257 | `load` | function | `load()` | Reads the saved AI profile settings with the shared helper that looks again and offers Read again. The line under the form says why when it fails, and saving stays off. |
-| 3257 | `load.fill` | function | `fill = function (c)` | Puts the saved AI profile settings into the form; throws when a value is an object or a list. |
-| 3279 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the Hudson Rock block. |
-| 3285 | `call` | function | `call(method, url, body, type)` | Sends a REST request with the CSRF header for the Hudson Rock block. The body is JSON unless another content type is given. |
-| 3288 | `say` | function | `say(t, cls)` | Shows a message in the status line of the Hudson Rock block. |
-| 3291 | `domainsProblem` | function | `domainsProblem(text)` | Checks that every entry of a typed list is a plain domain name. Returns a sentence that names the wrong ones, or an empty string. |
-| 3296 | `when` | function | `when(t)` | Writes a time in epoch seconds as date and time in UTC, or "never" when there is none. |
-| 3297 | `load` | function | `load()` | Reads the saved Hudson Rock settings with the shared helper that looks again and offers Read again, then says when Hudson Rock was last asked and how that ended. Save and Test stay off when the read fails. |
-| 3297 | `load.fill` | function | `fill = function (c)` | Puts the saved Hudson Rock settings into the form and keeps them for the next save; throws when a value is an object or a list. |
-| 3303 | `save` | function | `save()` | Checks the domains and stores the Hudson Rock settings in the `aeth_settings` record `hudson`, with fields it does not show kept. Rejects when a domain is wrong or missing. |
-| 3331 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the test data block. |
-| 3332 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the test data block. |
-| 3338 | `run` | function | `run(action, seconds)` | Runs the search command `aethdata` with an action such as status, start, run or pause, and resolves to its result row. Throws the error the command or Splunk reports. |
-| 3355 | `big` | function | `big(n)` | Writes a number with commas between the thousands; a missing value becomes 0. |
-| 3356 | `dataSays` | function | `dataSays(r)` | Turns the status row of the test data install into a headline, a list of facts (files, those not fetched, those that may be missing, index, licence, disk) and whether it is running or done. |
-| 3367 | `show` | function | `show(r)` | Shows the state of the test data install, sets which buttons can be used, and asks again after 20 seconds while the install runs. |
-| 3376 | `fail` | function | `fail(e)` | Shows an error of the test data block in its status line. |
-| 3378 | `refresh` | function | `refresh()` | Asks for the state of the test data install and shows it. After an error it tries again, first after 20 seconds and then with a wait that doubles up to two minutes. |
-| 3416 | `tabOf` | function | `tabOf(id)` | Returns the Setup section a dashboard row belongs to from its id `aeth_tab_NAME` or `aeth_tab_NAME_2`, or an empty string. |
-| 3417 | `pickTab` | function | `pickTab(want, names)` | Returns the section to open: the wanted one if it exists or is "all", otherwise the first one. |
-| 3419 | `whenTrue` | function | `whenTrue(expr, values)` | Tells whether a `data-when` condition holds for the values of a form: every `field=value` part joined by `&` must be true, and a part may allow several values. |
-| 3427 | `brief` | function | `brief(text)` | Shortens a status line to its first sentence and at most about 60 characters, for the label of a section button. |
-| 3437 | `remember` | function | `remember(n)` | Keeps the name of the open Setup section in the session storage of the browser tab. |
-| 3438 | `remembered` | function | `remembered()` | Returns the Setup section last opened in this browser tab, or an empty string. |
-| 3439 | `show` | function | `show(n, quiet)` | Shows the rows of one Setup section, or of all, and marks its button. Unless `quiet` is set it also keeps the choice in the address and the browser tab. |
-| 3451 | `button` | function | `button(key, label)` | Adds a button for a Setup section to the navigation, with its name and a small line for its state, that opens the section. |
-| 3461 | `text` | function | `text(id)` | Returns the text of the element with the given id, or an empty string when the page has no such element. |
-| 3462 | `tone` | function | `tone(id)` | Returns `err` or `ok` when the status line with the given id carries that class, otherwise an empty string. |
-| 3465 | `sayData` | function | `sayData(t)` | Shortens the result of the log source scan to "N on, M with data" for the button of the Data section. |
-| 3466 | `sayFeed` | function | `sayFeed(t)` | Shortens the status line of the threat-lookup keys for the button of the Keys section; empty while it is still being checked. |
-| 3468 | `named` | function | `named(start, t)` | Takes the name out of a status sentence such as "Provider: NAME.", up to the full stop and without text in brackets. |
-| 3469 | `sayTickets` | function | `sayTickets(t)` | Returns the name of the ticket system in use, with "no token" when none is saved, for the button of the Tickets section. |
-| 3470 | `sayAi` | function | `sayAi(t)` | Returns the name of the AI provider and the burnout mode when it is on, or "not set up", for the button of the AI section. |
-| 3471 | `sayTest` | function | `sayTest(t)` | Returns "installed", the start of the status line or "optional" for the button of the Test data section. |
-| 3474 | `status` | function | `status(say, id)` | Returns the three things a section button needs from a status line: the short words, the colour and the whole sentence for the tooltip. |
-| 3476 | `unread` | function | `unread(id)` | Returns the button state "could not be read" when a section shows a read error, otherwise null, so that a failed read never looks like an empty list. |
-| 3478 | `data` | function | `data = function ()` | Returns the button state of the Data section from the status line of the log source scan. |
-| 3479 | `clients` | function | `clients = function ()` | Returns the button state of the Clients section: the number of clients, "none", or that the list could not be read. |
-| 3483 | `access` | function | `access = function ()` | Returns the button state of the Access section: whether the alert queue is locked or open, or empty while that is not known. |
-| 3487 | `keys` | function | `keys = function ()` | Returns the button state of the Keys section from the status line of the threat-lookup keys. |
-| 3488 | `tickets` | function | `tickets = function ()` | Returns the button state of the Tickets section from the ticketing status line. |
-| 3489 | `ai` | function | `ai = function ()` | Returns the button state of the AI section from the status line of the AI settings. |
-| 3490 | `users` | function | `users = function ()` | Returns the button state of the Users section: the number of groups, "no groups", or that the lists could not be read. |
-| 3491 | `packs` | function | `packs = function ()` | Returns the button state of the Detection packs section from the count that the catalogue table leaves in `data-says`. |
-| 3492 | `endpoints` | function | `endpoints = function ()` | Returns the fixed words "Windows commands" for the button of the Endpoints section. |
-| 3493 | `test` | function | `test = function ()` | Returns the button state of the Test data section from the status line of the test data install. |
-| 3495 | `fieldValues` | function | `fieldValues(formEl)` | Collects the present values of all settings fields in a form; a ticked checkbox counts as "on". |
-| 3500 | `refresh` | function | `refresh()` | Updates the state line on every section button and shows or hides the fields that carry a `data-when` condition. Runs twice a second and writes only what changed. |
-| 3536 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the Detection packs block. |
-| 3537 | `call` | function | `call(method, url, body)` | Sends a form-encoded REST request with the CSRF header and `output_mode=json` for the Detection packs block, and returns the fetch promise. |
-| 3540 | `form` | function | `form(o)` | Encodes an object as a URL-encoded form body for the saved searches of the user's own alerts. |
-| 3541 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the Detection packs block. |
-| 3547 | `search` | function | `search(spl)` | Runs a one-shot search over the last minute, for at most 120 seconds, and resolves to its rows. Throws Splunk's message when the search failed without rows. |
-| 3558 | `ownId` | function | `ownId(name)` | Makes the rule id of an own alert: `own:` and its name in small letters, with `_` for every other sign. |
-| 3559 | `ownEnd` | function | `ownEnd(name)` | Returns the end that is added to the search of an own alert: its rule id, and the look into `aeth_rule_state`, so that Switch rule off works. |
-| 3561 | `alertProblem` | function | `alertProblem(a, taken)` | Checks the form of an own alert: name (also one that gives the same rule id), search, severity, ATT&CK ids and entity fields. Returns the first fault as a sentence; searches that write or send are refused. |
-| 3575 | `alertBody` | function | `alertBody(a)` | Builds the REST fields of the scheduled search for an own alert: the search with its rule id, schedule and time range, and the `aeth_queue` action with severity, name, entity fields and techniques. |
-| 3585 | `everyText` | function | `everyText(cron)` | Returns in words how often a schedule runs, or the cron expression itself when it is not one of the five on offer. |
-| 3588 | `big` | function | `big(n)` | Writes a number with commas between the thousands for the table of built-in packs. |
-| 3589 | `num` | function | `num(n)` | Builds a right-aligned table cell with a number. |
-| 3590 | `ships` | function | `ships()` | Draws the table of built-in packs from the detection catalogue: detections, live, waiting, parked and licence per rule source, with what those words mean. Runs again after the detections were installed. |
-| 3609 | `say` | function | `say(t, cls)` | Shows a message in the status line of the user's own alerts. |
-| 3610 | `load` | function | `load()` | Reads the saved searches named `AETH Custom - ...` from Splunk, takes the added end off for display, and redraws the list of the user's own alerts. |
-| 3616 | `draw` | function | `draw()` | Draws the table of the user's own alerts with severity, schedule, state and search, and buttons to switch each on or off or, with a second click, delete it. |
-| 3635 | `field` | function | `field(label, control, hint, wide)` | Wraps a control of the "Add an alert" form in a label with its name and an optional hint; `wide` makes it span the form. |
-| 3642 | `tell` | function | `tell(t, cls)` | Shows a message at the foot of the "Add an alert" form. |
-| 3647 | `read` | function | `read()` | Collects what is typed in the "Add an alert" form: name, search, severity, schedule, entity fields, techniques and description. |
+| 2628 | `told` | function | `told(v)` | Says in words what the noise limit does: a detection is silenced for a client after that many alerts in 24 hours, or it is off. |
+| 2632 | `load` | function | `load()` | Reads the saved queue setting (the noise governor) with the shared helper that looks again and offers Read again. Save stays shut until the read succeeds. |
+| 2632 | `load.fill` | function | `fill = function (d)` | Puts the governor's saved limit into its field, 0 when there is none, says what it means and opens Save. Throws when the value is an object or a list. |
+| 2660 | `liveClients` | function | `liveClients()` | Returns the stored records of the clients in the list, without edits that are not saved yet, for the Access and Users sections. |
+| 2661 | `say3` | function | `say3(t, cls)` | Shows a message in the status line of the Access section. |
+| 2662 | `ok` | function | `ok(r, what)` | Passes a successful response through; for any other throws an error that carries the HTTP status, with the name of what was read or written and a hint about the admin role on a 403. |
+| 2664 | `hint` | function | `hint(t)` | Creates a small explanation text for a settings row in the Access section. |
+| 2680 | `checkRoles` | function | `checkRoles()` | Checks that the server-side gate runs and that no client role or client user can see more than its own clients. Shows every role and user that breaks the split and what to change. Gives no verdict on what could not be read. |
+| 2684 | `checkRoles.gateUnknown` | function | `gateUnknown(why, then)` | Returns the sentence "Could not check whether the gate is running", with the reason and what to do next. |
+| 2722 | `keysSync` | function | `keysSync = function ()` | Runs `aethai action=keys`, which updates the sealed copy of the API keys that analysts' commands use, and shows which keys are ready and which are not. |
+| 2736 | `setRead` | function | `setRead(coll, readers, soc)` | Sets who may read and write one KV collection of the app over REST, with its sharing and owner kept. Throws when the present permissions cannot be read. Resolves to the lists it asked for, so that the caller can compare. |
+| 2747 | `readList` | function | `readList(coll, includeWrite)` | Reads the roles that may open a KV collection, or both its read and write lists. Throws an error when Splunk's answer holds no valid list. |
+| 2758 | `readers` | function | `readers()` | Reads the read lists of all collections that belong to the alert queue lock and resolves to them in the same order. |
+| 2761 | `setAcl` | function | `setAcl(url, read, write)` | Sets the read and write roles of one knowledge object, such as a lookup or a macro, with its sharing and owner kept. An object that does not exist is skipped; one whose permissions cannot be read throws. |
+| 2771 | `applyMap` | function | `applyMap(soc, isLocked)` | Sets who may read the client map lookups and each client's search macro to match the lock. Tries all of them and then throws an error that names those that failed. |
+| 2774 | `applyMap.each` | function | `each()` | Sets the permissions of the next lookup or macro in the list and notes its name when that fails, until all are done. |
+| 2781 | `sameReaders` | function | `sameReaders(list, want)` | Tells whether two lists of roles hold the same roles, in whatever order. |
+| 2782 | `applyReads` | function | `applyReads(want, soc)` | Sets the read and write roles of all queue collections, reads them back to check what Splunk saved, and then sets the client map and macros. Throws an error that names what failed. |
+| 2785 | `applyReads.each` | function | `each()` | Sets the permissions of the next collection and keeps what was asked for or that it failed, until all are done. |
+| 2804 | `fillClients` | function | `fillClients()` | Fills the client list of the "Role for a client" row with the saved clients that are not removed. |
+| 2812 | `byClients` | function | `byClients()` | Checks the roles and fills the client list once the client registry has been read, so that no client is missed. |
+| 2816 | `readAccess` | function | `readAccess()` | Reads the access settings and who may read each locked collection, and fills in the Access form. The form opens only after both reads and the fill. Resolves to true, or false when they failed. |
+| 2816 | `readAccess.fill` | function | `fill = function (res)` | Puts the SOC roles, the rights of external users and the state of the lock into the Access form, and says whether the lock is open, complete or incomplete. |
+| 2816 | `readAccess.go` | function | `go = function ()` | Reads the access settings again when "Read again" is pressed, with the held detections when those wait too, and tells the page with the event `aeth-access-asked`. |
+| 2848 | `saveAccess` | function | `saveAccess(a, next)` | Applies the lock to the collections and then stores the SOC roles, the lock and what client logins may do in the `aeth_settings` record `access`. Shows whether all of it was saved. |
+| 2860 | `afterClientsSaved` | function | `afterClientsSaved = function ()` | Brings the access lists and client macros up to date after the clients were saved. Holds the detections that cannot be split while no choice was made, and releases them when no client is left. A failure is said, with the button to press next. |
+| 2910 | `ensureClientRole` | function | `ensureClientRole(rec)` | Creates or updates the Splunk role of one client, limited to its indexes, and the base role `aeth_analyst` it inherits. Creates only after a 404, and refuses a client that shares an index with others. |
+| 2949 | `groupId` | function | `groupId(name, taken)` | Makes a group id from its name: lower case, letters, digits and `_`, at most 30 characters, with a number added when it is taken. |
+| 2954 | `groupRole` | function | `groupRole(id)` | Returns the name of the Splunk role that stands for a group: `aeth_g_` and the group id. |
+| 2956 | `rolesAfter` | function | `rolesAfter(current, add, remove)` | Returns the role list of a user after roles were added and taken off, each role once and in the old order. |
+| 2961 | `rolesWithInherited` | function | `rolesWithInherited(list, table)` | Returns the given roles and all roles they inherit, in lower case. |
+| 2968 | `userSees` | function | `userSees(userRoles, table, socRoles, clientList)` | Works out from a user's roles whether they see every client or which ones, and which of their own roles search every index. |
+| 2983 | `sayG` | function | `sayG(t, cls)` | Shows a message in the status line above the groups. |
+| 2984 | `sayU` | function | `sayU(t, cls)` | Shows a message in the status line above the list of users. |
+| 2985 | `socNow` | function | `socNow()` | Returns the SOC roles as last saved, or as typed in the form when nothing is saved, with admin first. |
+| 2986 | `clientList` | function | `clientList()` | Returns the saved clients with their names, the roles that work each one, and whether a Splunk role can be limited to the client's own indexes. |
+| 2989 | `mayText` | function | `mayText(g)` | Returns in words what the members of a client group may do in the app, or "look only" when nothing is ticked. |
+| 2992 | `load` | function | `load()` | Reads the groups, the Splunk users and the Splunk roles, prepares them for the page and redraws both lists. Says so when Splunk needs a restart before groups can be used, and gives way to a newer read. |
+| 2998 | `load.fill` | function | `fill = function (res)` | Prepares groups, users and roles for the page, draws both lists and opens the button for a new group when groups can be used. |
+| 3009 | `members` | function | `members(g)` | Returns the users who hold the Splunk role of a group, which is what makes them its members. |
+| 3010 | `draw` | function | `draw()` | Redraws the list of groups and the list of users. |
+| 3012 | `namesCell` | function | `namesCell(names, none)` | Builds a table cell with client names: up to eight in full, more of them folded behind their number. |
+| 3016 | `drawGroups` | function | `drawGroups()` | Draws the table of groups with kind, clients, permissions, number of members and Splunk role, and buttons to edit or, with a second click, delete each one. Calls a client "removed" only when the client list was read. |
+| 3034 | `openForm` | function | `openForm(g)` | Opens the form to add or edit a group: name, kind, the clients it sees and what its members may do. Checks the input and saves the group with its Splunk role. |
+| 3042 | `openForm.sayF` | function | `sayF(t, cls)` | Shows a message next to the buttons of the group form. |
+| 3048 | `openForm.show` | function | `show()` | Shows the client and permission rows of the group form only for a client team. |
+| 3065 | `writeRole` | function | `writeRole(role, imports)` | Creates or updates a Splunk role so that it inherits exactly the given roles. Creates only after a 404 and throws an error when Splunk refuses. |
+| 3072 | `socRolesWith` | function | `socRolesWith(role, on)` | Adds a group's role to the SOC roles in the Access form or takes it out, and presses "Save access". Returns whether anything had to change. |
+| 3079 | `saveGroup` | function | `saveGroup(g, name, kind, ids, may)` | Saves a group: makes the roles of its clients, writes the group's Splunk role and the `aeth_groups` record, and updates the SOC roles. A new group never overwrites one with the same id. Resolves to the sentence to show. |
+| 3096 | `setRoles` | function | `setRoles(u, next)` | Sets the roles of a Splunk user over REST. Refuses to leave a user without any role, and explains when the user comes from an outside directory. |
+| 3102 | `removeGroup` | function | `removeGroup(g)` | Takes the group's role from all members, deletes that Splunk role and the group record, and takes it off the SOC roles. Stops first if a member would be left without a role. |
+| 3112 | `drawUsers` | function | `drawUsers()` | Draws up to 200 Splunk users that match the filter, with what each sees, their groups and roles, controls to add or remove a group, and a warning when a role searches every index. |
+| 3141 | `change` | function | `change(u, next, told)` | Sets new roles for a user, shows the given sentence or the error, and loads users and groups again. |
+| 3148 | `afterBoth` | function | `afterBoth()` | Loads groups and users after the access settings and the clients have been read, or have failed to. |
+| 3153 | `held` | function | `held()` | Reads from `aeth_rule_state` the detections that Setup switched off because they cannot be split per client. |
+| 3155 | `readMode` | function | `readMode()` | Reads which detections cannot be grouped per client and which of them are held, and fills in the choice "hold or run". Needs the access settings; opens the form only when all three are read. |
+| 3158 | `readMode.go` | function | `go = function ()` | Reads the held detections again after "Read again", and the access settings above first when those are unread too. |
+| 3171 | `setMode` | function | `setMode(holding, automatic)` | Holds or releases the detections that cannot be split per client by writing or deleting their `aeth_rule_state` records, and saves the choice. Leaves alone what an analyst switched off and stops at a record that cannot be read. |
+| 3175 | `setMode.next` | function | `next()` | Switches the next detection that cannot be split per client off for everyone, with the mark `setup:unsplit`, unless somebody else's switch is already there. Works through the list one after another. |
+| 3193 | `setMode.del` | function | `del()` | Deletes the switch-off record of the next held detection after checking that it is still Setup's own, until all are done. Stops when a record cannot be read. |
+| 3237 | `loadData` | function | `loadData()` | Starts the read of the Data settings with the shared helper that looks again and offers Read again. Opens Scan again and Finish again when the read fails; after a good read it waits for the clients and starts the scan. |
+| 3252 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the AI profile block. |
+| 3258 | `call` | function | `call(method, url, body)` | Sends a JSON REST request with the CSRF header for the AI profile block and returns the fetch promise. |
+| 3261 | `say` | function | `say(t, cls)` | Shows a message in the status line of the AI profile block. |
+| 3262 | `load` | function | `load()` | Reads the saved AI profile settings with the shared helper that looks again and offers Read again. The line under the form says why when it fails, and saving stays off. |
+| 3262 | `load.fill` | function | `fill = function (c)` | Puts the saved AI profile settings into the form; throws when a value is an object or a list. |
+| 3284 | `key` | function | `key()` | Returns the CSRF token from Splunk's own JavaScript helper, or from the cookie of this port, for the requests of the Hudson Rock block. |
+| 3290 | `call` | function | `call(method, url, body, type)` | Sends a REST request with the CSRF header for the Hudson Rock block. The body is JSON unless another content type is given. |
+| 3293 | `say` | function | `say(t, cls)` | Shows a message in the status line of the Hudson Rock block. |
+| 3296 | `domainsProblem` | function | `domainsProblem(text)` | Checks that every entry of a typed list is a plain domain name. Returns a sentence that names the wrong ones, or an empty string. |
+| 3301 | `when` | function | `when(t)` | Writes a time in epoch seconds as date and time in UTC, or "never" when there is none. |
+| 3302 | `load` | function | `load()` | Reads the saved Hudson Rock settings with the shared helper that looks again and offers Read again, then says when Hudson Rock was last asked and how that ended. Save and Test stay off when the read fails. |
+| 3302 | `load.fill` | function | `fill = function (c)` | Puts the saved Hudson Rock settings into the form and keeps them for the next save; throws when a value is an object or a list. |
+| 3308 | `save` | function | `save()` | Checks the domains and stores the Hudson Rock settings in the `aeth_settings` record `hudson`, with fields it does not show kept. Rejects when a domain is wrong or missing. |
+| 3336 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the test data block. |
+| 3337 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the test data block. |
+| 3343 | `run` | function | `run(action, seconds)` | Runs the search command `aethdata` with an action such as status, start, run or pause, and resolves to its result row. Throws the error the command or Splunk reports. |
+| 3360 | `big` | function | `big(n)` | Writes a number with commas between the thousands; a missing value becomes 0. |
+| 3361 | `dataSays` | function | `dataSays(r)` | Turns the status row of the test data install into a headline, a list of facts (files, those not fetched, those that may be missing, index, licence, disk) and whether it is running or done. |
+| 3372 | `show` | function | `show(r)` | Shows the state of the test data install, sets which buttons can be used, and asks again after 20 seconds while the install runs. |
+| 3381 | `fail` | function | `fail(e)` | Shows an error of the test data block in its status line. |
+| 3383 | `refresh` | function | `refresh()` | Asks for the state of the test data install and shows it. After an error it tries again, first after 20 seconds and then with a wait that doubles up to two minutes. |
+| 3421 | `tabOf` | function | `tabOf(id)` | Returns the Setup section a dashboard row belongs to from its id `aeth_tab_NAME` or `aeth_tab_NAME_2`, or an empty string. |
+| 3422 | `pickTab` | function | `pickTab(want, names)` | Returns the section to open: the wanted one if it exists or is "all", otherwise the first one. |
+| 3424 | `whenTrue` | function | `whenTrue(expr, values)` | Tells whether a `data-when` condition holds for the values of a form: every `field=value` part joined by `&` must be true, and a part may allow several values. |
+| 3432 | `brief` | function | `brief(text)` | Shortens a status line to its first sentence and at most about 60 characters, for the label of a section button. |
+| 3442 | `remember` | function | `remember(n)` | Keeps the name of the open Setup section in the session storage of the browser tab. |
+| 3443 | `remembered` | function | `remembered()` | Returns the Setup section last opened in this browser tab, or an empty string. |
+| 3444 | `show` | function | `show(n, quiet)` | Shows the rows of one Setup section, or of all, and marks its button. Unless `quiet` is set it also keeps the choice in the address and the browser tab. |
+| 3456 | `button` | function | `button(key, label)` | Adds a button for a Setup section to the navigation, with its name and a small line for its state, that opens the section. |
+| 3466 | `text` | function | `text(id)` | Returns the text of the element with the given id, or an empty string when the page has no such element. |
+| 3467 | `tone` | function | `tone(id)` | Returns `err` or `ok` when the status line with the given id carries that class, otherwise an empty string. |
+| 3470 | `sayData` | function | `sayData(t)` | Shortens the result of the log source scan to "N on, M with data" for the button of the Data section. |
+| 3471 | `sayFeed` | function | `sayFeed(t)` | Shortens the status line of the threat-lookup keys for the button of the Keys section; empty while it is still being checked. |
+| 3473 | `named` | function | `named(start, t)` | Takes the name out of a status sentence such as "Provider: NAME.", up to the full stop and without text in brackets. |
+| 3474 | `sayTickets` | function | `sayTickets(t)` | Returns the name of the ticket system in use, with "no token" when none is saved, for the button of the Tickets section. |
+| 3475 | `sayAi` | function | `sayAi(t)` | Returns the name of the AI provider and the burnout mode when it is on, or "not set up", for the button of the AI section. |
+| 3476 | `sayTest` | function | `sayTest(t)` | Returns "installed", the start of the status line or "optional" for the button of the Test data section. |
+| 3479 | `status` | function | `status(say, id)` | Returns the three things a section button needs from a status line: the short words, the colour and the whole sentence for the tooltip. |
+| 3481 | `unread` | function | `unread(id)` | Returns the button state "could not be read" when a section shows a read error, otherwise null, so that a failed read never looks like an empty list. |
+| 3483 | `data` | function | `data = function ()` | Returns the button state of the Data section from the status line of the log source scan. |
+| 3484 | `clients` | function | `clients = function ()` | Returns the button state of the Clients section: the number of clients, "none", or that the list could not be read. |
+| 3488 | `access` | function | `access = function ()` | Returns the button state of the Access section: whether the alert queue is locked or open, or empty while that is not known. |
+| 3492 | `keys` | function | `keys = function ()` | Returns the button state of the Keys section from the status line of the threat-lookup keys. |
+| 3493 | `tickets` | function | `tickets = function ()` | Returns the button state of the Tickets section from the ticketing status line. |
+| 3494 | `ai` | function | `ai = function ()` | Returns the button state of the AI section from the status line of the AI settings. |
+| 3495 | `users` | function | `users = function ()` | Returns the button state of the Users section: the number of groups, "no groups", or that the lists could not be read. |
+| 3496 | `packs` | function | `packs = function ()` | Returns the button state of the Detection packs section from the count that the catalogue table leaves in `data-says`. |
+| 3497 | `endpoints` | function | `endpoints = function ()` | Returns the fixed words "Windows commands" for the button of the Endpoints section. |
+| 3498 | `test` | function | `test = function ()` | Returns the button state of the Test data section from the status line of the test data install. |
+| 3500 | `fieldValues` | function | `fieldValues(formEl)` | Collects the present values of all settings fields in a form; a ticked checkbox counts as "on". |
+| 3505 | `refresh` | function | `refresh()` | Updates the state line on every section button and shows or hides the fields that carry a `data-when` condition. Runs twice a second and writes only what changed. |
+| 3541 | `key` | function | `key()` | Returns the form key of this Splunk Web from its cookie, by port, for the requests of the Detection packs block. |
+| 3542 | `call` | function | `call(method, url, body)` | Sends a form-encoded REST request with the CSRF header and `output_mode=json` for the Detection packs block, and returns the fetch promise. |
+| 3545 | `form` | function | `form(o)` | Encodes an object as a URL-encoded form body for the saved searches of the user's own alerts. |
+| 3546 | `el` | function | `el(tag, attrs, kids)` | Creates an HTML element with the given attributes, where `text` becomes its text content, and appends the child nodes or strings, for the Detection packs block. |
+| 3552 | `search` | function | `search(spl)` | Runs a one-shot search over the last minute, for at most 120 seconds, and resolves to its rows. Throws Splunk's message when the search failed without rows. |
+| 3563 | `ownId` | function | `ownId(name)` | Makes the rule id of an own alert: `own:` and its name in small letters, with `_` for every other sign. |
+| 3564 | `ownEnd` | function | `ownEnd(name)` | Returns the end that is added to the search of an own alert: its rule id, and the look into `aeth_rule_state`, so that Switch rule off works. |
+| 3566 | `alertProblem` | function | `alertProblem(a, taken)` | Checks the form of an own alert: name (also one that gives the same rule id), search, severity, ATT&CK ids and entity fields. Returns the first fault as a sentence; searches that write or send are refused. |
+| 3580 | `alertBody` | function | `alertBody(a)` | Builds the REST fields of the scheduled search for an own alert: the search with its rule id, schedule and time range, and the `aeth_queue` action with severity, name, entity fields and techniques. |
+| 3590 | `everyText` | function | `everyText(cron)` | Returns in words how often a schedule runs, or the cron expression itself when it is not one of the five on offer. |
+| 3593 | `big` | function | `big(n)` | Writes a number with commas between the thousands for the table of built-in packs. |
+| 3594 | `num` | function | `num(n)` | Builds a right-aligned table cell with a number. |
+| 3595 | `ships` | function | `ships()` | Draws the table of built-in packs from the detection catalogue: detections, live, waiting, parked and licence per rule source, with what those words mean. Runs again after the detections were installed. |
+| 3614 | `say` | function | `say(t, cls)` | Shows a message in the status line of the user's own alerts. |
+| 3615 | `load` | function | `load()` | Reads the saved searches named `AETH Custom - ...` from Splunk, takes the added end off for display, and redraws the list of the user's own alerts. |
+| 3621 | `draw` | function | `draw()` | Draws the table of the user's own alerts with severity, schedule, state and search, and buttons to switch each on or off or, with a second click, delete it. |
+| 3640 | `field` | function | `field(label, control, hint, wide)` | Wraps a control of the "Add an alert" form in a label with its name and an optional hint; `wide` makes it span the form. |
+| 3647 | `tell` | function | `tell(t, cls)` | Shows a message at the foot of the "Add an alert" form. |
+| 3652 | `read` | function | `read()` | Collects what is typed in the "Add an alert" form: name, search, severity, schedule, entity fields, techniques and description. |
 
 ---
 
 [Contents](README.md) | [Back: Server scripts](28-server-scripts.md) | [Next: Detection pipeline](30-detection-pipeline.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 188. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 189. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
