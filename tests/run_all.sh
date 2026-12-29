@@ -30,6 +30,9 @@ for t in setup packs pages; do
   node "tests/test_${t}_failures.js" > /tmp/aeth_js_fail.out 2>&1 || { tail -25 /tmp/aeth_js_fail.out; echo "FAILED: tests/test_${t}_failures.js"; exit 1; }
   tail -1 /tmp/aeth_js_fail.out
 done
+# the first install: a pack whose replacement was cut off, a report that says what failed, Finish while Setup is at work
+node tests/test_first_install.js > /tmp/aeth_first_install.out 2>&1 || { tail -25 /tmp/aeth_first_install.out; echo "FIRST INSTALL TESTS FAILED"; exit 1; }
+tail -5 /tmp/aeth_first_install.out
 for f in aeternae_threat_hunting/appserver/static/*.js; do node -e "new Function(require('fs').readFileSync('$f','utf8').replace(/require\(\[/g,'(function(){})(['))"; done; echo "js syntax ok"
 python3 -m py_compile aeternae_threat_hunting/bin/aeth_*.py && echo "python syntax ok"
 python3 - <<'PY'

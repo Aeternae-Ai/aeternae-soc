@@ -18,8 +18,12 @@
 transforms.conf names them, two alerts and one macro read them, and they are not in the package (an update would put empty files
 over the full ones). Until build 187 they came into being only when a list had been fetched: on a server that cannot reach the
 lists they never did, and a search that uses a lookup without its file fails. Since build 188 every run of the input makes the
-missing ones first, with their column names and no rows, and never touches one that is there."""
-import csv, io, os, shutil, sys, tempfile
+missing ones first, with their column names and no rows, and never touches one that is there.
+
+Build 189: the status of a list waits until Splunk says that its index is open. After a first install Splunk runs the input
+before it has made the app's indexes, and what is written in between is dropped. The wait is tried here with a Splunk that
+is only a stand-in: no socket is opened, and the order of its answers is the one that was seen on Splunk 10.9."""
+import csv, gzip, io, json, os, shutil, sys, tempfile, threading, time
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 APP_DIR = os.path.join(ROOT, "aeternae_threat_hunting")
@@ -31,12 +35,45 @@ os.environ["SPLUNK_HOME"] = home
 d = os.path.join(home, "etc", "apps", O.APP, "lookups")
 read = lambda name: open(os.path.join(d, name), "rb").read()
 keep_out, keep_in = sys.stdout, sys.stdin
+keep_err = sys.stderr
+real_opener = O.build_opener
+requests, handlers = [], []
+answer = None
 
 
-def run_input(lists):
+class IndexReply:
+    def __init__(self, body): self.body = body
+    def __enter__(self): return self
+    def __exit__(self, *args): pass
+    def getcode(self): return 200
+    def read(self, limit): return self.body[:limit]
+
+
+def ready_body(index="aeternae", disabled=False):
+    return json.dumps({"entry": [{"name": index, "content": {"disabled": disabled}}]}).encode("utf-8")
+
+
+class FakeIndex:
+    def open(self, req, timeout):
+        requests.append((req, timeout))
+        return IndexReply(answer(req) if answer else ready_body())
+
+
+def fake_opener(*args):
+    handlers.extend(args)
+    return FakeIndex()
+
+
+O.build_opener = fake_opener             # no real Splunk, list or other socket in this test
+settled = []
+O.settle = lambda: settled.append(1)     # the pause after an index that opened late: counted, not waited
+
+
+def run_input(lists, metadata=True, index="aeternae"):
     """main() as Splunk starts it for these lists; returns what it wrote to Splunk"""
-    stanzas = "".join('<stanza name="aeth_osint://%s"><param name="list">%s</param></stanza>' % (n, n) for n in lists)
-    sys.stdin, sys.stdout = io.StringIO("<input><configuration>%s</configuration></input>" % stanzas), io.StringIO()
+    stanzas = "".join('<stanza name="aeth_osint://%s"><param name="list">%s</param><param name="index">%s</param></stanza>' % (n, n, index) for n in lists)
+    header = '<server_uri>https://127.0.0.1:8089</server_uri><session_key>test-session-never-log</session_key>' if metadata else ''
+    sys.stdin, sys.stdout = io.StringIO("<input>%s<configuration>%s</configuration></input>" % (header, stanzas)), io.StringIO()
     try:
         O.main()
         return sys.stdout.getvalue()
@@ -93,8 +130,121 @@ try:
     O.ensure_tables, O.fetch = broken, no_route
     assert run_input(["tor"]).count('"status": "error"') == 1
     O.ensure_tables, O.fetch = real_ensure, real_fetch
+
+    # A first install: the list is written, but Splunk answers 14 times that the index is not open yet: 7 times "not there" and
+    # 7 times "there, disabled", which is what Splunk 10.9 says of an index in a new app's indexes.conf that it has not made.
+    # The looks follow each other quickly here; the order of the answers is what counts.
+    assert O.INDEX_WAIT >= 120 and O.INDEX_SETTLE > 0, "the install that was measured took 43 seconds to make the index"
+    O.INDEX_WAIT, O.INDEX_POLL = 2.0, 0.001
+    requests.clear(); handlers.clear()
+    downloads, writes = [], []
+    real_write = O.write_csv
+    def downloaded(url, limit=0):
+        downloads.append(url)
+        if url == O.LISTS["iptoasn"][0]:
+            return gzip.compress("".join("8.8.%d.%d\t8.8.%d.%d\t15169\tUS\tExample\n" % (i // 256, i % 256, i // 256, i % 256) for i in range(1000)).encode("utf-8"))
+        return b"8.8.8.8\n9.9.9.9\n"
+    def written(path, header, rows):
+        writes.append(os.path.basename(path))
+        return real_write(path, header, rows)
+    O.fetch, O.write_csv = downloaded, written
+    def late_index(req):
+        assert '<event ' not in sys.stdout.getvalue(), "no status is written while the index is not open"
+        assert read("aeth_osint_tor.cache.csv").count(b"/32") == 2, "the list is written before the wait begins"
+        if len(requests) <= 7:
+            raise O.HTTPError(req.full_url, 404, "not initialized", {}, None)
+        return ready_body(disabled=len(requests) <= 14)
+    answer = late_index
+    said = run_input(["tor"])
+    assert len(requests) == 15, "the status of a first install waits for its index: Splunk was not asked 15 times"
+    assert len(downloads) == 1 and writes == ["aeth_osint_tor.cache.csv", "aeth_osint_ip.csv"], "asking Splunk again must not fetch or write the list again"
+    assert said.count('<event ') == 1 and '"status": "ok"' in said
+    assert settled == [1], "an index that opened late gets a moment before the status is written"
+    for req, timeout in requests:
+        assert req.get_method() == "GET" and req.data is None and req.full_url == "https://127.0.0.1:8089/services/data/indexes/aeternae?output_mode=json"
+        assert req.get_header("Authorization") == "Splunk test-session-never-log" and 0 < timeout <= 2.0
+    assert any(isinstance(h, O.ProxyHandler) and h.proxies == {} for h in handlers)
+    assert any(isinstance(h, O.NoRedirect) for h in handlers)
+
+    # All six lists with what really reads and writes them, an abuse.ch list that is rightly empty, and six lists that cannot
+    # be fetched: each status goes out once, and Splunk is asked once for the index they share.
+    answer = None; requests.clear(); downloads.clear(); writes.clear(); settled.clear()
+    said = run_input(list(O.LISTS))
+    assert len(downloads) == 6 and len(writes) == 12 and len(requests) == 1 and settled == [], "an index that is open is asked once and not waited for"
+    assert said.count('<event ') == 6 and said.count('"status": "ok"') == 6 and '"rows": 1000' in said
+    O.fetch = lambda url, limit=0: b"# Feodo Tracker IP blocklist\n"
+    assert '"rows": 0' in run_input(["feodo"])
+    O.fetch = no_route; requests.clear()
+    said = run_input(list(O.LISTS))
+    assert said.count('"status": "error"') == 6 and len(requests) == 1
+
+    # A refusal is not asked twice and no stronger session is looked for: the status goes out once, and splunkd.log gets one
+    # line that names neither the session nor the address.
+    for code in (401, 403):
+        requests.clear(); sys.stderr = io.StringIO()
+        def denied(req): raise O.HTTPError(req.full_url, code, "test-session-never-log", {}, None)
+        answer = denied
+        said = run_input(["tor"])
+        assert len(requests) == 1 and said.count('<event ') == 1
+        assert "may be dropped" in sys.stderr.getvalue() and "test-session-never-log" not in said + sys.stderr.getvalue()
+    requests.clear(); sys.stderr = io.StringIO()
+    said = run_input(["tor"], metadata=False)
+    assert requests == [] and said.count('<event ') == 1 and "did not say that the index" in sys.stderr.getvalue()
+    # Splunk's own index ("default"), or no index named: there from the start, so nothing is asked and nothing is warned of.
+    for own in ("default", ""):
+        requests.clear(); sys.stderr = io.StringIO()
+        assert run_input(["tor"], index=own).count('<event ') == 1 and requests == [] and sys.stderr.getvalue() == ""
+    for uri in ("http://127.0.0.1:8089", "https://remote.invalid:8089", "https://user@127.0.0.1:8089", "https://127.0.0.1:8089/other", "https://127.0.0.1:8089?other=1", "https://127.0.0.1:bad"):
+        doc = O.xml.dom.minidom.parseString('<input><server_uri>%s</server_uri><session_key>x</session_key></input>' % uri)
+        assert not O.wait_for_index(doc, "aeternae") and requests == [], uri
+
+    # The index asked for is the one of the stanza, not a fixed name. An answer that sends on elsewhere is refused, so the
+    # session never leaves this machine.
+    answer = lambda req: ready_body("custom")
+    requests.clear()
+    assert run_input(["tor"], index="custom").count('<event ') == 1 and "/indexes/custom?" in requests[0][0].full_url
+    try:
+        O.NoRedirect().redirect_request(requests[0][0], None, 302, "moved", {}, "https://elsewhere.invalid/")
+        assert False, "an answer that sends on elsewhere was followed"
+    except O.HTTPError as exc: assert exc.code == 302
+
+    # Only one answer means "open": this index, not disabled. Disabled, another name, no entry, no JSON or too long do not.
+    for raw in (ready_body(disabled=True), ready_body("elsewhere"), b'{}', b'[]', b'{"entry":[null]}', b'{', b'x' * 65537):
+        answer = lambda req, raw=raw: raw
+        try: visible = O.index_open(FakeIndex(), "https://127.0.0.1:8089", "x", "aeternae", 0.1)
+        except (ValueError, UnicodeError): visible = False
+        assert not visible
+
+    # An index that never comes: the wait ends at its limit, and the status goes out once with the line in splunkd.log.
+    for code in (404, 503):
+        answer = lambda req, code=code: (_ for _ in ()).throw(O.HTTPError(req.full_url, code, "unavailable", {}, None))
+        O.INDEX_WAIT = 0.2; requests.clear(); sys.stderr = io.StringIO()
+        begun = time.monotonic()
+        said = run_input(["tor"])
+        assert time.monotonic() - begun < 1.5 and requests and said.count('<event ') == 1
+        assert "may be dropped" in sys.stderr.getvalue()
+
+    # An answer that never ends does not hold the input, and when it does end, later, it writes no status and no list.
+    release, started, finished = threading.Event(), threading.Event(), threading.Event()
+    def stalled(req):
+        started.set()
+        release.wait(3)
+        finished.set()
+        return ready_body()
+    answer = stalled; O.INDEX_WAIT = 0.3; O.fetch = downloaded
+    requests.clear(); downloads.clear(); writes.clear(); sys.stderr = io.StringIO()
+    begun = time.monotonic()
+    said = run_input(["tor"])
+    elapsed = time.monotonic() - begun
+    assert started.is_set() and elapsed < 1.5 and said.count('<event ') == 1
+    assert "may be dropped" in sys.stderr.getvalue() and len(downloads) == 1 and len(writes) == 2
+    release.set(); assert finished.wait(1)
+    assert len(downloads) == 1 and len(writes) == 2
+    sys.stderr = keep_err
+    print("list input after a first install: the status waits for its index, the lists are written once, a refusal or no answer ends the wait, and an answer that never ends does not hold the input")
 finally:
-    sys.stdout, sys.stdin = keep_out, keep_in
+    sys.stdout, sys.stdin, sys.stderr = keep_out, keep_in, keep_err
+    O.build_opener = real_opener
     shutil.rmtree(home, ignore_errors=True)
 print("list input: its three lookup files are made when they are missing and never replaced by empty ones")
 

@@ -54,7 +54,8 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
         return { results: [/aeth_detections_now/.test(q) ? { count: w.here ? '7770' : '0', live: w.here ? '5000' : '0' } : { count: '0' }] };
       }
       if (w.refuse && method === 'POST' && u.includes('aeth_pack_rules') && b.includes(w.refuse)) return { __http: 403, messages: [{ type: 'ERROR', text: 'not allowed' }] };
-      if (/\/collections\/data\/aeth_packs/.test(u)) { if (method === 'GET') return w.packs; const r = JSON.parse(b); log.push('installed ' + r._key); w.packs = w.packs.filter(p => p._key !== r._key).concat([r]); return {}; }
+      // the record that says "incomplete" before a pack is replaced is told apart from the record of a finished install
+      if (/\/collections\/data\/aeth_packs/.test(u)) { if (method === 'GET') return w.packs; const r = JSON.parse(b); log.push((/incomplete/.test(r.version) ? 'replacing ' : 'installed ') + r._key); w.packs = w.packs.filter(p => p._key !== r._key).concat([r]); return {}; }
       if (/\/saved\/searches\?/.test(u) && method === 'GET') return { entry: /AETHD/.test(u) && w.here ? [{ name: 'AETHD Pack 001 - x', content: { search: 'index=main' } }] : [] };
       if (/configs\/conf-macros\?/.test(u) && method === 'GET') return { entry: [] };
       if (/apps\/local\/aeternae/.test(u)) return { entry: [{ content: { version: full.version, build: full.build } }] };
@@ -163,7 +164,8 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
     t = await ready({ packs: others, on: (u, m, b) => /search\/jobs\?/.test(u) && /index=main/.test(b) && { results: [{ count: 0 }] } }); t.press(ALL); await t.idle(); assert.deepStrictEqual(rules(t).map(r => r.state), ['live']);
 
     // 10. the CIM add-on: there, not there, could not find out
-    const cimAt = (add, off) => (u, m, b) => /apps\/local\/Splunk_SA_CIM/.test(u) ? add : /\/saved\/searches\?/.test(u) && /AETHD/.test(u) ? { entry: [{ name: 'AETHD Pack 001 - x', content: { search: 'a' } }, { name: 'AETHD Pack 002 - cim', content: { search: 'b', disabled: off } }] } : null;
+    // where the add-on is there, its index macros answer as Splunk answers: an answer without a definition is not one (build 189)
+    const cimAt = (add, off) => (u, m, b) => /apps\/local\/Splunk_SA_CIM/.test(u) ? add : /conf-macros\/cim_/.test(u) && m === 'GET' ? { entry: [{ content: { definition: '(index=*)' } }] } : /\/saved\/searches\?/.test(u) && /AETHD/.test(u) ? { entry: [{ name: 'AETHD Pack 001 - x', content: { search: 'a' } }, { name: 'AETHD Pack 002 - cim', content: { search: 'b', disabled: off } }] } : null;
     const cimRun = async (add, off) => { const t = await ready({ manifest: { cim_searches: 1, cim_detections: 5, pack_searches: 2 }, on: cimAt(add, off) }); t.press(FIRST); await t.idle(); return { row: t.report()['Data-model detections'], flips: writes(t).filter(x => /AETHD Pack 002/.test(x)).map(x => /disabled=(\d)/.exec(x)[1]).join() }; };
     let c = await cimRun({ __http: 404 }, false); assert.ok(c.flips === '1' && /^needs you/.test(c.row)); c = await cimRun({ entry: [{ content: { disabled: false } }] }, true); assert.ok(c.flips === '0' && /^as built/.test(c.row)); c = await cimRun({ entry: [{ content: { disabled: true } }] }, false); assert.strictEqual(c.flips, '1');
     for (const f of [{ __http: 503 }, { __http: 403 }, { __down: 1 }, {}, { __html: 1 }]) for (const off of [true, false]) { c = await cimRun(f, off); assert.ok(c.flips === '' && /^differs: Could not be checked: whether Splunk's CIM add-on is installed could not be found out, so its searches were left as they are/.test(c.row), JSON.stringify([f, c])); }
@@ -187,7 +189,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
     s = await store(u => /config\/aeth_b/.test(u) && { __down: 1 }); assert.ok(/^differs: Could not be checked: aeth_b \(/.test(s), s); n = 0; assert.strictEqual(await store(u => /config\/aeth_b/.test(u) && ++n < 4 && BUSY), 'as built: All 2 KV collections are there.');
 
     // a newer pack that is installed is not replaced by an older one from the shelf, by neither button
-    t = await ready({ packs: [rec('p_one', '10'), rec('p_two', '1')] }); t.log.length = 0; t.press(ALL); await t.idle(); assert.deepStrictEqual(t.log, ['file two', 'installed p_two', 'file three', 'installed p_three']);
+    t = await ready({ packs: [rec('p_one', '10'), rec('p_two', '1')] }); t.log.length = 0; t.press(ALL); await t.idle(); assert.deepStrictEqual(t.log, ['file two', 'replacing p_two', 'installed p_two', 'file three', 'installed p_three']);
     assert.ok(/Installed 2 packs: [^]*Left as they are, because the installed version is newer: Pack p_one \(10 is installed, 2 is here\)\./.test(text(t)), text(t));
     t = await ready({ packs: [rec('p_one', '10')] }); t.log.length = 0; t.press(FIRST); await t.idle(); assert.ok(!t.log.some(x => /^installed/.test(x)));
     // one whose replacement was cut off is mended from the shelf, also when its number is the higher one

@@ -267,13 +267,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     row('Storage', miss.length || dark.length ? 'differs' : 'ok', miss.length || dark.length ? (miss.length ? 'Missing KV collections: ' + miss.join(', ') + '. Restart Splunk once; if they stay missing the KV store is not running.' : '') +
       (dark.length ? (miss.length ? ' ' : '') + 'Could not be checked: ' + dark.join(', ') + ' (' + seen.collectionsWhy + '). Press "Set everything up and check it" again in a minute.' : '') : 'All ' + (m.collections || []).length + ' KV collections are there.');
     row('Detections that are switched on', 'ok', seen.live + ' of the catalogue (' + m.live + ' when the app was built; each log source that is switched on adds its own). A detection finds something only when its log arrives: Setup > Data lists what was found here.');
-    // the line under "Scan again" as it stood at the end: one that says the scan failed, or that still ends in "…", is not "as built"
-    row('Data', /^(Could not|Scan failed|Not saved|The Data settings were not saved)|…\s*$/.test(seen.data || '') ? 'differs' : 'ok', seen.data || 'Not looked at.');
+    // the line under "Scan again" as it stood at the end: one that says the scan failed, that Setup marked as an error, that still
+    // ends in "…" or that is empty is not "as built"
+    row('Data', seen.dataFailed || !seen.data || /^(Could not|Scan failed|Not saved|The Data settings were not saved)|…\s*$/.test(seen.data || '') ? 'differs' : 'ok', seen.data || 'Not looked at.');
     var fell = seen.packsFailed || [];
     row('Packs', fell.length ? 'differs' : 'ok', ((seen.packs || []).length ? seen.packs.join(' ') : 'None installed.') + (fell.length ? ' Not installed: ' + fell.join('; ') + '.' : ''));
     row('Last 24 hours', seen.schedFailed ? 'differs' : 'ok', seen.schedFailed ? seen.schedFailed + ' runs of the detections failed or were skipped. Engine health says which.' : 'No run of the detections failed or was skipped.');
-    if (m.cim_searches) row('Data-model detections', !seen.cim ? 'you' : seen.cimOn === m.cim_searches ? 'ok' : 'differs',
-      !seen.cim ? m.cim_detections + ' detections run on Splunk\'s data models and stay switched off until the Splunk Common Information Model add-on is installed (Apps > Find more apps; it asks for your splunk.com sign-in). Then press "Set everything up and check it" again.'
+    if (m.cim_searches) row('Data-model detections', seen.cimFailed ? 'differs' : !seen.cim ? 'you' : seen.cimOn === m.cim_searches ? 'ok' : 'differs',
+      seen.cimFailed ? seen.cimFailed + ' Press "Set everything up and check it" again in a minute.' : !seen.cim ? m.cim_detections + ' detections run on Splunk\'s data models and stay switched off until the Splunk Common Information Model add-on is installed (Apps > Find more apps; it asks for your splunk.com sign-in). Then press "Set everything up and check it" again.'
         : seen.cimOn + ' of ' + m.cim_searches + ' searches (' + m.cim_detections + ' detections) are switched on.' + (seen.cimIndexes ? ' ' + seen.cimIndexes : ''));
     else if (!seen.cim) row('Splunk CIM add-on', 'you', 'Not installed. ' + (m.needs_cim || 0) + ' detections need it: Apps > Find more apps > "Splunk Common Information Model" (it asks for your splunk.com sign-in).');
     if (seen.addons) row('Splunk add-ons', seen.addons.state, seen.addons.text);
@@ -489,7 +490,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   function removePack(p, keepRecord, starts) {          // starts: called when the first thing is about to go
     var srcs = []; try { srcs = JSON.parse(p.sources || '[]'); } catch (e) { srcs = []; }
-    return searchesOf(p._key).then(function (names) { if (starts) starts(); return pool(names, 4, function (n) { return call('DELETE', SS + '/' + encodeURIComponent(n)).then(ok); }); })
+    return searchesOf(p._key).then(function (names) { return Promise.resolve(starts && starts()).then(function () { return pool(names, 4, function (n) { return call('DELETE', SS + '/' + encodeURIComponent(n)).then(ok); }); }); })
       .then(function (res) { var bad = res.filter(function (x) { return x && x.error; })[0]; if (bad) throw bad.error; })          /* its searches still run: keep the record, so that it can be removed again */
       .then(function () { return call('DELETE', KV + 'aeth_pack_rules?query=' + encodeURIComponent(JSON.stringify({ pack: p._key }))).then(ok).catch(function (e) { throw new Error('its detections could not be taken out: ' + why(e, true)); }); })
       .then(function () { return pool(srcs.filter(function (s) { return s.macro && s.macro.indexOf('aeth_pk_') === 0; }), 2, function (s) { return call('DELETE', raw + '/configs/conf-macros/' + encodeURIComponent(s.macro)).then(function (r) { return r.status === 404 ? r : ok(r); }); }); })          /* 404: gone already */
@@ -565,7 +566,13 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       old = have.filter(function (p) { return p._key === pack.id; })[0];
       if (byItself && old && newer(old.version, pack.version)) throw new Error('a newer version was installed meanwhile (' + old.version + ' is installed, ' + pack.version + ' is here)');
       if (old) msg.textContent = 'Taking out version ' + old.version + '…';
-      return removePack(old || { _key: pack.id }, true, function () { begun = true; });
+      // Before the first thing goes, the record says "incomplete". A page that is closed while the pack is being replaced runs
+      // no catch(): without this mark the record would still say the old version, whole, and the next run would skip the pack.
+      // A mark that cannot be written stops the replacement before anything is taken out.
+      return removePack(old || { _key: pack.id }, true, function () {
+        var mark = old && !/incomplete/.test(old.version) ? call('POST', KV + 'aeth_packs/' + encodeURIComponent(pack.id), JSON.stringify(Object.assign({}, old, { version: old.version + ' (incomplete)' })), 'application/json').then(ok) : Promise.resolve();
+        return mark.then(function () { begun = true; });
+      });
     }).then(function () {
       // 3. the pack's own sources become macros, so the searches parse and an admin can point them somewhere else
       var own = Object.keys(pack.sources || {}).filter(function (k) { return !pack.sources[k].uses; });
@@ -647,7 +654,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var msg = el('p', { 'class': 'aeth-status', text: old ? 'Version ' + old.version + ' is installed. Switches and tunings of its detections are kept.' : 'Each detection is tried on this Splunk first. What fails is parked, not run.' });
       var go = el('button', { 'class': 'btn btn-primary', type: 'button', text: old ? (old.version === pack.version ? 'Install ' + pack.version + ' again and try every detection' : 'Update from ' + old.version + ' to ' + pack.version) : 'Install this pack' }), no = el('button', { 'class': 'btn', type: 'button', text: 'Cancel' });
       no.addEventListener('click', function () { if (busy) return; preview.style.display = 'none'; pick.value = ''; });
-      go.addEventListener('click', function () { if (busy) return; install(pack, chk.rules, msg, go); });
+      go.addEventListener('click', function () { if (busy || window.aethSetupFinishing) return; install(pack, chk.rules, msg, go); });
       preview.appendChild(el('div', { 'class': 'aeth-acc-row' }, [go, no])); preview.appendChild(msg);
       if (preview.scrollIntoView) preview.scrollIntoView({ block: 'nearest' });
   }
@@ -686,7 +693,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     }).catch(function () { shelf.textContent = ''; });
   }
   allB.addEventListener('click', function () {
-    if (busy || chain) { said(allSay, WAIT); return; }
+    if (busy || chain || window.aethSetupFinishing) { said(allSay, WAIT); return; }
     var got = [], failed = null; started('all'); said(allSay, 'Looking at the packs\u2026');
     readShelf().then(function (rows) {
       if (rows.length) return rows;
@@ -710,7 +717,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function said(node, t, cls) { node.className = 'aeth-status' + (cls ? ' ' + cls : ''); node.textContent = t; }
   function soFar(n) { return n > 4 ? ', ' + n + ' seconds so far\u2026' : '\u2026'; }
-  function lock() { detB.disabled = allB.disabled = !!chain; var g = document.getElementById('aeth-firstrun-go'); if (g) g.disabled = !!chain; }
+  // The steps of "Set everything up and check it" and of an install run in this page: leaving it ends them half done. So "Finish
+  // setup" (setup_token.js) is off while they run and asks here before it leaves; while it is at work, nothing new starts here.
+  window.aethSetupBusy = function () { return !!(busy || chain); };
+  function lock() { detB.disabled = allB.disabled = !!chain; var g = document.getElementById('aeth-firstrun-go'), finish = document.getElementById('aeth-finish'); if (g) g.disabled = !!chain; if (finish) finish.disabled = !!chain; }
   function started(what) { chain = what; busy = what !== 'first'; lock(); }
   function ended() { chain = ''; busy = false; lock(); }
   // Asks the command, as a job of its own that is looked after until it ends: Splunk Web does not wait for a long one-shot. Always resolves to a
@@ -780,7 +790,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     return askDetections('status').then(function (r) { if (det) return; det = known(r); said(detSay, det.installed && det.ok !== '1' ? detProblem(det) : '', 'err'); drawDetections(); if (det.installed === '0') drawShelf(); });
   }
   detB.addEventListener('click', function () {
-    if (busy || chain) { said(detSay, WAIT); return; }
+    if (busy || chain || window.aethSetupFinishing) { said(detSay, WAIT); return; }
     if (!det || !det.installed) { said(detSay, ''); lookDetections(); return; }
     var here = det.installed === '1';
     if (here && !armed) {
@@ -942,7 +952,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     }
     lastReport(0);
     go.addEventListener('click', function () {
-      if (busy || chain) return;
+      if (busy || chain || window.aethSetupFinishing) return;
       told = true; clearTimeout(looks.report); if (lastSay.parentNode) out.textContent = '';
       started('first'); var seen = { unread: {} }, m = {}, scan = document.getElementById('aeth-scan-status'), all = document.getElementById('aeth-enable-all');
       function say1(t) { line.className = 'aeth-status'; line.textContent = t; }
@@ -970,6 +980,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         .then(function () { if (all) all.click(); return scan ? wait(1500).then(function () { return settled(scan, 240000); }) : ''; })
         .then(function (t) {
           seen.data = String(t || '').slice(0, 300);
+          // a line that Setup marked as an error is one, whatever its words ("could not write ...; you need the admin role")
+          seen.dataFailed = !scan || /\berr\b/.test(scan.className);
           // a Windows add-on that is installed, or the mode being on already: the Windows sources select by log name too
           return lookAgain(addonState, 6, 5000).then(function (st) {
             var want = st.alongside || !!st.versions[1] || !!st.versions[2], names = ADDONS.slice(1).filter(function (a, i) { return st.versions[i + 1]; }).map(function (a) { return a[1]; });
@@ -1003,12 +1015,19 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
             // admin has filled in is left alone.
             var cimRaw = '/' + locale + '/splunkd/__raw/servicesNS/nobody/Splunk_SA_CIM/configs/conf-macros/', models = ['Endpoint', 'Network_Traffic', 'Network_Resolution', 'Web', 'Authentication', 'Change'];
             return pool(models, 2, function (mdl) {
-              return call('GET', cimRaw + 'cim_' + mdl + '_indexes').then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
+              return call('GET', cimRaw + 'cim_' + mdl + '_indexes').then(function (r) { return r.status === 404 ? null : Promise.resolve(ok(r)).then(function (r) { return r.json(); }).then(function (j) {
+                if (!j || !Array.isArray(j.entry) || !j.entry[0] || !j.entry[0].content || typeof j.entry[0].content.definition !== 'string') throw odd(); return j;
+              }); }).then(function (x) {
                 var def = x && x.entry && x.entry[0] ? String(x.entry[0].content.definition || '').replace(/\s+/g, '') : null;
                 if (def !== '()' && def !== '') return '';
-                return call('POST', cimRaw + 'cim_' + mdl + '_indexes', form({ definition: '(index=*)' })).then(function (r) { return r.ok ? mdl : ''; });
+                return call('POST', cimRaw + 'cim_' + mdl + '_indexes', form({ definition: '(index=*)' })).then(ok).then(function () { return mdl; });
               });
-            }).then(function (res) { var set = res.filter(function (x) { return typeof x === 'string' && x; }); if (set.length) seen.cimIndexes = 'The add-on had no indexes set for ' + set.join(', ') + ': they now read (index=*), so its data models see your logs. Narrow that in the add-on\'s own setup if you want.'; });
+            }).then(function (res) {
+              // A model whose macro is not there (404) is left alone. One that could not be read, or whose new setting was refused, is said in the report.
+              var failed = res.filter(function (x) { return x && x.error; }), set = res.filter(function (x) { return typeof x === 'string' && x; });
+              if (failed.length) seen.cimFailed = 'The index settings of the CIM add-on could not be read or saved for ' + several(failed.length, 'data model', 'data models') + ' (' + why(failed[0].error) + '), so its data models may not see your logs.';
+              if (set.length) seen.cimIndexes = 'The add-on had no indexes set for ' + set.join(', ') + ': they now read (index=*), so its data models see your logs. Narrow that in the add-on\'s own setup if you want.';
+            });
           }).then(function () { return Promise.all([
             unread(['App'], content('apps/local/' + APP).then(function (c) { if (c.version === undefined) throw odd(); seen.version = String(c.version); seen.build = String(c.build); })),
             unread(['Splunk'], content('server/info').then(function (c) { if (c.version === undefined) throw odd(); seen.splunk = String(c.version); })),
@@ -1023,6 +1042,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
               seen.packSearches = list.length; seen.packDisabled = rest.filter(function (e) { return e.content && e.content.disabled; }).length;
               var flip = seen.cim === null ? [] : cimList.filter(function (e) { return !!(e.content && e.content.disabled) === seen.cim; });
               return pool(flip, 4, function (e) { return call('POST', SS + '/' + encodeURIComponent(e.name), form({ disabled: seen.cim ? '0' : '1' })).then(ok); }).then(function (res) {
+                var failed = res.filter(function (x) { return x && x.error; });
+                if (failed.length) seen.cimFailed = (seen.cimFailed ? seen.cimFailed + ' ' : '') + failed.length + ' of the ' + flip.length + ' data-model searches could not be switched ' + (seen.cim ? 'on' : 'off: without the CIM add-on they fail every hour') + ' (' + why(failed[0].error) + ').';
                 seen.cimOn = seen.cim ? cimList.length - res.filter(function (x) { return x && x.error; }).length : 0;
                 list = seen.cim ? list : rest;
               var dead = null;          // one that got no verdict after three tries: Splunk is not asked for the rest

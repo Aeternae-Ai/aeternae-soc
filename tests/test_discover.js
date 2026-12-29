@@ -1530,7 +1530,12 @@ console.log('several-clients tests passed');
   // the Data row goes by what the line under "Scan again" said at the end: a failed or unfinished scan is not "as built"
   ['Could not read the saved Data settings (HTTP 403). Splunk refused it.', 'Scan failed: HTTP 500', 'Scanning…', 'Waiting for the list of clients…', 'The Data settings were not saved (HTTP 503).', 'Not saved: x']
     .forEach(t => assert.strictEqual(st({ data: t }).Data, 'differs', t));
-  ['Everything that was found is already on.', '47 sources on.', ''].forEach(t => assert.strictEqual(st({ data: t }).Data, 'ok', t));
+  ['Everything that was found is already on.', '47 sources on.'].forEach(t => assert.strictEqual(st({ data: t }).Data, 'ok', t));
+  // build 189: a line that Setup marked as an error is one whatever it says, and a line that says nothing was not looked at
+  assert.strictEqual(st({ data: 'could not write aeth_ls_firewall (HTTP 503); you need the admin role', dataFailed: true }).Data, 'differs');
+  assert.strictEqual(st({ data: '' }).Data, 'differs'); assert.strictEqual(fr.rows(m, Object.assign({}, same, { data: '' })).filter(r => r.what === 'Data')[0].text, 'Not looked at.');
+  // build 189: what could not be done with the CIM add-on is said in its row, in its own words, also where the add-on is not there
+  [true, false].forEach(cim => { const r = fr.rows(m, Object.assign({}, same, { cim: cim, cimOn: cim ? m.cim_searches : 0, cimFailed: 'X could not be saved (HTTP 503).' })).filter(x => x.what === 'Data-model detections')[0]; assert.deepStrictEqual([r.state, r.text], ['differs', 'X could not be saved (HTTP 503). Press "Set everything up and check it" again in a minute.']); });
   // a package without the detections (split): its manifest counts none and says where they are; the report then names it as the reader's to do, and nothing differs
   assert.ok(!rows.some(r => r.what === 'Detections'));
   const bare = Object.assign({}, m, { detections: 0, live: 0, waiting: 0, needs_cim: 0, cim_detections: 0, cim_searches: 0, pack_searches: 0, detections_download: 'https://example.test/d' });
@@ -1776,7 +1781,7 @@ console.log('several-clients tests passed');
         return { results: [/aeth_detections_now/.test(q) ? { count: w.here ? '7770' : '0', live: w.here ? '5000' : '0' } : { count: '0' }] };
       }
       if (w.refuse && method === 'POST' && u.includes('aeth_pack_rules') && b.includes(w.refuse)) return { __http: 403, messages: [{ type: 'ERROR', text: 'not allowed' }] };
-      if (/\/collections\/data\/aeth_packs/.test(u)) { if (method === 'GET') return w.packs; const r = JSON.parse(b); log.push('installed ' + r._key); w.packs = w.packs.filter(p => p._key !== r._key).concat([r]); return {}; }
+      if (/\/collections\/data\/aeth_packs/.test(u)) { if (method === 'GET') return w.packs; const r = JSON.parse(b); log.push((/incomplete/.test(r.version) ? 'replacing ' : 'installed ') + r._key); w.packs = w.packs.filter(p => p._key !== r._key).concat([r]); return {}; }          // build 189: a pack that is replaced is first marked "incomplete"
       if (/\/saved\/searches\?/.test(u) && method === 'GET') return { entry: /AETHD/.test(u) && w.here ? [{ name: 'AETHD Pack 001 - x', content: { search: 'index=main' } }] : [] };
       if (/apps\/local\/aeternae/.test(u)) return { entry: [{ content: { version: full.version, build: full.build } }] };
       if (/server\/info/.test(u)) return { entry: [{ content: { version: '9.0.0' } }] };
@@ -1836,7 +1841,7 @@ console.log('several-clients tests passed');
     // all packs: in order, what is installed is left alone, another version is updated, a failure does not stop the others
     const rec = (id, version) => ({ _key: id, name: 'Pack ' + id, version, live: '1', parked: '0', sources: '[]', license: 'MIT' });
     t = page({ here: true }); await t.run(5000); t.log.length = 0; t.press(ALL); await t.idle(); assert.deepStrictEqual(t.log, ['file one', 'installed p_one', 'file two', 'installed p_two', 'file three', 'installed p_three']); assert.ok(/Installed 3 packs: 3 detections live, 0 parked\./.test(t.text('aeth-expacks'))); await t.run(100); assert.ok(!t.button(ALL), 'nothing left to install');
-    t = page({ here: true, packs: [rec('p_one', '2'), rec('p_two', '1')] }); await t.run(5000); t.log.length = 0; t.press(ALL); await t.idle(); assert.deepStrictEqual(t.log, ['file two', 'installed p_two', 'file three', 'installed p_three']);
+    t = page({ here: true, packs: [rec('p_one', '2'), rec('p_two', '1')] }); await t.run(5000); t.log.length = 0; t.press(ALL); await t.idle(); assert.deepStrictEqual(t.log, ['file two', 'replacing p_two', 'installed p_two', 'file three', 'installed p_three']);
     t = page({ here: true, broken: { one: { __http: 404 }, two: Object.assign(packFile('p_two'), { license: '' }) } }); await t.run(5000); t.press(ALL); await t.idle(); assert.ok(/Installed 1 pack: 1 detection live, 0 parked\. Not installed: Pack p_one \(its file could not be read, HTTP 404\); Pack p_two \(license is missing/.test(t.text('aeth-expacks')), t.text('aeth-expacks'));
     t = page({ here: true, refuse: 'p_two' }); await t.run(5000); t.press(ALL); await t.idle(); assert.ok(/Installed 2 packs: 2 detections live, 0 parked\. Not installed: Pack p_two \(could not write the detections: not allowed\)\. Press/.test(t.text('aeth-expacks')) && t.button(ALL), t.text('aeth-expacks'));
     // the shelf is empty because the detections are missing: they come first
