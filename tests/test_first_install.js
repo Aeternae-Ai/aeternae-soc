@@ -85,6 +85,11 @@ const tests = [
     const p = setupPage(); await p.run(1000); p.forget();
     p.window.aethSetupBusy = () => true; p.by('aeth-finish').fire('click'); await p.run(1000);
     assert.strictEqual(p.writes().length, 0, 'a click that reaches "Finish setup" all the same writes nothing while Setup is at work');
+    assert.match(p.by('aeth-scan-status').textContent, /^Setup is still working\. Wait until it finishes/, 'and the line under the button says why');
+    // while the button is off, the line is left as it is: "Set everything up and check it" reads the result of the scan from it
+    p.by('aeth-scan-status').textContent = 'Found data for 3 sources; 3 are switched on.'; p.by('aeth-finish').disabled = true; p.by('aeth-finish').fire('click'); await p.run(1000);
+    assert.strictEqual(p.by('aeth-scan-status').textContent, 'Found data for 3 sources; 3 are switched on.'); assert.strictEqual(p.writes().length, 0);
+    p.by('aeth-finish').disabled = false;
     p.window.aethSetupBusy = () => false; p.by('aeth-finish').click();
     assert.strictEqual(p.window.aethSetupFinishing, true, '"Finish setup" says that it is at work before its first request');
     await p.run(5000); assert.strictEqual(p.window.aethSetupFinishing, false);

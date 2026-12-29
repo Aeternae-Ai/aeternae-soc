@@ -5,10 +5,10 @@ GNU General Public License, version 3, and **issues, fixes and new detections ar
 
 **[Join us on Discord](https://discord.gg/V7rcbYpMHk)** to ask, talk or show what you built. Faults go into an [issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose), so that they are not lost.
 
-[![Aeternae SOC Community Edition, a first install with made-up data: Splunk's Install App From File, Setup fetching the detections from GitHub, the check of the install, the Command center, the triage queue, an investigation and ATT&CK coverage](docs/pictures/demo.gif)](https://aeternaeresearch.com/soc#demo)
+[![Aeternae SOC Community Edition, a first install with made-up data, each of the five install steps with its number written under the picture: Splunk's Install App From File, the restart, Setup fetching the detections from GitHub and checking the install, who works the queue, then the first alerts in the triage queue and an investigation](docs/pictures/demo.gif)](https://aeternaeresearch.com/soc#demo)
 
 The picture is the Community Edition itself: a first install of build 188 on a Splunk Enterprise 10.9.0.3 test copy, from Splunk's own Install App From File to alerts in the
-queue. The data in it is made up: every machine, person and address is invented.
+queue, with the five steps of "Install" below written under it. 46 seconds, and it repeats. The data in it is made up: every machine, person and address is invented.
 
 **[Watch the whole walk-through](https://aeternaeresearch.com/soc#demo)**: 14 minutes, no sound, with a list of the pages to jump to. It was recorded in our own Splunk, on the owners' edition: the
 process tree, the page "Indicators and KEV" and the sensor part of Setup in that film are not in the Community Edition.
@@ -29,7 +29,7 @@ Splunk collects logs. This app turns them into work a person can do:
 
 It is for people who defend something and have no budget for it: small organisations, schools, clubs, volunteers, home labs.
 
-> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 188 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without
+> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 189 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without
 > data: install, Setup, every page, the packs. No other version was tried.** First community release, version 0.11.0. If you use it, on any version,
 > please [open an issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) as soon as something is off, and also when it works.
 
@@ -64,8 +64,8 @@ can be pointed at the folder ([more](docs/README.md#skills-the-same-knowledge-fo
 
 | | |
 |---|---|
-| Splunk Enterprise | Run on 9.0.0 (up to build 180) and on 10.9.0.3 (builds 183 to 188, a test copy without data). **The versions in between have not been tried**; see "Splunk 10" below. One server (search head and indexer in one); a search head cluster has not been tried. **Not for Splunk Cloud:** the app installs its detections into its own folders, which Splunk Cloud does not allow (`CHANGELOG.md`, build 186, lists this and the other places where the package departs from Splunk's rules for Cloud apps). |
-| Operating system | Windows (with Splunk 9.0.0, up to build 180) and Linux (with Splunk 10.9.0.3, builds 183 to 188: install, Setup, every page, the packs, without data). Builds 181 to 188 were not installed on Windows. |
+| Splunk Enterprise | Run on 9.0.0 (up to build 180) and on 10.9.0.3 (builds 183 to 189, a test copy without data). **The versions in between have not been tried**; see "Splunk 10" below. One server (search head and indexer in one); a search head cluster has not been tried. **Not for Splunk Cloud:** the app installs its detections into its own folders, which Splunk Cloud does not allow (`CHANGELOG.md`, build 186, lists this and the other places where the package departs from Splunk's rules for Cloud apps). |
+| Operating system | Windows (with Splunk 9.0.0, up to build 180) and Linux (with Splunk 10.9.0.3, builds 183 to 189: install, Setup, every page, the packs, without data). Builds 181 to 189 were not installed on Windows. |
 | The KV store | Has to run (it does unless somebody switched it off). |
 | Logs | Best with Windows event logs and Sysmon, which most detections read. `sysmon/` has scripts that install Microsoft's Sysmon with a fitting configuration. |
 | Rights | You install and set up as a Splunk admin. |
@@ -192,7 +192,7 @@ Nothing is ever sent to Aeternae Research.
 
 ## Splunk 10
 
-Builds 183 to 188 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without data: install, Setup, every page, the
+Builds 183 to 189 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without data: install, Setup, every page, the
 packs. Checked apart from that, without a Splunk: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
 (Splunk 9.0 brings 3.7, Splunk 10 3.9, and since [10.9](https://help.splunk.com/en/splunk-enterprise/get-started/install-and-upgrade/10.9/upgrade-or-migrate-splunk-enterprise/about-upgrading-to-10.9-read-this-first)
 apps run on 3.13); all pages are version 1.1 (jQuery 3); there are no Node.js, CherryPy or Mako parts. The Command center and

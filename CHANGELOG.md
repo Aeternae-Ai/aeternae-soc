@@ -2,6 +2,67 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 189: the first minutes of a first install (29 December 2026)
+
+Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
+package that comes without its detections (the same 7,770).
+
+Build 188 was installed on an emptied Splunk Enterprise 10.9.0.3 test copy the way a new user does it, through Splunk Web, and
+recorded (the picture on the front page). That install showed one fault. Then the package, the source and Splunk's log of the
+install went to a second AI reviewer that had not made them, with the order to find what else goes wrong in the first minutes. It
+found four more faults in Setup and wrote a test for each that fails on build 188. Each finding was read against the code, and
+the first was measured on the test copy, before anything was changed. This build is those five repairs; nothing else in the app
+changed.
+
+* **The status of every threat list was lost at a first install.** Splunk starts an app's inputs as soon as the app is there and
+  makes the app's indexes later, after the KV store's collections: 14 seconds later in the recorded install, 43 and 34 seconds
+  in two installs made just after Splunk had started, under a second where the KV store was up. Each list's input writes one
+  status line into the index `aeternae`. What was written before the index was open Splunk dropped, and said so once in
+  `splunkd.log` ("Received event for unconfigured/disabled/deleted index=aeternae"); in the install that was measured, all six
+  were dropped. The lists themselves were in place and worked. But the pages **OSINT** and **Engine health** and the Command
+  center had no line for a list until its next run (6 hours, a day, or a week for the ASN table) or until Splunk was restarted, as the
+  install steps ask, and Engine health showed the warning under "Errors from the app" for a day.
+  Now the input writes its list first and then asks Splunk, on Splunk's own port on the same machine, whether the index of the
+  status is open. Splunk lists an index of a new app at once, as disabled, until it has made it; the input waits for that to
+  change, for two minutes at most, then gives the index two more seconds and writes the status once. With no answer, a refusal or
+  no index after two minutes the status goes out all the same, and a line in `splunkd.log` says that it may have been dropped.
+  This is a look, not a receipt: Splunk tells a script nothing about whether an event arrived. It needs no new right: the
+  session is the one Splunk hands every run of the input, it goes only to Splunk's own address on the same machine (`https://127.0.0.1` and the
+  port Splunk names), never through a proxy and never where an answer sends it on, and a refusal is not asked twice.
+* **Setup: a pack whose replacement was cut off was skipped from then on.** When a pack is installed again in the version that is
+  there ("Try the parked ones again", "Install ... again and try every detection") and the page is closed after its searches
+  and detections are taken out and before the new ones are written, the record went on saying the old version, whole.
+  **Set everything up and check it** and **Install all packs** then left the pack alone, with its detections gone. Now the
+  record says "(incomplete)" before the first thing is taken out, and the next run builds the pack again. When that mark
+  cannot be written, nothing is taken out.
+* **Setup: "Data: as built" for a log source that could not be switched on.** The report went by the first words of the line
+  under **Scan again**, and "could not write ... (HTTP 503); you need the admin role" were not among them. It now goes by the
+  line being marked as an error, whatever it says, and a line that says nothing is "Not looked at" and no longer "as built".
+* **Setup: "Finish setup and open the Command center" could be pressed while Setup was at work.** The steps of **Set everything
+  up and check it** and of every install run in the page; leaving it ended them in the middle. The button is now off while
+  they run, a click that reaches it all the same does nothing, and while Finish is at work no install starts.
+* **Setup: what could not be done with the CIM add-on was not in the report.** Where the add-on is not installed, the searches
+  on its data models are switched off; a refusal of that was dropped, and the report said they "stay switched off" while they
+  went on failing every hour. Where it is installed, an index setting of the add-on that could not be read or saved was taken
+  for one that is not there. Both are now said in the line "Data-model detections", which then reads "differs".
+* **Looked for and not found.** "Unexpected token '<'" on the Setup page while the KV store starts (seen once on build 186):
+  both Setup scripts keep Splunk's status code for an answer that is not JSON and ask again, and a test now holds that; which
+  request it was is still not known. The red "Search is waiting for input" in the Command center just after Finish (seen for
+  a moment in the recording): no cause was found in the pages.
+* **Known and not changed.** The same kind of loss is possible wherever the app writes events into `aeternae` or `aeth_audit`
+  while the index is not open: the evidence and audit lines of the alert queue, the audit lines of the commands and of the
+  triage page, the Okta System Log. In the minutes of a first install none of them writes: there is no alert yet and Okta is
+  not set up. Splunk gives no receipt for an event it took, so a line that is accepted and dropped afterwards is not noticed
+  anywhere in the app.
+* Tests: `tests/test_first_install.js` is new (the four faults in Setup and the answer that is not JSON; the whole of both
+  Setup scripts runs in the stand-ins of the older tests), and `tests/test_osint.py` tries the wait with a stand-in for Splunk
+  that answers in the order that was measured. Two older checks pinned what is now repaired and were changed: an empty line
+  under **Scan again** counted as "as built", and the record of a pack was written once when a pack was replaced (now twice,
+  the mark first).
+* The moving picture on the front page (`docs/pictures/demo.gif`) is the same recording of build 188 with the five steps of
+  "Install" written under it, 46 seconds.
+@@RUN189@@
+
 ## 0.11.0 build 188: what an independent reading of the package found (28 December 2026)
 
 Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
