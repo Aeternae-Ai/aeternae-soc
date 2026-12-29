@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-228 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-28 22:09:07 UTC** (December 28, 2026, 5:09:07 PM EST). This book was made from the source as it stood on **2026-12-28 23:10:57 UTC** (December 28, 2026, 6:10:57 PM EST).
+229 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 00:08:24 UTC** (December 28, 2026, 7:08:24 PM EST). This book was made from the source as it stood on **2026-12-29 00:08:29 UTC** (December 28, 2026, 7:08:29 PM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -236,6 +236,7 @@
 | 226 | 2026-12-28 18:19:23 | 0.11.0 build 183 | **Every row is filed, held or named** | Triage | A row that a run knows of becomes part of an alert, waits in a file, or is named in a log line, also when a run ends with an error or its results file is damaged. When nobody can tell whether a search found something, a log line says that. |
 | 227 | 2026-12-28 18:41:42 | 0.11.0 build 183 | **Finish setup waits for the Command center** | Setup | After setup is finished the page looks at the Command center's address until the answer is a good one, comes from that address and is not Splunk's own page; Splunk 10 needs about ten seconds. After 45 seconds it opens it in any case. |
 | 228 | 2026-12-28 22:09:07 | 0.11.0 build 184 | **Permissions name Splunk Cloud's admin role** | Clients and access | Every list of roles in the app's permissions that names admin names sc_admin too, the role Splunk Cloud gives a customer's administrators. The app's own checker refuses a list that names one without the other. The app has not been tried on Splunk Cloud. |
+| 229 | 2026-12-29 00:08:24 | 0.11.0 build 185 | **The look for updates is on, as Splunkbase asks** | Release | app.conf leaves check_for_updates on, because Splunkbase's upload page refuses a package that switches it off. Splunk then looks on Splunkbase for a newer version of the app and offers it. The app's own checker refuses the setting switched off. |
 
 
 ## Versions
@@ -328,12 +329,12 @@
 | 2026-12-22 23:23:24 | 0.10.17 | 149 | Internal work |
 | 2026-12-22 23:55:23 | 0.10.17 | 150 | Internal work |
 | 2026-12-23 00:32:52 | 0.10.17 | 151 | Internal work |
-| 2026-12-23 01:03:52 | 0.10.17 | 153 | Process tree page |
+| 2026-12-23 01:03:52 | 0.10.17 | 153 | Process tree page (a page of the owners' edition; not in the Community Edition) |
 | 2026-12-23 02:21:34 | 0.10.17 | 154 | Internal work |
 | 2026-12-23 02:47:27 | 0.10.17 | 155 | Internal work |
 | 2026-12-23 02:53:26 | 0.10.17 | 156 | Internal work |
 | 2026-12-23 04:03:59 | 0.10.17 | 157 | Internal work |
-| 2026-12-23 04:13:48 | 0.10.17 | 158 | Process tree shows the Windows evidence |
+| 2026-12-23 04:13:48 | 0.10.17 | 158 | Process tree shows the Windows evidence (a page of the owners' edition; not in the Community Edition) |
 | 2026-12-23 05:01:16 | 0.10.17 | 159 | Internal work |
 | 2026-12-23 08:56:50 | 0.10.17 | 160 | Internal work |
 | 2026-12-23 16:11:08 | 0.10.17 | 161 | Website probes raise an alert only when they were answered |
@@ -356,6 +357,7 @@
 | 2026-12-27 21:11:44 | 0.11.0 | 182 | The app can come without its detections |
 | 2026-12-27 22:52:33 | 0.11.0 | 183 | Run on a Splunk 10; what cannot be read is no longer taken for empty; alert runs that cannot file wait |
 | 2026-12-28 22:09:07 | 0.11.0 | 184 | The permissions name Splunk Cloud's admin role beside admin |
+| 2026-12-29 00:08:24 | 0.11.0 | 185 | The look for updates is on, as Splunkbase asks; the app's README and one AI profile say what the code does |
 
 
 ## How it was built
@@ -372,4 +374,4 @@ The owners planned and directed the work and built it with AI tools. **As the ow
 
 [Contents](README.md) | [Back: About this atlas](01-about-this-atlas.md) | [Next: Architecture](03-architecture.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 184. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 185. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
