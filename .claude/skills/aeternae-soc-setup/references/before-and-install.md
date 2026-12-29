@@ -1,6 +1,6 @@
 # Before you start, install, upgrade, remove
 
-From the Aeternae SOC manual, version 0.11.0 build 186. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 187. Section numbers are the book's.
 
 **Contents.** 1.1 What the app is; 1.2 The way of a log line to an alert; 1.3 What you need; 1.4 Which Splunk licence; 1.5 Size: CPU, memory, disk, licence; 1.6 Rights; 1.7 Ways out to the network; 1.12 Clocks and names; 1.13 Checklist to print; 2. Install; 2.1 Download and compare; 2.2 Install in Splunk Web; 2.3 Restart, and why; 2.4 First opening; 2.5 "Set everything up and check it"; 2.6 The first ten minutes after it; 2.7 Upgrade from an older version; 2.8 Remove it completely; 2.9 Emergency stop
 
@@ -51,7 +51,7 @@ Two things follow from this picture, and most questions of the first day are ans
 
 | | What is needed | Remark |
 |---|---|---|
-| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 186 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
+| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 187 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
 | Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy without data. |
 | Licence | Trial, Developer or Enterprise | See 1.4. Splunk Free does not fill the queue. |
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |

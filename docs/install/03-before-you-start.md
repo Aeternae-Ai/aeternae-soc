@@ -50,7 +50,7 @@ Two things follow from this picture, and most questions of the first day are ans
 
 | | What is needed | Remark |
 |---|---|---|
-| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 186 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
+| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 187 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
 | Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy without data. |
 | Licence | Trial, Developer or Enterprise | See 1.4. Splunk Free does not fill the queue. |
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |
@@ -398,4 +398,4 @@ source whose names were not checked on real logs carries the remark "Its field n
 
 [Contents](README.md) | [Back: Installation and Setup](02-installation-and-setup.md) | [Next: 2. Install](04-install.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

@@ -1,6 +1,6 @@
 # Sources, field names and clients in a detection
 
-From the Aeternae SOC manual, version 0.11.0 build 186. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 187. Section numbers are the book's.
 
 ### A.4 Sources, field names and clients
 

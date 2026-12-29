@@ -36,16 +36,16 @@ Checks, release tooling and the Sysmon installers. 16 entries in 3 files.
 | 136 | `runs_an_hour` | function | `runs_an_hour(cron)` | Says how often a `cron_schedule` fires in an hour at most, from the minutes its first field names. `None` when the field cannot be read. |
 | 152 | `search_rules` | function | `search_rules(kv)` | Lists what is wrong with one saved search by Splunk's rules for apps: an end of its time missing, a real-time window, `index=*`, `tscollect`, or a schedule of more than 12 runs an hour. Empty when nothing is. |
 | 167 | `png_size` | function | `png_size(data)` | Returns width and height from the header of a PNG file, or None when the data is not a PNG. |
-| 171 | `check` | function | `check(path)` | Checks an app against the rules Splunk's AppInspect applies, one of Splunkbase's upload page and those of Splunk's page of requirements for apps: files, conf files, version, Python versions, scripts, inputs, indexes, pages, icons, paths, the file that names the detections, that `app.conf` does not switch `check_for_updates` off and says `is_visible` as 0 or 1, that no lookup is an empty file, that every search names both ends of its time and breaks none of `search_rules`, that no macro uses `index=*`, and that a list of roles on a line of the key `access` in the permissions names `admin` and `sc_admin` together or neither. Returns a list of errors and notes. |
+| 171 | `check` | function | `check(path)` | Checks an app against the rules Splunk's AppInspect applies, one of Splunkbase's upload page and those of Splunk's page of requirements for apps: files, conf files, version, Python versions, scripts, inputs, indexes, pages, icons, paths, the file that names the detections, that `app.conf` does not switch `check_for_updates` off, says `is_visible` as 0 or 1 and has an author line that is one plain line, that no lookup is an empty file, that every search names both ends of its time and breaks none of `search_rules`, that no macro uses `index=*`, and that a list of roles on a line of the key `access` in the permissions names `admin` and `sc_admin` together or neither. Returns a list of errors and notes. |
 | 174 | `check.err` | function | `err = lambda m` | Adds one finding of the level `error`, which makes the check fail. |
 | 174 | `check.note` | function | `note = lambda m` | Adds one finding of the level `note`, which a person has to judge. |
 | 176 | `check.text` | function | `text = lambda rel` | Returns the contents of one file of the app as text. |
 | 208 | `check.get` | function | `get = lambda s, k` | Returns one setting from `app.conf`, or an empty string when it is not set. |
-| 257 | `check.scripted` | function | `scripted = lambda s` | Returns True when an inputs stanza is a scripted input, which starts with `script://`. |
-| 310 | `main` | function | `main(argv)` | Checks the given path, or the app of this repository, prints every finding and a total. Returns 1 when there is an error. |
+| 258 | `check.scripted` | function | `scripted = lambda s` | Returns True when an inputs stanza is a scripted input, which starts with `script://`. |
+| 311 | `main` | function | `main(argv)` | Checks the given path, or the app of this repository, prints every finding and a total. Returns 1 when there is an error. |
 
 ---
 
 [Contents](README.md) | [Back: Detection pipeline](30-detection-pipeline.md) | [Next: Tests](32-tests.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 186. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 187. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
