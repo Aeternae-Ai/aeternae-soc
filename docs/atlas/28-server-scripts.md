@@ -2,7 +2,7 @@
 
 ## Server scripts
 
-Python that runs inside Splunk: search commands, the alert action, inputs and the gate. 805 entries in 18 files.
+Python that runs inside Splunk: search commands, the alert action, inputs and the gate. 809 entries in 18 files.
 
 
 ### aeternae_threat_hunting/bin/aeth_access.py
@@ -662,24 +662,28 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 62 | `lookups_dir` | function | `lookups_dir()` | Returns the path of the app's `lookups` folder, from SPLUNK_HOME or, without it, from the place of this script. |
-| 73 | `ensure_tables` | function | `ensure_tables()` | Makes each of the three lookup files of the list input that is not there yet, with its column names and no rows, and returns the names it made. A file that is there is never touched, so a table another run has just written is not replaced by an empty one. |
-| 94 | `NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | A URL handler that refuses redirects, so a threat list is only ever taken from the address written in the code. |
-| 95 | `NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Raises HTTPError with the text "Redirect refused" instead of following the redirect. |
-| 99 | `fetch` | function | `fetch(url, limit=64 * 1024 * 1024)` | Downloads one list over https and returns its bytes. Raises ValueError for another scheme or for more than `limit` bytes (64 MB). |
-| 109 | `networks` | function | `networks(name, body)` | Reads a downloaded list, plain text or one JSON object per line, into pairs of network and note. Skips comments, malformed lines and private, loopback, reserved or multicast ranges. |
-| 141 | `write_csv` | function | `write_csv(path, header, rows)` | Writes a header and rows to a temporary file and swaps it into place. Tries for up to 20 seconds, because on Windows another process can hold the file open. |
-| 157 | `FileLock` | class | `FileLock(object)` | A lock shared between processes, made with an exclusive lock file, because the inputs of several lists run at the same time. |
-| 160 | `FileLock.__init__` | method | `__init__(self, path, timeout=120)` | Keeps the lock file's path and how many seconds to wait for it. |
-| 163 | `FileLock.__enter__` | method | `__enter__(self)` | Creates the lock file and waits while another process holds it. Removes a lock older than five minutes; raises RuntimeError when the wait runs out. |
-| 180 | `FileLock.__exit__` | method | `__exit__(self, *exc)` | Removes the lock file, and ignores one that is already gone. |
-| 187 | `rebuild_combined` | function | `rebuild_combined()` | Takes the lock and rebuilds the combined IP lookup from the cache files. Returns the number of rows. |
-| 193 | `_rebuild_combined` | function | `_rebuild_combined(d)` | Joins the cache files of all IP lists into `aeth_osint_ip.csv` with list name, category, note and time. Leaves out the ASN table and returns the row count. |
-| 206 | `UnrecognisedAnswer` | class | `UnrecognisedAnswer(ValueError)` | Error raised when a download holds no usable entry and does not look like a genuinely empty list, so the last good copy is kept. |
-| 210 | `run_list` | function | `run_list(name)` | Downloads one list and writes its lookup files: the two ASN tables for `iptoasn`, otherwise the list's cache file and the combined IP lookup. Returns the row count; raises on an answer that looks wrong or cut off. |
-| 217 | `run_list.asn_lines` | function | `asn_lines()` | Unpacks the ASN download and yields it line by line. Raises ValueError when a line, the total size or the number of lines is over its limit. |
-| 264 | `emit` | function | `emit(out, data, stanza)` | Writes the status record of one run as an `aeth:osint` event to the modular input's output stream. |
-| 269 | `main` | function | `main()` | Entry point of the modular input. Prints the scheme or runs the list of every configured stanza, and writes one status event for each, also when it failed. Before any list is asked for it makes the lookup files that are missing (`ensure_tables`), so that they are there also when no list can be reached. |
+| 65 | `lookups_dir` | function | `lookups_dir()` | Returns the path of the app's `lookups` folder, from SPLUNK_HOME or, without it, from the place of this script. |
+| 76 | `ensure_tables` | function | `ensure_tables()` | Makes each of the three lookup files of the list input that is not there yet, with its column names and no rows, and returns the names it made. A file that is there is never touched, so a table another run has just written is not replaced by an empty one. |
+| 97 | `NoRedirect` | class | `NoRedirect(HTTPRedirectHandler)` | A URL handler that refuses redirects, so a threat list is only ever taken from the address written in the code. |
+| 98 | `NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Raises HTTPError with the text "Redirect refused" instead of following the redirect. |
+| 102 | `fetch` | function | `fetch(url, limit=64 * 1024 * 1024)` | Downloads one list over https and returns its bytes. Raises ValueError for another scheme or for more than `limit` bytes (64 MB). |
+| 112 | `networks` | function | `networks(name, body)` | Reads a downloaded list, plain text or one JSON object per line, into pairs of network and note. Skips comments, malformed lines and private, loopback, reserved or multicast ranges. |
+| 144 | `write_csv` | function | `write_csv(path, header, rows)` | Writes a header and rows to a temporary file and swaps it into place. Tries for up to 20 seconds, because on Windows another process can hold the file open. |
+| 160 | `FileLock` | class | `FileLock(object)` | A lock shared between processes, made with an exclusive lock file, because the inputs of several lists run at the same time. |
+| 163 | `FileLock.__init__` | method | `__init__(self, path, timeout=120)` | Keeps the lock file's path and how many seconds to wait for it. |
+| 166 | `FileLock.__enter__` | method | `__enter__(self)` | Creates the lock file and waits while another process holds it. Removes a lock older than five minutes; raises RuntimeError when the wait runs out. |
+| 183 | `FileLock.__exit__` | method | `__exit__(self, *exc)` | Removes the lock file, and ignores one that is already gone. |
+| 190 | `rebuild_combined` | function | `rebuild_combined()` | Takes the lock and rebuilds the combined IP lookup from the cache files. Returns the number of rows. |
+| 196 | `_rebuild_combined` | function | `_rebuild_combined(d)` | Joins the cache files of all IP lists into `aeth_osint_ip.csv` with list name, category, note and time. Leaves out the ASN table and returns the row count. |
+| 209 | `UnrecognisedAnswer` | class | `UnrecognisedAnswer(ValueError)` | Error raised when a download holds no usable entry and does not look like a genuinely empty list, so the last good copy is kept. |
+| 213 | `run_list` | function | `run_list(name)` | Downloads one list and writes its lookup files: the two ASN tables for `iptoasn`, otherwise the list's cache file and the combined IP lookup. Returns the row count; raises on an answer that looks wrong or cut off. |
+| 220 | `run_list.asn_lines` | function | `asn_lines()` | Unpacks the ASN download and yields it line by line. Raises ValueError when a line, the total size or the number of lines is over its limit. |
+| 267 | `emit` | function | `emit(out, data, stanza)` | Writes the status record of one run as an `aeth:osint` event to the modular input's output stream. |
+| 283 | `index_open` | function | `index_open(opener, uri, key, index, timeout)` | Asks splunkd with one GET whether it lists the index and says that it is not disabled. An answer that is not 200, is too long, is not JSON or names another index is "no". An index of a new app that Splunk has not made yet is listed as disabled, which is the answer during a first install. |
+| 306 | `settle` | function | `settle()` | Waits `INDEX_SETTLE` seconds: the pause after an index that was not open at the first look. |
+| 310 | `wait_for_index` | function | `wait_for_index(doc, index)` | Waits until splunkd says that an index is open, for `INDEX_WAIT` seconds at most, and returns whether it did. Asks only the address and with the session that Splunk handed this run, and only when that address is https on this machine with a port and nothing else in it. The asking runs in a thread of its own, so that an answer that never ends cannot hold the input. Pauses once more (`settle`) when the index was not open at the first look. After a first install Splunk runs the input before it has made the app's indexes, and a status written then is dropped. |
+| 332 | `wait_for_index.look` | function | `look()` | The thread that asks: calls `index_open` every `INDEX_POLL` seconds until the index is open, the caller has left or the time is up. A refusal (401, 403) ends it at once; any other fault counts as "not yet". Never goes through a proxy and follows no redirect; logs nothing. |
+| 374 | `main` | function | `main()` | Entry point of the modular input. Prints the scheme or runs the list of every configured stanza, and writes one status event for each, also when it failed. Before any list is asked for it makes the lookup files that are missing (`ensure_tables`), so that they are there also when no list can be reached. Before the status of a list is written it waits until Splunk says that the index of the stanza is open (`wait_for_index`), once for each index; when Splunk does not say so, the status is written all the same and one line for `splunkd.log` says that it may be dropped. An index named `default`, or none, is not asked for. |
 
 
 ### aeternae_threat_hunting/bin/aeth_q.py
@@ -957,4 +961,4 @@ Python that runs inside Splunk: search commands, the alert action, inputs and th
 
 [Contents](README.md) | [Back: Function encyclopedia](27-function-encyclopedia.md) | [Next: Page scripts](29-page-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 188. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 189. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

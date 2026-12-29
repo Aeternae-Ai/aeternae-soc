@@ -130,10 +130,10 @@ Every line, and what to do:
 | **Searches Splunk accepts** | Your Splunk's own parser reads every search | "are refused by this Splunk": these detections do not run. The first four are named with Splunk's reason. Report it with your Splunk version. "Could not be checked": press the button again. |
 | **Storage** | 21 collections in the KV store | "Missing KV collections": restart Splunk once. If they stay missing, the KV store is not running (part 5). |
 | **Detections that are switched on** | How many detections of the catalogue are live on this Splunk | Always "as built". The number grows with every log source that is switched on. A detection finds something only when its log arrives: see the list of log sources (3.2). |
-| **Data** | The result of the scan | "differs" only when the scan failed or was not finished: the line says why. Read it also when it is "as built": "Found data for 31 sources" is good, 0 means that no log is there yet. |
+| **Data** | The result of the scan | "differs" when the scan failed or was not finished, when a log source could not be switched on, or when the line under **Scan again** says nothing ("Not looked at"): the line says why. Read it also when it is "as built": "Found data for 31 sources" is good, 0 means that no log is there yet. |
 | **Packs** | Installed packs with "N live, N parked" | "Not installed: ..." names a pack that could not be installed, with the reason. Press the button again. |
 | **Last 24 hours** | Runs of the detections that failed or were skipped | "runs of the detections failed or were skipped": open **Detect > Engine health** (part 5). |
-| **Data-model detections** | The 129 detections that need Splunk's Common Information Model add-on | "needs you" until it is installed: Apps > Find more apps, search for "Splunk Common Information Model", sign in with your splunk.com account. Then press the button again. |
+| **Data-model detections** | The 129 detections that need Splunk's Common Information Model add-on | "needs you" until it is installed: Apps > Find more apps, search for "Splunk Common Information Model", sign in with your splunk.com account. Then press the button again. "differs" when Splunk refused something: the searches could not be switched on or off, or the add-on's index settings could not be read or saved. The line says which and why; press the button again in a minute. |
 | **Splunk add-ons** | Only when Splunk's Windows or Sysmon add-on is there | "Could not set "Work alongside"": press its button further down (3.2). |
 | **Okta System Log** | Only when it is set up | Shows the last message of the Okta collector (3.2). |
 
@@ -238,4 +238,4 @@ Events for these indexes are refused in that time. Your own indexes, `wineventlo
 
 [Contents](README.md) | [Back: 1. Before you start](03-before-you-start.md) | [Next: 3. Setup, section by section](05-setup-section-by-section.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 188. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 189. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
