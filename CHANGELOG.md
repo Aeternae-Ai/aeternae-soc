@@ -28,6 +28,14 @@ build 189. This build is those repairs; nothing else in the app changed.
   Finish was pressed, and Finish could leave while the settings were written and the token still was not. Now Save refuses while
   something else runs, says so in its own line, and holds the shared lock until both writes have settled, so Finish stays off until
   then.
+* **An alert about an old event was stamped with the time it was filed.** The app writes its own audit and evidence events
+  with the time of the event they are about. Splunk refuses a time more than 2,000 days old unless the source type says
+  otherwise: it puts the moment of writing in its place and writes a warning in `splunkd.log`, which **Engine health** then
+  shows under "Errors from the app". So an alert found in a lab set, a replay or a backfill after an outage showed today's
+  date on its rows. `[aeth:audit]` and `[aeth:evidence]` now say `MAX_DAYS_AGO = 10951`, Splunk's largest value, as the
+  Sysmon source type in the same file already did. Seen while running the detections against the Boss of the SOC v3 data set
+  (events of 20 August 2018) on Splunk Enterprise 10.9.0.3; the alert's own first and last seen were right all along, it was
+  the rows in the index that moved.
 * **Two lists read backwards.** In Splunk's `sort`, a minus carries onto the fields written after the one it was meant for, so
   `sort 0 - enabled - sev_rank title` sorted the titles Z to A, and `sort 0 - on - live - waiting source` did the same to the
   source names. The detections catalogue and the data sources list now say `+ title` and `+ source`. Measured on Splunk Enterprise
@@ -49,7 +57,12 @@ the token; `tests/test_views.py` gains the `sort` reading. The whole suite passe
 
 What was run: the whole suite; AppInspect 4.4.1 on the package for Splunkbase and on the app with its detections; the checks of the
 owner's reference replayed in full against build 186 and build 190; 80 of its Splunk-dependent points measured live on the test
-copy. What was not run: an install through Splunk Web of this build (189 was installed that way and recorded), Splunk Cloud,
+copy; and the detections themselves on real attack data for the first time: the Boss of the SOC v3 set (2,030,269 events of 20
+August 2018, 107 source types) was loaded into a Splunk Enterprise 10.9.0.3 test copy, the log-source macros were pointed at it,
+64 of the detection searches were run over it, and two that fired were dispatched with their alert action: seven alerts reached
+the queue with their evidence, audit trail, drilldowns and ATT&CK techniques, and the Command center, Triage and Engine health
+pages showed them. The 14 panels of the BOTS page were run on the same data and found the real intrusion (the encoded PowerShell
+on three machines, the shared OneDrive link, the refused AWS calls, the web probes). What was not run: an install through Splunk Web of this build (189 was installed that way and recorded), Splunk Cloud,
 Windows, Splunk 9.
 
 ## 0.11.0 build 189: the first minutes of a first install (29 December 2026)

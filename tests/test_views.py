@@ -118,6 +118,16 @@ for name in MINE + ["aeth_soc", "aeth_triage", "aeth_investigate", "aeth_service
             else:
                 break
 
+# The app writes its own audit and evidence events with the time of the event they are about, which can be years old (a lab
+# set, a replay, a backfill). Splunk refuses a time more than 2,000 days old unless the source type says otherwise, and puts
+# the moment of writing in its place. Seen on Splunk 10.9.0.3 with the BOTS v3 set, 29 December 2026.
+props = rd("default", "props.conf")
+for st in ("aeth:audit", "aeth:evidence"):
+    block = re.search(r"(?ms)^\[%s\]\n(.*?)(?=^\[|\Z)" % re.escape(st), props)
+    assert block, st
+    assert re.search(r"(?m)^MAX_DAYS_AGO\s*=\s*(\d+)", block.group(1)), st + " must keep an old event's time: give it MAX_DAYS_AGO"
+    assert int(re.search(r"(?m)^MAX_DAYS_AGO\s*=\s*(\d+)", block.group(1)).group(1)) >= 10951, st + ": MAX_DAYS_AGO is smaller than Splunk's largest value"
+
 print("page tests passed: %d views" % len(views))
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
