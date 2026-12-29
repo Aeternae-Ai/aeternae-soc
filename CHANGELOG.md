@@ -2,6 +2,41 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 185: the package Splunkbase takes (28 December 2026)
+
+Install it over the version you have, then open Setup and press **Set everything up and check it**: as after every update with the package
+that comes without its detections, the update takes the detections out and that button fetches the ones of this build (the same 7,770).
+
+* **The look for updates is on.** `app.conf` said `check_for_updates = false` in `[package]`, and Splunkbase's upload page refused the
+  package of build 184 for it: "The "check_for_updates" field found in app.conf must not be disabled". It says `true` now. No page, no
+  search and no script changed in this build.
+  * What it does on your Splunk: Splunk looks on Splunkbase for a newer version of the app and offers the update where it lists the apps.
+    What comes from there is the package without its detections, so press **Set everything up and check it** after such an update. A
+    Splunk that cannot reach Splunkbase finds no update, as before.
+  * Splunk's AppInspect could not tell us: it has no check against the setting being off. Its one rule about it is the other way round,
+    for apps that are not on Splunkbase, and so it now warns that the setting is on. Build 184 had passed it with 0 errors and 0
+    failures, and Splunkbase's own security check too.
+* **The app's own README said things that were no longer so**, found when every document was read against the code:
+  * an alert's ID has eight letters and digits after the date (`AETH-YYMMDD-XXXXXXXX`), not six; a ticket's has six, as it said;
+  * eight sourcetypes have a field profile in `default/props.conf` (it said the cloud rules stay silent "until a profile for that
+    vendor is written"); the profiles were made from field names, and no rule's values were checked against them;
+  * a detection that counts or summarises keeps the client (it said such alerts get the site's own name); the ones that cannot be
+    split are in `lookups/aeth_unsplittable.csv`;
+  * System and PowerShell logs in XML format have profiles (it said System was not covered); Application logs in XML format have none;
+  * who works the queue: the SOC roles and a client's own users, and not Splunk's `user` role alone (it said `user` or `power`);
+  * Switch rule off stops a rule for one client or for all, as the SOC analyst chooses (it said for everyone);
+  * the noise governor keeps a new source from flooding the queue only when a number is set; it is off until then.
+* **The AI profile "Debug engineer"** was told to run `| rest` searches. The assistant's search tool refuses that command, so the profile
+  now says to write such a search out for the analyst to run.
+* `tools/check_app.py` refuses an `app.conf` whose `[package]` switches `check_for_updates` off; `tests/test_check_app.py` tries six
+  spellings of "off", and the line left out, which is allowed.
+* AppInspect 4.4.1 on the package for Splunkbase: 0 errors, 0 failures, 12 warnings: the 11 of build 184 and the one about
+  `check_for_updates` being on; with the Splunk Cloud checks 10, as before.
+* What was run: the test suite on Linux. On the Splunk Enterprise 10.9.0.3 test copy an install over build 184: Splunk reads the setting
+  as on and starts without a word about it, the detections came back with the button from the file in `local/` (11 lines, 10 good and the
+  one about the CIM add-on), and all 15 pages opened. That was before the README and the AI profile were corrected: no page reads the
+  README, and the profile is read by the assistant alone. Not run: an upload to Splunkbase (the owner's step); Windows; Splunk 9.0.0; Splunk Cloud.
+
 ## 0.11.0 build 184: the permissions name Splunk Cloud's admin role beside admin (28 December 2026)
 
 Install it over the version you have, then open Setup and press **Set everything up and check it**: as after every update with the package

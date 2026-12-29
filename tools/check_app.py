@@ -182,6 +182,8 @@ def check(path):
     if not re.match(r"^[1-9]\d*$", get("install", "build")): err("app.conf [install] build is not a whole number")
     if get("install", "is_configured").lower() not in ("false", "0"): err("app.conf [install] is_configured must be false: a new install starts in Setup")
     if get("install", "state") == "disabled": err("app.conf [install] state = disabled")
+    # Splunkbase's upload page refuses a package that switches the look for updates off. AppInspect does not look for this: it has the opposite rule, for private apps.
+    if get("package", "check_for_updates").strip().lower() in ("false", "f", "0", "no", "n", "off", "disabled"): err("app.conf [package] check_for_updates is switched off: Splunkbase refuses such a package")
     if not get("launcher", "author"): err("app.conf [launcher] author is empty")
     if not 10 <= len(get("launcher", "description")) <= 200: err("app.conf [launcher] description has %d characters, 200 at most" % len(get("launcher", "description")))
     if not 5 <= len(get("ui", "label")) <= 80: err("app.conf [ui] label has %d characters, 5 to 80" % len(get("ui", "label")))

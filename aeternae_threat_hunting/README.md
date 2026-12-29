@@ -8,7 +8,7 @@ tickets, tuning and OSINT enrichment. How to install it, what it needs and what 
 | Page | Use it to |
 |---|---|
 | Command center | See open alerts, what is firing, engine and telemetry health. Every number links to where you work it. |
-| Triage queue | Work alerts (critical / high / medium / low). Each alert has an ID `AETH-YYMMDD-XXXXXX`; notes (`NOTE-…`), evidence and every change are tied to it in index `aeth_audit`. |
+| Triage queue | Work alerts (critical / high / medium / low). Each alert has an ID `AETH-YYMMDD-XXXXXXXX`; notes (`NOTE-…`), evidence and every change are tied to it in index `aeth_audit`. |
 | Investigate | Type a host, user, IP, file, hash or domain: alerts, processes, logons, network, DNS, PowerShell, web and intel for it on one page. |
 | Detections | The rule catalog: what runs, what is parked and why. Click a rule to run it. |
 | ATT&CK coverage | Windows techniques with a live rule, only parked rules, or none (MITRE ATT&CK v20.1). |
@@ -94,19 +94,23 @@ What this does not solve: values in another format (path styles, `DOMAIN\user` a
 and vendors whose rules were written for another product's field names. Checked on BOTS v3: Windows, Sysmon and
 web data carry every field; the Sigma rules for Entra sign-in/audit, Microsoft 365, auditd and proxies expect
 other names than the Splunk add-ons give (0 to 5 fields in common), so on add-on data those rules stay silent
-until a profile for that vendor is written. The ESCU-derived cloud rules were written for the add-on names and
-are the ones that work there today. Field mapping is done with search-time props, so in federated mode it has to
+unless a field profile gives them the names they expect. Eight sourcetypes have such a profile in `default/props.conf`
+(`o365:management:activity`, `azure:monitor:aad`, `ms:aad:signin`, `ms:aad:audit`, `mscs:azure:audit`,
+`aws:cloudtrail:lake`, `stream:http`, `zeek:http`); the profiles were made from the field names seen, and no rule's
+values were checked against them. auditd has none. The ESCU-derived cloud rules were written for the add-on names and
+are the ones known to work there today. Field mapping is done with search-time props, so in federated mode it has to
 exist on the remote Splunk.
 
 **More than one client.** Setup's first section takes a list of clients (name, indexes in this Splunk or federated
 index names). The scan covers all of them, and each new alert is labelled with the client whose index its events came
-from (shown in the alert and searchable in the queue). Alerts from searches that return statistics rather than
-events carry no index, so they get the site's own name.
+from (shown in the alert and searchable in the queue). A detection that counts or summarises carries the client
+through its statistics. The ones that cannot be split per client are listed in `lookups/aeth_unsplittable.csv`;
+Setup can hold them while clients exist (`TENANCY.md`).
 
 **Windows Security in XML format** (`source::XmlWinEventLog:Security`) has its own field profile: fields are read from
 the XML and given the classic names the Security detections use, so one rule set serves both formats. On the
-attack-data Security events 42 of the 56 fields those detections filter on are present. System and Application logs
-in XML format are not covered yet.
+attack-data Security events 42 of the 56 fields those detections filter on are present. System and PowerShell logs in
+XML format have profiles of their own; Application logs in XML format are not covered.
 
 ### Hudson Rock: stolen credentials
 
@@ -158,8 +162,10 @@ are never closed by it. People can close several ticked alerts at once as well; 
 
 ### Roles
 
-Analysts with the `user` or `power` role can work the queue, notes, tasks and their own chat. Tunings, switching
-detections off and mutes need `power`. Settings (AI, ticketing, Hudson Rock, clients) need `admin`.
+Who works what is set in Setup > Access. `admin` and the SOC roles (`admin, power` until you change them there) work
+the queue, notes, tasks and their own chat for every client, and tunings, mutes and switching detections off for
+everyone. A client's users hold that client's role (made in Setup) and work its alerts, notes and tasks; they see no
+other client. Splunk's `user` role alone is not enough. Settings (AI, ticketing, Hudson Rock, clients) need `admin`.
 
 ### Tuning, with an undo
 
@@ -228,8 +234,8 @@ A mapping is promoted into the shipped app only after it has been checked on rea
 ### Keeping the queue quiet
 
 - **Mute for this entity** (triage): the rule keeps running but stops opening alerts for that host/user/address for 30 days (KV `aeth_suppress`).
-- **Switch rule off** (triage): the rule stops for everyone (KV `aeth_rule_state`); Engine health lists what is off and "Switch that rule back on" undoes it.
-- **Noise governor** (off until you switch it on in Setup > Clients): a pack rule that opens as many alerts for one client in 24 hours as you typed there is switched off for that client only and leaves one `engine:silenced` alert saying so; other clients keep the rule. It is listed on the Tuning page with a Restore button. Nothing floods the queue on day one of a new source.
+- **Switch rule off** (triage, for the SOC roles): with several clients the rule stops for this alert's client (KV `aeth_client_rules`) or for all clients (KV `aeth_rule_state`), as you choose; on a single site it stops everywhere. Engine health lists what is off and "Switch that rule back on" undoes it.
+- **Noise governor** (off until you switch it on in Setup > Clients): a pack rule that opens as many alerts for one client in 24 hours as you typed there is switched off for that client only and leaves one `engine:silenced` alert saying so; other clients keep the rule. It is listed on the Tuning page with a Restore button. With a number set there, a new source cannot flood the queue on its first day.
 
 ### When the queue cannot be written: rows are held and filed later
 

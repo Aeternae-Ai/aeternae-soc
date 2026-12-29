@@ -107,6 +107,17 @@ assert len(roles_wrong(meta.replace(one, "access=read : [ * ], write : [ admin ]
 assert roles_wrong(meta.replace("export = none\n", "access_hint = [ admin ]\nexport = none\n", 1)) == []
 print("check_app: all %d lists of roles that name admin name sc_admin too" % len(with_admin))
 
+# ---- Splunkbase refuses a package whose app.conf switches the look for updates off (build 185: its upload page said so; AppInspect has no check for it)
+CONF = "default/app.conf"; appconf = files[CONF][0].decode("utf-8"); ON = "check_for_updates = true\n"
+def updates_wrong(text):
+    C.read_app = lambda path: (dict(files, **{CONF: (text.encode("utf-8"), 0o644)}), folder, packed)
+    return [m for level, m in C.check(APP) if level == "error" and "check_for_updates" in m]
+assert appconf.count(ON) == 1 and updates_wrong(appconf) == []
+for off in ("false", "False", "0", "no", "off", "f"):
+    assert len(updates_wrong(appconf.replace(ON, "check_for_updates = %s\n" % off))) == 1, off
+assert updates_wrong(appconf.replace(ON, "")) == []                           # not said at all: then Splunk looks for updates
+print("check_app: an app.conf that switches the look for updates off is refused")
+
 # AppInspect's check_runshellscript_command searches every file for this expression; our lists of refused commands must not look like a use of it
 hits = [rel for rel, (data, _) in files.items() if re.search(rb"\|\s*runshellscript", data)]
 assert hits == [], hits

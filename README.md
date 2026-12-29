@@ -26,7 +26,7 @@ Splunk collects logs. This app turns them into work a person can do:
 
 It is for people who defend something and have no budget for it: small organisations, schools, clubs, volunteers, home labs.
 
-> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 and 184 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without
+> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 185 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without
 > data: install, Setup, every page, the packs. No other version was tried.** First community release, version 0.11.0. If you use it, on any version,
 > please [open an issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) as soon as something is off, and also when it works.
 
