@@ -76,10 +76,10 @@
 
 **What it shows.** Which log feeds how many detections, and where does this Splunk look for it? Use it to decide which log to connect next, and to check that a source reads the right index.
 
-**How it works.** Continues the shared base. The names of sources from Splunk Security Content begin with escu; they are written out for the reader. Sources that are on come first, then those with the most detections. `sort 0` lifts the limit of 10,000 rows. A click hands the macro's name to the text box of the Detections page, which then lists the detections that read this source.
+**How it works.** Continues the shared base. The names of sources from Splunk Security Content begin with escu; they are written out for the reader. Sources that are on come first, then those with the most detections, then the names from A to Z: the plus before `source` says so, because Splunk carries a minus onto the fields written after it. `sort 0` lifts the limit of 10,000 rows. A click hands the macro's name to the text box of the Detections page, which then lists the detections that read this source.
 
 ```spl
-| eval source=if(like(source,"escu %"),substr(source,6)." (Splunk Security Content)",source), source=replace(source,"_"," ") | sort 0 - on - live - waiting source | rename source as Source, on as "Switched on", live as Live, waiting as Waiting, parked as Parked, points_to as "Reads", macro as Macro | table Source "Switched on" Live Waiting Parked Reads Macro
+| eval source=if(like(source,"escu %"),substr(source,6)." (Splunk Security Content)",source), source=replace(source,"_"," ") | sort 0 - on - live - waiting + source | rename source as Source, on as "Switched on", live as Live, waiting as Waiting, parked as Parked, points_to as "Reads", macro as Macro | table Source "Switched on" Live Waiting Parked Reads Macro
 ```
 
 
@@ -99,4 +99,4 @@
 
 [Contents](README.md) | [Back: Page: Command center](16-page-command-center.md) | [Next: Page: Detections](18-page-detections.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 189. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 190. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

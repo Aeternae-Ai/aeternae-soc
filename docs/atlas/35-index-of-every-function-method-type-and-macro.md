@@ -2,12 +2,12 @@
 
 # Index of every function, method, type and macro
 
-3,676 entries, sorted by name. `name` file:line.
+3,682 entries, sorted by name. `name` file:line.
 
 | Name | File and line |
 |---|---|
 | `A` | [tests/test_discover.js:577](32-tests.md#teststest_discoverjs) |
-| `a page` | [tests/test_packs_failures.js:120](32-tests.md#teststest_packs_failuresjs) |
+| `a page` | [tests/test_packs_failures.js:150](32-tests.md#teststest_packs_failuresjs) |
 | `abuseipdb` | [aeternae_threat_hunting/bin/aethenrich.py:78](28-server-scripts.md#aeternae_threat_huntingbinaethenrichpy) |
 | `ac` | [tests/test_tenancy.py:91](32-tests.md#teststest_tenancypy) |
 | `access` | [aeternae_threat_hunting/appserver/static/setup_token.js:3488](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -51,7 +51,7 @@
 | `main.AethTicket` | [aeternae_threat_hunting/bin/aeth_ticket.py:853](28-server-scripts.md#aeternae_threat_huntingbinaeth_ticketpy) |
 | `afterBoth` | [aeternae_threat_hunting/appserver/static/setup_token.js:3148](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `afterClientsSaved` | [aeternae_threat_hunting/appserver/static/setup_token.js:2860](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
-| `again` | [tests/test_packs_failures.js:248](32-tests.md#teststest_packs_failuresjs) |
+| `again` | [tests/test_packs_failures.js:278](32-tests.md#teststest_packs_failuresjs) |
 | `again` | [tests/test_setup_failures.js:192](32-tests.md#teststest_setup_failuresjs) |
 | `again` | [tests/test_tenancy_volume.py:484](32-tests.md#teststest_tenancy_volumepy) |
 | `again_of` | [aeternae_threat_hunting/bin/aeth_queue.py:1427](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
@@ -191,7 +191,7 @@
 | `World.day.assist` | [tests/test_optimize.py:232](32-tests.md#teststest_optimizepy) |
 | `install.asTried` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:550](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `sorted.at` | [aeternae_threat_hunting/appserver/static/aeth_optimize.js:113](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_optimizejs) |
-| `at` | [tests/test_packs_failures.js:130](32-tests.md#teststest_packs_failuresjs) |
+| `at` | [tests/test_packs_failures.js:160](32-tests.md#teststest_packs_failuresjs) |
 | `Data.at` | [tests/test_tenancy_services.py:209](32-tests.md#teststest_tenancy_servicespy) |
 | `at_most` | [aeternae_threat_hunting/bin/aeth_hold.py:392](28-server-scripts.md#aeternae_threat_huntingbinaeth_holdpy) |
 | `at_once` | [tests/test_queue_hold.py:385](32-tests.md#teststest_queue_holdpy) |
@@ -279,7 +279,7 @@
 | `button` | [aeternae_threat_hunting/appserver/static/aeth_tuning.js:49](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_tuningjs) |
 | `button` | [aeternae_threat_hunting/appserver/static/setup_token.js:3456](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `page.button` | [tests/test_discover.js:1802](32-tests.md#teststest_discoverjs) |
-| `page.button` | [tests/test_packs_failures.js:81](32-tests.md#teststest_packs_failuresjs) |
+| `page.button` | [tests/test_packs_failures.js:82](32-tests.md#teststest_packs_failuresjs) |
 | `open.button` | [tests/test_pages_failures.js:64](32-tests.md#teststest_pages_failuresjs) |
 | `page.button` | [tests/test_setup_failures.js:151](32-tests.md#teststest_setup_failuresjs) |
 | `page.buttons` | [tests/test_setup_failures.js:151](32-tests.md#teststest_setup_failuresjs) |
@@ -408,8 +408,8 @@
 | `chunk` | [tests/test_detections.py:357](32-tests.md#teststest_detectionspy) |
 | `chunk` | [tests/test_python_versions.py:26](32-tests.md#teststest_python_versionspy) |
 | `main.AethAi._open_alerts.cid` | [aeternae_threat_hunting/bin/aeth_ai.py:1089](28-server-scripts.md#aeternae_threat_huntingbinaeth_aipy) |
-| `cimAt` | [tests/test_packs_failures.js:168](32-tests.md#teststest_packs_failuresjs) |
-| `cimRun` | [tests/test_packs_failures.js:169](32-tests.md#teststest_packs_failuresjs) |
+| `cimAt` | [tests/test_packs_failures.js:198](32-tests.md#teststest_packs_failuresjs) |
+| `cimRun` | [tests/test_packs_failures.js:199](32-tests.md#teststest_packs_failuresjs) |
 | `claim` | [aeternae_threat_hunting/bin/aeth_hold.py:417](28-server-scripts.md#aeternae_threat_huntingbinaeth_holdpy) |
 | `claimNext` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:802](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `Node.classList` | [tests/test_pages_failures.js:26](32-tests.md#teststest_pages_failuresjs) |
@@ -651,7 +651,7 @@
 | `page.constructor` | [tests/test_discover.js:1798](32-tests.md#teststest_discoverjs) |
 | `page.Node.constructor` | [tests/test_optimize_ui.js:90](32-tests.md#teststest_optimize_uijs) |
 | `page.Node.constructor` | [tests/test_packs_failures.js:33](32-tests.md#teststest_packs_failuresjs) |
-| `page.constructor` | [tests/test_packs_failures.js:77](32-tests.md#teststest_packs_failuresjs) |
+| `page.constructor` | [tests/test_packs_failures.js:78](32-tests.md#teststest_packs_failuresjs) |
 | `Node.constructor` | [tests/test_pages_failures.js:22](32-tests.md#teststest_pages_failuresjs) |
 | `PageDate.constructor` | [tests/test_pages_failures.js:39](32-tests.md#teststest_pages_failuresjs) |
 | `Node.constructor` | [tests/test_setup_failures.js:38](32-tests.md#teststest_setup_failuresjs) |
@@ -659,7 +659,7 @@
 | `page.constructor` | [tests/test_setup_failures.js:148](32-tests.md#teststest_setup_failuresjs) |
 | `Node.contains` | [tests/test_pages_failures.js:31](32-tests.md#teststest_pages_failuresjs) |
 | `Node.contains` | [tests/test_setup_failures.js:54](32-tests.md#teststest_setup_failuresjs) |
-| `content` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:928](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `content` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:929](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `Model.converse` | [tests/test_tenancy_services.py:396](32-tests.md#teststest_tenancy_servicespy) |
 | `convert_all` | [pipeline/aeth_pipeline/escu_import.py:212](30-detection-pipeline.md#pipelineaeth_pipelineescu_importpy) |
 | `convert_all` | [pipeline/aeth_pipeline/sigma_convert.py:171](30-detection-pipeline.md#pipelineaeth_pipelinesigma_convertpy) |
@@ -749,7 +749,7 @@
 | `_day` | [aeternae_threat_hunting/bin/aeth_data.py:403](28-server-scripts.md#aeternae_threat_huntingbinaeth_datapy) |
 | `_fixes_0106.day` | [tests/test_ai.py:233](32-tests.md#teststest_aipy) |
 | `World.day` | [tests/test_optimize.py:214](32-tests.md#teststest_optimizepy) |
-| `day` | [tests/test_packs_failures.js:199](32-tests.md#teststest_packs_failuresjs) |
+| `day` | [tests/test_packs_failures.js:229](32-tests.md#teststest_packs_failuresjs) |
 | `day_ago` | [tests/test_tenancy_services.py:282](32-tests.md#teststest_tenancy_servicespy) |
 | `day_gone` | [aeternae_threat_hunting/bin/aeth_optimize.py:1421](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
 | `daybreak_value` | [aeternae_threat_hunting/bin/aeth_ai.py:460](28-server-scripts.md#aeternae_threat_huntingbinaeth_aipy) |
@@ -1227,11 +1227,11 @@
 | `openWhenServed.go` | [aeternae_threat_hunting/appserver/static/setup_token.js:2595](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `readAccess.go` | [aeternae_threat_hunting/appserver/static/setup_token.js:2816](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `readMode.go` | [aeternae_threat_hunting/appserver/static/setup_token.js:3158](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
-| `go` | [tests/test_packs_failures.js:149](32-tests.md#teststest_packs_failuresjs) |
+| `go` | [tests/test_packs_failures.js:179](32-tests.md#teststest_packs_failuresjs) |
 | `without.go` | [tests/test_queue_hold.py:746](32-tests.md#teststest_queue_holdpy) |
 | `test_a3_rule_on_that_cannot_remove_the_switch_is_an_error.gone` | [tests/test_fixpass.py:427](32-tests.md#teststest_fixpasspy) |
 | `gone` | [tests/test_jobboard.py:116](32-tests.md#teststest_jobboardpy) |
-| `gone` | [tests/test_packs_failures.js:134](32-tests.md#teststest_packs_failuresjs) |
+| `gone` | [tests/test_packs_failures.js:164](32-tests.md#teststest_packs_failuresjs) |
 | `gone` | [tests/test_queue_hold.py:303](32-tests.md#teststest_queue_holdpy) |
 | `Gone` | [tests/test_tenancy_services.py:83](32-tests.md#teststest_tenancy_servicespy) |
 | `gone` | [tests/test_tenancy_services.py:84](32-tests.md#teststest_tenancy_servicespy) |
@@ -1506,8 +1506,8 @@
 | `is_text` | [aeternae_threat_hunting/bin/aeth_hold.py:358](28-server-scripts.md#aeternae_threat_huntingbinaeth_holdpy) |
 | `is_true` | [aeternae_threat_hunting/bin/aeth_optimize.py:710](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
 | `_is_word` | [pipeline/aeth_pipeline/tenancy.py:235](30-detection-pipeline.md#pipelineaeth_pipelinetenancypy) |
-| `isAt` | [tests/test_packs_failures.js:219](32-tests.md#teststest_packs_failuresjs) |
-| `isCim` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:1041](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `isAt` | [tests/test_packs_failures.js:249](32-tests.md#teststest_packs_failuresjs) |
+| `isCim` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:1042](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `isGate` | [tests/test_pages_failures.js:68](32-tests.md#teststest_pages_failuresjs) |
 | `isLate` | [aeternae_threat_hunting/appserver/static/aeth_jobs.js:255](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_jobsjs) |
 | `isLate` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:293](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
@@ -1544,7 +1544,7 @@
 | `jobProblem` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:1395](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `Jobs` | [tests/test_replay.py:69](32-tests.md#teststest_replaypy) |
 | `_Jobs` | [tests/test_tenancy_queue.py:436](32-tests.md#teststest_tenancy_queuepy) |
-| `jobs 500` | [tests/test_packs_failures.js:119](32-tests.md#teststest_packs_failuresjs) |
+| `jobs 500` | [tests/test_packs_failures.js:149](32-tests.md#teststest_packs_failuresjs) |
 | `post.jobs.query` | [tests/test_tenancy_services.py:438](32-tests.md#teststest_tenancy_servicespy) |
 | `joined` | [pipeline/aeth_pipeline/texts.py:90](30-detection-pipeline.md#pipelineaeth_pipelinetextspy) |
 | `Splunk._json` | [aeternae_threat_hunting/bin/aeth_data.py:277](28-server-scripts.md#aeternae_threat_huntingbinaeth_datapy) |
@@ -1656,7 +1656,7 @@
 | `Node.lastChild` | [tests/test_pages_failures.js:24](32-tests.md#teststest_pages_failuresjs) |
 | `Node.lastChild` | [tests/test_setup_failures.js:46](32-tests.md#teststest_setup_failuresjs) |
 | `lasting` | [aeternae_threat_hunting/appserver/static/aeth_optimize.js:54](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_optimizejs) |
-| `lastReport` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:946](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `lastReport` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:947](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `test_h3a_the_start_time_never_passes_what_another_batch_has_not_read.late` | [tests/test_fixpass.py:554](32-tests.md#teststest_fixpasspy) |
 | `test_h3c_a_batch_with_no_records_has_not_read_up_to_now.late` | [tests/test_fixpass.py:606](32-tests.md#teststest_fixpasspy) |
 | `late` | [tests/test_tenancy_services.py:796](32-tests.md#teststest_tenancy_servicespy) |
@@ -1766,7 +1766,7 @@
 | `logOf` | [tests/test_pages_failures.js:200](32-tests.md#teststest_pages_failuresjs) |
 | `runCheck.look` | [aeternae_threat_hunting/appserver/static/aeth_optimize.js:195](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_optimizejs) |
 | `askDetections.look` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:732](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
-| `settled.look` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:918](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `settled.look` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:919](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `openWhenServed.look` | [aeternae_threat_hunting/appserver/static/setup_token.js:2597](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `look` | [aeternae_threat_hunting/bin/aeth_detections.py:159](28-server-scripts.md#aeternae_threat_huntingbinaeth_detectionspy) |
 | `Lock.look` | [aeternae_threat_hunting/bin/aeth_hold.py:526](28-server-scripts.md#aeternae_threat_huntingbinaeth_holdpy) |
@@ -1831,7 +1831,7 @@
 | `make_clients` | [aeternae_threat_hunting/bin/aeth_queue.py:463](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
 | `many` | [aeternae_threat_hunting/appserver/static/aeth_optimize.js:53](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_optimizejs) |
 | `many` | [tests/test_backup.py:85](32-tests.md#teststest_backuppy) |
-| `many` | [tests/test_packs_failures.js:208](32-tests.md#teststest_packs_failuresjs) |
+| `many` | [tests/test_packs_failures.js:238](32-tests.md#teststest_packs_failuresjs) |
 | `map_time` | [aeternae_threat_hunting/bin/aeth_queue.py:480](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
 | `mapFields` | [aeternae_threat_hunting/appserver/static/setup_token.js:2377](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `mapIsOld` | [aeternae_threat_hunting/appserver/static/setup_token.js:1062](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -1977,7 +1977,7 @@
 | `no` | [tests/test_0114.py:168](32-tests.md#teststest_0114py) |
 | `_fixes_0106.no` | [tests/test_ai.py:212](32-tests.md#teststest_aipy) |
 | `no` | [tests/test_discover.js:1736](32-tests.md#teststest_discoverjs) |
-| `no room` | [tests/test_packs_failures.js:119](32-tests.md#teststest_packs_failuresjs) |
+| `no room` | [tests/test_packs_failures.js:149](32-tests.md#teststest_packs_failuresjs) |
 | `no_answer` | [tests/test_data.py:343](32-tests.md#teststest_datapy) |
 | `AethEnrich.no_cache` | [aeternae_threat_hunting/bin/aethenrich.py:168](28-server-scripts.md#aeternae_threat_huntingbinaethenrichpy) |
 | `no_disk` | [tests/test_queue_hold.py:237](32-tests.md#teststest_queue_holdpy) |
@@ -2051,7 +2051,7 @@
 | `page.now` | [tests/test_discover.js:1797](32-tests.md#teststest_discoverjs) |
 | `page.now` | [tests/test_discover.js:1803](32-tests.md#teststest_discoverjs) |
 | `page.now` | [tests/test_packs_failures.js:76](32-tests.md#teststest_packs_failuresjs) |
-| `page.now` | [tests/test_packs_failures.js:82](32-tests.md#teststest_packs_failuresjs) |
+| `page.now` | [tests/test_packs_failures.js:83](32-tests.md#teststest_packs_failuresjs) |
 | `PageDate.now` | [tests/test_pages_failures.js:39](32-tests.md#teststest_pages_failuresjs) |
 | `page.FakeDate.now` | [tests/test_setup_failures.js:147](32-tests.md#teststest_setup_failuresjs) |
 | `num` | [aeternae_threat_hunting/appserver/static/aeth_optimize.js:41](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_optimizejs) |
@@ -2077,12 +2077,12 @@
 | `test_q3_one_index_failing_never_stops_another.Odd` | [tests/test_fixpass.py:170](32-tests.md#teststest_fixpasspy) |
 | `odd` | [tests/test_queue_hold.py:614](32-tests.md#teststest_queue_holdpy) |
 | `odd` | [tests/test_tenancy_services.py:647](32-tests.md#teststest_tenancy_servicespy) |
-| `odd answer` | [tests/test_packs_failures.js:120](32-tests.md#teststest_packs_failuresjs) |
+| `odd answer` | [tests/test_packs_failures.js:150](32-tests.md#teststest_packs_failuresjs) |
 | `odd_run` | [tests/test_queue_hold.py:695](32-tests.md#teststest_queue_holdpy) |
 | `matches.of` | [pipeline/aeth_pipeline/sigma_eval.py:87](30-detection-pipeline.md#pipelineaeth_pipelinesigma_evalpy) |
 | `of_answer` | [pipeline/aeth_pipeline/texts.py:122](30-detection-pipeline.md#pipelineaeth_pipelinetextspy) |
 | `of_rule` | [pipeline/aeth_pipeline/texts.py:129](30-detection-pipeline.md#pipelineaeth_pipelinetextspy) |
-| `off` | [tests/test_packs_failures.js:233](32-tests.md#teststest_packs_failuresjs) |
+| `off` | [tests/test_packs_failures.js:263](32-tests.md#teststest_packs_failuresjs) |
 | `offered` | [tests/test_pages_failures.js:155](32-tests.md#teststest_pages_failuresjs) |
 | `ok` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:329](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `writeClients.ok` | [aeternae_threat_hunting/appserver/static/setup_token.js:1145](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -2091,10 +2091,12 @@
 | `Store.find.ok` | [tests/test_0113.py:37](32-tests.md#teststest_0113py) |
 | `ok` | [tests/test_optimize.py:110](32-tests.md#teststest_optimizepy) |
 | `ok` | [tests/test_tenancy_services.py:174](32-tests.md#teststest_tenancy_servicespy) |
-| `okta` | [tests/test_packs_failures.js:237](32-tests.md#teststest_packs_failuresjs) |
+| `okta` | [tests/test_packs_failures.js:267](32-tests.md#teststest_packs_failuresjs) |
 | `okta_filter_to_spl` | [pipeline/aeth_pipeline/packs.py:210](30-detection-pipeline.md#pipelineaeth_pipelinepackspy) |
 | `okta_get` | [aeternae_threat_hunting/bin/aeth_okta.py:119](28-server-scripts.md#aeternae_threat_huntingbinaeth_oktapy) |
 | `_okta_mitre` | [pipeline/aeth_pipeline/packs.py:239](30-detection-pipeline.md#pipelineaeth_pipelinepackspy) |
+| `oktaParts` | [tests/test_packs_failures.js:99](32-tests.md#teststest_packs_failuresjs) |
+| `oktaPost` | [tests/test_packs_failures.js:100](32-tests.md#teststest_packs_failuresjs) |
 | `oktaUrlProblem` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:303](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `OLD` | [tests/test_setup_failures.js:270](32-tests.md#teststest_setup_failuresjs) |
 | `old` | [tests/test_tenancy_policy.py:253](32-tests.md#teststest_tenancy_policypy) |
@@ -2103,45 +2105,49 @@
 | `on` | [tests/test_first_install.js:77](32-tests.md#teststest_first_installjs) |
 | `on` | [tests/test_first_install.js:102](32-tests.md#teststest_first_installjs) |
 | `on` | [tests/test_first_install.js:118](32-tests.md#teststest_first_installjs) |
+| `on` | [tests/test_first_install.js:131](32-tests.md#teststest_first_installjs) |
 | `on` | [tests/test_packs_failures.js:102](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:106](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:108](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:111](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:113](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:115](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:124](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:135](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:109](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:119](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:132](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:136](32-tests.md#teststest_packs_failuresjs) |
 | `on` | [tests/test_packs_failures.js:138](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:141](32-tests.md#teststest_packs_failuresjs) |
 | `on` | [tests/test_packs_failures.js:143](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:150](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:151](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:158](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:162](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:163](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:164](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:176](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:179](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:145](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:154](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:165](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:168](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:173](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:180](32-tests.md#teststest_packs_failuresjs) |
 | `on` | [tests/test_packs_failures.js:181](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:200](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:214](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:227](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:188](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:192](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:193](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:194](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:206](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:209](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:211](32-tests.md#teststest_packs_failuresjs) |
 | `on` | [tests/test_packs_failures.js:230](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:233](32-tests.md#teststest_packs_failuresjs) |
 | `on` | [tests/test_packs_failures.js:244](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:246](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:248](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:252](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:256](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:259](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:261](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:257](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:260](32-tests.md#teststest_packs_failuresjs) |
 | `on` | [tests/test_packs_failures.js:263](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:266](32-tests.md#teststest_packs_failuresjs) |
-| `on` | [tests/test_packs_failures.js:269](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:274](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:276](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:278](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:282](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:286](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:289](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:291](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:293](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:296](32-tests.md#teststest_packs_failuresjs) |
+| `on` | [tests/test_packs_failures.js:299](32-tests.md#teststest_packs_failuresjs) |
 | `open.getInstance.on` | [tests/test_pages_failures.js:55](32-tests.md#teststest_pages_failuresjs) |
 | `once` | [tests/test_data.py:356](32-tests.md#teststest_datapy) |
 | `both.once` | [tests/test_queue_hold.py:858](32-tests.md#teststest_queue_holdpy) |
 | `once_up` | [tests/test_tenancy_services.py:814](32-tests.md#teststest_tenancy_servicespy) |
-| `one` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:921](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `one` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:922](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `writeMacros.one` | [aeternae_threat_hunting/appserver/static/setup_token.js:1211](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `drawUnclaimed.one` | [aeternae_threat_hunting/appserver/static/setup_token.js:2400](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `one` | [aeternae_threat_hunting/appserver/static/setup_token.js:2522](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -2157,7 +2163,7 @@
 | `handing.one` | [tests/test_data.py:322](32-tests.md#teststest_datapy) |
 | `one` | [tests/test_discover.js:158](32-tests.md#teststest_discoverjs) |
 | `one` | [tests/test_discover.js:1429](32-tests.md#teststest_discoverjs) |
-| `one` | [tests/test_packs_failures.js:147](32-tests.md#teststest_packs_failuresjs) |
+| `one` | [tests/test_packs_failures.js:177](32-tests.md#teststest_packs_failuresjs) |
 | `crowd.one` | [tests/test_queue_hold.py:211](32-tests.md#teststest_queue_holdpy) |
 | `one` | [tests/test_tenancy_services.py:138](32-tests.md#teststest_tenancy_servicespy) |
 | `one_of_two` | [tests/test_data.py:414](32-tests.md#teststest_datapy) |
@@ -2214,7 +2220,7 @@
 | `_outside_values` | [pipeline/tools/astra_packs/vendor_case.py:46](30-detection-pipeline.md#pipelinetoolsastra_packsvendor_casepy) |
 | `window.aethReadAgain.over` | [aeternae_threat_hunting/appserver/static/setup_token.js:88](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `overdue` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:735](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
-| `overtaken` | [tests/test_packs_failures.js:219](32-tests.md#teststest_packs_failuresjs) |
+| `overtaken` | [tests/test_packs_failures.js:249](32-tests.md#teststest_packs_failuresjs) |
 | `scope.legacy.own` | [aeternae_threat_hunting/appserver/static/dashboard.js:167](29-page-scripts.md#aeternae_threat_huntingappserverstaticdashboardjs) |
 | `own` | [tests/test_discover.js:1376](32-tests.md#teststest_discoverjs) |
 | `OWN` | [tests/test_setup_failures.js:471](32-tests.md#teststest_setup_failuresjs) |
@@ -2225,11 +2231,11 @@
 | `ownId` | [aeternae_threat_hunting/appserver/static/setup_token.js:3563](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `ownSystems` | [aeternae_threat_hunting/appserver/static/setup_token.js:303](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `page.p.idle` | [tests/test_discover.js:1804](32-tests.md#teststest_discoverjs) |
-| `page.p.idle` | [tests/test_packs_failures.js:83](32-tests.md#teststest_packs_failuresjs) |
+| `page.p.idle` | [tests/test_packs_failures.js:84](32-tests.md#teststest_packs_failuresjs) |
 | `p.kvstore['aeth_alerts'].data.query` | [tests/test_backup.py:123](32-tests.md#teststest_backuppy) |
 | `p.kvstore['aeth_notes'].data.delete_by_id` | [tests/test_backup.py:88](32-tests.md#teststest_backuppy) |
 | `page.p.report` | [tests/test_discover.js:1805](32-tests.md#teststest_discoverjs) |
-| `page.p.report` | [tests/test_packs_failures.js:84](32-tests.md#teststest_packs_failuresjs) |
+| `page.p.report` | [tests/test_packs_failures.js:85](32-tests.md#teststest_packs_failuresjs) |
 | `p.window.aethSetupBusy` | [tests/test_first_install.js:86](32-tests.md#teststest_first_installjs) |
 | `p.window.aethSetupBusy` | [tests/test_first_install.js:93](32-tests.md#teststest_first_installjs) |
 | `pack` | [tests/test_tenancy_queue.py:242](32-tests.md#teststest_tenancy_queuepy) |
@@ -2246,9 +2252,9 @@
 | `packSearches` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:153](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `packsLeft` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:227](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `packsToDo` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:225](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
-| `packsUrl` | [tests/test_packs_failures.js:90](32-tests.md#teststest_packs_failuresjs) |
+| `packsUrl` | [tests/test_packs_failures.js:91](32-tests.md#teststest_packs_failuresjs) |
 | `packText` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:444](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
-| `packWrites` | [tests/test_packs_failures.js:219](32-tests.md#teststest_packs_failuresjs) |
+| `packWrites` | [tests/test_packs_failures.js:249](32-tests.md#teststest_packs_failuresjs) |
 | `pad` | [tests/test_discover.js:922](32-tests.md#teststest_discoverjs) |
 | `loadClientList.page` | [aeternae_threat_hunting/appserver/static/aeth_jobs.js:97](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_jobsjs) |
 | `loadScope.page` | [aeternae_threat_hunting/appserver/static/aeth_jobs.js:231](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_jobsjs) |
@@ -2291,17 +2297,17 @@
 | `parse_macros` | [pipeline/aeth_pipeline/tenancy.py:255](30-detection-pipeline.md#pipelineaeth_pipelinetenancypy) |
 | `parse_verdict` | [aeternae_threat_hunting/bin/aeth_ai.py:774](28-server-scripts.md#aeternae_threat_huntingbinaeth_aipy) |
 | `parseClientLines` | [aeternae_threat_hunting/appserver/static/setup_token.js:1551](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
-| `parser 403` | [tests/test_packs_failures.js:118](32-tests.md#teststest_packs_failuresjs) |
-| `parser 405` | [tests/test_packs_failures.js:118](32-tests.md#teststest_packs_failuresjs) |
-| `parser 500 with a text` | [tests/test_packs_failures.js:118](32-tests.md#teststest_packs_failuresjs) |
-| `parser 503` | [tests/test_packs_failures.js:118](32-tests.md#teststest_packs_failuresjs) |
-| `parser gone` | [tests/test_packs_failures.js:118](32-tests.md#teststest_packs_failuresjs) |
+| `parser 403` | [tests/test_packs_failures.js:148](32-tests.md#teststest_packs_failuresjs) |
+| `parser 405` | [tests/test_packs_failures.js:148](32-tests.md#teststest_packs_failuresjs) |
+| `parser 500 with a text` | [tests/test_packs_failures.js:148](32-tests.md#teststest_packs_failuresjs) |
+| `parser 503` | [tests/test_packs_failures.js:148](32-tests.md#teststest_packs_failuresjs) |
+| `parser gone` | [tests/test_packs_failures.js:148](32-tests.md#teststest_packs_failuresjs) |
 | `parseSample` | [aeternae_threat_hunting/appserver/static/setup_token.js:1495](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `clientMacroPlan.part` | [aeternae_threat_hunting/appserver/static/setup_token.js:2063](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `measure.part` | [aeternae_threat_hunting/bin/aeth_optimize.py:1451](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
 | `part` | [tests/test_discover.js:1678](32-tests.md#teststest_discoverjs) |
 | `parts` | [aeternae_threat_hunting/bin/aeth_detections.py:119](28-server-scripts.md#aeternae_threat_huntingbinaeth_detectionspy) |
-| `parts` | [tests/test_packs_failures.js:237](32-tests.md#teststest_packs_failuresjs) |
+| `parts` | [tests/test_packs_failures.js:267](32-tests.md#teststest_packs_failuresjs) |
 | `pagedList.fetch.pass` | [aeternae_threat_hunting/appserver/static/aeth_jobs.js:421](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_jobsjs) |
 | `pagedList.fetch.pass` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:459](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `pagedList.fetch.pass` | [aeternae_threat_hunting/appserver/static/aeth_tuning.js:428](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_tuningjs) |
@@ -2393,7 +2399,7 @@
 | `prepare_lookups` | [pipeline/aeth_pipeline/build.py:186](30-detection-pipeline.md#pipelineaeth_pipelinebuildpy) |
 | `page.press` | [tests/test_discover.js:1803](32-tests.md#teststest_discoverjs) |
 | `page.press` | [tests/test_optimize_ui.js:103](32-tests.md#teststest_optimize_uijs) |
-| `page.press` | [tests/test_packs_failures.js:82](32-tests.md#teststest_packs_failuresjs) |
+| `page.press` | [tests/test_packs_failures.js:83](32-tests.md#teststest_packs_failuresjs) |
 | `open.press` | [tests/test_pages_failures.js:64](32-tests.md#teststest_pages_failuresjs) |
 | `press` | [tests/test_setup_failures.js:449](32-tests.md#teststest_setup_failuresjs) |
 | `press_start` | [tests/test_data.py:494](32-tests.md#teststest_datapy) |
@@ -2485,7 +2491,7 @@
 | `Quick` | [tests/test_queue_hold.py:94](32-tests.md#teststest_queue_holdpy) |
 | `page.quiet` | [tests/test_discover.js:1799](32-tests.md#teststest_discoverjs) |
 | `test_h3d_a_failure_without_a_message_is_still_a_failure.Quiet` | [tests/test_fixpass.py:621](32-tests.md#teststest_fixpasspy) |
-| `page.quiet` | [tests/test_packs_failures.js:78](32-tests.md#teststest_packs_failuresjs) |
+| `page.quiet` | [tests/test_packs_failures.js:79](32-tests.md#teststest_packs_failuresjs) |
 | `page.quiet` | [tests/test_setup_failures.js:149](32-tests.md#teststest_setup_failuresjs) |
 | `quote` | [aeternae_threat_hunting/appserver/static/dashboard.js:233](29-page-scripts.md#aeternae_threat_huntingappserverstaticdashboardjs) |
 | `_quote_end` | [pipeline/aeth_pipeline/tenancy.py:149](30-detection-pipeline.md#pipelineaeth_pipelinetenancypy) |
@@ -2565,7 +2571,7 @@
 | `readWith` | [tests/test_discover.js:714](32-tests.md#teststest_discoverjs) |
 | `ready` | [aeternae_threat_hunting/bin/aeth_hudson.py:246](28-server-scripts.md#aeternae_threat_huntingbinaeth_hudsonpy) |
 | `GenericProvider._ready` | [aeternae_threat_hunting/bin/aeth_ticket.py:591](28-server-scripts.md#aeternae_threat_huntingbinaeth_ticketpy) |
-| `ready` | [tests/test_packs_failures.js:92](32-tests.md#teststest_packs_failuresjs) |
+| `ready` | [tests/test_packs_failures.js:93](32-tests.md#teststest_packs_failuresjs) |
 | `ready_body` | [tests/test_osint.py:52](32-tests.md#teststest_osintpy) |
 | `readyDetections` | [aeternae_threat_hunting/appserver/static/setup_token.js:1426](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `readySays` | [aeternae_threat_hunting/appserver/static/setup_token.js:1430](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -2578,7 +2584,7 @@
 | `rebuilds` | [tests/test_setup_failures.js:494](32-tests.md#teststest_setup_failuresjs) |
 | `rec` | [tests/test_discover.js:1842](32-tests.md#teststest_discoverjs) |
 | `_rec` | [tests/test_fixpass.py:672](32-tests.md#teststest_fixpasspy) |
-| `rec` | [tests/test_packs_failures.js:89](32-tests.md#teststest_packs_failuresjs) |
+| `rec` | [tests/test_packs_failures.js:90](32-tests.md#teststest_packs_failuresjs) |
 | `rec` | [tests/test_setup_failures.js:157](32-tests.md#teststest_setup_failuresjs) |
 | `rec` | [tests/test_tenancy_services.py:118](32-tests.md#teststest_tenancy_servicespy) |
 | `recent_alerts` | [aeternae_threat_hunting/bin/aeth_queue.py:641](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
@@ -2743,7 +2749,7 @@
 | `ruleInfoSearch` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:640](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
 | `ruleQuery` | [aeternae_threat_hunting/appserver/static/aeth_detections.js:44](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_detectionsjs) |
 | `ruleRecord` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:184](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
-| `rules` | [tests/test_packs_failures.js:91](32-tests.md#teststest_packs_failuresjs) |
+| `rules` | [tests/test_packs_failures.js:92](32-tests.md#teststest_packs_failuresjs) |
 | `rules_for` | [pipeline/aeth_pipeline/package.py:128](30-detection-pipeline.md#pipelineaeth_pipelinepackagepy) |
 | `rules_off` | [aeternae_threat_hunting/bin/aeth_queue.py:388](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
 | `ruleSearch` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:147](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
@@ -2759,7 +2765,7 @@
 | `world.run` | [tests/test_data.py:76](32-tests.md#teststest_datapy) |
 | `run` | [tests/test_discover.js:799](32-tests.md#teststest_discoverjs) |
 | `page.run` | [tests/test_discover.js:1801](32-tests.md#teststest_discoverjs) |
-| `page.run` | [tests/test_packs_failures.js:80](32-tests.md#teststest_packs_failuresjs) |
+| `page.run` | [tests/test_packs_failures.js:81](32-tests.md#teststest_packs_failuresjs) |
 | `run` | [tests/test_queue.py:38](32-tests.md#teststest_queuepy) |
 | `run` | [tests/test_queue_hold.py:117](32-tests.md#teststest_queue_holdpy) |
 | `page.run` | [tests/test_setup_failures.js:150](32-tests.md#teststest_setup_failuresjs) |
@@ -2779,7 +2785,7 @@
 | `runs_an_hour` | [tools/check_app.py:137](31-tools-and-sysmon-scripts.md#toolscheck_apppy) |
 | `runs_hour` | [aeternae_threat_hunting/bin/aeth_optimize.py:810](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
 | `rw` | [tests/test_tenancy.py:101](32-tests.md#teststest_tenancypy) |
-| `overtaken.s.on` | [tests/test_packs_failures.js:219](32-tests.md#teststest_packs_failuresjs) |
+| `overtaken.s.on` | [tests/test_packs_failures.js:249](32-tests.md#teststest_packs_failuresjs) |
 | `safe_id` | [aeternae_threat_hunting/bin/aeth_optimize.py:201](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
 | `safe_rex` | [pipeline/aeth_pipeline/build.py:515](30-detection-pipeline.md#pipelineaeth_pipelinebuildpy) |
 | `said` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:718](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
@@ -2826,7 +2832,7 @@
 | `saveGroup` | [aeternae_threat_hunting/appserver/static/setup_token.js:3079](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `saveHistory` | [aeternae_threat_hunting/appserver/static/dashboard.js:404](29-page-scripts.md#aeternae_threat_huntingappserverstaticdashboardjs) |
 | `savePolicy` | [aeternae_threat_hunting/appserver/static/aeth_triage.js:1086](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_triagejs) |
-| `saves` | [tests/test_packs_failures.js:237](32-tests.md#teststest_packs_failuresjs) |
+| `saves` | [tests/test_packs_failures.js:267](32-tests.md#teststest_packs_failuresjs) |
 | `saveSettings` | [aeternae_threat_hunting/appserver/static/setup_token.js:1362](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `Held.saving` | [aeternae_threat_hunting/bin/aeth_queue.py:1215](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
 | `saving` | [tests/test_data.py:235](32-tests.md#teststest_datapy) |
@@ -2842,7 +2848,7 @@
 | `Say` | [sysmon/install-sysmon.ps1:21](31-tools-and-sysmon-scripts.md#sysmoninstall-sysmonps1) |
 | `Say` | [sysmon/upgrade-sysmon-config.ps1:24](31-tools-and-sysmon-scripts.md#sysmonupgrade-sysmon-configps1) |
 | `say` | [tests/test_gate.py:224](32-tests.md#teststest_gatepy) |
-| `say1` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:958](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `say1` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:959](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `say2` | [aeternae_threat_hunting/appserver/static/setup_token.js:2462](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `say3` | [aeternae_threat_hunting/appserver/static/setup_token.js:2661](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `sayAi` | [aeternae_threat_hunting/appserver/static/setup_token.js:3475](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -3009,7 +3015,7 @@
 | `World.settings_at` | [tests/test_optimize.py:205](32-tests.md#teststest_optimizepy) |
 | `openClientForm.settle` | [aeternae_threat_hunting/appserver/static/setup_token.js:989](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `settle` | [aeternae_threat_hunting/bin/aeth_osint.py:306](28-server-scripts.md#aeternae_threat_huntingbinaeth_osintpy) |
-| `settled` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:916](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `settled` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:917](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `settled` | [aeternae_threat_hunting/bin/aeth_ai.py:421](28-server-scripts.md#aeternae_threat_huntingbinaeth_aipy) |
 | `main.AethAi._setup` | [aeternae_threat_hunting/bin/aeth_ai.py:950](28-server-scripts.md#aeternae_threat_huntingbinaeth_aipy) |
 | `JiraProvider.setup` | [aeternae_threat_hunting/bin/aeth_ticket.py:376](28-server-scripts.md#aeternae_threat_huntingbinaeth_ticketpy) |
@@ -3030,7 +3036,7 @@
 | `shortened` | [aeternae_threat_hunting/bin/aeth_queue.py:970](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
 | `show` | [aeternae_threat_hunting/appserver/static/aeth_jobs.js:739](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_jobsjs) |
 | `show` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:641](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
-| `show` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:931](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `show` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:932](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `show` | [aeternae_threat_hunting/appserver/static/aeth_tuning.js:677](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_tuningjs) |
 | `openClientForm.show` | [aeternae_threat_hunting/appserver/static/setup_token.js:980](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `openForm.show` | [aeternae_threat_hunting/appserver/static/setup_token.js:3048](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -3079,7 +3085,7 @@
 | `World.slots` | [tests/test_optimize.py:182](32-tests.md#teststest_optimizepy) |
 | `slow` | [tests/test_queue_hold.py:921](32-tests.md#teststest_queue_holdpy) |
 | `slow.read1` | [tests/test_detections.py:196](32-tests.md#teststest_detectionspy) |
-| `slowFor` | [tests/test_packs_failures.js:208](32-tests.md#teststest_packs_failuresjs) |
+| `slowFor` | [tests/test_packs_failures.js:238](32-tests.md#teststest_packs_failuresjs) |
 | `slowly` | [tests/test_queue_hold.py:546](32-tests.md#teststest_queue_holdpy) |
 | `slug` | [aeternae_threat_hunting/bin/aeth_queue.py:404](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
 | `_limit_retry.small` | [tests/test_ai.py:294](32-tests.md#teststest_aipy) |
@@ -3184,10 +3190,10 @@
 | `askDetections.stop` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:730](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `saveClients.stop` | [aeternae_threat_hunting/appserver/static/setup_token.js:1294](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `stopped` | [tests/test_setup_failures.js:575](32-tests.md#teststest_setup_failuresjs) |
-| `storage` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:962](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `storage` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:963](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `Store` | [tests/test_0113.py:28](32-tests.md#teststest_0113py) |
 | `Store` | [tests/test_data.py:225](32-tests.md#teststest_datapy) |
-| `store` | [tests/test_packs_failures.js:186](32-tests.md#teststest_packs_failuresjs) |
+| `store` | [tests/test_packs_failures.js:216](32-tests.md#teststest_packs_failuresjs) |
 | `Store` | [tests/test_tenancy_services.py:35](32-tests.md#teststest_tenancy_servicespy) |
 | `store` | [tests/test_tenancy_services.py:229](32-tests.md#teststest_tenancy_servicespy) |
 | `Store` | [tests/test_ticket.py:20](32-tests.md#teststest_ticketpy) |
@@ -3249,7 +3255,7 @@
 | `systemList` | [aeternae_threat_hunting/appserver/static/setup_token.js:250](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `systemProblem` | [aeternae_threat_hunting/appserver/static/setup_token.js:229](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `_t` | [tests/test_access.py:434](32-tests.md#teststest_accesspy) |
-| `show.table` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:937](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `show.table` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:938](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `answerBlocks.table` | [aeternae_threat_hunting/appserver/static/dashboard.js:301](29-page-scripts.md#aeternae_threat_huntingappserverstaticdashboardjs) |
 | `tables` | [tests/test_discover.js:873](32-tests.md#teststest_discoverjs) |
 | `tabOf` | [aeternae_threat_hunting/appserver/static/setup_token.js:3421](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
@@ -3335,8 +3341,8 @@
 | `page.fetch.text` | [tests/test_optimize_ui.js:101](32-tests.md#teststest_optimize_uijs) |
 | `page.text` | [tests/test_optimize_ui.js:103](32-tests.md#teststest_optimize_uijs) |
 | `page.reply.text` | [tests/test_packs_failures.js:74](32-tests.md#teststest_packs_failuresjs) |
-| `page.text` | [tests/test_packs_failures.js:81](32-tests.md#teststest_packs_failuresjs) |
-| `text` | [tests/test_packs_failures.js:91](32-tests.md#teststest_packs_failuresjs) |
+| `page.text` | [tests/test_packs_failures.js:82](32-tests.md#teststest_packs_failuresjs) |
+| `text` | [tests/test_packs_failures.js:92](32-tests.md#teststest_packs_failuresjs) |
 | `open.fetch.text` | [tests/test_pages_failures.js:53](32-tests.md#teststest_pages_failuresjs) |
 | `open.text` | [tests/test_pages_failures.js:57](32-tests.md#teststest_pages_failuresjs) |
 | `page.fetch.text` | [tests/test_setup_failures.js:144](32-tests.md#teststest_setup_failuresjs) |
@@ -3428,7 +3434,7 @@
 | `Held.unknown` | [aeternae_threat_hunting/bin/aeth_queue.py:1179](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
 | `unpacked` | [tests/test_detections.py:60](32-tests.md#teststest_detectionspy) |
 | `_unquote` | [pipeline/aeth_pipeline/tenancy.py:239](30-detection-pipeline.md#pipelineaeth_pipelinetenancypy) |
-| `unread` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:960](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
+| `unread` | [aeternae_threat_hunting/appserver/static/aeth_packs.js:961](29-page-scripts.md#aeternae_threat_huntingappserverstaticaeth_packsjs) |
 | `unread` | [aeternae_threat_hunting/appserver/static/setup_token.js:3481](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `Core.unread` | [aeternae_threat_hunting/bin/aeth_gate.py:157](28-server-scripts.md#aeternae_threat_huntingbinaeth_gatepy) |
 | `Unread` | [aeternae_threat_hunting/bin/aeth_queue.py:1039](28-server-scripts.md#aeternae_threat_huntingbinaeth_queuepy) |
@@ -3491,7 +3497,7 @@
 | `volumes` | [aeternae_threat_hunting/bin/aeth_optimize.py:1403](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
 | `w._souls` | [tests/test_access.py:401](32-tests.md#teststest_accesspy) |
 | `w.clock` | [tests/test_optimize.py:301](32-tests.md#teststest_optimizepy) |
-| `w.fail` | [tests/test_first_install.js:131](32-tests.md#teststest_first_installjs) |
+| `w.fail` | [tests/test_first_install.js:153](32-tests.md#teststest_first_installjs) |
 | `w.fail` | [tests/test_setup_failures.js:176](32-tests.md#teststest_setup_failuresjs) |
 | `w.fail` | [tests/test_setup_failures.js:188](32-tests.md#teststest_setup_failuresjs) |
 | `w.fail` | [tests/test_setup_failures.js:194](32-tests.md#teststest_setup_failuresjs) |
@@ -3672,7 +3678,7 @@
 | `writeMacro` | [aeternae_threat_hunting/appserver/static/setup_token.js:1178](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `writeMacros` | [aeternae_threat_hunting/appserver/static/setup_token.js:1206](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
 | `writeRole` | [aeternae_threat_hunting/appserver/static/setup_token.js:3065](29-page-scripts.md#aeternae_threat_huntingappserverstaticsetup_tokenjs) |
-| `writes` | [tests/test_packs_failures.js:90](32-tests.md#teststest_packs_failuresjs) |
+| `writes` | [tests/test_packs_failures.js:91](32-tests.md#teststest_packs_failuresjs) |
 | `page.writes` | [tests/test_setup_failures.js:154](32-tests.md#teststest_setup_failuresjs) |
 | `written` | [tests/test_osint.py:147](32-tests.md#teststest_osintpy) |
 | `wrote` | [aeternae_threat_hunting/bin/aeth_optimize.py:763](28-server-scripts.md#aeternae_threat_huntingbinaeth_optimizepy) |
@@ -3687,4 +3693,4 @@
 
 [Contents](README.md) | [Back: File inventory](34-file-inventory.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 189. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 190. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

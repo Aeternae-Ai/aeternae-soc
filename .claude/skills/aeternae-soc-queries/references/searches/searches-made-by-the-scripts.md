@@ -190,13 +190,13 @@ The commands and page scripts put these together while they run. Shown as a patt
 | union maxtime=600 timeout=600 maxout=10000000 [search <detection> | eval aeth_rule_id="pack:<pack>:<detection>"] ... | lookup aeth_rule_state rule_id AS aeth_rule_id OUTPUT state AS aeth_state | where isnull(aeth_state) OR aeth_state!="off" | fields - aeth_state | lookup aeth_pack_rules rule_id AS aeth_rule_id OUTPUT title AS aeth_rule severity AS aeth_severity mitre AS aeth_mitre spl AS aeth_spl | eval aeth_rule="<pack name>: ".aeth_rule | `aeth_client_tail`
 ```
 
-**`one`**, line 921. *Set everything up and check it, in Setup, step 3.* Counts the shipped detections. The report compares the number with the list the app was built with, to find a half-installed package.
+**`one`**, line 922. *Set everything up and check it, in Setup, step 3.* Counts the shipped detections. The report compares the number with the list the app was built with, to find a half-installed package.
 
 ```spl
 | inputlookup aeth_detections | stats count sum(eval(if(enabled="1",1,0))) as live
 ```
 
-**`one`**, line 921. *The same check, over the last 24 hours.* Counts detection runs that failed or were skipped, for the report of the first run.
+**`one`**, line 922. *The same check, over the last 24 hours.* Counts detection runs that failed or were skipped, for the report of the first run.
 
 ```spl
 index=_internal sourcetype=scheduler app=aeternae_threat_hunting (status=failed OR status=skipped) (savedsearch_name="AETHD*" OR savedsearch_name="AETHP*" OR savedsearch_name="AETH Custom*") | stats count

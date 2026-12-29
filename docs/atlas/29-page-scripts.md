@@ -276,7 +276,7 @@ JavaScript of the pages. 1,030 entries in 8 files.
 | 501 | `asIsNow` | function | `asIsNow(p)` | Reads the installed packs again and returns the current record of the given pack. Throws when they cannot be read or the pack is no longer among them; Remove and the on/off switch ask it first. |
 | 507 | `setOff` | function | `setOff(p, off)` | Switches all scheduled searches of a pack off or on and stores the new state in its `aeth_packs` record. Throws the first error when a search could not be changed. |
 | 511 | `parkedOf` | function | `parkedOf(p, into)` | Reads the parked detections of a pack from `aeth_pack_rules` and shows them with their reasons in the given element. |
-| 518 | `draw` | function | `draw()` | Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons read the current record first, and Remove needs a second click within six seconds. |
+| 518 | `draw` | function | `draw()` | Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons do nothing while anything else in Setup is at work (an install, one of the chains, or "Finish setup"), read the current record first, and Remove needs a second click within six seconds. |
 | 545 | `install` | function | `install(pack, rules, msg, btn, byItself)` | Installs or updates a pack: tries every detection on this Splunk first, then takes the old version out, writes the source macros, the records in `aeth_pack_rules`, the hourly searches and the `aeth_packs` record. Before the first thing of an installed version goes, its record is marked "(incomplete)", so that a page that is closed in the middle leaves a pack the next run builds again; when the mark cannot be written nothing is taken out. Changes nothing when Splunk gives no verdict or more than a few tries are too slow. |
 | 549 | `install.defOf` | function | `defOf(k)` | Returns the search that defines one of the pack's own sources, as its macro will hold it. |
 | 550 | `install.asTried` | function | `asTried(q)` | Replaces the pack's own source macros in a search by their definitions, so that a detection can be tried before any macro is written. |
@@ -284,7 +284,7 @@ JavaScript of the pages. 1,030 entries in 8 files.
 | 630 | `rd.onload` | function | `rd.onload = function ()` | Shows what the chosen pack file contains as soon as the browser has read it. |
 | 631 | `rd.onerror` | function | `rd.onerror = function ()` | Says next to the file chooser that the chosen pack file could not be read. |
 | 635 | `refuse` | function | `refuse(why)` | Shows "This pack cannot be installed" with the list of reasons in the preview box, next to the file chooser. |
-| 641 | `show` | function | `show(text)` | Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet, and the install button does nothing while another install or "Finish setup" is at work. |
+| 641 | `show` | function | `show(text)` | Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet, and the install button does nothing while another install, one of the chains of this script or "Finish setup" is at work. |
 | 665 | `readShelf` | function | `readShelf()` | Reads the index of the packs shipped with the app and returns those with a proper file name. A missing index (404) is an empty shelf; any other failure throws. |
 | 669 | `drawShelf` | function | `drawShelf()` | Draws the shelf of shipped packs with "Install all packs" and, per pack, a button to look at it, at its update or older version, or to try its parked detections again. Without detections it says that they come first. |
 | 717 | `wait` | function | `wait(ms)` | Returns a promise that resolves after the given number of milliseconds. |
@@ -310,21 +310,21 @@ JavaScript of the pages. 1,030 entries in 8 files.
 | 832 | `relook` | function | `relook(what, e, n, look, line)` | After a failed read, sets the next look five seconds later, for about three minutes, or offers "Read again" when it is not a passing fault. Returns the sentence that says which. |
 | 840 | `addonState` | function | `addonState()` | Finds out which of Splunk's CIM, Windows and Sysmon add-ons are installed and enabled, with their versions, and whether "Work alongside" is saved as on. Only a 404 means not installed; any other failure throws. |
 | 847 | `setAlongside` | function | `setAlongside(on)` | Rewrites the app's Windows source macros for "Work alongside" on or off and stores the mode in the `aeth_settings` record `addons`. Resolves to the number of macros it changed; throws when the macros cannot be listed. |
-| 859 | `drawAddons` | function | `drawAddons(n)` | Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again. |
+| 859 | `drawAddons` | function | `drawAddons(n)` | Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off; the button does nothing while anything else in Setup is at work. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again. |
 | 881 | `status` | function | `status(n)` | Reads the record of the last Okta collector run from `aeth_settings` and shows its time and result under the form, or says that it has not run yet. After a failed read it says why and looks again. |
 | 889 | `shut` | function | `shut(yes)` | Shuts or opens the Okta form: its address, its switch and its Save button. |
 | 890 | `fill` | function | `fill(n)` | Reads the saved Okta settings into the form and opens it. When the read fails the form stays shut, so nothing can be saved over them, and the page looks again. |
-| 916 | `settled` | function | `settled(node, limit)` | Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan. |
-| 918 | `settled.look` | function | `look()` | Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text. |
-| 921 | `one` | function | `one(spl, earliest)` | Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer. |
-| 928 | `content` | function | `content(path)` | Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing. |
-| 931 | `show` | function | `show(m, rows, when)` | Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text. |
-| 937 | `show.table` | function | `table(list)` | Builds the table of the given first-run checks with the columns Check, Result and What was found. |
-| 946 | `lastReport` | function | `lastReport(n)` | Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again. |
-| 958 | `say1` | function | `say1(t)` | Shows the current step of the first-run check in the line next to its button. |
-| 960 | `unread` | function | `unread(rows, p)` | Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there. |
-| 962 | `storage` | function | `storage(names, times)` | Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds. |
-| 1041 | `isCim` | function | `isCim = function (e)` | Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`. |
+| 917 | `settled` | function | `settled(node, limit)` | Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan. |
+| 919 | `settled.look` | function | `look()` | Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text. |
+| 922 | `one` | function | `one(spl, earliest)` | Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer. |
+| 929 | `content` | function | `content(path)` | Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing. |
+| 932 | `show` | function | `show(m, rows, when)` | Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text. |
+| 938 | `show.table` | function | `table(list)` | Builds the table of the given first-run checks with the columns Check, Result and What was found. |
+| 947 | `lastReport` | function | `lastReport(n)` | Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again. |
+| 959 | `say1` | function | `say1(t)` | Shows the current step of the first-run check in the line next to its button. |
+| 961 | `unread` | function | `unread(rows, p)` | Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there. |
+| 963 | `storage` | function | `storage(names, times)` | Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds. |
+| 1042 | `isCim` | function | `isCim = function (e)` | Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`. |
 
 
 ### aeternae_threat_hunting/appserver/static/aeth_triage.js
@@ -1102,4 +1102,4 @@ JavaScript of the pages. 1,030 entries in 8 files.
 
 [Contents](README.md) | [Back: Server scripts](28-server-scripts.md) | [Next: Detection pipeline](30-detection-pipeline.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 189. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 190. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
