@@ -5,7 +5,7 @@
 
 ## All files of the source
 
-764 files, 34.9 MB. The books themselves (`docs/atlas`, `docs/install`) and the skills (`.claude/skills`) are made from these files and are not in the list. "First saved" is the time (UTC) of the commit that first added the file. The checksum is the start of its SHA-256.
+764 files, 35.3 MB. The books themselves (`docs/atlas`, `docs/install`) and the skills (`.claude/skills`) are made from these files and are not in the list. "First saved" is the time (UTC) of the commit that first added the file. The checksum is the start of its SHA-256.
 
 
 ### Folder (top folder)
@@ -18,7 +18,7 @@
 | `.windsurfrules` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Windsurf reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `AGENTS.md` | 260 | 23,046 | `fc099c9e6198cf0a` | 2026-12-20 04:22:26 | Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built. |
 | `BRANDING.md` | 57 | 4,605 | `c0fdac5d2d12443d` | 2026-12-20 18:34:07 | States the AETERNAE service mark and logo terms that every copy of the app must keep; the source file headers point to it. |
-| `CHANGELOG.md` | 670 | 75,607 | `0c073ea2cf07c1e8` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
+| `CHANGELOG.md` | 683 | 77,204 | `8cf81ed96dbcd6e6` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
 | `CLAUDE.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `CODE_OF_CONDUCT.md` | 24 | 1,285 | `9c1443a6a5df1cde` | 2026-12-24 06:25:33 | Short rules for how contributors and users of the project treat each other. |
 | `CONTRIBUTING.md` | 79 | 6,688 | `1255c4b81aa1c7aa` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
@@ -27,7 +27,7 @@
 | `LICENSING.md` | 62 | 4,350 | `cf31481f3f8ce221` | 2026-12-20 17:04:12 | Explains to users and contributors which licence applies to the app's own code and to each part taken from others. |
 | `NOTICE.md` | 55 | 4,792 | `2621503dc7360a93` | 2026-12-20 17:04:12 | Lists the third-party projects whose detections, data and files the app carries, with their licences, for anyone redistributing it. |
 | `PACKS.md` | 139 | 9,803 | `684e3a2f47c1a008` | 2026-12-22 09:25:16 | Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack. |
-| `README.md` | 284 | 23,725 | `6c80b0e2aa3b8f10` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
+| `README.md` | 287 | 24,053 | `671c27e6cddd000a` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
 | `SECURITY.md` | 32 | 2,003 | `e74a0cb497ed3283` | 2026-12-21 20:44:32 | Tells finders of a security hole how to report it in private. |
 | `TENANCY.md` | 393 | 30,488 | `5ad309b8e09430c8` | 2026-12-20 23:41:48 | Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow. |
 | `TICKETS.md` | 86 | 5,534 | `cc1ed33f9d98ec03` | 2026-12-22 09:25:16 | Tells admins which ticket systems work with Escalate to ticket and how to describe another one. |
@@ -369,7 +369,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `demo.gif` |  | 2,613,807 | `9a6db46421100744` | 2026-12-26 17:28:21 | Moving picture of the app for the front page of the repository. |
+| `demo.gif` |  | 3,014,303 | `73070343ee54445b` | 2026-12-26 17:28:21 | Moving picture of the app for the front page of the repository. |
 
 
 ### Folder licenses
