@@ -115,14 +115,14 @@
 
 **What it shows.** The catalogue itself: what each detection looks for, whether it runs and, if not, why. A detection with many hits in the tests may be noisy at your place too. Click a row to read its description and its search.
 
-**How it works.** Loads the catalogue and applies the boxes. The line `where in(...)` lets only values pass that the page offers, so an invented value in the page's address gives an empty table. The text box looks in title, technique, log source and rule ID, with wildcards on both sides. `sort 0` lifts Splunk's limit of 10,000 rows. The hits come from the test machine, not from this Splunk.
+**How it works.** Loads the catalogue and applies the boxes. The line `where in(...)` lets only values pass that the page offers, so an invented value in the page's address gives an empty table. The text box looks in title, technique, log source and rule ID, with wildcards on both sides. Live detections come first, the severest first within each state, then the titles from A to Z: the plus before `title` says so, because Splunk carries a minus onto the fields written after it. `sort 0` lifts Splunk's limit of 10,000 rows. The hits come from the test machine, not from this Splunk.
 
 ```spl
 | `aeth_detections_now` | fillnull value="none" severity | eval logsource=replace(replace(trim(logsource,"/"),"/+","/"),",",", ") | search source=$src|s$ enabled=$state|s$ severity=$sev|s$ reason=$reason|s$
 | where in($src|s$, "*", "sigma", "escu", "aeth", "hayabusa", "mdecrevoisier", "lolrmm", "loldrivers", "model") AND in($state|s$, "*", "1", "0") AND in($sev|s$, "*", "critical", "high", "medium", "low")
 | search title=$q|s$ OR mitre=$q|s$ OR logsource=$q|s$ OR macro=$q|s$ OR rule_id=$q|s$
 | eval sev_rank=case(severity="critical",4,severity="high",3,severity="medium",2,true(),1)
-| sort 0 - enabled - sev_rank title
+| sort 0 - enabled - sev_rank + title
 | `aeth_rule_state_text` | `aeth_reason_text` | `aeth_source_text`
 | eval why=if(state="live","",why), mitre=replace(mitre,",",", "), local_hits=if(local_hits="-1","not tried",local_hits), bots_hits=if(bots_hits="-1","not tried",bots_hits)
 | rename title as Detection, from as From, severity as Severity, mitre as "ATT&CK", state as State, why as Why, local_hits as "Hits in tests", bots_hits as "Hits in BOTS v3", logsource as "Log source"
@@ -146,4 +146,4 @@
 
 [Contents](README.md) | [Back: Page: Data sources](17-page-data-sources.md) | [Next: Page: Engine health](19-page-engine-health.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 189. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 190. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

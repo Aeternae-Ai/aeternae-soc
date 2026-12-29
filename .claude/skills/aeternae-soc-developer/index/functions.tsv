@@ -239,7 +239,7 @@ removePack	aeternae_threat_hunting/appserver/static/aeth_packs.js	491	removePack
 asIsNow	aeternae_threat_hunting/appserver/static/aeth_packs.js	501	asIsNow(p)	Reads the installed packs again and returns the current record of the given pack. Throws when they cannot be read or the pack is no longer among them; Remove and the on/off switch ask it first.
 setOff	aeternae_threat_hunting/appserver/static/aeth_packs.js	507	setOff(p, off)	Switches all scheduled searches of a pack off or on and stores the new state in its `aeth_packs` record. Throws the first error when a search could not be changed.
 parkedOf	aeternae_threat_hunting/appserver/static/aeth_packs.js	511	parkedOf(p, into)	Reads the parked detections of a pack from `aeth_pack_rules` and shows them with their reasons in the given element.
-draw	aeternae_threat_hunting/appserver/static/aeth_packs.js	518	draw()	Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons read the current record first, and Remove needs a second click within six seconds.
+draw	aeternae_threat_hunting/appserver/static/aeth_packs.js	518	draw()	Draws the table of installed packs with version, licence, live and parked counts, and the buttons "Switch on/off" and "Remove"; draws nothing while the packs are unread. Both buttons do nothing while anything else in Setup is at work (an install, one of the chains, or "Finish setup"), read the current record first, and Remove needs a second click within six seconds.
 install	aeternae_threat_hunting/appserver/static/aeth_packs.js	545	install(pack, rules, msg, btn, byItself)	Installs or updates a pack: tries every detection on this Splunk first, then takes the old version out, writes the source macros, the records in `aeth_pack_rules`, the hourly searches and the `aeth_packs` record. Before the first thing of an installed version goes, its record is marked "(incomplete)", so that a page that is closed in the middle leaves a pack the next run builds again; when the mark cannot be written nothing is taken out. Changes nothing when Splunk gives no verdict or more than a few tries are too slow.
 install.defOf	aeternae_threat_hunting/appserver/static/aeth_packs.js	549	defOf(k)	Returns the search that defines one of the pack's own sources, as its macro will hold it.
 install.asTried	aeternae_threat_hunting/appserver/static/aeth_packs.js	550	asTried(q)	Replaces the pack's own source macros in a search by their definitions, so that a detection can be tried before any macro is written.
@@ -247,7 +247,7 @@ fromShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	619	fromShelf(p
 rd.onload	aeternae_threat_hunting/appserver/static/aeth_packs.js	630	rd.onload = function ()	Shows what the chosen pack file contains as soon as the browser has read it.
 rd.onerror	aeternae_threat_hunting/appserver/static/aeth_packs.js	631	rd.onerror = function ()	Says next to the file chooser that the chosen pack file could not be read.
 refuse	aeternae_threat_hunting/appserver/static/aeth_packs.js	635	refuse(why)	Shows "This pack cannot be installed" with the list of reasons in the preview box, next to the file chooser.
-show	aeternae_threat_hunting/appserver/static/aeth_packs.js	641	show(text)	Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet, and the install button does nothing while another install or "Finish setup" is at work.
+show	aeternae_threat_hunting/appserver/static/aeth_packs.js	641	show(text)	Parses the text of a pack file, checks it and shows a preview: maker, licence, sources, tests and faulty detections, with the buttons to install or cancel. Nothing is installed yet, and the install button does nothing while another install, one of the chains of this script or "Finish setup" is at work.
 readShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	665	readShelf()	Reads the index of the packs shipped with the app and returns those with a proper file name. A missing index (404) is an empty shelf; any other failure throws.
 drawShelf	aeternae_threat_hunting/appserver/static/aeth_packs.js	669	drawShelf()	Draws the shelf of shipped packs with "Install all packs" and, per pack, a button to look at it, at its update or older version, or to try its parked detections again. Without detections it says that they come first.
 wait	aeternae_threat_hunting/appserver/static/aeth_packs.js	717	wait(ms)	Returns a promise that resolves after the given number of milliseconds.
@@ -273,21 +273,21 @@ keep	aeternae_threat_hunting/appserver/static/aeth_packs.js	826	keep(rec)	Writes
 relook	aeternae_threat_hunting/appserver/static/aeth_packs.js	832	relook(what, e, n, look, line)	After a failed read, sets the next look five seconds later, for about three minutes, or offers "Read again" when it is not a passing fault. Returns the sentence that says which.
 addonState	aeternae_threat_hunting/appserver/static/aeth_packs.js	840	addonState()	Finds out which of Splunk's CIM, Windows and Sysmon add-ons are installed and enabled, with their versions, and whether "Work alongside" is saved as on. Only a 404 means not installed; any other failure throws.
 setAlongside	aeternae_threat_hunting/appserver/static/aeth_packs.js	847	setAlongside(on)	Rewrites the app's Windows source macros for "Work alongside" on or off and stores the mode in the `aeth_settings` record `addons`. Resolves to the number of macros it changed; throws when the macros cannot be listed.
-drawAddons	aeternae_threat_hunting/appserver/static/aeth_packs.js	859	drawAddons(n)	Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again.
+drawAddons	aeternae_threat_hunting/appserver/static/aeth_packs.js	859	drawAddons(n)	Draws the table of Splunk add-ons with their versions, and the button that switches "Work alongside" on or off; the button does nothing while anything else in Setup is at work. Warns when a Windows add-on is installed and the mode is off. After a failed read it says why and looks again.
 status	aeternae_threat_hunting/appserver/static/aeth_packs.js	881	status(n)	Reads the record of the last Okta collector run from `aeth_settings` and shows its time and result under the form, or says that it has not run yet. After a failed read it says why and looks again.
 shut	aeternae_threat_hunting/appserver/static/aeth_packs.js	889	shut(yes)	Shuts or opens the Okta form: its address, its switch and its Save button.
 fill	aeternae_threat_hunting/appserver/static/aeth_packs.js	890	fill(n)	Reads the saved Okta settings into the form and opens it. When the read fails the form stays shut, so nothing can be saved over them, and the page looks again.
-settled	aeternae_threat_hunting/appserver/static/aeth_packs.js	916	settled(node, limit)	Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan.
-settled.look	aeternae_threat_hunting/appserver/static/aeth_packs.js	918	look()	Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text.
-one	aeternae_threat_hunting/appserver/static/aeth_packs.js	921	one(spl, earliest)	Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer.
-content	aeternae_threat_hunting/appserver/static/aeth_packs.js	928	content(path)	Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing.
-show	aeternae_threat_hunting/appserver/static/aeth_packs.js	931	show(m, rows, when)	Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text.
-show.table	aeternae_threat_hunting/appserver/static/aeth_packs.js	937	table(list)	Builds the table of the given first-run checks with the columns Check, Result and What was found.
-lastReport	aeternae_threat_hunting/appserver/static/aeth_packs.js	946	lastReport(n)	Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again.
-say1	aeternae_threat_hunting/appserver/static/aeth_packs.js	958	say1(t)	Shows the current step of the first-run check in the line next to its button.
-unread	aeternae_threat_hunting/appserver/static/aeth_packs.js	960	unread(rows, p)	Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there.
-storage	aeternae_threat_hunting/appserver/static/aeth_packs.js	962	storage(names, times)	Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds.
-isCim	aeternae_threat_hunting/appserver/static/aeth_packs.js	1041	isCim = function (e)	Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`.
+settled	aeternae_threat_hunting/appserver/static/aeth_packs.js	917	settled(node, limit)	Waits until a status line no longer ends in an ellipsis, or until the time limit has passed, and resolves to its text. The first-run check uses it to wait for the source scan.
+settled.look	aeternae_threat_hunting/appserver/static/aeth_packs.js	919	look()	Reads the status line once a second until its text no longer ends in an ellipsis or the time limit is over, and returns that text.
+one	aeternae_threat_hunting/appserver/static/aeth_packs.js	922	one(spl, earliest)	Runs a one-shot search for the first-run check, over the last minute unless another start time is given, and resolves to its result rows. Throws when there is no row: with Splunk's message, or as an odd answer.
+content	aeternae_threat_hunting/appserver/static/aeth_packs.js	929	content(path)	Reads the `content` of the first entry of a Splunk service for the first-run check, up to three tries. Throws when it is missing.
+show	aeternae_threat_hunting/appserver/static/aeth_packs.js	932	show(m, rows, when)	Draws the first-run report: checks that differ or need the reader stand in full, those as built fold behind one line, with a button that copies the report as text.
+show.table	aeternae_threat_hunting/appserver/static/aeth_packs.js	938	table(list)	Builds the table of the given first-run checks with the columns Check, Result and What was found.
+lastReport	aeternae_threat_hunting/appserver/static/aeth_packs.js	947	lastReport(n)	Reads the report of the last first-run check from `aeth_settings` and shows it, unless a new run has started meanwhile. After a failed read it says why and looks again.
+say1	aeternae_threat_hunting/appserver/static/aeth_packs.js	959	say1(t)	Shows the current step of the first-run check in the line next to its button.
+unread	aeternae_threat_hunting/appserver/static/aeth_packs.js	961	unread(rows, p)	Watches one reading of the first-run check: when it fails, the reason is noted for each named row, so the report says "Could not be checked" there.
+storage	aeternae_threat_hunting/appserver/static/aeth_packs.js	963	storage(names, times)	Asks Splunk for each KV collection of the manifest and sorts them into there, missing (404) and unread. Unread ones are asked again after five seconds, up to `times` rounds.
+isCim	aeternae_threat_hunting/appserver/static/aeth_packs.js	1042	isCim = function (e)	Tells whether a saved search is one of the shipped packs that run on Splunk's data models, by its name `AETHD Pack <number> - cim`.
 formKey	aeternae_threat_hunting/appserver/static/aeth_triage.js	45	formKey()	Returns Splunk's form key for write requests, from `Splunk.util.getFormKey` or else from the `splunkweb_csrf_token` cookie of the current port.
 req	aeternae_threat_hunting/appserver/static/aeth_triage.js	51	req(method, url, body, type)	Sends a request to Splunk, through the gate when it applies, with the form key and session cookie; refuses redirects. Resolves to JSON or plain text; an HTTP error is thrown with its status.
 el	aeternae_threat_hunting/appserver/static/aeth_triage.js	62	el(tag, attrs, kids)	Creates an HTML element with attributes, `text` content and `on` event listeners, and appends the children; strings become text nodes and empty children are skipped.
@@ -2521,7 +2521,8 @@ p.window.aethSetupBusy	tests/test_first_install.js	86	p.window.aethSetupBusy = f
 p.window.aethSetupBusy	tests/test_first_install.js	93	p.window.aethSetupBusy = function ()	Stands in for the packs script and says that Setup is not at work.
 on	tests/test_first_install.js	102	on = function (u, m)	Plays Splunk for the CIM check: the add-on is there or not, two pack searches of which one reads a data model, and a 503 for the write that switches that search off or that sets an empty index setting.
 on	tests/test_first_install.js	118	on = function (u, m)	Plays Splunk for the CIM check: the add-on is there, and its index settings answer 200 with a body that has no definition.
-w.fail	tests/test_first_install.js	131	w.fail = function (m, u)	Makes every read of a record in `aeth_settings` answer 503 with a page of HTML while the test says the store is down.
+on	tests/test_first_install.js	131	on = function (u, m)	Answers the requests of the overlap check: it holds the read of the CIM add-on for 30 seconds, so that the guided run stays at work, answers every deletion, and hands back one scheduled search for the pack that is being removed.
+w.fail	tests/test_first_install.js	153	w.fail = function (m, u)	Makes every read of a record in `aeth_settings` answer 503 with a page of HTML while the test says the store is down.
 logged	tests/test_fixpass.py	43	logged()	Captures standard error while a queue helper is called directly and yields the buffer, then restores it.
 volume	tests/test_fixpass.py	50	volume(**cols)	Points the queue action at the fake REST-level Splunk of the volume test and resets its collections to those given.
 test_q1_one_clients_entity_cannot_take_another_clients_key	tests/test_fixpass.py	61	test_q1_one_clients_entity_cannot_take_another_clients_key()	Tests that a bar in a site entity name cannot make the same dedupe key as another client's entity.
@@ -2841,7 +2842,7 @@ answer	tests/test_osint.py	213	answer = lambda req, raw=raw	Answers with the bod
 answer	tests/test_osint.py	220	answer = lambda req, code=code	Answers every question for the index with 404 or 503.
 stalled	tests/test_osint.py	229	stalled(req)	Answers only when the test lets it, three seconds at most: an answer that does not end.
 packFile	tests/test_packs_failures.js	25	packFile = function id	Makes a small valid pack file with one detection.
-page	tests/test_packs_failures.js	30	page(w)	Loads the real packs script into a fake page as in `test_discover.js`, and lets a test answer any request itself through `on`. Also keeps every request that was sent.
+page	tests/test_packs_failures.js	30	page(w)	Loads the real packs script into a fake page as in `test_discover.js`, and lets a test answer any request itself through `on`; with `finish` it also gives the page a "Finish setup" button, so that the Okta checks can see it switched off. Also keeps every request that was sent, and hands the fake window back for `window.aethSetupBusy`.
 page.job	tests/test_packs_failures.js	31	job = function ()	Answers nothing special for a look at a job, unless a test gives its own.
 page.Node	tests/test_packs_failures.js	33	Node	A small stand-in for a page element.
 page.Node.constructor	tests/test_packs_failures.js	33	constructor(t)	Sets the tag and empty children, attributes, styles and handlers.
@@ -2874,83 +2875,88 @@ page.reply.text	tests/test_packs_failures.js	74	text = function ()	Gives the ans
 page.reply.json	tests/test_packs_failures.js	74	json = function ()	Gives the answer as parsed JSON.
 page.later	tests/test_packs_failures.js	76	later = function (fn, ms)	Fake `setTimeout`: notes when the function is due on the test's clock.
 page.now	tests/test_packs_failures.js	76	now()	Gives the time of the test's clock.
-page.constructor	tests/test_packs_failures.js	77	constructor(t)	Stand-in for `CustomEvent`: keeps the name.
-page.quiet	tests/test_packs_failures.js	78	quiet = function ()	Lets all promises that are ready run.
-page.run	tests/test_packs_failures.js	80	run = function (ms, until)	Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds.
-page.button	tests/test_packs_failures.js	81	button = function t	Finds a visible button by its text.
-page.text	tests/test_packs_failures.js	81	text = function id	Returns the text of the element with an id.
-page.now	tests/test_packs_failures.js	82	now = function ()	Returns the time of the test's clock.
-page.press	tests/test_packs_failures.js	82	press = function t	Presses a button by its text; fails when it is missing or switched off.
-page.p.idle	tests/test_packs_failures.js	83	p.idle = function ()	Lets time pass until the button of the first run can be pressed again.
-page.p.report	tests/test_packs_failures.js	84	p.report = function ()	Returns the table of the first-run report as an object, state and text by the name of the check.
-rec	tests/test_packs_failures.js	89	rec = function (id, version, more)	Makes the record of an installed pack with a given version and other fields on top.
-packsUrl	tests/test_packs_failures.js	90	packsUrl = function u	Tells whether an address is that of the installed packs.
-writes	tests/test_packs_failures.js	90	writes = function t	Returns the requests that change something: no reads, and no searches or parser questions.
-text	tests/test_packs_failures.js	91	text = function t	Returns the text of the packs section.
-rules	tests/test_packs_failures.js	91	rules = function t	Returns all detection records that were sent to be stored.
-ready	tests/test_packs_failures.js	92	ready = function w	Opens the page with the detections installed, lets it settle, and forgets the requests made until then.
-on	tests/test_packs_failures.js	102	on = function u	Answers 503 for the installed packs while `down` is set: the page must look again by itself.
-on	tests/test_packs_failures.js	106	on = function u	Refuses the list of installed packs with 403: the page must ask once and say so.
-on	tests/test_packs_failures.js	108	on = function u	Keeps the list of installed packs at 503 through a first run.
-on	tests/test_packs_failures.js	111	on = function u	Answers 503 for the first four reads of the installed packs, so that the first run succeeds in the end.
-on	tests/test_packs_failures.js	113	on = function u	Answers 503 for the installed packs while the shelf can be read.
-on	tests/test_packs_failures.js	115	on = function u	Gives an object where the list of installed packs should be.
-parser 503	tests/test_packs_failures.js	118	parser 503 = function u	Fault: the search parser answers 503.
-parser gone	tests/test_packs_failures.js	118	parser gone = function u	Fault: the search parser does not answer.
-parser 403	tests/test_packs_failures.js	118	parser 403 = function u	Fault: the search parser refuses with 403.
-parser 500 with a text	tests/test_packs_failures.js	118	parser 500 with a text = function u	Fault: the search parser answers 500 with a message.
-parser 405	tests/test_packs_failures.js	118	parser 405 = function u	Fault: the search parser refuses both ways of asking with 405.
-jobs 500	tests/test_packs_failures.js	119	jobs 500 = function (u, m, b)	Fault: starting a try of a detection answers 500.
-no room	tests/test_packs_failures.js	119	no room = function (u, m, b)	Fault: Splunk has no room for another search.
-odd answer	tests/test_packs_failures.js	120	odd answer = function (u, m, b)	Fault: the answer to a try holds nothing.
-a page	tests/test_packs_failures.js	120	a page = function (u, m, b)	Fault: a web page comes back in place of the answer to a try.
-on	tests/test_packs_failures.js	124	on = function u	Fails the first two questions to the parser, so that the third decides.
-at	tests/test_packs_failures.js	130	at = function r	Returns the place of the first request that matches, to check the order of the steps.
-gone	tests/test_packs_failures.js	134	gone = function (u, m)	Lists one old search of the pack, so that something has to be taken out.
-on	tests/test_packs_failures.js	135	on = function (u, m)	Lets the storing of the detections fail after the old version was taken out.
-on	tests/test_packs_failures.js	138	on = function u	Gives an object without entries where the pack's searches should be listed.
-on	tests/test_packs_failures.js	143	on = function (u, m)	Lets one deletion after another fail in the way the test chooses.
-one	tests/test_packs_failures.js	147	one = function (u, m)	Lists one search of the pack and lets every deletion succeed.
-go	tests/test_packs_failures.js	149	go = function ()	Presses the button under test, with the second press for Remove, and waits three seconds.
-on	tests/test_packs_failures.js	150	on = function (u, m)	Breaks the list of installed packs after the page has settled, before a button is pressed.
-on	tests/test_packs_failures.js	151	on = function (u, m)	Answers 503 for exactly one read of the installed packs.
-on	tests/test_packs_failures.js	158	on = function u	Gives an empty list of searches with an error beside it.
-on	tests/test_packs_failures.js	162	on = function (u, m, b)	Gives a try of a detection an answer without a count.
-on	tests/test_packs_failures.js	163	on = function (u, m, b)	Gives the first try over 24 hours no count and the second one the usual answer.
-on	tests/test_packs_failures.js	164	on = function (u, m, b)	Gives the count as a number and not as a text.
-cimAt	tests/test_packs_failures.js	168	cimAt = function (add, off)	Answers for an install with or without the CIM add-on, with a data-model search that is on or off. Where the add-on is there its index settings answer as Splunk answers, with a definition.
-cimRun	tests/test_packs_failures.js	169	cimRun = function (add, off)	Does a first run with that answer and returns the row about data-model detections and the switches that were sent.
-on	tests/test_packs_failures.js	176	on = function u	Lets the reads that match an address fail during the first run, to see which rows become "Could not be checked".
-on	tests/test_packs_failures.js	179	on = function (u, m, b)	Lets the searches that match a text fail during the first run.
-on	tests/test_packs_failures.js	181	on = function u	Lets the parser fail during the first run.
-store	tests/test_packs_failures.js	186	store = function on	Does a first run with two KV collections in the manifest and returns the row about storage.
-day	tests/test_packs_failures.js	199	day = function (u, b, id)	Tells whether a request is the 24 hour try of a given detection.
-on	tests/test_packs_failures.js	200	on = function (u, m, b)	Lets the try of the second detection end with 504 after 30 seconds: only that one is parked.
-many	tests/test_packs_failures.js	208	many = function k	Makes a pack with a given number of detections.
-slowFor	tests/test_packs_failures.js	208	slowFor = function k	Lets the 24 hour tries of the first so many detections fail after 26 seconds.
-on	tests/test_packs_failures.js	214	on = function (u, m, b)	Lets a changing number of tries be too slow, to see from which number on the pack stops.
-overtaken	tests/test_packs_failures.js	219	overtaken = function v	Makes a page where another version of the pack is installed while its detections are being tried.
-overtaken.s.on	tests/test_packs_failures.js	219	s.on = function (u, m, b)	Installs the other version at the moment of the 24 hour try.
-packWrites	tests/test_packs_failures.js	219	packWrites = function t	Returns the changes that were sent, without the saved report of the first run.
-isAt	tests/test_packs_failures.js	219	isAt = function v	Checks which version of the pack is installed at the end.
-on	tests/test_packs_failures.js	227	on = function (u, m, b)	Lets the store go away before or during the tries of a pack.
-on	tests/test_packs_failures.js	230	on = function u	Answers the creation of a source macro with a given status: after 409 it is updated, after 503 the install stops.
-on	tests/test_packs_failures.js	233	on = function u	Answers 503 for the installed packs while `down` is set, after a pack was switched off.
-off	tests/test_packs_failures.js	233	off = function ()	Presses "Switch off" and waits a second.
-okta	tests/test_packs_failures.js	237	okta = function (key, f)	Answers reads of one record of `aeth_settings` with what a function gives.
-parts	tests/test_packs_failures.js	237	parts = function t	Finds the fields and the Save button of the Okta form.
-saves	tests/test_packs_failures.js	237	saves = function t	Returns the writes to `aeth_settings` that were sent.
-on	tests/test_packs_failures.js	244	on = function (u, m)	Answers the saving of the Okta form with a given status, to see when the record is created and when the page says "Not saved".
-on	tests/test_packs_failures.js	246	on = function (u, m)	Answers 503 when the Okta token is saved: it must be sent once only.
-on	tests/test_packs_failures.js	248	on = function u	Keeps the store unreadable until `down` is cleared, with the saved Okta settings behind it.
-again	tests/test_packs_failures.js	248	again = function ()	Finds the buttons "Read again" near the Okta form.
-on	tests/test_packs_failures.js	252	on = function u	Answers 503 for the last run of the Okta collector while `down` is set.
-on	tests/test_packs_failures.js	256	on = function (u, m)	Answers 503 for an add-on or for the saved mode, first of all.
-on	tests/test_packs_failures.js	259	on = function u	Gives a list of macros that is no list or comes with an error.
-on	tests/test_packs_failures.js	261	on = function u	Answers 503 for the report of the last first run while `down` is set.
-on	tests/test_packs_failures.js	263	on = function (u, m)	Gives the old report of the first run so late that a new run has ended meanwhile.
-on	tests/test_packs_failures.js	266	on = function (u, m)	Answers 503 for every write to `aeth_settings`: each must be sent once only.
-on	tests/test_packs_failures.js	269	on = function u	Lets the list of saved searches fail while the CIM add-on is installed.
+page.constructor	tests/test_packs_failures.js	78	constructor(t)	Stand-in for `CustomEvent`: keeps the name.
+page.quiet	tests/test_packs_failures.js	79	quiet = function ()	Lets all promises that are ready run.
+page.run	tests/test_packs_failures.js	81	run = function (ms, until)	Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds.
+page.button	tests/test_packs_failures.js	82	button = function t	Finds a visible button by its text.
+page.text	tests/test_packs_failures.js	82	text = function id	Returns the text of the element with an id.
+page.now	tests/test_packs_failures.js	83	now = function ()	Returns the time of the test's clock.
+page.press	tests/test_packs_failures.js	83	press = function t	Presses a button by its text; fails when it is missing or switched off.
+page.p.idle	tests/test_packs_failures.js	84	p.idle = function ()	Lets time pass until the button of the first run can be pressed again.
+page.p.report	tests/test_packs_failures.js	85	p.report = function ()	Returns the table of the first-run report as an object, state and text by the name of the check.
+rec	tests/test_packs_failures.js	90	rec = function (id, version, more)	Makes the record of an installed pack with a given version and other fields on top.
+packsUrl	tests/test_packs_failures.js	91	packsUrl = function u	Tells whether an address is that of the installed packs.
+writes	tests/test_packs_failures.js	91	writes = function t	Returns the requests that change something: no reads, and no searches or parser questions.
+text	tests/test_packs_failures.js	92	text = function t	Returns the text of the packs section.
+rules	tests/test_packs_failures.js	92	rules = function t	Returns all detection records that were sent to be stored.
+ready	tests/test_packs_failures.js	93	ready = function w	Opens the page with the detections installed, lets it settle, and forgets the requests made until then.
+oktaParts	tests/test_packs_failures.js	99	oktaParts = function x	Finds the parts of the Okta box in the fake page: the address field, the token field, the Save button and its status line.
+oktaPost	tests/test_packs_failures.js	100	oktaPost = function (u, m)	True for the request that writes the Okta settings, so that a check can hold it or let it fail.
+on	tests/test_packs_failures.js	102	on = function (u, m)	Answers the requests of the Okta lock checks: it holds the read of the saved searches for 30 seconds, so that something else in Setup is still at work when Save is pressed.
+on	tests/test_packs_failures.js	109	on = function (u, m)	Answers the requests of the Okta waiting checks: it holds either the settings write or the token write for 30 seconds, so that the check can see the lock held and then released.
+on	tests/test_packs_failures.js	119	on = function (u, m)	Answers the requests of the Okta failure checks: it refuses either the settings write or the token write with status 503, so that the check can see the lock released, the token kept and "Not saved" said.
+on	tests/test_packs_failures.js	132	on = function u	Answers 503 for the installed packs while `down` is set: the page must look again by itself.
+on	tests/test_packs_failures.js	136	on = function u	Refuses the list of installed packs with 403: the page must ask once and say so.
+on	tests/test_packs_failures.js	138	on = function u	Keeps the list of installed packs at 503 through a first run.
+on	tests/test_packs_failures.js	141	on = function u	Answers 503 for the first four reads of the installed packs, so that the first run succeeds in the end.
+on	tests/test_packs_failures.js	143	on = function u	Answers 503 for the installed packs while the shelf can be read.
+on	tests/test_packs_failures.js	145	on = function u	Gives an object where the list of installed packs should be.
+parser 503	tests/test_packs_failures.js	148	parser 503 = function u	Fault: the search parser answers 503.
+parser gone	tests/test_packs_failures.js	148	parser gone = function u	Fault: the search parser does not answer.
+parser 403	tests/test_packs_failures.js	148	parser 403 = function u	Fault: the search parser refuses with 403.
+parser 500 with a text	tests/test_packs_failures.js	148	parser 500 with a text = function u	Fault: the search parser answers 500 with a message.
+parser 405	tests/test_packs_failures.js	148	parser 405 = function u	Fault: the search parser refuses both ways of asking with 405.
+jobs 500	tests/test_packs_failures.js	149	jobs 500 = function (u, m, b)	Fault: starting a try of a detection answers 500.
+no room	tests/test_packs_failures.js	149	no room = function (u, m, b)	Fault: Splunk has no room for another search.
+odd answer	tests/test_packs_failures.js	150	odd answer = function (u, m, b)	Fault: the answer to a try holds nothing.
+a page	tests/test_packs_failures.js	150	a page = function (u, m, b)	Fault: a web page comes back in place of the answer to a try.
+on	tests/test_packs_failures.js	154	on = function u	Fails the first two questions to the parser, so that the third decides.
+at	tests/test_packs_failures.js	160	at = function r	Returns the place of the first request that matches, to check the order of the steps.
+gone	tests/test_packs_failures.js	164	gone = function (u, m)	Lists one old search of the pack, so that something has to be taken out.
+on	tests/test_packs_failures.js	165	on = function (u, m)	Lets the storing of the detections fail after the old version was taken out.
+on	tests/test_packs_failures.js	168	on = function u	Gives an object without entries where the pack's searches should be listed.
+on	tests/test_packs_failures.js	173	on = function (u, m)	Lets one deletion after another fail in the way the test chooses.
+one	tests/test_packs_failures.js	177	one = function (u, m)	Lists one search of the pack and lets every deletion succeed.
+go	tests/test_packs_failures.js	179	go = function ()	Presses the button under test, with the second press for Remove, and waits three seconds.
+on	tests/test_packs_failures.js	180	on = function (u, m)	Breaks the list of installed packs after the page has settled, before a button is pressed.
+on	tests/test_packs_failures.js	181	on = function (u, m)	Answers 503 for exactly one read of the installed packs.
+on	tests/test_packs_failures.js	188	on = function u	Gives an empty list of searches with an error beside it.
+on	tests/test_packs_failures.js	192	on = function (u, m, b)	Gives a try of a detection an answer without a count.
+on	tests/test_packs_failures.js	193	on = function (u, m, b)	Gives the first try over 24 hours no count and the second one the usual answer.
+on	tests/test_packs_failures.js	194	on = function (u, m, b)	Gives the count as a number and not as a text.
+cimAt	tests/test_packs_failures.js	198	cimAt = function (add, off)	Answers for an install with or without the CIM add-on, with a data-model search that is on or off. Where the add-on is there its index settings answer as Splunk answers, with a definition.
+cimRun	tests/test_packs_failures.js	199	cimRun = function (add, off)	Does a first run with that answer and returns the row about data-model detections and the switches that were sent.
+on	tests/test_packs_failures.js	206	on = function u	Lets the reads that match an address fail during the first run, to see which rows become "Could not be checked".
+on	tests/test_packs_failures.js	209	on = function (u, m, b)	Lets the searches that match a text fail during the first run.
+on	tests/test_packs_failures.js	211	on = function u	Lets the parser fail during the first run.
+store	tests/test_packs_failures.js	216	store = function on	Does a first run with two KV collections in the manifest and returns the row about storage.
+day	tests/test_packs_failures.js	229	day = function (u, b, id)	Tells whether a request is the 24 hour try of a given detection.
+on	tests/test_packs_failures.js	230	on = function (u, m, b)	Lets the try of the second detection end with 504 after 30 seconds: only that one is parked.
+many	tests/test_packs_failures.js	238	many = function k	Makes a pack with a given number of detections.
+slowFor	tests/test_packs_failures.js	238	slowFor = function k	Lets the 24 hour tries of the first so many detections fail after 26 seconds.
+on	tests/test_packs_failures.js	244	on = function (u, m, b)	Lets a changing number of tries be too slow, to see from which number on the pack stops.
+overtaken	tests/test_packs_failures.js	249	overtaken = function v	Makes a page where another version of the pack is installed while its detections are being tried.
+overtaken.s.on	tests/test_packs_failures.js	249	s.on = function (u, m, b)	Installs the other version at the moment of the 24 hour try.
+packWrites	tests/test_packs_failures.js	249	packWrites = function t	Returns the changes that were sent, without the saved report of the first run.
+isAt	tests/test_packs_failures.js	249	isAt = function v	Checks which version of the pack is installed at the end.
+on	tests/test_packs_failures.js	257	on = function (u, m, b)	Lets the store go away before or during the tries of a pack.
+on	tests/test_packs_failures.js	260	on = function u	Answers the creation of a source macro with a given status: after 409 it is updated, after 503 the install stops.
+on	tests/test_packs_failures.js	263	on = function u	Answers 503 for the installed packs while `down` is set, after a pack was switched off.
+off	tests/test_packs_failures.js	263	off = function ()	Presses "Switch off" and waits a second.
+okta	tests/test_packs_failures.js	267	okta = function (key, f)	Answers reads of one record of `aeth_settings` with what a function gives.
+parts	tests/test_packs_failures.js	267	parts = function t	Finds the fields and the Save button of the Okta form.
+saves	tests/test_packs_failures.js	267	saves = function t	Returns the writes to `aeth_settings` that were sent.
+on	tests/test_packs_failures.js	274	on = function (u, m)	Answers the saving of the Okta form with a given status, to see when the record is created and when the page says "Not saved".
+on	tests/test_packs_failures.js	276	on = function (u, m)	Answers 503 when the Okta token is saved: it must be sent once only.
+on	tests/test_packs_failures.js	278	on = function u	Keeps the store unreadable until `down` is cleared, with the saved Okta settings behind it.
+again	tests/test_packs_failures.js	278	again = function ()	Finds the buttons "Read again" near the Okta form.
+on	tests/test_packs_failures.js	282	on = function u	Answers 503 for the last run of the Okta collector while `down` is set.
+on	tests/test_packs_failures.js	286	on = function (u, m)	Answers 503 for an add-on or for the saved mode, first of all.
+on	tests/test_packs_failures.js	289	on = function u	Gives a list of macros that is no list or comes with an error.
+on	tests/test_packs_failures.js	291	on = function u	Answers 503 for the report of the last first run while `down` is set.
+on	tests/test_packs_failures.js	293	on = function (u, m)	Gives the old report of the first run so late that a new run has ended meanwhile.
+on	tests/test_packs_failures.js	296	on = function (u, m)	Answers 503 for every write to `aeth_settings`: each must be sent once only.
+on	tests/test_packs_failures.js	299	on = function u	Lets the list of saved searches fail while the CIM add-on is installed.
 read	tests/test_pages_failures.js	19	read = function (f)	Reads one of the app's page scripts as text.
 Node	tests/test_pages_failures.js	21	Node	A small stand-in for a page element.
 Node.constructor	tests/test_pages_failures.js	22	constructor(tag, text)	Sets the tag, the text, an empty value and empty children, attributes, styles and handlers.

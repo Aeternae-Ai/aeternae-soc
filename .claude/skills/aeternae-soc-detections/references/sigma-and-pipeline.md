@@ -1,6 +1,6 @@
 # Sigma rules into a pack, and rules for the pipeline
 
-From the Aeternae SOC manual, version 0.11.0 build 189. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 190. Section numbers are the book's.
 
 ### A.6 Sigma rules into a pack, and rules for the pipeline
 
