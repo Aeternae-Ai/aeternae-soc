@@ -5,7 +5,7 @@ serial no. 99917733). The name, logo and attribution stay in every copy: BRANDIN
 
 Setup > Detection packs is where what the app detects with is looked after. This file says what is there today and how a pack file looks.
 
-## 1. There today (0.10.17)
+## 1. There today (0.11.0)
 
 **Built-in packs.** The table counts the detection catalogue (`lookups/aeth_detections.csv`) by where each detection
 comes from: Sigma, Splunk Security Content, Hayabusa, LOLRMM, LOLDrivers, mdecrevoisier's Windows rules and the

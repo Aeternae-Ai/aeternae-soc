@@ -61,8 +61,8 @@ can be pointed at the folder ([more](docs/README.md#skills-the-same-knowledge-fo
 
 | | |
 |---|---|
-| Splunk Enterprise | 9.0 is what it runs on. **9.1 to 10.9 have not been tried yet**; see "Splunk 10" below. One server (search head and indexer in one); a search head cluster and Splunk Cloud have not been tried. |
-| Operating system | Windows has been tried. On Linux the scripts are tested, the app as a whole is not. |
+| Splunk Enterprise | Run on 9.0.0 (up to build 180) and on 10.9.0.3 (builds 183 to 185, a test copy without data). **The versions in between have not been tried**; see "Splunk 10" below. One server (search head and indexer in one); a search head cluster and Splunk Cloud have not been tried. |
+| Operating system | Windows (with Splunk 9.0.0, up to build 180) and Linux (with Splunk 10.9.0.3, builds 183 to 185: install, Setup, every page, the packs, without data). Builds 181 to 185 were not installed on Windows. |
 | The KV store | Has to run (it does unless somebody switched it off). |
 | Logs | Best with Windows event logs and Sysmon, which most detections read. `sysmon/` has scripts that install Microsoft's Sysmon with a fitting configuration. |
 | Rights | You install and set up as a Splunk admin. |
@@ -189,7 +189,8 @@ Nothing is ever sent to Aeternae Research.
 
 ## Splunk 10
 
-Not run there yet. What was checked without running it: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
+Builds 183 to 185 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without data: install, Setup, every page, the
+packs. Checked apart from that, without a Splunk: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
 (Splunk 9.0 brings 3.7, Splunk 10 3.9, and since [10.9](https://help.splunk.com/en/splunk-enterprise/get-started/install-and-upgrade/10.9/upgrade-or-migrate-splunk-enterprise/about-upgrading-to-10.9-read-this-first)
 apps run on 3.13); all pages are version 1.1 (jQuery 3); there are no Node.js, CherryPy or Mako parts. The Command center and
 Engine health reload themselves, for which 10.4 and newer want the capability `auto_refresh_dashboards` for users who are not admins. Try
@@ -245,7 +246,10 @@ keeps 14 files. `| aethbackup action=list` shows them, `| aethbackup action=run`
 them. Protect that folder: it holds everything your analysts wrote.
 
 To upgrade: write a backup, install the new package over the old one with "Upgrade app" ticked, restart Splunk, read
-`CHANGELOG.md`. To go back, install the previous package the same way. Old closed alerts are kept for ever unless you switch on
+`CHANGELOG.md` and do what its "Do once" lines say. After an update with the package that comes without its detections (the one
+from Splunkbase), press **Set everything up and check it** in Setup: until then the detections are out. To go back, install the
+previous package the same way and bring back the detections of that build: from build 183 on with the same button, for build
+182 by unpacking its detections file over the app as its notes say. Old closed alerts are kept for ever unless you switch on
 the saved search **AETH Backup - Delete old closed alerts**.
 
 ## Help

@@ -60,8 +60,9 @@ models ──────┘        (aeth_ls_* macros)   (Splunk)         (union
    the field layer creates), and it fires ≤ 25 times in the last 7 days (`build.NOISE_LIMIT`). Noisy rules are
    parked as `noisy_needs_tuning`, never silenced by deleting logic. A rule that calls a lookup the app does not
    ship is parked as `lookup_missing` (the app ships the Security Content CSV lookups as `escu_<name>.csv`).
-4. **Forbidden in detections:** `tstats`, `datamodel`, `map`, `outputlookup`, `collect`, `delete`,
-   `script`, `sendemail`. Splunk here is 9.0.0: `bit_and`/`bit_or` and other 9.1+ eval functions do not exist
+4. **Forbidden in detections:** `map`, `outputlookup`, `collect`, `delete`, `script`, `sendemail`; and `tstats` and
+   `datamodel` in every detection that is not one of the CIM ones (those ship switched off and are decided apart in
+   `build.decide()`). Splunk here is 9.0.0: `bit_and`/`bit_or` and other 9.1+ eval functions do not exist
    (rewrite with `floor(x/2^n)%2` arithmetic). Only use lookups listed in `default/transforms.conf`.
 5. **Keep attribution.** Sigma rules are DRL 1.1: the catalog keeps author and source URL; never strip them.
    ESCU is Apache 2.0. Model-written rules are marked `source=model` with the provider/model that wrote them.
@@ -155,10 +156,13 @@ Chat actions: the model can only call `propose_action`; `| aethai action=apply d
 confirmed change as the analyst (note, assign_me, close_tp/fp/benign, escalate, reopen, rule_off/on, mute). Never let a tool write directly.
 Swarm: `| aethai action=work limit=N` works AI-owned tasks (`aeth_jobs.owner = "ai"`), logs each agent's report to KV `aeth_job_log`, marks the task
 done with `result`; a failed task gets owner `ai-failed` so it is not retried forever. `takeover=1` on ask applies proposals inside `decide`-style limits.
-Batches: `| aethai action=triage mode=act alert_id="A,B"` (25 ids at most) is the only bulk path; never add a bulk close for people.
-Permissions live in `metadata/default.meta` (`[collections/...]`): keep `aeth_settings` admin-only. Run `sh tests/run_all.sh` before every build:
+Batches: `| aethai action=triage mode=act alert_id="A,B"` (25 ids at most) is the AI's bulk path. People have "Close ticked" in the
+triage queue (a reason is asked for and saved on each alert); do not add another bulk close.
+Permissions live in `metadata/default.meta` (`[collections/...]`): keep `aeth_settings` written by `admin` (and `sc_admin`) only. Every role
+can read it, so nothing secret goes there. Run `sh tests/run_all.sh` before every build:
 it also checks that nav, commands, KV collections and lookups used by the code exist.
-Chat history: KV `aeth_chat`, `_key` = user name. Clients: KV `aeth_settings` key `clients` (`list` = JSON of name/mode/indexes);
+Chat history: KV `aeth_chat`, `_key` = user name. Clients: KV `aeth_clients`, one record per client (`TENANCY.md`); `aeth_settings` key `clients` is the
+older place, which Setup moves over;
 `aeth_queue.client_of()` labels alerts by the `index` of the result.
 Alert text goes to the model inside a `<data>` block and is never treated as instructions. Keys are never logged or returned.
 
@@ -207,7 +211,7 @@ paste into Astra, save its JSON array, then `import-answers answers.json` (valid
 
 Anything that reads or writes clients, alert identity, or the detection packs must follow `TENANCY.md` (names, matching order, pack rewrite rules). Do not add a second way to work out the client.
 
-Who may see which client is one rule too (`TENANCY.md`, "Access"). A console read of a collection that carries `client_id` goes through `clientPasses()` in the shared clients block; a dashboard search over one puts `` `aeth_mine` `` straight after the `inputlookup` (a test fails the build otherwise). Setup stays readable by `admin` only. A client role never imports `user` or `power`.
+Who may see which client is one rule too (`TENANCY.md`, "Access"). A console read of a collection that carries `client_id` goes through `clientPasses()` in the shared clients block; a dashboard search over the queue starts with `` `aeth_my_alerts` `` (`| aethq`, which asks the gate; `tests/test_0106.py` holds the service report to it), and one over the audit index goes through `| aethmine`. Setup stays readable by `admin` (and `sc_admin`) only. A client role never imports `user` or `power`.
 
 Keys and the audit trail go through `bin/aeth_access.py`: a command never reads `storage_passwords` itself (use `aeth_access.secrets()`), never returns or logs a key, and writes audit events with `aeth_access.audit()`. A command that fetches an alert by id for a person checks `aeth_access.may_work()`.
 

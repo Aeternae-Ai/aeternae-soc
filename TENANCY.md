@@ -202,7 +202,9 @@ block), the header counters (`dashboard.js`) and the dashboards (macro `aeth_min
    More). They see no other client and none of the site's own alerts, and a new task they make is for one of their
    clients (tunings, mutes and switches stay with `admin` and `power`). A removed client is nobody's. Assigned to nothing: they see nothing.
 4. Roles are matched by name against the roles the user holds directly, as `authentication/current-context` reports them.
-   A role that only imports a SOC role is not a SOC role: name it in `soc_roles`.
+   A role that only imports a SOC role is not a SOC role: name it in `soc_roles`. (That is the rule of 0.10.3 and still the
+   one of the macro `aeth_mine`. Since 0.10.14 the pages and the commands ask the gate, which also counts the roles a role
+   imports: "The gate" below.)
 5. Until the page knows who is asking, and whenever it cannot find out, it shows nothing.
 
 Two client ids never share a role name: an id that differs from a taken one only in `-` and `_` is not handed out, and
@@ -216,21 +218,25 @@ reading the collection through REST or `| inputlookup`. The controls Splunk does
   (`srchIndexesAllowed`). It imports `aeth_analyst` and nothing else, never `user` (which allows every index). A client's
   own users hold this role alone: they can search their own logs only, and the console shows them their own client only. A
   client that only shares an index cannot be limited this way.
-* **`aeth_analyst`**: made with the first client role. No index of its own. It is in the write list of the analyst
-  collections (`metadata/default.meta`), so a client's users can work alerts, notes and tasks.
-* **Who reads and writes each collection** (0.10.5). A new install ships closed (`metadata/default.meta`): the queue
-  collections (`aeth_alerts`, `aeth_notes`, `aeth_jobs`, `aeth_job_log`, `aeth_tickets`, `aeth_chat`, and the policy ones
-  `aeth_tuning`, `aeth_suppress`, `aeth_client_rules`) are read by `admin`, `power` and `aeth_analyst` only; plain `user`
-  is not a writer any more. Setup > Access rewrites the lists (`collRead()`, `collWrite()` in `setup_token.js`) whenever
-  the SOC roles, the lock or the clients' roles are saved:
-  * read: the lock on = the SOC roles, `aeth_analyst` and the roles the clients name; the lock off = every role;
-  * write, analyst collections: the same people (SOC roles, `aeth_analyst`, the clients' roles), lock or no lock;
+* **`aeth_analyst`**: made with the first client role. No index of its own. Until 0.10.14 it was in the write list of the
+  analyst collections; since 0.10.15 it is in none of them, and a client's users work alerts, notes and tasks through the
+  gate (below).
+* **Who reads and writes each collection** (0.10.5, as changed by 0.10.15). A new install ships closed
+  (`metadata/default.meta`): the queue collections (`aeth_alerts`, `aeth_notes`, `aeth_jobs`, `aeth_job_log`,
+  `aeth_tickets`, `aeth_chat`, and the policy ones `aeth_tuning`, `aeth_suppress`, `aeth_client_rules`) are read and written
+  by `admin` and `power` only (and by `sc_admin`, see below); plain `user` is not a writer any more. Setup > Access rewrites
+  the lists (`collRead()`, `collWrite()` in `setup_token.js`) whenever the SOC roles, the lock or the clients are saved:
+  * read: the lock on = the SOC roles; the lock off = every role;
+  * write, analyst collections: the SOC roles, lock or no lock;
   * write, policy collections and `aeth_rule_state`: the SOC roles;
-  * `aeth_hudson` (stolen credentials): read by the SOC roles only, always; written by `admin`.
+  * `aeth_hudson` (stolen credentials): read by the SOC roles only, always; written by `admin`;
+  * the list of clients (`aeth_clients`, `aeth_client_index`): read like the queue; written by `admin`.
   * `aeth_optimizer` (what floods this Splunk, and what the Optimizer changed): read by `admin` and `power` as shipped,
     written by `admin`. It names computers and programs of every client, so no client user gets it, through the gate or
     otherwise. The page reads it through `| aethoptimize action=status`, which answers the SOC roles only; Setup > Access
     does not rewrite its list.
+  Until 0.10.14 `aeth_analyst` and the roles the clients name were in the read and write lists too, and a client's user
+  could read every client's records by asking the KV store directly. Since 0.10.15 (`lockReaders()`) they are not.
   An analyst who only has Splunk's `user` role therefore needs a SOC role, a client role, or a role a client names.
   `admin` is always a SOC role. A lock that could not be applied to every collection is reported, never shown as done.
 * **`sc_admin` in the shipped lists** (0.11.0 build 184). Every list in `metadata/default.meta` that names `admin` names `sc_admin`
@@ -242,10 +248,10 @@ reading the collection through REST or `| inputlookup`. The controls Splunk does
   the app's own list and that of all collections, the settings, groups, packs and their rules, the Optimizer's findings, the
   validation results, the commands, the Setup page, and the read list of the audit outbox, which Setup writes back as it finds it.
 
-With a role per client, a client's user cannot search another client's logs or evidence. Between two assigned analysts the
-queue itself is split by the pages, not by Splunk. Closing that needs a server-side gate in front of the queue (a REST
-endpoint that reads the collections for the user after checking their clients, with the collections closed to everyone
-else). It is not built; it needs a Splunk restart to install.
+With a role per client, a client's user cannot search another client's logs or evidence. Until 0.10.13 the queue itself was
+split between two assigned analysts by the pages, not by Splunk. Since 0.10.14 a server-side gate stands in front of the
+queue: a REST endpoint that reads and writes the collections for the user after checking their clients, with the collections
+closed to everyone but the SOC roles ("The gate" below). It needs a Splunk restart after the install.
 
 **The admin's keys, for analysts** (0.10.4, `bin/aeth_access.py`). The admin sets up the app and saves the keys (AI, tickets,
 OSINT); analysts use them. Keys stay in Splunk's password store, which only admin can read, and analysts are not given
@@ -379,6 +385,9 @@ there; the page says so when Splunk refuses the change.
 
 ## Not yet
 
-A per-analyst split inside the SOC (see Access). Rewriting the 21 detections the rewriter leaves alone
-(`pipeline/state/tenancy_skipped.csv`) so they can run per client. Per-client reporting. A durable spool between the search and the queue
-(today a run that outlasts the alert action's time limit is retried only by the next scheduled run).
+A per-analyst split inside the SOC (see Access). Rewriting the 123 detections the rewriter leaves alone
+(`lookups/aeth_unsplittable.csv`; the build's own list is `pipeline/state/tenancy_skipped.csv`) so they can run per client.
+Per-client reporting.
+
+No longer on this list: since build 183 an alert run that cannot file its rows holds them in a folder on the Splunk server and
+files them later (the app's README, "When the queue cannot be written").

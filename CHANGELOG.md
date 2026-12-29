@@ -126,12 +126,13 @@ Splunk's store answers again.** See "Alerts" below: who is held, where, for how 
   test copy.
 * **Setup fetches the detections.** The package for Splunkbase comes without them (build 182), and until now you had to unpack a second file over the
   app by hand and restart Splunk. Now Setup > Detection packs has a button for it, and "Set everything up and check it" does it by itself. No command
-  line, no restart. A Splunk that cannot reach GitHub takes the file from the app's folder `local/`: fetch it on another computer, put it there under
+  line and, as a rule, no restart: when Splunk does not read the new searches by itself, the button says to restart Splunk once. A Splunk that cannot reach GitHub takes the file from the app's folder `local/`: fetch it on another computer, put it there under
   its own name, press the button. Unpacking it by hand works as before.
 * The new search command `aethdetections` does the work (`action=status` and `action=install`, admins only). The app names the size and SHA-256 of the one
   file that belongs to it (`default/aeth_detections_source.json`), and no other is installed. Downloads come over HTTPS from GitHub's own hosts only.
   Every name in the file is checked before anything is written; the licences and the app's own searches have to be the ones that are installed. When a
-  write fails, the files already replaced are put back. An install leaves an event in the audit trail.
+  write fails, the files already replaced are put back; if one of them cannot be put back either, the error names it and says to install the app again
+  from its package. An install leaves an event in the audit trail, and says so when that event could not be written.
 * **All packs from Setup:** one button installs every pack on the shelf, and fetches the detections first when they are missing.
 * Pipeline: `python3 -m aeth_pipeline package` writes `default/aeth_detections_source.json`, and running it twice gives the same package. The new
   `python3 -m aeth_pipeline release` makes the five files of a release under their names, with `SHA256SUMS.txt`. `tools/check_app.py` refuses an app
@@ -215,8 +216,8 @@ again, a write is not sent a second time on a guess.
   so, not with an empty table. Tickets, the AI's "apply" and the Optimizer say "Splunk's KV store cannot be read right now" when the caller's scope
   could not be read, where they said "client users may not ..." or "not for you".
 * **Triage, job board, Tuning.** A first look at who you are that failed because Splunk did not answer is not kept as "you work no client": the
-  page says that the queue could not be read yet, looks again by itself and loads its lists without a reload. Counters show "–", not 0, while
-  nothing was read. The AI box saves the conversation only after it asked for the stored one and got it, or was told that there is none; the
+  page says that the queue could not be read yet, looks again by itself and loads its lists without a reload. The triage queue's counters show "–", not 0, while
+  nothing was read; the job board says "Not read yet." in each column, and its column heads still count 0. The AI box saves the conversation only after it asked for the stored one and got it, or was told that there is none; the
   burnout switch does not save from settings it could not read. Tuning's "Restore" is offered to the SOC roles only (the gate refused it for
   everybody else already). A hunt sent to the queue says how its search ended. A stored conversation of the AI box that is damaged, in whole or
   in one message, is left as it is: the box says so and keeps new messages on that page only, until "New chat" replaces it. Where the site's name, the site's own age targets or
@@ -287,6 +288,19 @@ again, a write is not sent a second time on a guess.
   can run over by up to 20 seconds); only the capability `admin_all_objects` makes an admin; an audit event that could not be written is said;
   the event's field is `taken_from`; the next install, and a press that finds everything in place, removes the temporary files that an install
   which was killed left behind.
+* **Smaller things the lines above do not name.**
+  * On Windows the sealed copy of the keys could not be swapped in while a reader had the old one open: that is tried again for a second and a
+    half, and its temporary file does not stay (`save_sealed` in `bin/aeth_access.py`).
+  * Setup, saving a key: when Splunk answers 400 to a new entry, Setup first asks whether the entry is there and updates it only then; a 409
+    goes straight to the update (`aethPut`). The wizard for a data source says what of its steps was saved already when a later one fails.
+  * The Optimizer page goes on watching a check when one look fails, and gives up after five in a row. The job board takes an answer
+    without a body (HTTP 204) for what it is.
+  * `| aethdetections action=install force=1` installs again where the detections are in place. The alert action has the parameter `replay`
+    (0; only the search "AETH Queue - File held rows" sets 1), and the new module `bin/aeth_hold.py` keeps the held rows.
+  * Setup marks who wrote the client map (`aeth_settings` key `client_map`: `format`, `at`); that mark is what the reminder to save the clients
+    once goes by.
+  * A pack whose replacement was cut off is marked "(incomplete)" and can be installed again from the shelf whatever its version says.
+  * `python3 -m aeth_pipeline release --out DIR` writes the five files there (`state/release` without it).
 * Tests: `tests/test_queue_hold.py` runs the alert action against a store that is away, comes back, loses an answer or dies half way.
   `tests/test_setup_failures.js`, `tests/test_packs_failures.js` and `tests/test_pages_failures.js` run the real page scripts against a
   Splunk that answers 503, 401, 403, 404, nothing, or something else than asked. Each repair was taken out once to see its test fail.

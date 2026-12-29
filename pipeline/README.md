@@ -20,8 +20,8 @@ every contributor (human or model) follows.
 * **You wrote a detection:** `python3 -m aeth_pipeline lint` checks it and runs its test events, offline. Send it in; it is
   validated in a Splunk and packed at the next build. You do not have to build.
 * **You want to rebuild all detections yourself:** that is the rest of this page. A build only switches on what was validated
-  on *your* Splunk (`state/validation.csv`, written by `validate`). Without that file every detection is parked as
-  `not_validated`: do not run `build` before `validate`.
+  on *your* Splunk (`state/validation.csv`, written by `validate`). Without that file every detection would be parked as
+  `not_validated`, so `build` stops with an error when it is missing or empty: run `validate` first.
 
 ## Setup (once; the commands are for Windows)
 

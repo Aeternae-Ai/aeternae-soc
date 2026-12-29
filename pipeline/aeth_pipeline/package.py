@@ -93,7 +93,7 @@ WRITTEN = re.compile(r"(?m)^(?:# |/\* |<!-- |rem |; )Aeternae (?:SOC|internal)\.
 MARKED = (  # folder, endings; everything below the folder. Lookups, pictures and most JSON cannot hold a comment; other people's files keep their own notices.
     (APP + "/bin/", (".py",)), (APP + "/appserver/static/", (".js", ".css")), (APP + "/default/", (".conf", ".xml")), (APP + "/metadata/", ("default.meta",)),
     (APP + "/README/", (".spec",)), ("pipeline/", (".py", ".js", ".yml", ".toml", "requirements.txt")), ("tests/", (".py", ".js", ".sh")), ("tools/", (".py",)),
-    ("sysmon/", (".cmd", ".ps1")), (".github/workflows/", (".yml",)),
+    ("sysmon/", (".cmd", ".ps1")), (".github/workflows/", (".yml",)), (".claude/skills/", (".py",)),
     (APP + "/bin/souls/", (".md",)), (APP + "/appserver/static/aeth_ticket_systems.json", ("",)), (APP + "/appserver/static/packs/index.json", ("",)),
     (APP + "/appserver/static/aeth_manifest.json", ("",)), (APP + "/default/aeth_brand.json", ("",)))
 TEXTS = ("CLAUDE.md", "GEMINI.md", "AGENTS.md", ".cursorrules", ".windsurfrules", ".github/copilot-instructions.md")      # what coding agents read by themselves; documents for people say it in their own words

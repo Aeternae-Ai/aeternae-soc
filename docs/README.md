@@ -15,7 +15,7 @@ Both books are also PDFs on the [Releases page](https://github.com/Aeternae-Ai/a
 ## Skills: the same knowledge for an AI assistant
 
 `.claude/skills/` holds six skills: one that knows the way, and the five it sends you to. Claude Code finds them by itself when you open this repository; for the Claude app take the `.skill` files from the Releases page. Other
-assistants can be pointed at the folder: each skill has its instructions, reference files, and an index that `scripts/find.py` searches.
+assistants can be pointed at the folder: each skill has its instructions and reference files; the developer and the queries skill also have an index that their `scripts/find.py` searches, the first skill has `scripts/where.py`, and the detections skill has `scripts/check_pack.py`.
 
 | Skill | For |
 |---|---|

@@ -39,7 +39,7 @@ same as years of use by many people.
 
 ## What it has run on
 
-**One Splunk Enterprise 9.0.0, on Windows. It has not been tested on Splunk 10 yet.** If you use this, on any version, please
+**One Splunk Enterprise 9.0.0 on Windows, up to build 180, and since build 183 a Splunk Enterprise 10.9.0.3 on Linux, a test copy without data. Builds 181 and later were not run on 9.0.0 or on Windows.** If you use this, on any version, please
 [open an issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) as soon as something is off, and also when it simply works. That is how the next version gets better.
 
 ## The sensor: a product of its own, not in here
