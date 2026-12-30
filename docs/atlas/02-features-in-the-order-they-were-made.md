@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-232 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 06:15:48 UTC** (December 29, 2026, 1:15:48 AM EST). This book was made from the source as it stood on **2026-12-30 10:01:55 UTC** (December 30, 2026, 5:01:55 AM EST).
+232 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 06:15:48 UTC** (December 29, 2026, 1:15:48 AM EST). This book was made from the source as it stood on **2026-12-30 10:44:28 UTC** (December 30, 2026, 5:44:28 AM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
