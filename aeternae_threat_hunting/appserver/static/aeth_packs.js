@@ -504,9 +504,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       return now;
     });
   }
-  function setOff(p, off) {
-    return searchesOf(p._key).then(function (names) { return pool(names, 4, function (n) { return call('POST', SS + '/' + encodeURIComponent(n), form({ disabled: off ? '1' : '0' })).then(ok); }); })
-      .then(function (res) { var bad = res.filter(function (x) { return x && x.error; })[0]; if (bad) throw bad.error; var rec = Object.assign({}, p, { off: off ? '1' : '' }); return call('POST', KV + 'aeth_packs/' + encodeURIComponent(p._key), JSON.stringify(rec), 'application/json').then(ok); });
+  // began() is told at the first write: from there on something may have changed, also when no answer comes back.
+  function setOff(p, off, began) {
+    return searchesOf(p._key).then(function (names) { return pool(names, 4, function (n) { began(); return call('POST', SS + '/' + encodeURIComponent(n), form({ disabled: off ? '1' : '0' })).then(ok); }); })
+      .then(function (res) { var bad = res.filter(function (x) { return x && x.error; })[0]; if (bad) throw bad.error; var rec = Object.assign({}, p, { off: off ? '1' : '' }); began(); return call('POST', KV + 'aeth_packs/' + encodeURIComponent(p._key), JSON.stringify(rec), 'application/json').then(ok); });
   }
   function parkedOf(p, into) {
     into.textContent = 'Reading…';
@@ -527,12 +528,13 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       if (parked) why.addEventListener('click', function (ev) { ev.preventDefault(); var shut = !!more.firstChild; moreRow.style.display = shut ? 'none' : ''; why.setAttribute('aria-expanded', shut ? 'false' : 'true'); if (shut) more.textContent = ''; else parkedOf(p, more); });
       sw.addEventListener('click', function () {
         if (busy || chain || window.aethSetupFinishing) return;
-        busy = true; sw.disabled = true; var begun = false;                      // begun: the searches were being written when it went wrong, so some of them may have been
-        asIsNow(p).then(function (now) { begun = true; return setOff(now, !p.off); }).then(function () { say((p.off ? 'Switched on: ' : 'Switched off: ') + p.name + '.', 'ok'); })
+        busy = true; sw.disabled = true; var begun = false, word = p.off ? 'on' : 'off', was = p.off ? 'off' : 'on';
+        asIsNow(p).then(function (now) { return setOff(now, !p.off, function () { begun = true; }); }).then(function () { say((p.off ? 'Switched on: ' : 'Switched off: ') + p.name + '.', 'ok'); })
           .catch(function (e) {
             var text = e.message.replace(/\.$/, '');
             say(!begun ? 'Not changed: ' + text + '. Nothing was changed.'
-              : 'Not changed completely: ' + text + '. Some of its searches may already have been switched, although the row still says what it said before. Press the switch again: it writes every one of them again.', 'err');
+              // The row is read again after this. Its record is written last, so it says "off" only when every search was; and the button then does the opposite, so it is not simply "press again".
+              : 'Not switched ' + word + ' completely: ' + text + '. Some searches of ' + p.name + ' may be ' + word + ' already. Look at its row below: while it says ' + was + ', press Switch ' + word + ' again, which goes over all of them. If it says ' + word + ', all of them are, and only the last answer was lost.', 'err');
           }).then(function () { busy = false; return load(); });
       });
       del.addEventListener('click', function () {
@@ -857,11 +859,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     return call('GET', raw + '/configs/conf-macros?count=0&search=' + encodeURIComponent('name=aeth_*')).then(ok).then(function (r) { return r.json(); }).then(function (j) {
       var mine = listed(j).filter(function (e) { return e.acl && e.acl.app === APP; }).map(function (e) { return { name: String(e.name), definition: String((e.content || {}).definition || '') }; });
       var todo = addonWrites(mine, on);
-      if (todo.length && began) began();                        // from here a source can already have been rewritten when it goes wrong
-      return pool(todo, 4, function (m) { return call('POST', raw + '/configs/conf-macros/' + encodeURIComponent(m.name), form({ definition: m.definition })).then(ok); }).then(function (res) {
+      function first() { if (began) began(); }                  // from the first write on something may have changed, also when no answer comes back
+      return pool(todo, 4, function (m) { first(); return call('POST', raw + '/configs/conf-macros/' + encodeURIComponent(m.name), form({ definition: m.definition })).then(ok); }).then(function (res) {
         var bad = res.filter(function (x) { return x && x.error; })[0]; if (bad) throw new Error('a source could not be rewritten: ' + bad.error.message);
         var rec = { _key: 'addons', alongside: on ? '1' : '0', at: String(Math.floor(Date.now() / 1000)) };
-        return keep(rec).then(function () { return todo.length; });
+        first(); return keep(rec).then(function () { return todo.length; });
       });
     });
   }
@@ -874,15 +876,15 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       ab.appendChild(el('table', { 'class': 'aeth-src' }, [heads(['Add-on', 'On this Splunk', 'What it means for the app']),
         el('tbody', {}, ADDONS.map(function (a, i) { return el('tr', {}, [el('td', {}, [el('b', { text: a[1] })]), el('td', { 'class': st.versions[i] ? 'state-on' : 'state-off', text: st.versions[i] ? 'installed, ' + st.versions[i] : 'not installed' }), el('td', { text: a[2] })]); }))]));
       var need = (st.versions[1] || st.versions[2]) && !st.alongside, b = el('button', { 'class': 'btn' + (need ? ' btn-primary' : ''), type: 'button', text: st.alongside ? 'Switch "Work alongside" off' : 'Switch "Work alongside" on' }), msg = el('span', { 'class': 'aeth-status' + (need ? ' err' : ''), text: st.alongside ? 'Work alongside is on: the Windows sources select by source type or log name.' : need ? 'A Windows add-on is installed and Work alongside is off: the Windows detections find nothing until you switch it on.' : 'Work alongside is off: the Windows sources select by source type.' });
-      b.addEventListener('click', function () { if (busy || chain || window.aethSetupFinishing) return; busy = true; b.disabled = true; msg.className = 'aeth-status'; msg.textContent = 'Rewriting the Windows sources…'; var begun = false;
+      b.addEventListener('click', function () { if (busy || chain || window.aethSetupFinishing) return; busy = true; b.disabled = true; msg.className = 'aeth-status'; msg.textContent = 'Rewriting the Windows sources…'; var begun = false, word = st.alongside ? 'off' : 'on';
         setAlongside(!st.alongside, function () { begun = true; }).then(function (n) { busy = false; return drawAddons().then(function () { var m2 = ab.querySelector('.aeth-status'); if (m2) { m2.className = 'aeth-status ok'; m2.textContent = (st.alongside ? 'Off: ' : 'On: ') + n + (n === 1 ? ' source' : ' sources') + ' rewritten. ' + m2.textContent; } }); })
           .catch(function (e) {
             busy = false; b.disabled = false;
             var text = !begun ? 'Not changed: ' + e.message + '.'
-              : 'Not changed completely: ' + e.message + '. Some sources may already read the new way. Press the button again: it rewrites every one of them.';
+              : 'Not switched ' + word + ' completely: ' + e.message + '. Some Windows sources may have been rewritten already. While the button says Switch "Work alongside" ' + word + ', press it again: it does the rest. If it does not say so any more, all of them were, and only the last answer was lost.';
             if (!begun) { msg.className = 'aeth-status err'; msg.textContent = text; return null; }
             /* A source may already have been rewritten: draw the table again so it shows the mode as it is, then say so on the fresh row. */
-            return drawAddons().then(function () { var m2 = ab.querySelector('.aeth-status'); if (m2) { m2.className = 'aeth-status err'; m2.textContent = text; } });
+            return drawAddons().then(function () { var m2 = ab.querySelector('.aeth-status'); if (m2) { m2.className = 'aeth-status err'; m2.textContent = text + ' ' + m2.textContent; } else ab.appendChild(el('p', { 'class': 'aeth-status err', text: text })); });
           }); });
       ab.appendChild(el('div', { 'class': 'aeth-acc-row' }, [b, msg]));
     }).catch(function (e) { ab.textContent = 'Could not read the add-ons: ' + why(e, e.store) + relook('addons', e, n || 0, drawAddons, ab); });
@@ -931,11 +933,6 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     fr.appendChild(el('div', { 'class': 'aeth-firstrun' }, [el('div', { 'class': 'aeth-acc-row' }, [go, line]), el('div', { 'class': 'aeth-cols' }, [
       el('p', { text: 'One step for a new install, and safe to press again. It fetches the detections if this package came without them, switches on every log source that has data and installs the packs that come with the app.' }),
       el('p', { text: 'The data-model detections go on if Splunk\'s CIM add-on is installed, and off if it is not. Then it compares this install with the build it came from and lists what differs or needs you.' })]), out]));
-    function settled(node, limit) {           // a status line that has stopped saying "…"
-      var t0 = Date.now();
-      function look() { return /…\s*$/.test(node.textContent) && Date.now() - t0 < limit ? wait(1000).then(look) : node.textContent; }
-      return wait(1200).then(look);
-    }
     function one(spl, earliest) {
       return call('POST', raw + '/search/jobs', form({ exec_mode: 'oneshot', count: 0, max_time: 60, earliest_time: earliest || '-1m', latest_time: 'now', search: spl })).then(ok).then(function (r) { return r.json(); }).then(function (j) {
         if (j && Array.isArray(j.results) && j.results[0]) return j.results;
@@ -972,7 +969,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     go.addEventListener('click', function () {
       if (busy || chain || window.aethSetupFinishing) return;
       told = true; clearTimeout(looks.report); if (lastSay.parentNode) out.textContent = '';
-      started('first'); var seen = { unread: {} }, m = {}, scan = document.getElementById('aeth-scan-status'), all = document.getElementById('aeth-enable-all'), rescan = document.getElementById('aeth-scan');
+      started('first'); var seen = { unread: {} }, m = {};
       function say1(t) { line.className = 'aeth-status'; line.textContent = t; }
       // what could not be read is said in its rows, and the other checks go on
       function unread(rows, p) { return p.catch(function (e) { rows.forEach(function (w) { seen.unread[w] = why(e); }); }); }
@@ -994,20 +991,16 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
           if (r.manifest) { m = r.manifest; seen.detectionsNote = sentence(r.message); }
           else seen.detectionsWhy = r.ok === '1' ? 'They were installed. ' + sentence(r.message) : detProblem(r, '"Set everything up and check it"');
         }).then(function () { busy = false; say1('1 of 3: looking at your data\u2026'); });
-      }).then(function () { return scan ? settled(scan, 240000) : ''; })
-        /* Scan again before switching anything on (2026-12-29). The line above only waits for whatever scan the page itself ran, which can be
-           older than the sources added since; pressing Scan looks again with the settings as they are now, so "switch on all" sees today's data. */
-        .then(function () { if (rescan) rescan.click(); return scan ? wait(1500).then(function () { return settled(scan, 240000); }) : ''; })
-        .then(function () { if (all) all.click(); return scan ? wait(1500).then(function () { return settled(scan, 240000); }) : ''; })
-        .then(function (t) {
-          seen.data = String(t || '').slice(0, 300);
-          // a line that Setup marked as an error is one, whatever its words ("could not write ...; you need the admin role")
-          seen.dataFailed = !scan || /\berr\b/.test(scan.className);
+      }).then(function () {
+        // setup_token.js looks again with the settings as they are now, waits for the answer, and switches on what was found only when that look went well.
+        return window.aethSetupScan ? window.aethSetupScan() : { text: 'Setup\'s other script did not load, so nothing was looked for. Reload this page with Ctrl+F5, then press the button again.', failed: true };
+      }).then(function (d) {
+          seen.data = String(d.text || ''); seen.dataFailed = !!d.failed;
           // a Windows add-on that is installed, or the mode being on already: the Windows sources select by log name too
           return lookAgain(addonState, 6, 5000).then(function (st) {
             var want = st.alongside || !!st.versions[1] || !!st.versions[2], names = ADDONS.slice(1).filter(function (a, i) { return st.versions[i + 1]; }).map(function (a) { return a[1]; });
             if (!want) return null;
-            return setAlongside(true).then(function (n) { seen.addons = { state: 'ok', text: (names.length ? names.join(' and ') + ' installed. ' : '') + '"Work alongside" is on' + (n ? ': ' + n + ' Windows sources were rewritten to select by log name as well.' : '.') }; return drawAddons(); });
+            return setAlongside(true).then(function (n) { seen.addons = { state: 'ok', text: (names.length ? names.join(' and ') + ' installed. ' : '') + '"Work alongside" is on' + (n ? ': ' + n + (n === 1 ? ' Windows source was' : ' Windows sources were') + ' rewritten to select by log name as well.' : '.') }; return drawAddons(); });
           }).catch(function (e) { seen.addons = { state: 'differs', text: 'Could not set "Work alongside": ' + why(e, e.store) + '.' }; });
         }).then(function () {
           say1('2 of 3: installing the packs that come with the app…');

@@ -43,7 +43,7 @@ class Node {
   put(c, i) { if (c.parentNode) c.parentNode.kids.splice(c.parentNode.kids.indexOf(c), 1); c.parentNode = this; this.kids.splice(i === undefined ? this.kids.length : i, 0, c); return c; }
   appendChild(c) { return this.put(c); } insertBefore(c, b) { return this.put(c, b ? this.kids.indexOf(b) : undefined); } removeChild(c) { this.kids.splice(this.kids.indexOf(c), 1); c.parentNode = null; return c; }
   replaceChild(n, o) { const i = this.kids.indexOf(o); this.removeChild(o); return this.put(n, i); }
-  remove(i) { this.removeChild(this.options[i]); } get children() { return this.kids.filter(k => k.tag); } get nextSibling() { const k = this.parentNode.kids; return k[k.indexOf(this) + 1] || null; } get tagName() { return this.tag.toUpperCase(); } get lastChild() { return this.kids[this.kids.length - 1]; } get options() { return this.all().filter(n => n.tag === 'option'); }
+  remove(i) { this.removeChild(this.options[i]); } get children() { return this.kids.filter(k => k.tag); } get nextSibling() { const k = this.parentNode.kids; return k[k.indexOf(this) + 1] || null; } get tagName() { return this.tag.toUpperCase(); } get firstChild() { return this.kids[0] || null; } get lastChild() { return this.kids[this.kids.length - 1]; } get options() { return this.all().filter(n => n.tag === 'option'); }
   get value() {
     if (this.tag === 'option') return 'value' in this.at ? this.at.value : this.textContent;
     if (this.tag === 'select') { const o = this.options.map(x => x.value); return this.val !== null && (o.includes(this.val) || this.val === '') ? this.val : o[0] || ''; }
@@ -403,7 +403,7 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
     let no = true, noHeld = !slow; p = page(w => { w.search = MAP; delete w.kv.aeth_settings.access.unsplit; const real = splunk(w); w.fail = (m, u, b) => m !== 'GET' ? null : no && /aeth_settings\/access/.test(u) ? { status: 403, json: {} } : /aeth_rule_state\?/.test(u) ? noHeld ? DOWN : slow ? Object.assign({ after: 5000 }, real(m, u, b)) : null : null; });
     await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(100); assert.ok(/Press Read again, then Save access\.$/.test(aNote(p)), aNote(p));
     no = false; p.button('Read again', 'aeth-access').click(); await p.run(100); noHeld = false; await p.run(60000);
-    assert.ok(/Could not finish holding the detections: .*Choose Hold below and press Apply\.$/.test(aNote(p)), aNote(p)); assert.ok(/They run now/.test(mNote(p)), mNote(p)); assert.strictEqual(again(p).length, 0, 'the settings are read: nothing is left to press'); }
+    assert.ok(/Could not finish holding the detections: .*Choose Hold and press Apply\.$/.test(aNote(p)), aNote(p)); assert.ok(/They run now/.test(mNote(p)), mNote(p)); assert.strictEqual(again(p).length, 0, 'the settings are read: nothing is left to press'); }
   // while the page still looks by itself there is no such button, so nobody is told to press it
   p = page(w => { w.search = MAP; w.fail = is503(/aeth_settings\/access/); }); await p.run(1000); p.button('Save clients', 'aeth-clients').click(); await p.run(100); assert.strictEqual(again(p).length, 0); assert.ok(/Wait until the access settings are read, then press Save access\.$/.test(aNote(p)), aNote(p));
   // access refused: the held detections are not looked for again and again, their button comes at once
@@ -422,7 +422,7 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   // everyone. With no client in the list, Run is chosen and the line says why; nothing is written until Apply. With a client, Hold stays.
   { const notes = q => q.by('aeth-access').querySelectorAll('.ae-note').map(x => x.textContent).join(' ');
     p = page(w => { w.kv.aeth_clients = {}; w.kv.aeth_rule_state = { r1: { rule_id: 'r1', state: 'off', by: 'setup:unsplit' } }; w.kv.aeth_settings.access.unsplit = 'hold'; }); await p.run(1000);
-    assert.strictEqual(HOLD(p).value, 'run', 'no client left: Run is chosen'); assert.ok(/1 detections are held, but no client is left/.test(notes(p)), notes(p));
+    assert.strictEqual(HOLD(p).value, 'run', 'no client left: Run is chosen'); assert.ok(/1 detection is held, but no client is left/.test(notes(p)), notes(p));
     assert.deepStrictEqual(p.writes().filter(x => /aeth_rule_state|aeth_settings\/access/.test(x.at)).map(x => x.at), [], 'nothing is written before Apply');
     p.button('Apply', 'aeth-access').click(); await p.run(1000); assert.ok(!('r1' in p.w.kv.aeth_rule_state), 'Apply lets it run');
     p = page(w => { w.kv.aeth_rule_state = { r1: { rule_id: 'r1', state: 'off', by: 'setup:unsplit' } }; w.kv.aeth_settings.access.unsplit = 'hold'; }); await p.run(1000);

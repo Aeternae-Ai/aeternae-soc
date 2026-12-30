@@ -1284,11 +1284,11 @@ console.log('several-clients tests passed');
 
 // build 115: with the last client removed, the detections Setup held "while clients exist" are switched back on
 {
-  const i = src.indexOf('          if (!liveClients().length) {\n            /* The last client is gone'), j = src.indexOf('          if (doc.unsplit) return;', i);
+  const i = src.indexOf('          if (!liveClients().length) {\n            /* The last client is gone'), j = src.indexOf('          if (doc.unsplit && !first) return;', i);
   assert.ok(i > 0 && j > i);
   const part = src.slice(i, j);
-  assert.ok(/if \(!rows\.length \|\| liveClients\(\)\.length\) return;/.test(part));       // nothing held, or a client again: nothing is touched
-  assert.ok(/setMode\(false, false\)/.test(part) && /k !== 'unsplit'/.test(part));
+  assert.ok(/if \(\(!rows\.length && !doc\.unsplit\) \|\| liveClients\(\)\.length\)/.test(part));       // nothing held and no choice stored, or a client again: nothing is touched
+  assert.ok(/setMode\(false, false\)/.test(part) && /if \(!holding && !registryDown && !liveClients\(\)\.length\) delete next\.unsplit;/.test(src));        // what it does is tried in tests/test_first_install.js
   console.log('last client release check passed');
 }
 
@@ -1795,7 +1795,7 @@ console.log('several-clients tests passed');
       return Promise.resolve({ ok: !j.__http, status: j.__http || 200, text: () => Promise.resolve(JSON.stringify(j)), json: () => Promise.resolve(JSON.parse(JSON.stringify(j))) });
     };
     const later = (fn, ms) => { const t = { fn, at: clock + (ms || 0), id: ++seq }; timers.push(t); return t.id; }, FakeDate = class extends Date { static now() { return clock; } };
-    new Function('require', 'document', 'window', 'fetch', 'navigator', 'setTimeout', 'clearTimeout', 'Date', 'CustomEvent', pj)((x, fn) => fn(), doc, { location: { pathname: '/en-US/app/aeternae_threat_hunting/aeternae_setup', port: '8000', protocol: 'http:' } }, fetch, {}, later, id => { timers = timers.filter(t => t.id !== id); }, FakeDate, class { constructor(t) { this.type = t; } });
+    new Function('require', 'document', 'window', 'fetch', 'navigator', 'setTimeout', 'clearTimeout', 'Date', 'CustomEvent', pj)((x, fn) => fn(), doc, { aethSetupScan: () => Promise.resolve({ text: 'Found data for 3 sources.', failed: false }), location: { pathname: '/en-US/app/aeternae_threat_hunting/aeternae_setup', port: '8000', protocol: 'http:' } }, fetch, {}, later, id => { timers = timers.filter(t => t.id !== id); }, FakeDate, class { constructor(t) { this.type = t; } });
     const quiet = () => new Promise(r => setImmediate(() => setImmediate(() => setImmediate(r))));
     // Runs until the clock has moved on by `ms`, or until until() holds.
     const run = async (ms, until) => { const end = clock + ms; for (;;) { await quiet(); if (until && until()) return; timers.sort((a, b) => a.at - b.at || a.id - b.id); if (!timers.length || timers[0].at > end) { clock = end; return; } const t = timers.shift(); clock = Math.max(clock, t.at); t.fn(); } };

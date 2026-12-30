@@ -29,8 +29,8 @@ Splunk collects logs. This app turns them into work a person can do:
 
 It is for people who defend something and have no budget for it: small organisations, schools, clubs, volunteers, home labs.
 
-> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 190 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without
-> data: install, Setup, every page, the packs. No other version was tried.** First community release, version 0.11.0. If you use it, on any version,
+> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 192 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy:
+> install, Setup, every page, the packs; up to build 190 without data, since build 191 with public practice data. No other version was tried.** First community release, version 0.11.0. If you use it, on any version,
 > please [open an issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) as soon as something is off, and also when it works.
 
 Everything else is said below as what it is: tried, checked on paper, or not tried. Who we are, the problem we are trying to solve, and how this was made (with a lot of AI, and we say so):
@@ -64,8 +64,8 @@ can be pointed at the folder ([more](docs/README.md#skills-the-same-knowledge-fo
 
 | | |
 |---|---|
-| Splunk Enterprise | Run on 9.0.0 (up to build 180) and on 10.9.0.3 (builds 183 to 189, a test copy without data). **The versions in between have not been tried**; see "Splunk 10" below. One server (search head and indexer in one); a search head cluster has not been tried. **Not for Splunk Cloud:** the app installs its detections into its own folders, which Splunk Cloud does not allow (`CHANGELOG.md`, build 186, lists this and the other places where the package departs from Splunk's rules for Cloud apps). |
-| Operating system | Windows (with Splunk 9.0.0, up to build 180) and Linux (with Splunk 10.9.0.3, builds 183 to 189: install, Setup, every page, the packs, without data). Builds 181 to 189 were not installed on Windows. |
+| Splunk Enterprise | Run on 9.0.0 (up to build 180) and on 10.9.0.3 (builds 183 to 192, a test copy). **The versions in between have not been tried**; see "Splunk 10" below. One server (search head and indexer in one); a search head cluster has not been tried. **Not for Splunk Cloud:** the app installs its detections into its own folders, which Splunk Cloud does not allow (`CHANGELOG.md`, build 186, lists this and the other places where the package departs from Splunk's rules for Cloud apps). |
+| Operating system | Windows (with Splunk 9.0.0, up to build 180) and Linux (with Splunk 10.9.0.3, builds 183 to 192: install, Setup, every page, the packs). Builds 181 to 192 were not installed on Windows. |
 | The KV store | Has to run (it does unless somebody switched it off). |
 | Logs | Best with Windows event logs and Sysmon, which most detections read. `sysmon/` has scripts that install Microsoft's Sysmon with a fitting configuration. |
 | Rights | You install and set up as a Splunk admin. |
@@ -102,8 +102,9 @@ The short way is here; the long one, with every step and what to do when it goes
 4. **Open the app.** It opens on **Setup**. Press **Set everything up and check it**: it looks for your logs, switches on
    the detections that can read them, installs the packs that come with the app and compares the result with what this version
    should look like. This can take several minutes; the page says what it is doing.
-5. **Say who works the queue**: **Setup > Access**, choose the roles, press **Save access**. On your own, `admin` is enough.
-6. **Press Finish setup**, at the foot of Setup. Nothing else marks the app as set up, and it opens the Command center.
+5. **Say who works the queue**: **Setup > Access**, choose the roles, press **Save access** and wait until the line under it says "Saved".
+   On your own, `admin` is enough.
+6. **Press Finish setup and open the Command center**: **Setup > Data**, beside **Scan again**. Nothing else marks the app as set up.
 
 To remove it: `splunk remove app aeternae_threat_hunting` on the command line, or delete the folder
 `etc/apps/aeternae_threat_hunting`; then restart. Its indexes
@@ -194,8 +195,8 @@ Nothing is ever sent to Aeternae Research.
 
 ## Splunk 10
 
-Builds 183 to 190 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy without data: install, Setup, every page, the
-packs. Checked apart from that, without a Splunk: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
+Builds 183 to 192 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy: install, Setup, every page, the packs; up to
+build 190 without data, since build 191 with public practice data. Checked apart from that, without a Splunk: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
 (Splunk 9.0 brings 3.7, Splunk 10 3.9, and since [10.9](https://help.splunk.com/en/splunk-enterprise/get-started/install-and-upgrade/10.9/upgrade-or-migrate-splunk-enterprise/about-upgrading-to-10.9-read-this-first)
 apps run on 3.13); all pages are version 1.1 (jQuery 3); there are no Node.js, CherryPy or Mako parts. The Command center and
 Engine health reload themselves, for which 10.4 and newer want the capability `auto_refresh_dashboards` for users who are not admins. Try

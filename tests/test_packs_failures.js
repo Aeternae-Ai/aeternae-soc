@@ -75,6 +75,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
     };
     const later = (fn, ms) => { const t = { fn, at: clock + (ms || 0), id: ++seq }; timers.push(t); return t.id; }, FakeDate = class extends Date { static now() { return clock; } };
     const win = { location: { pathname: '/en-US/app/aeternae_threat_hunting/aeternae_setup', port: '8000', protocol: 'http:' } };
+    win.aethSetupScan = () => Promise.resolve(w.data || { text: 'Found data for 3 sources.', failed: false });          // what setup_token.js offers the guided run; both scripts in one page: tests/test_first_install.js
     new Function('require', 'document', 'window', 'fetch', 'navigator', 'setTimeout', 'clearTimeout', 'Date', 'CustomEvent', pj)((x, fn) => fn(), doc, win, fetch, {}, later, id => { timers = timers.filter(t => t.id !== id); }, FakeDate, class { constructor(t) { this.type = t; } });
     const quiet = () => new Promise(r => setImmediate(() => setImmediate(() => setImmediate(r))));
     // Runs until the clock has moved on by `ms`, or until until() holds.
@@ -291,11 +292,11 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
     // rewrites the sources and then the mode. When the first of those two steps has begun, "Not changed" would be untrue.
     { t = await ready({ packs: [rec('p_one', '2')], on: (u, m) => m === 'GET' && /saved\/searches\?/.test(u) ? { entry: [{ name: 'AETHP p_one 001 - x' }] } : m === 'POST' && /saved\/searches\//.test(u) ? { __http: 503 } : null });
       t.press('Switch off'); await t.run(3000);
-      assert.ok(/Not changed completely: /.test(text(t)) && /Press the switch again/.test(text(t)), text(t)); }
+      assert.ok(/Not switched off completely: /.test(text(t)) && /while it says on, press Switch off again/.test(text(t)), text(t)); }
     { const mac = { entry: [{ name: 'aeth_ls_windows_security', acl: { app: 'aeternae_threat_hunting' }, content: { definition: 'index=wineventlog sourcetype="WinEventLog:Security"' } }] };
       t = await ready({ forms: 1, on: (u, m) => /configs\/conf-macros\?/.test(u) ? mac : m === 'POST' && /configs\/conf-macros\//.test(u) ? { __http: 503 } : null });
       t.press('Switch "Work alongside" on'); await t.run(3000);
-      assert.ok(/Not changed completely: /.test(t.text('aeth-addons')) && /rewrites every one of them/.test(t.text('aeth-addons')), t.text('aeth-addons')); }
+      assert.ok(/Not switched on completely: /.test(t.text('aeth-addons')) && /press it again: it does the rest\..* Work alongside is off: /.test(t.text('aeth-addons')), t.text('aeth-addons')); }
     // the report of the last run: not readable is not "there is none", and it comes right by itself
     down = true; t = page({ here: true, on: u => /aeth_settings\/first_run/.test(u) && (down ? BUSY : { _key: 'first_run', when: 'yesterday', manifest: '{}', rows: '[{"what":"App","state":"ok","text":"Fine."}]' }) }); await t.run(3000); assert.ok(/The report of the last run could not be read: [^]*looks again by itself/.test(t.text('aeth-firstrun')), t.text('aeth-firstrun')); down = false; await t.run(9000); assert.ok(/Checked yesterday/.test(t.text('aeth-firstrun')) && !/could not be read/.test(t.text('aeth-firstrun')));
     // its answer comes only after a new run has made its own report: that one stays, whether the late answer is good or bad

@@ -33,9 +33,9 @@ assert re.search(r"keydown[\s\S]{0,200}e\.ctrlKey \|\| e\.altKey \|\| e\.metaKey
 assert dash.count('requestPermission') == 1 and "notify.addEventListener('click'" in dash
 assert "chips[s].b.textContent = '–'" in dash and "classList.add('ae-new')" in dash and '.ae-chip.ae-new{' in rd('appserver', 'static', 'dashboard.css')
 # the 21 unsplittable detections hold themselves once, and never against the admin's choice
-assert "next.unsplit = holding ? 'hold' : 'run';" in setup and "          if (doc.unsplit) return;\n" in setup and "if (doc.unsplit || !liveClients().length) return;" in setup    # build 116: no client left is its own branch (held ones are released); auto-hold still needs a client and no saved choice
+assert "next.unsplit = holding ? 'hold' : 'run';" in setup and "          if (doc.unsplit && !first) return;\n" in setup and "if ((doc.unsplit && !first) || !liveClients().length) return;" in setup    # build 116: no client left is its own branch (held ones are released); auto-hold still needs a client and no saved choice
 # ... and with no saved choice a hold that stopped half way is finished (0.10.13): only a saved choice ends the automatic hold
-assert "if (automatic && (doc.unsplit || !liveClients().length)) return false;" in setup and "rows.length || doc.unsplit" not in setup
+assert "if (automatic && (doc.unsplit && automatic !== 'first' || !liveClients().length)) return false;" in setup and "rows.length || doc.unsplit" not in setup
 assert "if (name.length > 60) return skip('the client name is longer than 60 characters');" in setup
 # shipped configuration
 col, tr, nav = rd('default', 'collections.conf'), rd('default', 'transforms.conf'), rd('default', 'data', 'ui', 'nav', 'default.xml')

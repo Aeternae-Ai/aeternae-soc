@@ -40,8 +40,10 @@ The ticket system is chosen on the Setup page:
 issue and an email. If the email fails the ticket is still created and the page says why.
 
 Ticket actions run on the server in `bin/aeth_ticket.py` (`| aethticket action=create|comment|close|sync alert_id=…`), so
-tokens stay in Splunk's credential store (realm `aeth_ticket`). To add ServiceNow, TheHive or anything else, add a
-`Provider` subclass with `create`, `comment` and `status` in that file and list it in `PROVIDERS`.
+tokens stay in Splunk's credential store (realm `aeth_ticket`). ServiceNow, Zendesk, GitHub Issues, GitLab Issues and five
+more are there as descriptions, not run against the real service yet. To add another one, paste its description, a few lines
+of JSON, under Setup > Tickets > "Add another ticket system"; `TICKETS.md` in the repository has the format. Only a system
+that a description cannot express needs code: a `Provider` subclass in that file, listed in `PROVIDERS`.
 
 From the Search app: the field menu next to a host, user or address offers "AETH: investigate", "AETH: OSINT" and
 "AETH: alerts mentioning". Any search can feed the queue: `... | \`aeth_to_queue("My finding", high)\``.
@@ -331,7 +333,7 @@ and its confidence floor cannot be set below 50.
 
 ## Requirements
 
-- Splunk Enterprise. Builds 183 to 190 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
+- Splunk Enterprise. Builds 183 to 192 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
   first-run report in Setup says which of the two yours is. Windows event logs in classic format in index `wineventlog`;
   Sysmon as XML.
 - The app brings its own indexes: `aeternae` (status of the threat lists, and the Okta System Log when that is set up) and
