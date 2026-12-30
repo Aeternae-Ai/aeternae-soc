@@ -530,12 +530,16 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         if (busy || chain || window.aethSetupFinishing) return;
         busy = true; sw.disabled = true; var begun = false, word = p.off ? 'on' : 'off', was = p.off ? 'off' : 'on';
         asIsNow(p).then(function (now) { return setOff(now, !p.off, function () { begun = true; }); }).then(function () { say((p.off ? 'Switched on: ' : 'Switched off: ') + p.name + '.', 'ok'); })
-          .catch(function (e) {
-            var text = e.message.replace(/\.$/, '');
-            say(!begun ? 'Not changed: ' + text + '. Nothing was changed.'
-              // The row is read again after this. Its record is written last, so it says "off" only when every search was; and the button then does the opposite, so it is not simply "press again".
-              : 'Not switched ' + word + ' completely: ' + text + '. Some searches of ' + p.name + ' may be ' + word + ' already. Look at its row below: while it says ' + was + ', press Switch ' + word + ' again, which goes over all of them. If it says ' + word + ', all of them are, and only the last answer was lost.', 'err');
-          }).then(function () { busy = false; return load(); });
+          .then(null, function (e) { return String(e.message || 'no answer').replace(/\.$/, ''); }).then(function (bad) {
+            var half = 'Not switched ' + word + ' completely: ' + bad + '. Some searches of ' + p.name + ' may be ' + word + ' already';
+            if (bad) say(!begun ? 'Not changed: ' + bad + '. Nothing was changed.' : half + '. When the list is here again and its row still says ' + was + ', press Switch ' + word + ' again: it goes over all of them.', 'err');
+            busy = false;
+            return load().then(function () {
+              // The pack's record is written last, after every search was: the list, read anew, says which of the two it was.
+              var now = bad && begun && haveRead && have.filter(function (x) { return x._key === p._key; })[0];
+              if (now) say(!!now.off === !p.off ? 'Switched ' + word + ': ' + p.name + '. Only the last answer of Splunk was lost (' + bad + ').' : half + ': press Switch ' + word + ' again, it goes over all of them.', !!now.off === !p.off ? 'ok' : 'err');
+            });
+          });
       });
       del.addEventListener('click', function () {
         if (busy || chain || window.aethSetupFinishing) return;
@@ -880,13 +884,17 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         setAlongside(!st.alongside, function () { begun = true; }).then(function (n) { busy = false; return drawAddons().then(function () { var m2 = ab.querySelector('.aeth-status'); if (m2) { m2.className = 'aeth-status ok'; m2.textContent = (st.alongside ? 'Off: ' : 'On: ') + n + (n === 1 ? ' source' : ' sources') + ' rewritten. ' + m2.textContent; } }); })
           .catch(function (e) {
             busy = false; b.disabled = false;
-            var text = !begun ? 'Not changed: ' + e.message + '.'
-              : 'Not switched ' + word + ' completely: ' + e.message + '. Some Windows sources may have been rewritten already. While the button says Switch "Work alongside" ' + word + ', press it again: it does the rest. If it does not say so any more, all of them were, and only the last answer was lost.';
-            if (!begun) { msg.className = 'aeth-status err'; msg.textContent = text; return null; }
-            /* A source may already have been rewritten: draw the table again so it shows the mode as it is, then say so on the fresh row. */
-            return drawAddons().then(function () { var m2 = ab.querySelector('.aeth-status'); if (m2) { m2.className = 'aeth-status err'; m2.textContent = text + ' ' + m2.textContent; } else ab.appendChild(el('p', { 'class': 'aeth-status err', text: text })); });
+            if (!begun) { msg.className = 'aeth-status err'; msg.textContent = 'Not changed: ' + e.message + '.'; return null; }
+            // A source may have been rewritten already. The mode is written last, after every source was: read anew, it says which of the two it was. Without it only that much is said.
+            var half = 'Not switched ' + word + ' completely: ' + e.message + '. Some Windows sources may have been rewritten already';
+            return drawAddons().then(function (now) {
+              var m2 = ab.querySelector('.aeth-status'), done = now && now.alongside === !st.alongside;
+              if (now && m2) { m2.className = 'aeth-status ' + (done ? 'ok' : 'err'); m2.textContent = (done ? 'Switched ' + word + '. Only the last answer of Splunk was lost (' + e.message + '). ' : half + ': press the button again, it does the rest. ') + m2.textContent; }
+              else ab.appendChild(el('p', { 'class': 'aeth-status err', text: half + ', and how it stands now could not be read. When the table is here again and its button still says Switch "Work alongside" ' + word + ', press it: it does the rest.' }));
+            });
           }); });
       ab.appendChild(el('div', { 'class': 'aeth-acc-row' }, [b, msg]));
+      return st;
     }).catch(function (e) { ab.textContent = 'Could not read the add-ons: ' + why(e, e.store) + relook('addons', e, n || 0, drawAddons, ab); });
   }
   drawAddons();

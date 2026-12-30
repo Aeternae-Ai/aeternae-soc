@@ -1284,7 +1284,7 @@ console.log('several-clients tests passed');
 
 // build 115: with the last client removed, the detections Setup held "while clients exist" are switched back on
 {
-  const i = src.indexOf('          if (!liveClients().length) {\n            /* The last client is gone'), j = src.indexOf('          if (doc.unsplit && !first) return;', i);
+  const i = src.indexOf('          if (!liveClients().length) {\n            /* The last client is gone'), j = src.indexOf('          if (doc.unsplit && !firstOne) return;', i);
   assert.ok(i > 0 && j > i);
   const part = src.slice(i, j);
   assert.ok(/if \(\(!rows\.length && !doc\.unsplit\) \|\| liveClients\(\)\.length\)/.test(part));       // nothing held and no choice stored, or a client again: nothing is touched

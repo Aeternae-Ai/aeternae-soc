@@ -55,16 +55,48 @@ for name in MINE:
 
 # A tile has a value even when nothing is there yet. In Splunk a "stats" without "by" keeps its one row on empty input only when it
 # counts (count, dc); with nothing but sum() or median() there is no row at all, and the tile stays blank instead of saying 0 or "no
-# data yet". Measured on Splunk Enterprise 10.9.0.3, 30 December 2026.
+# data yet" (measured on Splunk Enterprise 10.9.0.3, 30 December 2026). The row alone is not enough: what is shown has to be such a
+# count itself, or an eval has to put something in place of the missing sum. blank() follows the search to its end and says what is wrong.
+def pipes(q):          # the commands of a search; what stands in quotes, in brackets or in a subsearch is not a pipe
+    out, depth, quoted, cur = [], 0, False, ""
+    for c in q:
+        if c == '"': quoted = not quoted
+        elif not quoted and c in "([": depth += 1
+        elif not quoted and c in ")]": depth -= 1
+        if c == "|" and not quoted and not depth: out.append(cur.strip()); cur = ""
+        else: cur += c
+    return [x for x in out + [cur.strip()] if x]
+def blank(q):
+    cmds = pipes(q); at = [i for i, c in enumerate(cmds) if re.match(r"(stats|tstats|timechart|chart|top|rare|eventstats)\b", c)]
+    if not at or not re.match(r"(stats|tstats)\b", cmds[at[-1]]): return "its number does not come from stats"
+    last = re.sub(r"\bwhere\b.*", "", cmds[at[-1]]) if cmds[at[-1]].startswith("tstats") else cmds[at[-1]]
+    if re.search(r"\bby\b", re.sub(r"\([^()]*\)", "", last)): return "it has a row for each group, and none without one"
+    bare = last
+    while re.search(r"\([^()]*\)", bare): bare = re.sub(r"\([^()]*\)", "", bare)          # what stands in brackets is what is added up: sum(count) does not count
+    parts = re.findall(r"\b(\w+)(?:\s+as\s+(\w+))?", re.sub(r"^(stats|tstats)\s*", "", bare)); fields = [(b or a, a) for a, b in parts]
+    if not any(f in ("count", "dc") for _, f in fields): return "stats without a count has no row on empty input"
+    sure, shown = {n for n, f in fields if f in ("count", "dc")}, fields[0][0]
+    for c in cmds[at[-1] + 1:]:
+        if re.match(r"fields\s+\w+$", c): shown = c.split()[1]
+        elif re.match(r"eval\b", c):
+            for name, value in re.findall(r"(\w+)\s*=\s*((?:\"[^\"]*\"|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|[^,(\"])+)", c[4:]):
+                used = set(re.findall(r"\b[a-z_]\w*\b(?!\s*\()", re.sub(r"\"[^\"]*\"", "", value)))
+                if re.search(r"\b(coalesce|isnull|isnum|isnotnull)\(", value) or used <= sure | {"null", "true"}: sure.add(name)
+                else: sure.discard(name)
+        else: return "it goes on with '%s' after the count" % c.split()[0]
+    return "" if shown in sure else "'%s' is empty while there is nothing to add up" % shown
+for bad in ("| x | stats sum(count) as n", "| x | stats count as rows sum(count) as n | fields n", "| x | stats median(h) as h count as n | fields h", "| x | stats count as n | where n>0", "| x | stats count | timechart count",
+            "| x | stats count by a", "| x | stats count as rows sum(a) as n | eval n=round(n,1) | fields n", "| x | stats sum(count) as n | eval n=coalesce(n,0)"):
+    assert blank(bad), "this one would be blank: " + bad
+for good in ("| x | stats count", "| x | stats dc(a) as n", "| x | stats count as rows sum(a) as n | eval n=coalesce(n,0) | fields n", "| tstats count where index=a by_x=1"):
+    assert not blank(good), (good, blank(good))
+seen = 0
 for name, root in views.items():
+    base = {s.get("id"): s.findtext("query") or "" for s in root.iter("search") if s.get("id")}
     for s in root.iter("single"):
-        q = " ".join("".join(e.itertext()) for e in s.iter("query"))
-        last = [c for c in re.split(r"\|\s*(?=(?:stats|tstats|timechart)\b)", q) if re.match(r"(stats|tstats)\b", c)]
-        assert last, (name, "a tile whose number is not counted by stats: look at it by hand", q[:120])
-        head = whole = last[-1].split("|")[0]
-        while "(" in head and re.search(r"\([^()]*\)", head):          # what stands in brackets is what is added up: sum(count) does not count
-            head = re.sub(r"\([^()]*\)", "", head)
-        assert re.search(r"\b(count|dc)\b", re.sub(r"\bas \S+", "", head)) and not re.search(r"\bby\b", head), "%s: this tile is blank while there is nothing to add up: %s" % (name, whole.strip())
+        se = s.find("search"); q = (base[se.get("base")] + " " if se.get("base") else "") + "".join(se.find("query").itertext()); seen += 1
+        assert not blank(q), "%s, %s: %s: %s" % (name, s.findtext("title") or [o.text for o in s.findall("option") if o.get("name") == "underLabel"], blank(q), pipes(q)[-3:])
+assert seen >= 38, seen
 
 # one time format: 12-24 00:22, or 2026-12-24 00:22 where the year matters. The US form also sorted wrongly across a year.
 hand = reports[:reports.index("# BEGIN AETH GENERATED")]

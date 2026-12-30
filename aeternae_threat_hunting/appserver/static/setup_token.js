@@ -722,6 +722,14 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'output_mode=json', { method: method, credentials: 'include',
       headers: { 'X-Splunk-Form-Key': key(), 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': type || 'application/json' }, body: body });
   }
+  var request = call;                    // the Access block has a call of its own, with a time limit
+  // The promise p, or an error when nothing came within that many seconds. Splunk Web ends what splunkd does not answer after half a minute, so this is for a line that is dead.
+  function inTime(p, seconds) {
+    return new Promise(function (done, fail) {
+      var clock = window.setTimeout(function () { fail(window.aethFail('no answer in ' + seconds + ' seconds', 0)); }, seconds * 1000);
+      p.then(function (v) { window.clearTimeout(clock); done(v); }, function (e) { window.clearTimeout(clock); fail(e); });
+    });
+  }
   function form(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }
   function search(spl, earliest) {
     return call('POST', raw + '/search/jobs', form({ exec_mode: 'oneshot', count: 0, max_time: 240, earliest_time: earliest || '0', latest_time: 'now', search: spl }), 'application/x-www-form-urlencoded')
@@ -1286,8 +1294,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   /* What writes the access lists, the held detections or the access record goes one after the other: Save access, Apply, and what follows a save of the clients.
      accessWork is the last of them and always resolves; Finish waits for it. trouble: what the last try of each kind left undone, until a later one of the same kind has done it. */
   var accessWork = Promise.resolve(), trouble = { lock: '', hold: '' }, passed = '';
+  // firstOne: the first client was written from this page and the detections it would mix are not held yet. forgetChoice: set by the Access block.
+  var firstOne = false, forgetChoice = null;
   function inTurn(job) { var mine = accessWork.then(job); accessWork = mine.then(null, function () { /* told by whoever asked for it */ }); return mine; }
-  function leftUndone(kind, text) { trouble[kind] = text || ''; if (!text) passed = ''; }
+  function leftUndone(kind, text) { if (!text && trouble[kind]) passed = ''; trouble[kind] = text || ''; }
   function undone() { return [trouble.lock, trouble.hold].filter(Boolean).join(' '); }
   // Finish is at work and about to leave the page: a save that starts now would be cut off in the middle. Says so and answers true.
   function leaving(tell) { if (window.aethSetupFinishing) tell('Not started: Finish setup is at work and opens the Command center in a moment.', 'err'); return !!window.aethSetupFinishing; }
@@ -1309,13 +1319,18 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       return Promise.reject(stop('Clients were not saved: fix the ' + (chk.errors.length === 1 ? 'problem' : chk.errors.length + ' problems') + ' listed in the Clients section first.'));
     }
     // no client was in the registry before this save: a choice of Hold or Run that is stored from then was made without clients and does not count
-    var first = !opt.migrate && !storedRecords().some(function (rec) { return !clientRemoved(rec); }), done = null;
+    var first = !opt.migrate && live.length && !storedRecords().some(function (rec) { return !clientRemoved(rec); }), done = null;
     // clients this save removes: their Splunk role is not Setup's to delete, so the admin is told it is still there
     var gone = tomb.filter(function (c) { return clientDirty(c) && c.orig && !clientRemoved(c.orig); });
     var goneNote = removedRoleNote(gone);
     cu.save.disabled = true; sayClients('Saving clients…', '');
     savingClients = (opt.migrate ? Promise.resolve([]) : evidenceTrouble(dirty)).then(function (bad) {
       if (bad.length) { showProblems({ errors: bad, warnings: chk.warnings }); throw stop('Not saved: ' + bad.length + (bad.length === 1 ? ' problem' : ' problems') + ' to fix first.'); }
+      if (!first) return;
+      firstOne = true;
+      // That choice goes before the client is written. Whatever is cut off after this, no "Run" is left that nobody gave for this client.
+      return forgetChoice && forgetChoice().then(null, function (e) { throw stop('No client was saved: the choice of Hold or Run from before there were clients could not be cleared (' + e.message + '). Press Save clients to try again.'); });
+    }).then(function () {
       return dirty.length ? writeClients(dirty) : { jobs: 0, wrote: 0, failed: [], written: [], indexes: [] };
     }).then(function (w) {
       var lost = w.failed.length ? w.failed.slice(0, 10).join(', ') + (w.failed.length > 10 ? ' and ' + (w.failed.length - 10) + ' more' : '') : '';
@@ -1350,7 +1365,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     }).then(function () {        // the lock, the clients' macros and the held detections follow. "Saved" is said when they are through, because a page closed on it would cut them off; what of it failed is said too, but the clients are saved all the same
       if (!afterClientsSaved) return '';
       sayClients('The clients are saved. Bringing the access lists up to date with them…', '');
-      return afterClientsSaved(first);
+      return afterClientsSaved();
     }).then(function (left) {
         savingClients = null; cu.save.disabled = false; drawClients();
         sayClients(done.text + (left ? ' Under Access: ' + left : ''), left ? 'err' : done.cls); document.dispatchEvent(new CustomEvent('aeth-clients-saved'));
@@ -2611,7 +2626,13 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var todo = pending();
     if (!todo.length) { if (!auto) { var kept = rows.filter(function (r) { return r.byHand && r.found.length; }).length; say('Everything that was found is already on.' + (kept ? ' ' + kept + ' switched off by hand ' + (kept === 1 ? 'stays' : 'stay') + ' off.' : ''), 'ok'); } return Promise.resolve(true); }
     say('Switching on ' + todo.length + (todo.length === 1 ? ' source…' : ' sources…'), '');
-    switching = todo.reduce(function (p, r) { return p.then(function () { return setMacro(r.macro, r.proposed); }); }, Promise.resolve()).then(function () { autoDone = true; scan(); return looked; })
+    // One after the other, each looked up when its turn comes: a scan that was pressed meanwhile may have found the data in another index.
+    var tried = {};
+    function next() {
+      var r = pending().filter(function (x) { return !tried[x.macro + ' ' + x.proposed]; })[0]; if (!r) return Promise.resolve();
+      tried[r.macro + ' ' + r.proposed] = true; return setMacro(r.macro, r.proposed).then(next);
+    }
+    switching = next().then(function () { autoDone = true; scan(); return looked; })
       .catch(function (er) { say(er.message, 'err'); return false; });
     return switching;
   }
@@ -2882,6 +2903,12 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       Promise.resolve(clientsReady).then(byClients, byClients);
     } }).then(function () { return true; }, function () { accessState = 'unread'; return false; }); }
     readAccess();
+    // Save access, Apply, a save of the clients and Finish wait for each other: one request here that never gets an answer would hold up all of them. A minute without one is an error, the body of the answer included.
+    function call(method, url, body, type) {
+      return inTime(request(method, url, body, type), 60).then(function (r) {
+        ['json', 'text'].forEach(function (k) { var read = r[k]; r[k] = function () { return inTime(read.call(r), 60); }; }); return r;
+      });
+    }
     // What went wrong stands under the block, and Finish asks for it before it leaves the page.
     function notSaved(text) { say3(text, 'err'); leftUndone('lock', text); }
     save.addEventListener('click', function () {
@@ -2912,10 +2939,17 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         .then(function () { save.disabled = lock.disabled = false; return true; });
       return accessReady;
     }
-    // The clients were saved: with the lock on, the roles they name are let in and the ones no longer named are left out. first: no client was there before.
+    // Before the very first client is written. When the settings are not read yet nothing is known to clear; followClients goes by firstOne then.
+    forgetChoice = function () { return inTurn(function () {
+      if (!accessLoaded || !doc.unsplit) return;
+      var next = {};
+      Object.keys(doc).forEach(function (k) { if (k.charAt(0) !== '_' && k !== 'unsplit') next[k] = doc[k]; });
+      return call('POST', KV + '/access', JSON.stringify(next)).then(function (r) { ok(r, 'settings'); doc = next; });
+    }); };
+    // The clients were saved: with the lock on, the roles they name are let in and the ones no longer named are left out.
     // Resolves to what could not be done, in words, or to nothing. It waits its turn, so it goes by the roles and the choice that a Save access or an Apply before it has left.
-    afterClientsSaved = function (first) { return inTurn(function () { return followClients(first); }); };
-    function followClients(first) {
+    afterClientsSaved = function () { return inTurn(followClients); };
+    function followClients() {
       var soc = doc.soc_roles || roles.value, want = locked ? lockReaders(soc, liveClients()) : ['*'];        // locked or not, the roles the clients name must be able to write
       /* Never from a state that was not read: "not locked" would be a guess, and acting on it would open the queue to every role. */
       return (accessLoaded ? Promise.all([readers(), call('GET', CONF + 'aeth_alerts').then(function (r) { return ok(r, 'aeth_alerts').json(); })]) : Promise.reject(new Error('the access settings are not read'))).then(function (res) {
@@ -2934,10 +2968,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
                run again, and the choice is forgotten so that the next first client holds them again. Until this build they
                stayed switched off for everyone with no client left. Nothing held and no choice stored: nothing is touched. */
             return Promise.all([accessReady, modeReady]).then(function (ready) {
-              if (!ready[0] || !ready[1]) throw asIs('No client is left, but whether detections are still held is not known: ' + (ready[0] ? 'their list' : 'the access settings') + ' could not be read. Press Read again, then choose Run and press Apply.');
+              if (!ready[0] || !ready[1]) throw asIs('No client is left, but whether detections are still held is not known: ' + (ready[0] ? 'their list' : 'the access settings') + ' could not be read. Press Read again beside "Unsplittable detections", then choose Run and press Apply.');
               if (applyMode.disabled || liveClients().length) return;
               return held().then(function (rows) {
-                if ((!rows.length && !doc.unsplit) || liveClients().length) { if (!rows.length) leftUndone('hold'); return; }
+                if ((!rows.length && !doc.unsplit) || liveClients().length) { if (!rows.length) { firstOne = false; leftUndone('hold'); } return; }
                 return setMode(false, false).then(function () {        // with no client left it forgets the choice as well
                   if (rows.length) say3((lockError ? lockError + ' ' : '') + 'No client is left: the ' + rows.length + ' detections Setup held are switched back on.', lockError ? 'err' : 'ok');
                 });
@@ -2946,17 +2980,17 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
               notDone(e.asIs ? e.message : 'No client is left, but the held detections could not be switched back on (' + e.message + '). Choose Run and press Apply.');
             });
           }
-          if (doc.unsplit && !first) return;
+          if (doc.unsplit && !firstOne) return;
           return Promise.all([accessReady, modeReady]).then(function (ready) {
-            if (!ready[0]) throw new Error('Could not read the access settings');
-            if ((doc.unsplit && !first) || !liveClients().length) return;
-            if (!ready[1]) throw new Error('Could not read the list of detections');
+            if (!ready[0]) throw asIs('Could not finish holding the detections: the access settings could not be read. Press Read again, then choose Hold and press Apply.');
+            if ((doc.unsplit && !firstOne) || !liveClients().length) return;
+            if (!ready[1]) throw asIs('Could not finish holding the detections: their list could not be read. Press Read again beside "Unsplittable detections", then choose Hold and press Apply.');
             if (applyMode.disabled) return;
-            return setMode(true, first ? 'first' : true).then(function (changed) {
+            return setMode(true, firstOne ? 'first' : true).then(function (changed) {
               if (changed) say3((lockError ? lockError + ' ' : '') + 'Held the detections that cannot be split per client (they would mix clients). Choose Run below to switch them back on.', lockError ? 'err' : 'ok');
             });
           }).catch(function (e) {
-            notDone('Could not finish holding the detections: ' + e.message + '. Choose Hold and press Apply.');
+            notDone(e.asIs ? e.message : 'Could not finish holding the detections: ' + e.message + '. Choose Hold and press Apply.');
           });
         }).then(undone);
     }
@@ -3207,7 +3241,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     // the detections the build could not split per client; "held" ones are switched off for everyone by this page (by = setup:unsplit)
     function held() { return call('GET', DATA + 'aeth_rule_state?query=' + encodeURIComponent(JSON.stringify({ by: 'setup:unsplit' }))).then(function (r) { return ok(r, 'Could not read the held detections').json(); }).then(function (rows) { if (!Array.isArray(rows)) throw new Error('Could not read the held detections'); return rows; }); }
     applyMode.disabled = true;
-    function readMode() { modeReady = window.aethReadAgain(function () { return Promise.all([search('| inputlookup aeth_unsplittable.csv | table rule_id', '-1m'), held()]).then(function (res) { return Promise.resolve(accessReady).then(function (read) { return res.concat(read); }); }).then(function (res) {        // accessReady as it is by then: Read again under it may have been pressed meanwhile
+    function readMode() { modeReady = window.aethReadAgain(function () { return Promise.all([inTime(search('| inputlookup aeth_unsplittable.csv | table rule_id', '-1m'), 240), held()]).then(function (res) { return Promise.resolve(accessReady).then(function (read) { return res.concat(read); }); }).then(function (res) {        // accessReady as it is by then: Read again under it may have been pressed meanwhile
       if (!res[2]) { var e = window.aethFail('the access settings above are not read'); e.refused = true; throw e; }        // asking the rest again would not help: its button reads both
       return res;
     }); }, 'the held detections', function (t) { modeNote.textContent = ' ' + t; }, [mode], undefined, { line: modeNote, go: function () { if (accessState === 'unread') readAccess(); readMode(); } }).then(function (res) {
@@ -3218,19 +3252,28 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       /* Held with no client left (2026-12-29): the removal of the last client lets them run again, but only if the page stays open
          until that is done. A page closed straight after "Saved" left them switched off for everyone, with nothing to bring them back.
          Once the client list is read and holds none, Run is chosen and the line says why; nothing is written until Apply is pressed. */
-      if (res[1].length) heldForNobody();
+      heldOrNot();
       return true;
     }).catch(function (e) { if (!e.told) { modeNote.textContent = ' Could not read the list of detections. Press Read again.'; window.aethShut([mode]); window.aethReadButton(modeNote, readMode); } return false; }); }
-    // The client list may be read later than this, or only after "Read again" under it: looked at then as well. What is held is asked for anew, because it may have changed since.
-    function heldForNobody() {
-      function no() { return registryDown || liveClients().length || mode.value !== 'hold' || applyMode.disabled; }
-      Promise.resolve(clientsReady).then(function () { return no() ? [] : held(); }).then(function (rows) {
-        if (!rows.length || no()) return;
+    /* What a page that was closed too early, or a write that failed, has left. Looked at once the client list is read, also when that is only after "Read again" under it; what is held is asked for anew.
+       No client, and some are held: Run is chosen and the line says why. A client and no choice stored: the choice is stored when all are held, so holding them was not finished. Nothing is written until Apply is pressed. */
+    function heldOrNot() {
+      function known() { return !registryDown && !applyMode.disabled && !savingClients; }
+      function some() { return storedRecords().some(function (rec) { return !clientRemoved(rec); }); }
+      function no() { return !known() || (some() ? !!doc.unsplit : !!liveClients().length || mode.value !== 'hold'); }
+      Promise.resolve(clientsReady).then(function () { return savingClients; }).then(null, function () { /* told under the clients */ }).then(function () { return no() ? null : held(); }).then(function (rows) {
+        if (!rows || no()) return;
+        if (some()) {
+          mode.value = 'hold';
+          var text = rows.length + ' of the ' + ids.length + ' detections that cannot be split per client are held: holding them was not finished, and the others mix clients. Hold is chosen; press Apply, or choose Run to have them all run.';
+          modeNote.textContent = ' ' + text; leftUndone('hold', text); return;
+        }
+        if (!rows.length) return;
         mode.value = 'run';
         modeNote.textContent = ' ' + rows.length + (rows.length === 1 ? ' detection is' : ' detections are') + ' held, but no client is left: holding is for while clients exist. Run is chosen; press Apply to switch ' + (rows.length === 1 ? 'it' : 'them') + ' back on.';
       }).then(null, function () { /* not read: nothing is said about it here */ });
     }
-    document.addEventListener('aeth-clients-read', heldForNobody);
+    document.addEventListener('aeth-clients-read', heldOrNot);
     readMode();
     applyMode.addEventListener('click', function () {
       if (applyMode.disabled || leaving(function (t) { modeNote.textContent = ' ' + t; })) return;
@@ -3290,7 +3333,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
             if (r.status === 404) { next._key = 'access'; return call('POST', KV, JSON.stringify(next)); }
             return r;
           }).then(function (r) {
-            ok(r, 'Could not save the Hold or Run choice'); doc = next; leftUndone('hold');
+            ok(r, 'Could not save the Hold or Run choice'); doc = next; firstOne = false; leftUndone('hold');
             modeNote.textContent = holding ? ' Held: ' + n + ' detections are switched off for everyone (they are listed on the Tuning page). ' + skipped + ' already switched off by an analyst.' : n ? ' Running: ' + n + (n === 1 ? ' detection' : ' detections') + ' switched back on.' : ' They run: none was held.';
             return true;
           });
