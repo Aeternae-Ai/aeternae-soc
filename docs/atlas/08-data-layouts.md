@@ -88,6 +88,8 @@ means: client users reach it only through `/services/aeth/gate`, narrowed to the
 | ticket_ref      | s  | ticket ai      | the id later requests need, when it is not       |
 |                 |    |                | ticket_id                                        |
 | ticket_project  | s  | ticket ai      | Jira project                                     |
+| ticket_proof    | s  | ticket ai      | signature: this app opened this ticket for this  |
+|                 |    |                | alert and client. The gate asks for it           |
 | ticket_pending  | t  | ticket         | claim while a ticket is being made               |
 | ai_verdict      | s  | ai             | true_positive false_positive benign needs_human  |
 | ai_confidence   | n  | ai             | 0..100                                           |
@@ -525,14 +527,29 @@ is no JSON object is wrapped as `{"raw": ...}`. After 5 failed tries an event is
 | `detections[].severity` | critical high medium low | parked, not stored |
 | `detections[].mitre` | list or text of T1234 or T1234.567 | parked |
 | `detections[].source` | a key of sources; then the search is only what follows the source | parked |
-| `detections[].search` | 3..20000 characters; brackets and quotes balance; no command of the list below; without a source it starts with `index=`, a macro, a round bracket or a pipe | parked |
+| `detections[].search` | 3..20000 characters; brackets and quotes balance; only commands of the list below; without a source it starts with `index=`, a macro, a round bracket or a pipe | parked |
 | `detections[].tests` | 1..12 of `{name, expect, event}`, expect is true or false, event an object; not with a search that starts with a pipe | parked |
 
-Refused commands (`WRITES` in `static/aeth_packs.js` and `pipeline/aeth_pipeline/packs.py`): `delete outputlookup outputcsv collect mcollect meventcollect
-tscollect sendemail sendalert script run runshellscript dbxquery rest map loadjob`.
+Refused wherever they stand behind a pipe, inside quotes too (`WRITES` in `static/aeth_packs.js` and `pipeline/aeth_pipeline/packs.py`): `delete outputlookup outputcsv collect mcollect
+meventcollect tscollect sendemail sendalert script run runshellscript dbxquery rest map loadjob`. Allowed at all (`READS`, the same list in `aeth_packs.js`, `packs.py` and
+`tools/browser_validate.js`):
+
+```text
+search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex
+spath top rare lookup inputlookup tstats mstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv
+fillnull filldown convert iplocation makeresults join append appendcols appendpipe union foreach addtotals
+addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format return cluster
+rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict
+anomalies anomalousvalue anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge
+geostats timewrap selfjoin set diff fromjson tojson
+```
+
+`strange()` finds the words that stand where a command stands and are not in `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, an
+apostrophe holds nothing, a comment is nothing. Before a search is tried, `parsedProblem()` holds the answer of Splunk's parser against the same list: there every macro and every saved
+search is written out. No list of commands in the answer: not tried.
 
 The install then tries each detection on this Splunk (`checkOne()`, `testOne()`): it must parse, find nothing in one second of 1970, find at most 10
-results in 24 hours, and match exactly the test events marked `true`. What fails is parked with the reason. A file may be 8 MB at most.
+results in 24 hours, and match exactly the test events marked `true`. The search made from a test is read the same way first. What fails is parked with the reason. A file may be 8 MB at most.
 
 
 ### 4.15 Ticket system description
@@ -575,4 +592,4 @@ number that came from the other system cannot change where a request goes.
 
 [Contents](README.md) | [Back: 3. The command set](07-the-command-set.md) | [Next: 5. The gate](09-the-gate.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

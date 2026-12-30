@@ -107,6 +107,10 @@ should set these itself, row by row, use the names with `aeth_`:
 | `aeth_rule_id` | an id of its own, for mutes and exclusions | B.7 |
 | `aeth_spl` | the search behind the link **Rerun detection** on the alert | B.7 |
 
+These columns have to come from your search, not from the log. Splunk makes a field of every `name=value` and every JSON key in a line, so whoever can write a line could
+write these too. Since build 193 the queue therefore leaves such a column out of a row that is still an event (it has `_raw`) when the column's name stands in the text of that event. A row
+of `stats` or `table` is no event any more: there your search has made the columns.
+
 For example, high above 100 and medium below:
 
 ```spl
@@ -225,7 +229,7 @@ the next run opens a new one: that is why "every 4 hours" is a better choice her
 
 ### B.5 Testing without waiting
 
-**1. The button "Try it".** It runs the search once over the time of one run and shows one of these answers:
+**1. The button "Try it".** It runs the search once, from where a run begins up to now (a run on the schedule stops a minute earlier), and shows one of these answers:
 
 | Answer | Meaning |
 |---|---|
@@ -490,4 +494,4 @@ So let an admin own such alerts, or add them in Setup.
 
 [Contents](README.md) | [Back: A. Making and installing packs](09-making-and-installing-packs.md) | [Next: C. Clients](11-clients.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

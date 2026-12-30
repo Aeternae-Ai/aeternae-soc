@@ -1,6 +1,6 @@
 # The pack file, key by key
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ### A.3 The file format
 
@@ -74,13 +74,25 @@ A few of these texts deserve care, because an analyst reads them at three in the
 |---|---|
 | With a `source`, the search is only what comes after the source: `EventCode=4625 user="admin*"`. It must not begin with `\|`. | The app writes the source in front of it. |
 | Without a `source`, it is complete and begins with `index=`, a macro in backquotes, `(` or `\|`. | Otherwise Splunk would search nobody knows where. |
-| It must not use a command that changes, sends or starts something: `delete`, `outputlookup`, `outputcsv`, `collect`, `mcollect`, `meventcollect`, `tscollect`, `sendemail`, `sendalert`, `script`, `run`, `runshellscript`, `dbxquery`, `rest`, `map`, `loadjob`. | A pack is somebody else's file. It may look, and nothing else. |
+| It may use the commands that read, listed below, and no others. What a macro or a saved search in it holds counts as well: Splunk writes them out before the search is tried. | A pack is somebody else's file. It may look, and nothing else. |
 | Quotes and square brackets have to pair up. | The search stands between square brackets next to others. |
 | It should not set its own time, such as `earliest=-7d`. | The app gives every detection one hour. A time inside the search wins over that, also in the checks of the installation. |
 | Every row it returns is a finding. | There is no threshold after it. If one event is not enough, count and add a `where`. |
 
-The check for forbidden commands looks for a `|` that is followed by one of these words, also inside quotes. So `match(Image,"cmd|script")` is
-refused. Put that word first, `"(script|cmd)"`, and it passes.
+The commands a search of a pack may use (since build 193; before, it was a list of the forbidden ones):
+
+```text
+search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex
+spath top rare lookup inputlookup tstats mstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv
+fillnull filldown convert iplocation makeresults join append appendcols appendpipe union foreach addtotals
+addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format return cluster
+rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict
+anomalies anomalousvalue anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge
+geostats timewrap selfjoin set diff fromjson tojson
+```
+
+A few words are also looked for behind a `|` inside quotes: `delete`, `outputlookup`, `outputcsv`, `collect`, `sendemail`, `sendalert`, `script`, `run`, `dbxquery`, `rest`, `map`,
+`loadjob` and their relatives. So `match(Image,"cmd|script")` is refused. Put that word first, `"(script|cmd)"`, and it passes. The lookup `dnslookup` is refused, because it asks the network.
 
 #### Which columns of a result the queue understands
 

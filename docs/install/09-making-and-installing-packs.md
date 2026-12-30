@@ -437,13 +437,25 @@ A few of these texts deserve care, because an analyst reads them at three in the
 |---|---|
 | With a `source`, the search is only what comes after the source: `EventCode=4625 user="admin*"`. It must not begin with `\|`. | The app writes the source in front of it. |
 | Without a `source`, it is complete and begins with `index=`, a macro in backquotes, `(` or `\|`. | Otherwise Splunk would search nobody knows where. |
-| It must not use a command that changes, sends or starts something: `delete`, `outputlookup`, `outputcsv`, `collect`, `mcollect`, `meventcollect`, `tscollect`, `sendemail`, `sendalert`, `script`, `run`, `runshellscript`, `dbxquery`, `rest`, `map`, `loadjob`. | A pack is somebody else's file. It may look, and nothing else. |
+| It may use the commands that read, listed below, and no others. What a macro or a saved search in it holds counts as well: Splunk writes them out before the search is tried. | A pack is somebody else's file. It may look, and nothing else. |
 | Quotes and square brackets have to pair up. | The search stands between square brackets next to others. |
 | It should not set its own time, such as `earliest=-7d`. | The app gives every detection one hour. A time inside the search wins over that, also in the checks of the installation. |
 | Every row it returns is a finding. | There is no threshold after it. If one event is not enough, count and add a `where`. |
 
-The check for forbidden commands looks for a `|` that is followed by one of these words, also inside quotes. So `match(Image,"cmd|script")` is
-refused. Put that word first, `"(script|cmd)"`, and it passes.
+The commands a search of a pack may use (since build 193; before, it was a list of the forbidden ones):
+
+```text
+search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex
+spath top rare lookup inputlookup tstats mstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv
+fillnull filldown convert iplocation makeresults join append appendcols appendpipe union foreach addtotals
+addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format return cluster
+rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict
+anomalies anomalousvalue anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge
+geostats timewrap selfjoin set diff fromjson tojson
+```
+
+A few words are also looked for behind a `|` inside quotes: `delete`, `outputlookup`, `outputcsv`, `collect`, `sendemail`, `sendalert`, `script`, `run`, `dbxquery`, `rest`, `map`,
+`loadjob` and their relatives. So `match(Image,"cmd|script")` is refused. Put that word first, `"(script|cmd)"`, and it passes. The lookup `dnslookup` is refused, because it asks the network.
 
 
 #### Which columns of a result the queue understands
@@ -867,12 +879,15 @@ Then build the app with them. The commands run in the folder `pipeline/` and nee
 |---|---|
 | `fetch` | Downloads the public rule sets. Once. |
 | `convert` | Turns them and your rules into one list, `state/catalog.json`. |
-| `validate` | Tries every search that has no result yet on your Splunk: does it parse, is it silent without data, how often did it fire in the last 7 days, do its tests pass? The first time this takes about an hour. |
+| `validate` | Tries every search that has no result yet on your Splunk: does it parse, is it silent without data, how often did it fire in the last 7 days, do its tests pass? The first time this takes about an hour. A new rule of your own is not tested yet at this point: see below. |
 | `build` | Writes the detections into the app and packs it: `state/aeternae_threat_hunting.tgz`. |
 | `deploy` | Installs the package in the Splunk named in `config.toml`. |
 
 A rule of yours is live after the build only if it passed `validate`: its tests have to pass, and it may have fired at most 25 times in 7 days. The
 Detections page says why the others are not. Run `validate` before `build`: without its results every detection would be parked as "not validated", so `build` stops with an error when `state/validation.csv` is missing or empty.
+
+The tests of a new or changed rule reach Splunk through a lookup that `build` writes. So for rules of your own go round twice: `convert`, `validate`, `build`, then
+`validate --all` and `build` again. After the first round such a rule is parked as `not_tested`.
 
 > The next release of the app does not contain your rules. After an upgrade you have to build again. That is the main reason to prefer a pack.
 
@@ -1217,6 +1232,7 @@ The pack can be installed; this detection will not run.
 | mitre: technique ids like T1059 or T1059.001 | The name of a technique or tactic instead of its number. | |
 | search: 3 to 20,000 characters | | |
 | the search must only look: it may not delete, write, send or run anything (found "...") | One of the forbidden commands (A.3), or the same word after a `\|` inside quotes. | Take the command out. In a regular expression put that word first. |
+| the search must only look: ... is not one of the commands that a pack may use | A command that is not on the list in A.3, or `dnslookup`. | Take it out. A command of an add-on cannot be used in a pack: make an alert of your own from the search (B). |
 | the search has an unpaired [ ] or " | A bracket or a quote is missing. In JSON a quote inside the search is `\"`. | |
 | source "..." is not in this pack's sources | Misspelt, or the source is missing in the head. | |
 | a search that starts with \| cannot have a source | | Take `source` out, and let the search name its logs. |
@@ -1228,7 +1244,7 @@ The pack can be installed; this detection will not run.
 
 #### From this Splunk: parked during the installation
 
-These are explained in A.7: "Splunk does not accept the search: ...", "It fails when run: ...", "It finds something even where there is no data, so it
+These are explained in A.7: "Splunk does not accept the search: ...", "The search must only look: written out by Splunk it uses ...", "It fails when run: ...", "It finds something even where there is no data, so it
 would alert every hour.", "It fails on real data: ...", "Too noisy here: more than 10 results in the last 24 hours. Tune its search in the pack file,
 then update the pack.", "Its own test could not be run: ...", "Fails its own test: ...", "Too slow here: ...".
 
@@ -1283,4 +1299,4 @@ The reasons:
 
 [Contents](README.md) | [Back: Packs, alerts and clients](08-packs-alerts-and-clients.md) | [Next: B. An alert of your own](10-an-alert-of-your-own.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

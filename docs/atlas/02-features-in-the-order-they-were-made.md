@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-232 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 06:15:48 UTC** (December 29, 2026, 1:15:48 AM EST). This book was made from the source as it stood on **2026-12-30 05:10:22 UTC** (December 30, 2026, 12:10:22 AM EST).
+232 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 06:15:48 UTC** (December 29, 2026, 1:15:48 AM EST). This book was made from the source as it stood on **2026-12-30 08:18:30 UTC** (December 30, 2026, 3:18:30 AM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -377,11 +377,11 @@ The owners planned and directed the work and built it with AI tools. **As the ow
 | Model or tool on record | What it did |
 |---|---|
 | Claude (Anthropic) | Lead: wrote the code, checked what the others found, and is the author of the commits. |
-| ChatGPT Astra (OpenAI, gpt-6.3-astra) | Reviews of the code and documents, a bug hunt in four waves with several hundred agents, automatic fix passes, and the conversion of detection rules for two packs. |
+| ChatGPT Astra (OpenAI) | Reviews of the code and documents, a bug hunt in four waves with several hundred agents, automatic fix passes, and the conversion of detection rules for two packs. |
 | Claude Opus 5.6 and a swarm of Claude agents | This atlas and the installation manual: descriptions, chapters, diagrams, and the program that builds the books. |
 
 ---
 
 [Contents](README.md) | [Back: About this atlas](01-about-this-atlas.md) | [Next: Architecture](03-architecture.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

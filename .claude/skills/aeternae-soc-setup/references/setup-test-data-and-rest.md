@@ -1,6 +1,6 @@
 # Setup: test data, and what has no section
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ### 3.12 Test data (optional)
 
@@ -9,7 +9,7 @@ From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the 
 
 | Control | What happens |
 |---|---|
-| **Install test data** | Makes the index `aeth_attackdata` and starts. The first files come at once, then a batch every 10 minutes: 25 files or 300 MB. |
+| **Install test data** | Makes the index `aeth_attackdata` and starts. The first files come at once, then a run every 10 minutes. A run takes up to seven minutes and goes in steps of 25 files or 300 MB (a larger file is a step of its own). |
 | **Pause** | Stops after the file it is on. |
 | **Continue the install** | Goes on where it stopped. |
 | **It is already installed** | For an index that already holds everything from an earlier install. Asks once. |
@@ -53,7 +53,7 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 
 | Topic | How it is | How to change it |
 |---|---|---|
-| **Backup** | Every night at 3:17 all records of the app (not the logs, not the keys) go into one file in `$SPLUNK_HOME/var/aeternae_backup`. The last 14 are kept | Nothing to set. Copy the folder to another machine now and then |
+| **Backup** | Every night at 3:17 all records of the app (not the logs, not the keys, nor the two lists that only pass through: the answers of the lookup services and audit events that wait) go into one file in `$SPLUNK_HOME/var/aeternae_backup`. The last 14 are kept | Nothing to set. Copy the folder to another machine now and then |
 | **Overdue alerts** | On Triage an alert without an owner counts as overdue after: critical 15 minutes, high 1 hour, medium 4 hours, low 1 day | As admin, with your own minutes: the command below this table |
 | **Repeats** | The same detection for the same entity within 24 hours adds to the open alert. After it was closed, a new hit opens a new alert | Not meant to be changed |
 | **How long evidence is kept** | Index `aeth_audit`: two years | Settings > Indexes, or `frozenTimePeriodInSecs` in `local/indexes.conf` |

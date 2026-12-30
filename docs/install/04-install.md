@@ -19,7 +19,7 @@ If the numbers differ, delete the file and download it again. If they differ aga
 
 **The package without the detections.** Virus scanners take the text of a detection for the attack it describes, so there is also a package that comes without them, for
 Splunkbase and for sites where a scanner stands at the door (`...-without-detections.tar.gz`). It installs in the same way. Its detections are a file of their own, which Setup
-fetches: 2.5 does it by itself. Until then the app has its pages, its queue and its commands, and detects nothing.
+fetches: 2.5 does it by itself. Until then the app has its pages, its queue, its commands and a few searches of its own (two that compare your logs with the threat lists, and those that watch the app itself), but none of the 7,770 detections.
 
 
 ### 2.2 Install in Splunk Web
@@ -52,7 +52,7 @@ After about two minutes sign in again. Splunk's KV store needs about a minute mo
 
 ### 2.4 First opening
 
-Open **Apps > Aeternae SOC**. As long as nobody has finished the setup, Splunk shows a short note that the app is not set up yet, with a button that
+Open **Apps > Aeternae SOC Community Edition**. As long as nobody has finished the setup, Splunk shows a short note that the app is not set up yet, with a button that
 leads to Setup, or it opens Setup directly.
 
 What happens at this first opening, without a click:
@@ -124,7 +124,7 @@ Every line, and what to do:
 |---|---|---|
 | **App** | Version and build of the installed app against the page | "this page belongs to ...": reload the page with Ctrl+F5. If it stays, install the package again and restart. |
 | **Detections** | Only in a package that came without them | "This package came without its detections. ...": the rest of the line says why they could not be fetched and what to do (3.10). "Installed. ...": they are there, and one thing is left to do, mostly one restart. |
-| **Splunk** | Your Splunk's version | "needs you" on everything but 9.0.0 and 10.9.0.3. It means: not tried there. Read the other lines with more care. |
+| **Splunk** | Your Splunk's version | "needs you" on everything but 10.9.0.3. It means: this build was not tried there (on 9.0.0 the builds up to 180 were). Read the other lines with more care. |
 | **Detection catalogue** | 7,770 detections in the lookup `aeth_detections` | Another number means that the package was not installed whole. Install it again. |
 | **Scheduled searches** | 516 searches are there | "switched off (held for a client split, or switched off by hand)": somebody disabled some. Look under Settings > Searches, reports, and alerts, app Aeternae SOC. |
 | **Searches Splunk accepts** | Your Splunk's own parser reads every search | "are refused by this Splunk": these detections do not run. The first four are named with Splunk's reason. Report it with your Splunk version. "Could not be checked": press the button again. |
@@ -225,10 +225,10 @@ From the gentle step to the hard one:
 
 | Problem | Do this | What stops |
 |---|---|---|
-| The AI does something you do not want | As admin: **AI** button at the bottom right, one click on the badge **Burnout: ON**. Or Setup > AI, **Burnout mode** Off | The AI works no more alerts by itself. |
+| The AI does something you do not want | As admin: **AI** button at the bottom right, one click on the badge **Burnout: ON**. Or Setup > AI: **Burnout mode** Off, then **Save AI settings** | The AI works no more alerts by itself. |
 | One detection floods the queue | On the alert: **Switch rule off** | That detection opens no more alerts. |
 | One kind of log is too much for the server | Setup > Data, **Switch off** at that source | Its detections find nothing any more and cost next to nothing. |
-| The whole server is too slow | Apps > Manage Apps, line "Aeternae SOC", **Disable** | All searches of the app stop. Alerts, settings and logs stay. **Enable** brings it back. |
+| The whole server is too slow | Apps > Manage Apps, line "Aeternae SOC Community Edition", **Disable** | All searches of the app stop. Alerts, settings and logs stay. **Enable** brings it back. |
 | Splunk Web does not answer | On the command line: `splunk disable app aeternae_threat_hunting`, then `splunk restart` | The same. |
 
 One warning about **Disable**: while the app is disabled, Splunk ignores its files, also the definitions of the indexes that Setup made for clients.
@@ -238,4 +238,4 @@ Events for these indexes are refused in that time. Your own indexes, `wineventlo
 
 [Contents](README.md) | [Back: 1. Before you start](03-before-you-start.md) | [Next: 3. Setup, section by section](05-setup-section-by-section.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

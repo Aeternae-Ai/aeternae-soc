@@ -1,6 +1,6 @@
 # Working an alert, making it stay away, healthy numbers
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ### 4.4 Working one alert
 
@@ -8,7 +8,7 @@ Open **Triage queue**. The list is on the left, the alert you picked on the righ
 
 1. **Press "Assign to me".** So nobody does it twice, and burnout mode keeps its hands off.
 2. **Read the title and the summary.** What did the rule see, on which host, by which user?
-3. **Open "Evidence".** It shows the log lines behind the alert, up to 200.
+3. **Open "Evidence".** It shows the log lines behind the alert: up to 200 from each run that added to it.
 4. **Read "Detection"** below: what the rule looks for, and **Known false positives**. Very often your answer stands there.
 5. **Press "Investigate ..."** with the host or the user. One page shows everything around it: programs, sign-ins, connections, other alerts.
 6. **Ask the person.** "Did you install this on Tuesday at ten?" ends more alerts than any tool.

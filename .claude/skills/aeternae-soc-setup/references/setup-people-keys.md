@@ -1,6 +1,6 @@
 # Setup: clients in short, noise governor, users, access, keys
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ### 3.3 Clients, and the noise governor
 
@@ -173,7 +173,7 @@ permissions of that folder, then press **Check** again. The file is `local/aeth_
 | **Hudson Rock** | hudsonrock.com | Stolen passwords, see below | From Hudson Rock |
 | **Save keys** | | Stores the keys you typed. Empty fields keep theirs | |
 
-What is sent: the one address, domain or hash you ask about, to each service that has a key. Private addresses are never sent. An answer is kept for 24 hours. One search
+What is sent: a public address goes to GreyNoise, also without a key, and to AbuseIPDB, VirusTotal and Shodan when they have one; a domain or hash goes to VirusTotal only, when it has a key. Private addresses are never sent. An answer is kept for 24 hours. One search
 asks for at most 25 new values (`limit=` up to 200).
 
 | Message | Meaning |

@@ -1,6 +1,6 @@
 # When something does not work
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ## 5. When something does not work
 
@@ -36,7 +36,7 @@ A rare fourth one, **RESULTS NOT KNOWN**, says that nobody can tell whether the 
 | Detections page: "ready: starts when its log source is switched on in Setup" | It waits. 1,660 do as shipped | Detect > Detections, "Why the others are not running" | Normal, if you do not have that log. Else Setup > Data. |
 | "ready: starts when the CIM add-on is installed and Setup has switched it on" | 129 detections need Splunk's Common Information Model add-on | | Install it, then **Set everything up and check it**. |
 | Detections page: "parked" with a reason | It did not pass its checks | The column **Why** | Nothing. 637 are parked as shipped. |
-| One detection that should have fired did not | Muted, excluded, switched off, or the event is older than 65 minutes | Detect > Tuning. Detections, click it, **Run its search over the last 7 days** | Undo on Tuning. If the search finds it, the event came too late: check the clocks. |
+| One detection that should have fired did not | Muted, excluded, switched off, or the event is older than 65 minutes | Detect > Tuning. Detections, click it, **Run its search over the last 7 days** | Undo on Tuning. If nothing there held it back and the search finds it, either that run was skipped (Engine health, **Failed or skipped runs**) or the event came too late: check the clocks. |
 | Everything is an hour or more behind | A machine's clock or time zone is wrong | `index=wineventlog \| eval late=_indextime-_time \| stats median(late) by host` | Set the clock. The number should be under 60 seconds. |
 | "Engine: a noisy detection was silenced" | The noise governor switched it off | Detect > Tuning | **Restore**, then add an exclusion. Or a higher number (3.3). |
 | Triage shows nothing, a colleague sees alerts | Your user has no SOC role | Setup > Users, column **Sees** | Put them in a SOC group (3.4). |
@@ -130,6 +130,8 @@ Know these limits:
 | "Your earlier conversation is stored, but it is damaged and cannot be shown. ..." | A message in the stored conversation is damaged. The app leaves all of it as it is | | Ask on: new messages stay on that page only. **New chat** deletes the damaged conversation, and messages are kept again. |
 | Burnout mode is on and nothing happens | All open alerts have an owner or were looked at before | Triage, column owner; the AI's verdict on the alert | Normal. It takes only new ones. |
 | It works for the admin, not for the analyst: "you are not assigned to a client" or no key | The sealed copy of the keys is missing, or the user has no SOC role | Setup > Access, **Keys for analysts: Check** | Correct what the line says. |
+
+| "refused: ..." among the steps under an answer | The search tool only reads. A search that writes, a comment in a search, a lookup that asks the network, or a web question with a name of yours in it is not run | The words behind "refused:" | Normal. The model goes on without it. |
 
 ### 5.5 Tickets and mail
 
