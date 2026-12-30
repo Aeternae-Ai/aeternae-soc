@@ -112,7 +112,7 @@ def parsed_problem(answer, allow=()):
 
 def mapped(q):
     """The searches that `map` starts in q, taken out of their quotes. A map that names a saved search or takes a subsearch, or two
-    searches, gives none, and neither does the word in a text."""
+    searches, gives none, and neither does the word in a text. A $field$ in it needs no look: Splunk 10.9.0.3 puts it in as one value, whatever it holds."""
     out = []                                 # without a pipe in front the first word of a search is something to look for, no command
     for m in re.finditer(r'[|\[] *map(?: +(?!search *=)[A-Za-z0-9_]+ *= *[^ "=|\[\]]+)* +search *= *("+)(?![^|\[\]]*(?:\[|(?<![A-Za-z0-9_])search *=))', outside(q), re.I):
         text = re.match(r'"((?:[^"\\]|\\.)*)"\Z', q[m.start(1):m.end(1)], re.S)
