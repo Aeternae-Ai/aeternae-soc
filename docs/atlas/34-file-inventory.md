@@ -362,7 +362,7 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `README.md` | 30 | 2,603 | `8dd8bdd7a1574ad5` | 2026-12-24 13:12:12 | The way into the documentation: which book or skill answers which question. |
-| `RELEASE-NOTES.md` | 156 | 13,945 | `fa7c57f8616eab11` | 2026-12-30 05:10:22 | What changed in the newest build, what was worked on since the last release, what was tested and where, what was not tested, and the files of the release with their checksums. |
+| `RELEASE-NOTES.md` | 157 | 14,199 | `f57832a24b527f21` | 2026-12-30 05:10:22 | What changed in the newest build, what was worked on since the last release, what was tested and where, what was not tested, and the files of the release with their checksums. |
 | `STORY.md` | 53 | 4,422 | `0e8381f60f33e262` | 2026-12-24 13:12:12 | Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product. |
 
 
