@@ -67,10 +67,13 @@ tested the app. If you find a hole, please tell us [privately](../SECURITY.md).
 
 ### This build, on a Splunk
 
-One Splunk Enterprise 10.9.0.3 on Linux: a test copy that holds public practice data. The package was unpacked over build 192 and Splunk was started again.
+One Splunk Enterprise 10.9.0.3 on Linux: a test copy that holds public practice data. Splunk's own command `splunk install app ... -update 1` put the package over build 192 and
+two test builds of 193, and Splunk was started again.
 
+* All 7,770 detections were given to Splunk's parser and held against the new rules. The 5,344 that are switched on all pass. 188 do not, and all of them are switched off: they call macros,
+  data models or lists that this Splunk does not have.
 * Log lines that name a client, a title, a severity and an endless number of hits, as text and as JSON with a key `index`: the alerts got the client of the index, and the severity and title of the search.
-* A client login made for this: it saw its own alerts only; took one, added a note, opened a ticket for it and closed it, on the page. What it may not do was tried through the gate's address and refused each time.
+* A client login made for this: it saw its own alerts only; took one, added a note, opened a ticket for it and closed it, on the page. What it may not do was tried through the gate's address, also with single permissions taken away, and refused each time.
 * A pack made to be hostile (a command behind a macro, behind a saved search, in a subsearch, one of this app's own, a lookup that asks the DNS): each was parked with its reason, nothing of it ran, and its two honest detections went live.
 * The four packs that come with the app, installed again: as many detections live and parked as before (47 and 1, 162 and 0, 36 and 0, 39 and 3).
 * The AI's search tool, with a stand-in for the model on the same machine that asked for forbidden and for allowed searches, for an admin and for a task of one client.
@@ -137,11 +140,11 @@ fetches them, and the test events in [aeternae-soc-test-events](https://github.c
 
 | File | SHA-256 |
 |---|---|
-| `...-build193.tgz` | `ba50b6dd49c36f8c7b141aaf571bfb8f5508c285f332bfb3f9c9686305fcabc5` |
-| `...-build193-without-detections.tar.gz` | `7a011929b749d33f56346b40eb9f63ff4a8cefb7c34c1144dace9e0616b106ed` |
-| `...-build193-detections.tar.gz` | `1c6e464d71f0470bb45abb7cd8262f7598a3b80475367ac8858087e1bb571301` |
-| `...-build193-without-tests.tar.gz` | `630fa76b0667b55559da02f20d29c265949aff4b440a9dfaaf89d8db5098d36b` |
-| `...-build193-tests.tar.gz` | `f95d6bc8405e1c08600a1d7ab3eff1035d0925a9975ad3ee38e20aa8360b302f` |
+| `...-build193.tgz` | `7d1dfe4e43f13452b6420829c77853a7649ba0603b81b9d545b91e284200a24e` |
+| `...-build193-without-detections.tar.gz` | `be865d6be4ccd7a68f0edf6aec7d53536514e8fabe48f595e8d3fc6dfe7ddde1` |
+| `...-build193-detections.tar.gz` | `e3578fc01a49cc950d00f4f19300a86cbd950842380e2cd6ce11af21631ce2d8` |
+| `...-build193-without-tests.tar.gz` | `914fa07566bd439df9eca919b18f1b522f0faf6711590b19c61ce366ef925db5` |
+| `...-build193-tests.tar.gz` | `e2710fde165b67b4c9c06f9ba906be0334006407d1e19105bb66224304f07942` |
 
 ---
 
