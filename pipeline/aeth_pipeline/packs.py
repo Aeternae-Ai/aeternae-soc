@@ -66,7 +66,7 @@ def balanced(q):
 
 def outside(q):
     """q at its full length with nothing left in it but what Splunk reads as the language of a search: all that stands in double quotes or behind a
-    backslash is a quotation mark, a comment is blank."""
+    backslash is a quotation mark, a comment is blank, and so is every character that ASCII does not print."""
     out, inq, i = "", False, 0
     while i < len(q):
         n = 1
@@ -78,7 +78,7 @@ def outside(q):
             n = min(2, len(q) - i)
             out += '"' * n
         else:
-            out += '"' if inq or q[i] == '"' else q[i]
+            out += '"' if inq or q[i] == '"' else q[i] if "!" <= q[i] <= "~" else " "
             inq ^= q[i] == '"'
         i += n
     return out
@@ -113,10 +113,24 @@ def parsed_problem(answer, allow=()):
 def mapped(q):
     """The searches that `map` starts in q, taken out of their quotes. A map that names a saved search or a subsearch instead, or two
     searches, gives none, and neither does the word in a text."""
-    q = "| " + q
-    bare = outside(q)
-    found = re.finditer(r'[|\[]\s*map(?:\s+(?!search\b)\w+\s*=\s*[^\s"|\[\]]+)*\s+search\s*=\s*"((?:[^"\\]|\\.)*)"(?!(?:[^|"\[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=)', q, re.I)
-    return [re.sub(r"\\(.)", r"\1", m.group(1)) for m in found if bare[m.start()] in "|["]
+    q, out = "| " + q, []
+    for m in re.finditer(r'[|\[] *map(?: +(?!search *=)[A-Za-z0-9_]+ *= *[^ "|\[\]]+)* +search *= *("+)(?![^|\[\]]*(?<![A-Za-z0-9_])search *=)', outside(q), re.I):
+        text = re.match(r'"((?:[^"\\]|\\.)*)"\Z', q[m.start(1):m.end(1)], re.S)
+        if text:
+            out.append(re.sub(r"\\(.)", r"\1", text.group(1), flags=re.S))
+    return out
+
+
+def tables(q, command):
+    """The lookup tables that `inputlookup` or `outputlookup` name in q, None for one that is not a plain name standing alone beside its options."""
+    out = []
+    for part in re.split(r"[|\[\]]", outside("| " + q))[1:]:
+        words = re.sub(r" *= *", "=", part).split()
+        if words and words[0].lower() == command:
+            words = words[1:[w.lower() for w in words].index("where")] if "where" in [w.lower() for w in words] else words[1:]
+            names = [w for w in words if "=" not in w]
+            out.append(names[0] if len(names) == 1 and re.match(r"[A-Za-z0-9_.-]+\Z", names[0]) else None)
+    return out
 
 
 def baseline(q):
@@ -126,8 +140,8 @@ def baseline(q):
     words, out = [w.lower() for w in strange(q)], set()
     if words.count("map") == len(mapped(q)):
         out.add("map")
-    read, written = [re.findall(r'[|\[]\s*%s\s+(?:\w+\s*=\s*\S+\s+)*([\w.-]+)' % c, outside("| " + q), re.I) for c in ("inputlookup", "outputlookup")]
-    if words.count("outputlookup") == len(written) and set(written) <= set(read) and not any(w.lower().startswith("aeth") for w in written):
+    read, written = tables(q, "inputlookup"), tables(q, "outputlookup")
+    if words.count("outputlookup") == len(written) and all(w and w in read and not w.lower().startswith("aeth") for w in written):
         out.add("outputlookup")
     return out
 

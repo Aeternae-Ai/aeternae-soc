@@ -56,7 +56,7 @@ Every step, and the way back: [manual, 2.7](install/04-install.md).
 
 * The whole test suite, on Linux with Python 3.13 and Node.js 22, and once more on GitHub with Python 3.12 and Node.js 20. No failure.
 * The search commands, the inputs, the alert action and the gate start on Python 3.9, 3.11, 3.12, 3.13 and 3.14. The scripts are free of anything Python 3.7 does not know.
-* For each security repair there is a check that fails when the repair is taken out; this was tried for 47 of them, one by one.
+* For each security repair there is a check that fails when the repair is taken out; this was tried for 50 of them, one by one.
 * Splunk's AppInspect 4.4.1, on the package for Splunkbase and on the app with its detections: 0 errors and 0 failures. Warnings stay.
 * Three builds from the same source gave the same five files, byte for byte.
 * The commands of all 7,770 detections, with their macros written out: what runs only reads, but for five that look something up again (`map`) and one that keeps a list of its own (`outputlookup`), as Splunk's library made them.
@@ -64,7 +64,7 @@ Every step, and the way back: [manual, 2.7](install/04-install.md).
 ### Attacked, and by whom
 
 A second AI model (Astra, in ChatGPT's Codex) that had not written the code read it on 30 December as an attacker would, without a Splunk: four times for holes, then twice against the repairs. It gave 13 findings, then
-18, and a last look at the finished code gave three more. Each was checked in the code, and checking them turned up nine more; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
+18, and two last looks at the finished code gave five more. Each was checked in the code, and checking them turned up nine more; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
 tested the app. If you find a hole, please tell us [privately](../SECURITY.md).
 
 ### This build, on a Splunk

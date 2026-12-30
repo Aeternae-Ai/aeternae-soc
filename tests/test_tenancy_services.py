@@ -637,7 +637,7 @@ for may, texts in ((('ai', 'work'), 0), (('ai', 'work', 'notes'), 1)):
         now = kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0]; notes = [n for n in rows_of(kv, 'aeth_notes') if n['alert_id'] == A1]
         if do == 'note' and not texts: assert 'may not add notes' in said and not trail and not notes and now['status'] == 'new', (said, trail); continue
         assert len(notes) == texts and now['status'] == status and len(trail) == 1 and trail[0][3]['reason'] == 'seen it, harmless', (may, do, said, notes, trail)
-        assert do == 'escalate' or int(now.get('notes') or 0) - was_notes == texts, (may, do, now)
+        assert int(now.get('notes') or 0) - was_notes == texts, (may, do, now)
 # the ticket system does not answer: the note says "escalated", so a second one on the alert has to say that there is no ticket
 def refused(req, timeout=0): raise OSError('connection refused')
 T.urlopen = refused

@@ -1638,7 +1638,9 @@ def main():
                 row = rows[0] if rows else {}
                 if row.get("error") or not rows:
                     raise AiError("ticket not created: %s" % clip(row.get("error") or "no answer from the ticket command", 200))
-                if reason and can_note:
+                fresh = self._fresh(kv, alert) if reason and can_note else None               # the ticket command has just written to it
+                if fresh:
+                    kv["aeth_alerts"].data.update(alert["_key"], json.dumps(dict({k: v for k, v in fresh.items() if not k.startswith("_")}, updated=now, notes=int(fresh.get("notes") or 0) + 1)))
                     kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": alert["alert_id"], "created": now, "author": user, "kind": "note",
                                                              "text": "Escalated from the AI chat: " + reason}))
                 self._audit(user, "ai_chat_escalate", alert["alert_id"], {"reason": reason})
