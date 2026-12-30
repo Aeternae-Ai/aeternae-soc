@@ -244,7 +244,7 @@ labelled. Three kinds of detection need your attention:
 | Detection | What happens | What to do |
 |---|---|---|
 | Packs and own alerts that count, the packs from the app's shelf included | Without the macro `` `aeth_client` `` their alerts go to this site, and the counts of all clients are added up. | Look for `stats` in the search on the Detections page. In your own packs and alerts: A.4 and B.6. For a pack from the shelf make your own version (A.7). |
-| Built-in detections with `join`, `transaction` or `append` (about 120) | They cannot be kept apart. When you save the first client, the app **holds** them: it switches them off, so that they cannot mix clients. If that fails, the line under the clients says so. | **Setup > Access**, "Unsplittable detections": *Hold* or *Run: their alerts go to the site, not to a client*, then **Apply** |
+| Built-in detections with `join`, `transaction` or `append` (about 120) | They cannot be kept apart. When you save the first client, the app **holds** them: it switches them off, so that they cannot mix clients. If that fails, the line under the clients says so, and Setup > Access says it again whenever you open Setup, until it is done. | **Setup > Access**, "Unsplittable detections": *Hold* or *Run: their alerts go to the site, not to a client*, then **Apply** |
 | The same, when the last client is removed | They are switched on again before the page says "Saved". | Nothing. If the page was closed before that, or a write failed, Setup says that they are held with no client left: **Setup > Access**, **Apply**. |
 
 

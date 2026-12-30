@@ -2,7 +2,7 @@
 
 ## Tests
 
-What the tests define: checks, and stand-ins for Splunk and outside services. 1,611 entries in 39 files.
+What the tests define: checks, and stand-ins for Splunk and outside services. 1,623 entries in 39 files.
 
 
 ### tests/test_0106.py
@@ -542,18 +542,28 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 130 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there or not, two pack searches of which one reads a data model, and a 503 for the write that switches that search off or that sets an empty index setting. |
 | 146 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there, and its index settings answer 200 with a body that has no definition. |
 | 159 | `on` | function | `on = function (u, m)` | Answers the requests of the overlap check: it holds the read of the CIM add-on for 30 seconds, so that the guided run stays at work, answers every deletion, and hands back one scheduled search for the pack that is being removed. |
-| 215 | `seen` | function | `seen = function ()` | How many sources show their needed field as seen. |
-| 224 | `start` | function | `start = function ()` | Opens the page and saves the clients while the access lists cannot be written. |
-| 233 | `unheld` | function | `unheld = function ()` | Opens the page and saves a first client while no detection can be held. |
-| 285 | `packsSay` | function | `packsSay = function t` | The text of the pack section. |
-| 285 | `writes` | function | `writes = function t` | The requests that change something, without the searches. |
-| 287 | `on` | function | `on = function (u, m)` | Plays Splunk for the check of a switch that stops half way: refuses the list of a pack's searches. |
-| 291 | `on` | function | `on = function (u, m, b)` | Plays Splunk for that check: lists the pack's searches, takes the pack's record and loses the answer. |
-| 295 | `on` | function | `on = function (u, m, b)` | Plays Splunk for that check: keeps the mode of "Work alongside" and loses the answer to its write. |
-| 298 | `mac` | function | `mac = function n` | The answer that lists the app's macros, with the given number of Windows sources that still select by source type only. |
-| 299 | `on` | function | `on = function (u, m)` | Plays Splunk for that check: "Work alongside" is on, and none, one or two Windows sources are still to be rewritten. |
-| 305 | `name` | function | `name = function ()` | The name in the first row of the client list. |
-| 312 | `w.fail` | function | `w.fail = function (m, u)` | Makes every read of a record in `aeth_settings` answer 503 with a page of HTML while the test says the store is down. |
+| 213 | `admin/macros` | function | `admin/macros = function ()` | The answer that lists the two macros as they are in the small Splunk now. |
+| 218 | `one` | function | `one = function (w, late)` | Prepares the stand-in Splunk for a first run with one log source, the firewall, that is not switched on; `late` says from the body of a write how long its answer takes. |
+| 218 | `one.admin/macros` | function | `admin/macros = function ()` | What the search for the macros answers: the firewall's definition as it is at that moment. |
+| 219 | `one.w.fail` | function | `w.fail = function (m, u, b)` | Answers a write of the firewall's macro late; the write itself is done at once. |
+| 219 | `now` | function | `now = function p` | The definition of the firewall source's search macro as Splunk holds it now. |
+| 236 | `seen` | function | `seen = function ()` | How many sources show their needed field as seen. |
+| 245 | `start` | function | `start = function ()` | Opens the page and saves the clients while the access lists cannot be written. |
+| 254 | `unheld` | function | `unheld = function ()` | Opens the page and saves a first client while no detection can be held. |
+| 287 | `lock` | function | `lock = function v` | Ticks or unticks "Locked to the SOC roles" under Access. |
+| 288 | `w.fail` | function | `w.fail = function (m, u, b)` | Takes the first write of the access list of the alerts, does it only after 90 seconds and answers then. |
+| 349 | `packsSay` | function | `packsSay = function t` | The text of the pack section. |
+| 349 | `writes` | function | `writes = function t` | The requests that change something, without the searches. |
+| 351 | `on` | function | `on = function (u, m)` | Plays Splunk for the check of a switch that stops half way: refuses the list of a pack's searches. |
+| 355 | `on` | function | `on = function (u, m, b)` | Plays Splunk for that check: lists the pack's searches, takes the pack's record and loses the answer. |
+| 359 | `on` | function | `on = function (u, m)` | Plays Splunk for the check of a switch that stops half way: refuses the write of a pack's search and, when asked to, the list of packs after it. |
+| 364 | `source` | function | `source = function (x, on)` | One Windows source as Splunk lists it, selecting by source type only or by the name of the log as well. |
+| 367 | `on` | function | `on = function (u, m, b)` | Plays Splunk for that check: keeps the mode of "Work alongside" and loses the answer to its write. |
+| 371 | `on` | function | `on = function (u, m, b)` | Plays Splunk for that check: two Windows sources, of which one may be refused, and the mode, which may not be readable afterwards. |
+| 381 | `mac` | function | `mac = function n` | The answer that lists the app's macros, with the given number of Windows sources that still select by source type only. |
+| 382 | `on` | function | `on = function (u, m)` | Plays Splunk for that check: "Work alongside" is on, and none, one or two Windows sources are still to be rewritten. |
+| 388 | `name` | function | `name = function ()` | The name in the first row of the client list. |
+| 395 | `w.fail` | function | `w.fail = function (m, u)` | Makes every read of a record in `aeth_settings` answer 503 with a page of HTML while the test says the store is down. |
 
 
 ### tests/test_fixpass.py
@@ -1908,6 +1918,8 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 |---|---|---|---|---|
 | 19 | `rd` | function | `rd = lambda *p` | Reads one app file, given by path parts, as text. |
 | 35 | `last_columns` | function | `last_columns(q)` | Returns the column names of the last `table` command in a search. |
+| 60 | `pipes` | function | `pipes(q)` | The commands of a search, one by one; a pipe in quotes, brackets or a subsearch does not count. |
+| 69 | `blank` | function | `blank(q)` | Why a tile with this search would show nothing on empty input, or nothing at all when it would not: follows the search from its last stats to the field that is shown. |
 
 
 ### tests/test_worker.py
