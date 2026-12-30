@@ -362,7 +362,7 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `README.md` | 30 | 2,603 | `8dd8bdd7a1574ad5` | 2026-12-24 13:12:12 | The way into the documentation: which book or skill answers which question. |
-| `RELEASE-NOTES.md` | 155 | 13,802 | `9ea76cdb667d3141` | 2026-12-30 05:10:22 | What changed in the newest build, what was worked on since the last release, what was tested and where, what was not tested, and the files of the release with their checksums. |
+| `RELEASE-NOTES.md` | 156 | 13,945 | `fa7c57f8616eab11` | 2026-12-30 05:10:22 | What changed in the newest build, what was worked on since the last release, what was tested and where, what was not tested, and the files of the release with their checksums. |
 | `STORY.md` | 53 | 4,422 | `0e8381f60f33e262` | 2026-12-24 13:12:12 | Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product. |
 
 
@@ -422,7 +422,7 @@
 | `llm.py` | 147 | 8,999 | `40bc7464af00190a` | 2026-12-20 04:22:26 | Chat client for the optional model providers; keys come from environment variables. |
 | `logsources.py` | 330 | 27,490 | `9f03f1a4f21936e3` | 2026-12-20 04:22:26 | Table of log source macros and field renames that lets converted detections run in any environment. |
 | `package.py` | 434 | 32,926 | `9912d238cc9a880b` | 2026-12-24 06:12:18 | Makes the installable .tgz of the app with notices and licences, reproducibly, names the file of detections that belongs to it, and cuts out the smaller packages of a release. |
-| `packs.py` | 469 | 28,027 | `064ee087ea5d5724` | 2026-12-22 16:25:23 | Checks detection pack files and converts Sigma, Okta and other rule folders into packs. |
+| `packs.py` | 469 | 28,118 | `884aa95ff37b168e` | 2026-12-22 16:25:23 | Checks detection pack files and converts Sigma, Okta and other rule folders into packs. |
 | `profiles.py` | 170 | 12,648 | `6199337721f72ecd` | 2026-12-20 12:15:24 | Maps field names seen in real data to the names detections filter on, with a model's help. |
 | `replay.py` | 260 | 15,106 | `b33956b59e85309d` | 2026-12-22 05:24:08 | Plans a comparison of changed detections before and after, which the aethreplay command then runs. |
 | `schema.py` | 103 | 8,833 | `eaed754497d3ba9a` | 2026-12-20 07:10:12 | Lists the field names a rule may use for each log source; lint and conversion rely on it. |
