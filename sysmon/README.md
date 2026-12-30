@@ -9,7 +9,7 @@ configuration that fits, on the Windows machine you want to watch. Sysmon itself
 | File | What it does |
 |---|---|
 | `install-sysmon.cmd` | Asks for administrator rights, downloads Sysmon from Microsoft (`download.sysinternals.com`), refuses it unless it is signed by Microsoft, installs it with `sysmonconfig-export.xml`, turns on the Task Scheduler log and makes the Sysmon log 256 MB. |
-| `upgrade-sysmon-config.cmd` | Switches an installed Sysmon to `sysmonconfig-modular.xml`, which also records image loads, process access, remote threads, named pipes, drivers and WMI. About 400 more detections need those. Keeps the old configuration, and puts it back if Sysmon refuses the new one. The log becomes 512 MB. |
+| `upgrade-sysmon-config.cmd` | Switches an installed Sysmon to `sysmonconfig-modular.xml`, which also records image loads and process access, far more named pipes, and more of the rest. About 245 detections read those three. Keeps the old configuration, and puts it back if Sysmon refuses the new one. The log becomes 512 MB. |
 
 Start with the first; add the second when you have seen how much one machine sends. Both write a `.log` file next to
 themselves. Expect the second to send clearly more events: on a 500 MB licence try it on one machine.

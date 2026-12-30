@@ -7,6 +7,7 @@
 | understand or change the code | [Application atlas](atlas/README.md): architecture, developer manual, every search, function, setting and file |
 | ask, or talk to us | [Discord](https://discord.gg/V7rcbYpMHk) |
 | send something in | [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| know what changed, what was tested and what was not | [Release notes](RELEASE-NOTES.md), and every detail in the [changelog](../CHANGELOG.md) |
 | know who made this, why and how | [STORY.md](STORY.md) |
 | know what you may do with it | [LICENSING.md](../LICENSING.md), [BRANDING.md](../BRANDING.md) |
 

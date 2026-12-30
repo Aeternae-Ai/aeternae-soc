@@ -20,8 +20,8 @@ Splunk collects logs. This app turns them into work a person can do:
 * **Detections.** 7,770 of them, converted from open rule sets (Sigma, Splunk Security Content, Hayabusa and others) and
   446 written for this app, each with test events. It looks at what your Splunk already receives and switches on those that
   can read it. The rest wait and say what they are waiting for.
-* **A queue.** Every hit becomes one alert with its evidence. Assign it, write notes, close it with a reason, or send it to
-  Jira, another ticket system or e-mail. Every step is kept in an audit trail.
+* **A queue.** What a detection finds becomes an alert with its evidence, and a repeat within a day is added to the open one. Assign it,
+  write notes, close it with a reason, or send it to Jira, another ticket system or e-mail. Every step is kept in an audit trail.
 * **Investigation.** One page per host, user or address; ATT&CK coverage; who is behind an address.
 * **Tuning with an undo.** Exclude, mute or switch off a detection, see what that removed, and take it back.
 * **Several clients in one console**, each with its own data, for people who look after more than one organisation.
@@ -30,7 +30,8 @@ Splunk collects logs. This app turns them into work a person can do:
 It is for people who defend something and have no budget for it: small organisations, schools, clubs, volunteers, home labs.
 
 > **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 192 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy:
-> install, Setup, every page, the packs; up to build 190 without data, since build 191 with public practice data. No other version was tried.** First community release, version 0.11.0. If you use it, on any version,
+> install, Setup, every page, the packs; since build 190 with public practice data. No other version was tried.** What was tested on build 192 and what was not:
+> [release notes](docs/RELEASE-NOTES.md). First community release, version 0.11.0. If you use it, on any version,
 > please [open an issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) as soon as something is off, and also when it works.
 
 Everything else is said below as what it is: tried, checked on paper, or not tried. Who we are, the problem we are trying to solve, and how this was made (with a lot of AI, and we say so):
@@ -129,7 +130,7 @@ goes to Splunkbase comes without the detections, and they are a download of thei
 | `...-tests.tar.gz` | the test events alone, with the licence | [aeternae-soc-test-events](https://github.com/Aeternae-Ai/aeternae-soc-test-events) |
 
 Install the app, open Setup and press **Set everything up and check it**. It fetches the detections from GitHub, checks that they
-are the file this build was made with, installs them and goes on; no command line and no restart. **Download and install the
+are the file this build was made with, installs them and goes on. That needs no command line and no second restart. **Download and install the
 detections** under Setup > Detection packs does that step alone. You have to be an admin, and Splunk needs write access to the
 app's own folder. If your Splunk reaches the internet through a proxy, it has to be in the environment Splunk is started with
 (`HTTPS_PROXY`).
@@ -154,7 +155,7 @@ those, they are for whoever works on detections (`python3 -m aeth_pipeline valid
 |---|---|
 | **Command center** | How many detections run, how many wait for data, and whether anything is failing. |
 | **Setup > Data** | One line for each kind of log it knows, with how many of the needed fields are really there. A gap here is a detection that cannot fire. |
-| Look at **Triage** after the next full hour | The detections run once an hour. The first alerts are mostly your own software doing ordinary things. |
+| After an hour or so, look at **Triage** | Each group of detections runs once an hour. The first alerts are mostly your own software doing ordinary things. |
 | Open an alert, read the evidence, close it | Choose "false positive" or "benign" when it is harmless. If it comes back every hour, **Mute for this entity** or make an exclusion. |
 | **Detect > Tuning** | Everything you muted or excluded, how much it removed, and an Undo for each. |
 | **Detect > Engine health** | Whether every search ran. Read it before you trust a quiet queue. |
@@ -195,8 +196,8 @@ Nothing is ever sent to Aeternae Research.
 
 ## Splunk 10
 
-Builds 183 to 192 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy: install, Setup, every page, the packs; up to
-build 190 without data, since build 191 with public practice data. Checked apart from that, without a Splunk: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
+Builds 183 to 192 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy: install, Setup, every page, the packs; since
+build 190 with public practice data. Checked apart from that, without a Splunk: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
 (Splunk 9.0 brings 3.7, Splunk 10 3.9, and since [10.9](https://help.splunk.com/en/splunk-enterprise/get-started/install-and-upgrade/10.9/upgrade-or-migrate-splunk-enterprise/about-upgrading-to-10.9-read-this-first)
 apps run on 3.13); all pages are version 1.1 (jQuery 3); there are no Node.js, CherryPy or Mako parts. The Command center and
 Engine health reload themselves, for which 10.4 and newer want the capability `auto_refresh_dashboards` for users who are not admins. Try
@@ -252,7 +253,7 @@ keeps 14 files. `| aethbackup action=list` shows them, `| aethbackup action=run`
 them. Protect that folder: it holds everything your analysts wrote.
 
 To upgrade: write a backup, install the new package over the old one with "Upgrade app" ticked, restart Splunk, read
-`CHANGELOG.md` and do what its "Do once" lines say. After an update with the package that comes without its detections (the one
+`CHANGELOG.md` and do what its "Do once" lines say ([release notes](docs/RELEASE-NOTES.md) has them in one list). After an update with the package that comes without its detections (the one
 from Splunkbase), press **Set everything up and check it** in Setup: until then the detections are out. To go back, install the
 previous package the same way and bring back the detections of that build: from build 183 on with the same button, for build
 182 by unpacking its detections file over the app as its notes say. Old closed alerts are kept for ever unless you switch on
