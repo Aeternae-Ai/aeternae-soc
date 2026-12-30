@@ -5,15 +5,15 @@
 
 ### 2.1 Download and compare
 
-1. From the Releases page (https://github.com/Aeternae-Ai/aeternae-soc/releases) take two files: `aeternae-soc-community-0.11.0.tgz` (the app, about 6 MB) and `SHA256SUMS.txt`. For Windows machines
+1. From the Releases page (https://github.com/Aeternae-Ai/aeternae-soc/releases) take two files: `aeternae-soc-community-0.11.0-build<N>.tgz` (the app, about 6 MB; `<N>` stands for the build, take the highest) and `SHA256SUMS.txt`. For Windows machines
    also `aeternae-sysmon-0.11.0.zip` (1.9, step 2).
 2. Do not unpack the app. Splunk wants the `.tgz` file as it is. Some browsers unpack or rename it: the name has to end in `.tgz`.
 3. Compare the checksum. It is a long number worked out from the content of the file. If one bit differs, the number is another one.
 
 | System | Command | What you want to see |
 |---|---|---|
-| Linux, macOS | `sha256sum -c SHA256SUMS.txt --ignore-missing` | `aeternae-soc-community-0.11.0.tgz: OK` |
-| Windows PowerShell | `Get-FileHash aeternae-soc-community-0.11.0.tgz` | The same number as in `SHA256SUMS.txt` (large or small letters do not matter) |
+| Linux, macOS | `sha256sum -c SHA256SUMS.txt --ignore-missing` | `aeternae-soc-community-0.11.0-build<N>.tgz: OK` |
+| Windows PowerShell | `Get-FileHash aeternae-soc-community-0.11.0-build<N>.tgz`, with the number of the build for `<N>` | The same number as in `SHA256SUMS.txt` (large or small letters do not matter) |
 
 If the numbers differ, delete the file and download it again. If they differ again, do not install it.
 
@@ -30,7 +30,7 @@ fetches: 2.5 does it by itself. Until then the app has its pages, its queue and 
 4. **Choose File**, take the `.tgz`, press **Upload**. Leave "Upgrade app" empty on the first installation.
 5. Splunk says that the app was installed. It may ask for a restart. Either way, go on with 2.3.
 
-On the command line it is one line: `splunk install app aeternae-soc-community-0.11.0.tgz`.
+On the command line it is one line: `splunk install app <the .tgz file>`.
 
 | If Splunk says | Then |
 |---|---|
@@ -152,7 +152,7 @@ At the end the line next to the button says one of these:
 | Do | Where | Why |
 |---|---|---|
 | Type your organisation's name | Setup > Data, **Name of this site**, then **Scan again** (it saves the field) | It stands in the top bar and on every alert. |
-| Say who works the queue | Setup > Access, **SOC roles**, **Save access** | As shipped: `admin` and `power`. |
+| Say who works the queue | Setup > Access, **SOC roles**, **Save access**; wait until the line under it says "Saved" | As shipped: `admin` and `power`. |
 | Press **Finish setup and open the Command center** | Setup > Data | Tells Splunk that the app is set up, so it opens on the Command center from now on. On Splunk 10 the Command center comes about ten seconds later (3.1). That is what a test copy with Splunk 10.9.0.3 showed: until then, 10 to 12 seconds, it had a page of its own, which did not refresh by itself. |
 | Look at **Detect > Engine health** after an hour | | "Failed or skipped runs" should be 0. |
 
@@ -238,4 +238,4 @@ Events for these indexes are refused in that time. Your own indexes, `wineventlo
 
 [Contents](README.md) | [Back: 1. Before you start](03-before-you-start.md) | [Next: 3. Setup, section by section](05-setup-section-by-section.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

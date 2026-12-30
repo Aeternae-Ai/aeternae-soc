@@ -1,6 +1,6 @@
 # Setup: the page, Data, Detection packs, Windows commands
 
-From the Aeternae SOC manual, version 0.11.0 build 191. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
 
 **Contents.** 3.1 The page; 3.2 Data; The fields at the top; The buttons; The list of log sources; The Fields column and "Map"; Splunk's own add-ons; Okta System Log; Data no detection reads yet; Add a data source; 3.10 Detection packs; 3.11 Windows commands
 
@@ -125,7 +125,7 @@ open the Command center**.
 | **Set everything up and check it** | See 2.5. |
 | **Scan again** | Saves the fields above and unsaved clients, counts all events by index and source type, compares them with the list of known log sources, and takes new samples for the field check. |
 | **Switch on everything found** | Points every source that has data at that data. Also updates sources whose logs turned up in one more index. Test data is left out. |
-| **Finish setup and open the Command center** | Off while **Set everything up and check it**, **Install all packs** or the install of the detections is at work: these run in the page, and leaving it would end them in the middle. While one pack is being installed, a press only says "Setup is still working" and does nothing more. Saves, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that: it looks until the address gives a successful answer (HTTP 2xx) that was not sent on to another address and is not Splunk's own page. It checks no more than that. After 45 seconds it opens the page in any case. So a sign-in or error page can come up instead: sign in, or load it again. |
+| **Finish setup and open the Command center** | Off while **Set everything up and check it**, **Install all packs** or the install of the detections is at work: these run in the page, and leaving it would end them in the middle. While one pack is being installed, a press only says "Setup is still working" and does nothing more. Saves the fields above and unsaved clients, waits for a **Save access** or an **Apply** (Setup > Access) that is still at work, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that: it looks until the address gives a successful answer (HTTP 2xx) that was not sent on to another address and is not Splunk's own page. It checks no more than that. After 45 seconds it opens the page in any case. So a sign-in or error page can come up instead: sign in, or load it again. When something under **Setup > Access** was left undone, the first press says so and stays ("Not finished yet. Under Access: ..."); a second press goes on without it. |
 
 The line under the buttons tells the result:
 
@@ -138,6 +138,8 @@ The line under the buttons tells the result:
 | "Windows logs in XML format were found (...): the Application log detections read the classic format, so set renderXml = false on that input." | Change that one input and restart Splunk or the forwarder. |
 | "Type the federated index names first, then Scan again." | The field is empty. |
 | "Scan failed: ..." | The rest is Splunk's own message. Often the search took longer than 4 minutes: choose 24 hours as **Look back**. |
+| "The scan had no answer in four minutes, so nothing was switched on. ..." | Said by **Set everything up and check it**, which switches sources on only after a scan that went well. Choose a shorter **Look back**, or press it again when Splunk is less busy. |
+| "Not finished yet. Under Access: ..." | You pressed **Finish setup**. The rest of the line says what is undone under **Setup > Access** and which button does it. Pressing **Finish setup** again goes on without it: the app is not usable before it is marked as set up. |
 | "Field check failed: ..." | The sources are listed, only the comparison of names stopped. **Scan again**. |
 | "could not write ... (HTTP 403); you need the admin role" | Sign in as admin. |
 | "Could not read the Data settings (...). ... looks again by itself…" | The fields, **Scan again** and **Finish setup** are shut until the settings are read. The page looks ten times, with pauses that add up to about three minutes; the time each look waits for its answer, at most 30 seconds here, comes on top, so it can take about eight minutes in all. Then the two buttons open again and **Read again** comes. A press on any of them reads the settings first. "no answer in 30 seconds" in the brackets means that Splunk did not answer at all in that time. The page looks again after this too. |
@@ -216,7 +218,8 @@ The samples are kept for half an hour in the browser tab, so opening the page ag
 |---|---|
 | "A Windows add-on is installed and Work alongside is off: the Windows detections find nothing until you switch it on." | Press the button. |
 | "On: 34 sources rewritten. Work alongside is on..." | Done. The number is how many macros were changed. |
-| "Not changed: a source could not be rewritten: ..." | You need the admin role, or somebody edits the same macro. Press again. |
+| "Not changed: ..." | Nothing was written: the list of sources could not be read. Press again. |
+| "Not switched on completely: ..." or "Not switched off completely: ..." | A write failed, or its answer was lost: you need the admin role, or somebody edits the same macro, or Splunk does not answer. The line then says what holds now. While the button still offers what you asked for, press it again. |
 
 It is stored in `aeth_settings`, record `addons`. For a small site: do not install the Windows add-ons just for this app; it does not need them.
 

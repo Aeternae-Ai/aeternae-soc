@@ -1,6 +1,6 @@
 # Mistakes, messages, and what lies behind
 
-From the Aeternae SOC manual, version 0.11.0 build 191. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
 
 ### C.12 Mistakes, and how to notice them
 
@@ -64,7 +64,9 @@ From the Aeternae SOC manual, version 0.11.0 build 191. Section numbers are the 
 | 2 search macros are not written yet or out of date: press Save clients to write them. | Normal after an upgrade. |
 | Could not read the client registry (...). ... looks again by itself… | The KV store does not answer, mostly because Splunk was just started. Wait: the list comes by itself. |
 | Could not read the client registry (...), so clients cannot be saved from this page right now. | It did not answer for about three minutes, or Splunk refused it. The button **Read again** stands below: press it later, after a refusal once you are signed in as admin. What you typed into the list stays. |
-| The lock could not be brought up to date with the clients (...). ... | Under **Setup > Access** press **Save access**, after **Read again** when the line asks for it. |
+| Saved: ... Under Access: The lock could not be brought up to date with the clients (...). ... | The clients are saved. Under **Setup > Access** press **Save access**, after **Read again** when the line asks for it. Until then **Finish setup** asks for it once before it goes on. |
+| Saved: ... Under Access: Could not finish holding the detections: ... | The clients are saved, but detections that cannot be split still run for all of them. Under **Setup > Access** choose **Hold** and press **Apply**. |
+| Saved: ... Under Access: No client is left, but ... | The clients are saved, but detections may still be switched off although no client is left. Under **Setup > Access** choose **Run** and press **Apply**, after **Read again** when the line asks for it. |
 
 
 ### C.14 Behind the curtain

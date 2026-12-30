@@ -1,6 +1,6 @@
 # What a client is, preparing data, adding one, which event is whose
 
-From the Aeternae SOC manual, version 0.11.0 build 191. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
 
 **Contents.** C.1 What a client is, and what it is not; C.2 Preparing the data; C.3 Adding a client; The form; Names the app makes from the client's name; The row in the list; Many clients at once; C.4 How an event gets its client; The client's search macro; Which alerts still go to this site; C.5 The default client; C.6 What can be different per client
 
@@ -89,7 +89,7 @@ Open **Setup > Clients** and press **+ Add a client**.
 Press **Add**. The client stands in the list, but nothing is written yet: "Added ACME Corp; not saved yet: press Save clients. Saving creates the
 indexes acme_corp, acme_corp_aeth on this Splunk, where they are not there yet."
 
-Press **Save clients**. Now the app does five things, one after the other:
+Press **Save clients**. Now the app does six things, one after the other. Keep the page open until it says "Saved":
 
 ```text
  1. checks the whole list             a mistake stops the save and is shown above the list
@@ -97,6 +97,8 @@ Press **Save clients**. Now the app does five things, one after the other:
  3. writes the client's record        KV collection aeth_clients
  4. writes its search macro           `aeth_c_acme_corp`
  5. rebuilds the map                  the tables the detections look clients up in
+ 6. brings Setup > Access up to date  who may read the queue and the macros; with the first client
+                                      it also holds the detections that cannot be split (C.4)
 ```
 
 The answer: "Saved: 1 client. 2 indexes are recognised by name. 1 search macro written. Indexes: ACME Corp: created acme_corp, acme_corp_aeth."
@@ -242,8 +244,8 @@ labelled. Three kinds of detection need your attention:
 | Detection | What happens | What to do |
 |---|---|---|
 | Packs and own alerts that count, the packs from the app's shelf included | Without the macro `` `aeth_client` `` their alerts go to this site, and the counts of all clients are added up. | Look for `stats` in the search on the Detections page. In your own packs and alerts: A.4 and B.6. For a pack from the shelf make your own version (A.7). |
-| Built-in detections with `join`, `transaction` or `append` (about 120) | They cannot be kept apart. When you save the first client, the app **holds** them: it switches them off, so that they cannot mix clients. | **Setup > Access**, "Unsplittable detections": *Hold* or *Run: their alerts go to the site, not to a client*, then **Apply** |
-| The same, when the last client is removed | They are switched on again. | nothing |
+| Built-in detections with `join`, `transaction` or `append` (about 120) | They cannot be kept apart. When you save the first client, the app **holds** them: it switches them off, so that they cannot mix clients. If that fails, the line under the clients says so. | **Setup > Access**, "Unsplittable detections": *Hold* or *Run: their alerts go to the site, not to a client*, then **Apply** |
+| The same, when the last client is removed | They are switched on again before the page says "Saved". | Nothing. If the page was closed before that, or a write failed, Setup says that they are held with no client left: **Setup > Access**, **Apply**. |
 
 
 ### C.5 The default client

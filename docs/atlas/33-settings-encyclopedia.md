@@ -20,7 +20,7 @@ What the app's configuration files define.
 
 | Line | Name | What it is for |
 |---|---|---|
-| 16 | `install` | Marks a new install as not configured, so Splunk opens Setup first, and holds the build number (191) that browsers and Splunk use to tell versions apart. `check_app.py` refuses a package where it is wrong. |
+| 16 | `install` | Marks a new install as not configured, so Splunk opens Setup first, and holds the build number (192) that browsers and Splunk use to tell versions apart. `check_app.py` refuses a package where it is wrong. |
 | 21 | `launcher` | Gives the author, the description and the version (0.11.0) that Splunk shows for the app in its app list and launcher. The author line names the owners' company and, as `app.conf.spec` asks of an app on Splunkbase, the splunk.com user name it is published under. `check_app.py` compares this version with the one in `[id]`. |
 | 26 | `ui` | Makes the app visible in Splunk Web (`is_visible = 1`: Splunk's rules for apps ask for 0 or 1) under the name Aeternae SOC Community Edition and names `aeternae_setup` as the page Splunk sends a new admin to. |
 | 32 | `package` | Names the app's folder id, `aeternae_threat_hunting`, for Splunk's packaging and leaves Splunk's look for updates of the app on: Splunkbase refuses a package that switches it off, and so does `check_app.py`. |
@@ -330,7 +330,7 @@ What the app's configuration files define.
 | 1 | `aeternae_overview` | Shows, on the Telemetry page, how many Windows events arrive, whether the logs that matter are collected (`AETH - Audit coverage`), the alerts in Splunk's own list and the events of each log per day for 30 days. |
 | 1 | `aeternae_setup` | Lets the admin set the app up: finds the logs and switches detections on, then clients, users, access, lookup keys, Hudson Rock, tickets, the AI, detection packs, Windows auditing and test data. Driven by `setup_token.js`. |
 | 1 | `aeth_attack` | Shows which MITRE ATT&CK techniques for Windows have a live detection, a waiting or parked one, or none, and the alerts per technique in 30 days. A click opens the detections or alerts. |
-| 1 | `aeth_detections` | Lists every detection of the app with origin, severity, state and why it does not run, and below it those of installed packs. Live detections come first, the severest first within each state and the titles from A to Z. A click opens its description and search (`aeth_detections.js`). |
+| 1 | `aeth_detections` | Lists every detection of the app with origin, severity, state and why it does not run, and below it those of installed packs. Live detections come first, the severest first within each state and the titles from A to Z. A click opens its description and search (`aeth_detections.js`). Its five numbers read 0 while the catalogue is empty (build 192). |
 | 1 | `aeth_health` | Shows whether the detection searches run, fail or take long, queue errors, unit tests, detections that are parked, muted or switched off, and how fresh the threat lists are. Refreshes every 10 minutes. |
 | 1 | `aeth_investigate` | Takes a host, user, address, file, hash or domain and shows its alerts, evidence, threat list entries, processes, logons, network, scripts, web requests and files on one page. Web requests and activity over time also match a host name kept only in Splunk's host field (build 191). |
 | 1 | `aeth_jobs` | Shows the Job board: tasks for people and for the AI in three columns, to do, in progress and done, each free or tied to an alert. Drawn by `aeth_jobs.js` from the collection `aeth_jobs`. |
@@ -900,4 +900,4 @@ The pipeline writes these parts between marker comments; nobody edits them by ha
 
 [Contents](README.md) | [Back: Tests](32-tests.md) | [Next: File inventory](34-file-inventory.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

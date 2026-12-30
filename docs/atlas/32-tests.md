@@ -2,7 +2,7 @@
 
 ## Tests
 
-What the tests define: checks, and stand-ins for Splunk and outside services. 1,580 entries in 39 files.
+What the tests define: checks, and stand-ins for Splunk and outside services. 1,611 entries in 39 files.
 
 
 ### tests/test_0106.py
@@ -492,6 +492,7 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 1795 | `page.fetch.json` | function | `json = function ()` | Gives the answer as parsed JSON. |
 | 1797 | `page.later` | function | `later = function (fn, ms)` | Fake `setTimeout`: notes when the function is due on the test's clock. |
 | 1797 | `page.now` | method | `now()` | Gives the time of the test's clock. |
+| 1798 | `page.aethSetupScan` | function | `aethSetupScan = function ()` | Stands in for what `setup_token.js` offers the guided run: a scan that went well. |
 | 1798 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
 | 1799 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run. |
 | 1801 | `page.run` | function | `run = function (ms, until)` | Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds. |
@@ -515,16 +516,44 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 42 | `check` | function | `check = function (name, test)` | Pairs the name of a check with the function that runs it. |
-| 58 | `on` | function | `on = function (u, m)` | Plays Splunk for the pack check: lists one search of the pack, and at the first search that is deleted keeps a copy of the installed packs and never answers, like a page that is closed there. |
-| 72 | `on` | function | `on = function (u, m)` | Plays Splunk for the pack check: refuses with 503 the write that marks the pack's record as incomplete. |
-| 87 | `on` | function | `on = function u` | Plays Splunk for the Finish check: answers the request for the first pack file 30 seconds late, so that Setup stays at work. |
-| 96 | `p.window.aethSetupBusy` | function | `p.window.aethSetupBusy = function ()` | Stands in for the packs script and says that Setup is at work. |
-| 103 | `p.window.aethSetupBusy` | function | `p.window.aethSetupBusy = function ()` | Stands in for the packs script and says that Setup is not at work. |
-| 112 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there or not, two pack searches of which one reads a data model, and a 503 for the write that switches that search off or that sets an empty index setting. |
-| 128 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there, and its index settings answer 200 with a body that has no definition. |
-| 141 | `on` | function | `on = function (u, m)` | Answers the requests of the overlap check: it holds the read of the CIM add-on for 30 seconds, so that the guided run stays at work, answers every deletion, and hands back one scheduled search for the pack that is being removed. |
-| 163 | `w.fail` | function | `w.fail = function (m, u)` | Makes every read of a record in `aeth_settings` answer 503 with a page of HTML while the test says the store is down. |
+| 53 | `q` | function | `q = function b` | The search in the body of a request. |
+| 56 | `both` | function | `both = function (change, more)` | A page with both scripts of Setup in it, on a small Splunk with the answers the scripts need for the guided run; a check adds its own. |
+| 58 | `both.w.fail` | function | `w.fail = function (m, u, b)` | The answer in place of the real one: the check's own first, then those of the guided run. |
+| 63 | `slowly` | function | `slowly = function (w, ms, when)` | Lets the small Splunk do what it is asked and answer the chosen requests only after a while. |
+| 63 | `slowly.w.fail` | function | `w.fail = function (m, u, b)` | The real answer, late, for a chosen request. |
+| 64 | `looks` | function | `looks = function (m, u, b)` | Whether a request is the search that looks at what has arrived. |
+| 64 | `fw` | function | `fw = function (i, after)` | The answer of that search with one firewall log in the given index. |
+| 65 | `macro` | function | `macro = function p` | The definitions written to the firewall's macro since the last mark. |
+| 65 | `line` | function | `line = function p` | The status line under Scan again. |
+| 66 | `report` | function | `report = function p` | The rows of the guided run's report, by their name. |
+| 67 | `said` | function | `said = function (p, box)` | The first status line of a block. |
+| 67 | `hold` | function | `hold = function p` | The choice between Hold and Run. |
+| 67 | `notes` | function | `notes = function p` | All notes of the Access block in one text. |
+| 68 | `configured` | function | `configured = function p` | How often the app was marked as set up since the last mark. |
+| 68 | `HELD` | function | `HELD = function ()` | One detection held by Setup. |
+| 68 | `NOBODY` | function | `NOBODY = function w` | Takes the client out of the small Splunk. |
+| 69 | `addClient` | function | `addClient = function p` | Types a new client into the list, without saving it. |
+| 70 | `check` | function | `check = function (name, test)` | Pairs the name of a check with the function that runs it. |
+| 76 | `on` | function | `on = function (u, m)` | Plays Splunk for the pack check: lists one search of the pack, and at the first search that is deleted keeps a copy of the installed packs and never answers, like a page that is closed there. |
+| 90 | `on` | function | `on = function (u, m)` | Plays Splunk for the pack check: refuses with 503 the write that marks the pack's record as incomplete. |
+| 105 | `on` | function | `on = function u` | Plays Splunk for the Finish check: answers the request for the first pack file 30 seconds late, so that Setup stays at work. |
+| 114 | `p.window.aethSetupBusy` | function | `p.window.aethSetupBusy = function ()` | Stands in for the packs script and says that Setup is at work. |
+| 121 | `p.window.aethSetupBusy` | function | `p.window.aethSetupBusy = function ()` | Stands in for the packs script and says that Setup is not at work. |
+| 130 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there or not, two pack searches of which one reads a data model, and a 503 for the write that switches that search off or that sets an empty index setting. |
+| 146 | `on` | function | `on = function (u, m)` | Plays Splunk for the CIM check: the add-on is there, and its index settings answer 200 with a body that has no definition. |
+| 159 | `on` | function | `on = function (u, m)` | Answers the requests of the overlap check: it holds the read of the CIM add-on for 30 seconds, so that the guided run stays at work, answers every deletion, and hands back one scheduled search for the pack that is being removed. |
+| 215 | `seen` | function | `seen = function ()` | How many sources show their needed field as seen. |
+| 224 | `start` | function | `start = function ()` | Opens the page and saves the clients while the access lists cannot be written. |
+| 233 | `unheld` | function | `unheld = function ()` | Opens the page and saves a first client while no detection can be held. |
+| 285 | `packsSay` | function | `packsSay = function t` | The text of the pack section. |
+| 285 | `writes` | function | `writes = function t` | The requests that change something, without the searches. |
+| 287 | `on` | function | `on = function (u, m)` | Plays Splunk for the check of a switch that stops half way: refuses the list of a pack's searches. |
+| 291 | `on` | function | `on = function (u, m, b)` | Plays Splunk for that check: lists the pack's searches, takes the pack's record and loses the answer. |
+| 295 | `on` | function | `on = function (u, m, b)` | Plays Splunk for that check: keeps the mode of "Work alongside" and loses the answer to its write. |
+| 298 | `mac` | function | `mac = function n` | The answer that lists the app's macros, with the given number of Windows sources that still select by source type only. |
+| 299 | `on` | function | `on = function (u, m)` | Plays Splunk for that check: "Work alongside" is on, and none, one or two Windows sources are still to be rewritten. |
+| 305 | `name` | function | `name = function ()` | The name in the first row of the client list. |
+| 312 | `w.fail` | function | `w.fail = function (m, u)` | Makes every read of a record in `aeth_settings` answer 503 with a page of HTML while the test says the store is down. |
 
 
 ### tests/test_fixpass.py
@@ -965,90 +994,91 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 74 | `page.reply.json` | function | `json = function ()` | Gives the answer as parsed JSON. |
 | 76 | `page.later` | function | `later = function (fn, ms)` | Fake `setTimeout`: notes when the function is due on the test's clock. |
 | 76 | `page.now` | method | `now()` | Gives the time of the test's clock. |
-| 78 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
-| 79 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run. |
-| 81 | `page.run` | function | `run = function (ms, until)` | Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds. |
-| 82 | `page.button` | function | `button = function t` | Finds a visible button by its text. |
-| 82 | `page.text` | function | `text = function id` | Returns the text of the element with an id. |
-| 83 | `page.now` | function | `now = function ()` | Returns the time of the test's clock. |
-| 83 | `page.press` | function | `press = function t` | Presses a button by its text; fails when it is missing or switched off. |
-| 84 | `page.p.idle` | function | `p.idle = function ()` | Lets time pass until the button of the first run can be pressed again. |
-| 85 | `page.p.report` | function | `p.report = function ()` | Returns the table of the first-run report as an object, state and text by the name of the check. |
-| 90 | `rec` | function | `rec = function (id, version, more)` | Makes the record of an installed pack with a given version and other fields on top. |
-| 91 | `packsUrl` | function | `packsUrl = function u` | Tells whether an address is that of the installed packs. |
-| 91 | `writes` | function | `writes = function t` | Returns the requests that change something: no reads, and no searches or parser questions. |
-| 92 | `text` | function | `text = function t` | Returns the text of the packs section. |
-| 92 | `rules` | function | `rules = function t` | Returns all detection records that were sent to be stored. |
-| 93 | `ready` | function | `ready = function w` | Opens the page with the detections installed, lets it settle, and forgets the requests made until then. |
-| 99 | `oktaParts` | function | `oktaParts = function x` | Finds the parts of the Okta box in the fake page: the address field, the token field, the Save button and its status line. |
-| 100 | `oktaPost` | function | `oktaPost = function (u, m)` | True for the request that writes the Okta settings, so that a check can hold it or let it fail. |
-| 102 | `on` | function | `on = function (u, m)` | Answers the requests of the Okta lock checks: it holds the read of the saved searches for 30 seconds, so that something else in Setup is still at work when Save is pressed. |
-| 109 | `on` | function | `on = function (u, m)` | Answers the requests of the Okta waiting checks: it holds either the settings write or the token write for 30 seconds, so that the check can see the lock held and then released. |
-| 119 | `on` | function | `on = function (u, m)` | Answers the requests of the Okta failure checks: it refuses either the settings write or the token write with status 503, so that the check can see the lock released, the token kept and "Not saved" said. |
-| 132 | `on` | function | `on = function u` | Answers 503 for the installed packs while `down` is set: the page must look again by itself. |
-| 136 | `on` | function | `on = function u` | Refuses the list of installed packs with 403: the page must ask once and say so. |
-| 138 | `on` | function | `on = function u` | Keeps the list of installed packs at 503 through a first run. |
-| 141 | `on` | function | `on = function u` | Answers 503 for the first four reads of the installed packs, so that the first run succeeds in the end. |
-| 143 | `on` | function | `on = function u` | Answers 503 for the installed packs while the shelf can be read. |
-| 145 | `on` | function | `on = function u` | Gives an object where the list of installed packs should be. |
-| 148 | `parser 503` | function | `parser 503 = function u` | Fault: the search parser answers 503. |
-| 148 | `parser gone` | function | `parser gone = function u` | Fault: the search parser does not answer. |
-| 148 | `parser 403` | function | `parser 403 = function u` | Fault: the search parser refuses with 403. |
-| 148 | `parser 500 with a text` | function | `parser 500 with a text = function u` | Fault: the search parser answers 500 with a message. |
-| 148 | `parser 405` | function | `parser 405 = function u` | Fault: the search parser refuses both ways of asking with 405. |
-| 149 | `jobs 500` | function | `jobs 500 = function (u, m, b)` | Fault: starting a try of a detection answers 500. |
-| 149 | `no room` | function | `no room = function (u, m, b)` | Fault: Splunk has no room for another search. |
-| 150 | `odd answer` | function | `odd answer = function (u, m, b)` | Fault: the answer to a try holds nothing. |
-| 150 | `a page` | function | `a page = function (u, m, b)` | Fault: a web page comes back in place of the answer to a try. |
-| 154 | `on` | function | `on = function u` | Fails the first two questions to the parser, so that the third decides. |
-| 160 | `at` | function | `at = function r` | Returns the place of the first request that matches, to check the order of the steps. |
-| 164 | `gone` | function | `gone = function (u, m)` | Lists one old search of the pack, so that something has to be taken out. |
-| 165 | `on` | function | `on = function (u, m)` | Lets the storing of the detections fail after the old version was taken out. |
-| 168 | `on` | function | `on = function u` | Gives an object without entries where the pack's searches should be listed. |
-| 173 | `on` | function | `on = function (u, m)` | Lets one deletion after another fail in the way the test chooses. |
-| 177 | `one` | function | `one = function (u, m)` | Lists one search of the pack and lets every deletion succeed. |
-| 179 | `go` | function | `go = function ()` | Presses the button under test, with the second press for Remove, and waits three seconds. |
-| 180 | `on` | function | `on = function (u, m)` | Breaks the list of installed packs after the page has settled, before a button is pressed. |
-| 181 | `on` | function | `on = function (u, m)` | Answers 503 for exactly one read of the installed packs. |
-| 188 | `on` | function | `on = function u` | Gives an empty list of searches with an error beside it. |
-| 192 | `on` | function | `on = function (u, m, b)` | Gives a try of a detection an answer without a count. |
-| 193 | `on` | function | `on = function (u, m, b)` | Gives the first try over 24 hours no count and the second one the usual answer. |
-| 194 | `on` | function | `on = function (u, m, b)` | Gives the count as a number and not as a text. |
-| 198 | `cimAt` | function | `cimAt = function (add, off)` | Answers for an install with or without the CIM add-on, with a data-model search that is on or off. Where the add-on is there its index settings answer as Splunk answers, with a definition. |
-| 199 | `cimRun` | function | `cimRun = function (add, off)` | Does a first run with that answer and returns the row about data-model detections and the switches that were sent. |
-| 206 | `on` | function | `on = function u` | Lets the reads that match an address fail during the first run, to see which rows become "Could not be checked". |
-| 209 | `on` | function | `on = function (u, m, b)` | Lets the searches that match a text fail during the first run. |
-| 211 | `on` | function | `on = function u` | Lets the parser fail during the first run. |
-| 216 | `store` | function | `store = function on` | Does a first run with two KV collections in the manifest and returns the row about storage. |
-| 229 | `day` | function | `day = function (u, b, id)` | Tells whether a request is the 24 hour try of a given detection. |
-| 230 | `on` | function | `on = function (u, m, b)` | Lets the try of the second detection end with 504 after 30 seconds: only that one is parked. |
-| 238 | `many` | function | `many = function k` | Makes a pack with a given number of detections. |
-| 238 | `slowFor` | function | `slowFor = function k` | Lets the 24 hour tries of the first so many detections fail after 26 seconds. |
-| 244 | `on` | function | `on = function (u, m, b)` | Lets a changing number of tries be too slow, to see from which number on the pack stops. |
-| 249 | `overtaken` | function | `overtaken = function v` | Makes a page where another version of the pack is installed while its detections are being tried. |
-| 249 | `overtaken.s.on` | function | `s.on = function (u, m, b)` | Installs the other version at the moment of the 24 hour try. |
-| 249 | `packWrites` | function | `packWrites = function t` | Returns the changes that were sent, without the saved report of the first run. |
-| 249 | `isAt` | function | `isAt = function v` | Checks which version of the pack is installed at the end. |
-| 257 | `on` | function | `on = function (u, m, b)` | Lets the store go away before or during the tries of a pack. |
-| 260 | `on` | function | `on = function u` | Answers the creation of a source macro with a given status: after 409 it is updated, after 503 the install stops. |
-| 263 | `on` | function | `on = function u` | Answers 503 for the installed packs while `down` is set, after a pack was switched off. |
-| 263 | `off` | function | `off = function ()` | Presses "Switch off" and waits a second. |
-| 267 | `okta` | function | `okta = function (key, f)` | Answers reads of one record of `aeth_settings` with what a function gives. |
-| 267 | `parts` | function | `parts = function t` | Finds the fields and the Save button of the Okta form. |
-| 267 | `saves` | function | `saves = function t` | Returns the writes to `aeth_settings` that were sent. |
-| 274 | `on` | function | `on = function (u, m)` | Answers the saving of the Okta form with a given status, to see when the record is created and when the page says "Not saved". |
-| 276 | `on` | function | `on = function (u, m)` | Answers 503 when the Okta token is saved: it must be sent once only. |
-| 278 | `on` | function | `on = function u` | Keeps the store unreadable until `down` is cleared, with the saved Okta settings behind it. |
-| 278 | `again` | function | `again = function ()` | Finds the buttons "Read again" near the Okta form. |
-| 282 | `on` | function | `on = function u` | Answers 503 for the last run of the Okta collector while `down` is set. |
-| 286 | `on` | function | `on = function (u, m)` | Answers 503 for an add-on or for the saved mode, first of all. |
-| 289 | `on` | function | `on = function u` | Gives a list of macros that is no list or comes with an error. |
-| 292 | `on` | function | `on = function (u, m)` | Gives the pack one saved search and refuses the write of it with 503, so that the switch fails after its first step has begun. |
-| 296 | `on` | function | `on = function (u, m)` | Lists one Windows source that "Work alongside" would rewrite and refuses the write of it with 503, so that the rewrite fails after it has begun. |
-| 300 | `on` | function | `on = function u` | Answers 503 for the report of the last first run while `down` is set. |
-| 302 | `on` | function | `on = function (u, m)` | Gives the old report of the first run so late that a new run has ended meanwhile. |
-| 305 | `on` | function | `on = function (u, m)` | Answers 503 for every write to `aeth_settings`: each must be sent once only. |
-| 308 | `on` | function | `on = function u` | Lets the list of saved searches fail while the CIM add-on is installed. |
+| 78 | `page.win.aethSetupScan` | function | `win.aethSetupScan = function ()` | Stands in for what `setup_token.js` offers the guided run: the result the check asks for, or a scan that went well. |
+| 79 | `page.constructor` | method | `constructor(t)` | Stand-in for `CustomEvent`: keeps the name. |
+| 80 | `page.quiet` | function | `quiet = function ()` | Lets all promises that are ready run. |
+| 82 | `page.run` | function | `run = function (ms, until)` | Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds. |
+| 83 | `page.button` | function | `button = function t` | Finds a visible button by its text. |
+| 83 | `page.text` | function | `text = function id` | Returns the text of the element with an id. |
+| 84 | `page.now` | function | `now = function ()` | Returns the time of the test's clock. |
+| 84 | `page.press` | function | `press = function t` | Presses a button by its text; fails when it is missing or switched off. |
+| 85 | `page.p.idle` | function | `p.idle = function ()` | Lets time pass until the button of the first run can be pressed again. |
+| 86 | `page.p.report` | function | `p.report = function ()` | Returns the table of the first-run report as an object, state and text by the name of the check. |
+| 91 | `rec` | function | `rec = function (id, version, more)` | Makes the record of an installed pack with a given version and other fields on top. |
+| 92 | `packsUrl` | function | `packsUrl = function u` | Tells whether an address is that of the installed packs. |
+| 92 | `writes` | function | `writes = function t` | Returns the requests that change something: no reads, and no searches or parser questions. |
+| 93 | `text` | function | `text = function t` | Returns the text of the packs section. |
+| 93 | `rules` | function | `rules = function t` | Returns all detection records that were sent to be stored. |
+| 94 | `ready` | function | `ready = function w` | Opens the page with the detections installed, lets it settle, and forgets the requests made until then. |
+| 100 | `oktaParts` | function | `oktaParts = function x` | Finds the parts of the Okta box in the fake page: the address field, the token field, the Save button and its status line. |
+| 101 | `oktaPost` | function | `oktaPost = function (u, m)` | True for the request that writes the Okta settings, so that a check can hold it or let it fail. |
+| 103 | `on` | function | `on = function (u, m)` | Answers the requests of the Okta lock checks: it holds the read of the saved searches for 30 seconds, so that something else in Setup is still at work when Save is pressed. |
+| 110 | `on` | function | `on = function (u, m)` | Answers the requests of the Okta waiting checks: it holds either the settings write or the token write for 30 seconds, so that the check can see the lock held and then released. |
+| 120 | `on` | function | `on = function (u, m)` | Answers the requests of the Okta failure checks: it refuses either the settings write or the token write with status 503, so that the check can see the lock released, the token kept and "Not saved" said. |
+| 133 | `on` | function | `on = function u` | Answers 503 for the installed packs while `down` is set: the page must look again by itself. |
+| 137 | `on` | function | `on = function u` | Refuses the list of installed packs with 403: the page must ask once and say so. |
+| 139 | `on` | function | `on = function u` | Keeps the list of installed packs at 503 through a first run. |
+| 142 | `on` | function | `on = function u` | Answers 503 for the first four reads of the installed packs, so that the first run succeeds in the end. |
+| 144 | `on` | function | `on = function u` | Answers 503 for the installed packs while the shelf can be read. |
+| 146 | `on` | function | `on = function u` | Gives an object where the list of installed packs should be. |
+| 149 | `parser 503` | function | `parser 503 = function u` | Fault: the search parser answers 503. |
+| 149 | `parser gone` | function | `parser gone = function u` | Fault: the search parser does not answer. |
+| 149 | `parser 403` | function | `parser 403 = function u` | Fault: the search parser refuses with 403. |
+| 149 | `parser 500 with a text` | function | `parser 500 with a text = function u` | Fault: the search parser answers 500 with a message. |
+| 149 | `parser 405` | function | `parser 405 = function u` | Fault: the search parser refuses both ways of asking with 405. |
+| 150 | `jobs 500` | function | `jobs 500 = function (u, m, b)` | Fault: starting a try of a detection answers 500. |
+| 150 | `no room` | function | `no room = function (u, m, b)` | Fault: Splunk has no room for another search. |
+| 151 | `odd answer` | function | `odd answer = function (u, m, b)` | Fault: the answer to a try holds nothing. |
+| 151 | `a page` | function | `a page = function (u, m, b)` | Fault: a web page comes back in place of the answer to a try. |
+| 155 | `on` | function | `on = function u` | Fails the first two questions to the parser, so that the third decides. |
+| 161 | `at` | function | `at = function r` | Returns the place of the first request that matches, to check the order of the steps. |
+| 165 | `gone` | function | `gone = function (u, m)` | Lists one old search of the pack, so that something has to be taken out. |
+| 166 | `on` | function | `on = function (u, m)` | Lets the storing of the detections fail after the old version was taken out. |
+| 169 | `on` | function | `on = function u` | Gives an object without entries where the pack's searches should be listed. |
+| 174 | `on` | function | `on = function (u, m)` | Lets one deletion after another fail in the way the test chooses. |
+| 178 | `one` | function | `one = function (u, m)` | Lists one search of the pack and lets every deletion succeed. |
+| 180 | `go` | function | `go = function ()` | Presses the button under test, with the second press for Remove, and waits three seconds. |
+| 181 | `on` | function | `on = function (u, m)` | Breaks the list of installed packs after the page has settled, before a button is pressed. |
+| 182 | `on` | function | `on = function (u, m)` | Answers 503 for exactly one read of the installed packs. |
+| 189 | `on` | function | `on = function u` | Gives an empty list of searches with an error beside it. |
+| 193 | `on` | function | `on = function (u, m, b)` | Gives a try of a detection an answer without a count. |
+| 194 | `on` | function | `on = function (u, m, b)` | Gives the first try over 24 hours no count and the second one the usual answer. |
+| 195 | `on` | function | `on = function (u, m, b)` | Gives the count as a number and not as a text. |
+| 199 | `cimAt` | function | `cimAt = function (add, off)` | Answers for an install with or without the CIM add-on, with a data-model search that is on or off. Where the add-on is there its index settings answer as Splunk answers, with a definition. |
+| 200 | `cimRun` | function | `cimRun = function (add, off)` | Does a first run with that answer and returns the row about data-model detections and the switches that were sent. |
+| 207 | `on` | function | `on = function u` | Lets the reads that match an address fail during the first run, to see which rows become "Could not be checked". |
+| 210 | `on` | function | `on = function (u, m, b)` | Lets the searches that match a text fail during the first run. |
+| 212 | `on` | function | `on = function u` | Lets the parser fail during the first run. |
+| 217 | `store` | function | `store = function on` | Does a first run with two KV collections in the manifest and returns the row about storage. |
+| 230 | `day` | function | `day = function (u, b, id)` | Tells whether a request is the 24 hour try of a given detection. |
+| 231 | `on` | function | `on = function (u, m, b)` | Lets the try of the second detection end with 504 after 30 seconds: only that one is parked. |
+| 239 | `many` | function | `many = function k` | Makes a pack with a given number of detections. |
+| 239 | `slowFor` | function | `slowFor = function k` | Lets the 24 hour tries of the first so many detections fail after 26 seconds. |
+| 245 | `on` | function | `on = function (u, m, b)` | Lets a changing number of tries be too slow, to see from which number on the pack stops. |
+| 250 | `overtaken` | function | `overtaken = function v` | Makes a page where another version of the pack is installed while its detections are being tried. |
+| 250 | `overtaken.s.on` | function | `s.on = function (u, m, b)` | Installs the other version at the moment of the 24 hour try. |
+| 250 | `packWrites` | function | `packWrites = function t` | Returns the changes that were sent, without the saved report of the first run. |
+| 250 | `isAt` | function | `isAt = function v` | Checks which version of the pack is installed at the end. |
+| 258 | `on` | function | `on = function (u, m, b)` | Lets the store go away before or during the tries of a pack. |
+| 261 | `on` | function | `on = function u` | Answers the creation of a source macro with a given status: after 409 it is updated, after 503 the install stops. |
+| 264 | `on` | function | `on = function u` | Answers 503 for the installed packs while `down` is set, after a pack was switched off. |
+| 264 | `off` | function | `off = function ()` | Presses "Switch off" and waits a second. |
+| 268 | `okta` | function | `okta = function (key, f)` | Answers reads of one record of `aeth_settings` with what a function gives. |
+| 268 | `parts` | function | `parts = function t` | Finds the fields and the Save button of the Okta form. |
+| 268 | `saves` | function | `saves = function t` | Returns the writes to `aeth_settings` that were sent. |
+| 275 | `on` | function | `on = function (u, m)` | Answers the saving of the Okta form with a given status, to see when the record is created and when the page says "Not saved". |
+| 277 | `on` | function | `on = function (u, m)` | Answers 503 when the Okta token is saved: it must be sent once only. |
+| 279 | `on` | function | `on = function u` | Keeps the store unreadable until `down` is cleared, with the saved Okta settings behind it. |
+| 279 | `again` | function | `again = function ()` | Finds the buttons "Read again" near the Okta form. |
+| 283 | `on` | function | `on = function u` | Answers 503 for the last run of the Okta collector while `down` is set. |
+| 287 | `on` | function | `on = function (u, m)` | Answers 503 for an add-on or for the saved mode, first of all. |
+| 290 | `on` | function | `on = function u` | Gives a list of macros that is no list or comes with an error. |
+| 293 | `on` | function | `on = function (u, m)` | Gives the pack one saved search and refuses the write of it with 503, so that the switch fails after its first step has begun. |
+| 297 | `on` | function | `on = function (u, m)` | Lists one Windows source that "Work alongside" would rewrite and refuses the write of it with 503, so that the rewrite fails after it has begun. |
+| 301 | `on` | function | `on = function u` | Answers 503 for the report of the last first run while `down` is set. |
+| 303 | `on` | function | `on = function (u, m)` | Gives the old report of the first run so late that a new run has ended meanwhile. |
+| 306 | `on` | function | `on = function (u, m)` | Answers 503 for every write to `aeth_settings`: each must be sent once only. |
+| 309 | `on` | function | `on = function u` | Lets the list of saved searches fail while the CIM add-on is installed. |
 
 
 ### tests/test_pages_failures.js
@@ -1371,6 +1401,7 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 | 46 | `Node.children` | method | `children()` | Returns the children that are elements. |
 | 46 | `Node.nextSibling` | method | `nextSibling()` | Returns the element after this one in its parent, or null. |
 | 46 | `Node.tagName` | method | `tagName()` | Returns the tag in capitals. |
+| 46 | `Node.firstChild` | method | `firstChild()` | The first child of a stand-in element, or null. |
 | 46 | `Node.lastChild` | method | `lastChild()` | Returns the last child. |
 | 46 | `Node.options` | method | `options()` | Returns the options below this element. |
 | 47 | `Node.value` | method | `value()` | Returns the value as a browser would: of an option its value or text, of a list only what it offers, of a field what was typed. |
@@ -1900,4 +1931,4 @@ What the tests define: checks, and stand-ins for Splunk and outside services. 1,
 
 [Contents](README.md) | [Back: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md) | [Next: Settings encyclopedia](33-settings-encyclopedia.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
