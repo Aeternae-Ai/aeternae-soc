@@ -177,7 +177,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       var user = i.getAttribute('data-provider'), key = i.value.trim();
       return call('POST', base, { name: user, realm: REALM, password: key }).then(function (r) {
         var one = base + '/' + encodeURIComponent(REALM + ':' + user + ':');
-        return window.aethPut(r, function () { return call('GET', one); }, function () { return call('POST', one, { password: key }); });
+        return window.aethPut(r, function () { return call('GET', one + '?f=username'); }, function () { return call('POST', one, { password: key }); });
       }).then(function (r) { if (!r.ok) throw new Error(nameOf(user) + ': HTTP ' + r.status); i.value = ''; });
     })).then(function () { refresh(); document.dispatchEvent(new CustomEvent('aeth-keys-changed')); })
       .catch(function (e) { say('Could not save (' + e.message + '). You need the admin role.', 'err'); });
@@ -385,7 +385,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function putHook(url, keep) {
     return call('POST', PW, form({ name: 'webhook_url', realm: REALM, password: url }), 'application/x-www-form-urlencoded').then(function (r) {
       var one = PW + '/' + encodeURIComponent(REALM + ':webhook_url:');
-      return window.aethPut(r, function () { return call('GET', one); }, function () { return keep ? { ok: true } : call('POST', one, form({ password: url }), 'application/x-www-form-urlencoded'); });
+      return window.aethPut(r, function () { return call('GET', one + '?f=username'); }, function () { return keep ? { ok: true } : call('POST', one, form({ password: url }), 'application/x-www-form-urlencoded'); });
     }).then(function (r) { if (!r.ok) throw new Error('webhook URL HTTP ' + r.status); });
   }
   function moveHook(cfg) {
@@ -460,7 +460,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       save = save.then(function () { return call('POST', PW, form({ name: cfg.provider, realm: REALM, password: secret }), 'application/x-www-form-urlencoded'); })
         .then(function (r) {
           var one = PW + '/' + encodeURIComponent(REALM + ':' + cfg.provider + ':');
-          return window.aethPut(r, function () { return call('GET', one); }, function () { return call('POST', one, form({ password: secret }), 'application/x-www-form-urlencoded'); });
+          return window.aethPut(r, function () { return call('GET', one + '?f=username'); }, function () { return call('POST', one, form({ password: secret }), 'application/x-www-form-urlencoded'); });
         }).then(function (r) { if (!r.ok) throw new Error('token HTTP ' + r.status); token.value = ''; });
     }
     save = save.then(function () { return call('POST', KV + '/ticketing', JSON.stringify(cfg)); }).then(function (r) {
@@ -664,7 +664,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       save = save.then(function () { return call('POST', PW, form({ name: p, realm: REALM, password: secret }), 'application/x-www-form-urlencoded'); })
         .then(function (r) {
           var one = PW + '/' + encodeURIComponent(REALM + ':' + p + ':');
-          return window.aethPut(r, function () { return call('GET', one); }, function () { return call('POST', one, form({ password: secret }), 'application/x-www-form-urlencoded'); });
+          return window.aethPut(r, function () { return call('GET', one + '?f=username'); }, function () { return call('POST', one, form({ password: secret }), 'application/x-www-form-urlencoded'); });
         }).then(function (r) { if (!r.ok) throw new Error('key HTTP ' + r.status); keyIn.value = ''; });
     }
     save.then(function () { if (p) { delete asked[p]; if (secret || p === 'custom') delete lists[p]; } return refresh(); }).then(function () {

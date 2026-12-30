@@ -49,7 +49,7 @@ for doc in ('README.md', 'SECURITY.md', 'CHANGELOG.md'):
     assert len(text) > 800 and not re.search(r'ghp_|sk-[A-Za-z0-9]{20}|C:\\\\Users', text), doc
 # the README says who may be given a login and how far that was tested (0.10.15: client users, through the gate)
 _readme = open(os.path.join(APP, '..', 'README.md'), encoding='utf-8').read()
-assert 'Client users can be given logins since 0.10.15, with care' in _readme and 'tried with one\nreal client login' in _readme and 'know what is not closed' in _readme
+assert 'Client users can be given logins since 0.10.15, with care' in _readme and 'tried with a\nclient login on one Splunk 9.0.0 (0.10.15) and on one Splunk 10.9.0.3 (build 193), not more' in _readme and 'know what is not closed' in _readme
 print('0.10.6 page and configuration checks passed')
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

@@ -147,6 +147,12 @@ for out, fine in (("base_a", True), ("append=t base_a", True), ("base_b", False)
     text, body = L(out); assert Asked(200, body).parse(text)[0] is fine, out
 assert Asked(200, P(("makeresults", ""), ("inputlookup", "aeth_x"), ("outputlookup", "aeth_x"))).parse("| makeresults | inputlookup aeth_x | outputlookup aeth_x")[0] is False
 assert Asked(200, P(("search", "x=1"), ("map", "search=\"search x=$y$\""))).parse("x=1 `some_macro`")[0] is False                      # and none may hide it
+# neither exception is earned by a text: what stands in quotes, behind a backslash or in a comment is no command (the same cases in test_packs_failures.js)
+HIDDEN = ('| makeresults | eval a="| inputlookup base_a" | outputlookup base_a', '| makeresults | eval a=\\| inputlookup base_a | outputlookup base_a', '| makeresults ```| inputlookup base_a``` | outputlookup base_a',
+          '| inputlookup "base_a" | outputlookup "base_b"', '| makeresults | eval a="| map search=" . "x" | map zz_saved', '| makeresults | eval a="| map search=" . "x" | map "zz saved"', '| makeresults | map zz_saved search="search x=1"')
+for q in HIDDEN:
+    assert packs.more_than_reads(q, {}) and Asked(200, P(*[(c.split(None, 1) + [""])[:2] for c in q.strip("| ").split(" | ")])).parse(q)[0] is False, q
+assert packs.more_than_reads('| inputlookup append=t base_a | eval a="| inputlookup x" | outputlookup base_a', {}) == [] == packs.more_than_reads('x=1 | map maxsearches=3 search="search y=$z$ | eval b=\\"| x\\""', {})
 assert Asked(200, P(("search", "x=1"), ("sendalert", "aeth_queue"))).parse("x=1 | sendalert aeth_queue")[0] is False
 assert packs.parsed_problem(P(("makeresults", ""), ("kmeans", "k=2 cfile=zz.csv x")))                                                      # it can write a file
 assert Asked(400, "no such command").parse("x=1 | nope") == (False, "no such command") and Asked(200, "a page").parse("x=1")[0] is False

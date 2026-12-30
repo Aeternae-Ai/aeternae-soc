@@ -14,7 +14,7 @@ Before the release a second AI model was asked to break the app. What it found w
 * **A detection pack is read before it is tried.** A hostile pack could hide a command that writes behind a macro or a saved search. Setup asks Splunk what a search really runs, and tries it only when all of it reads.
 * **A link cannot make an admin's Splunk change things unseen.** Splunk Web asks before it runs one of this app's changing commands that came in with a link.
 * **A client's own login can do less:** no alerts of its own making, no taking over of a colleague's search or ticket, no audit record under another name.
-* **The AI assistant reads a search the way Splunk does,** a task of one client stays with that client's events, and a question to the web that carries a name of yours is refused.
+* **The AI assistant reads a search the way Splunk does,** a task of one client stays with that client's events, and a question to the web is held back when it carries a name out of the alert, an internal address or what looks like a key. It cannot know every name or key.
 * **Setup asks for the names of the stored keys, not for the keys,** and an error of a ticket system does not show the key.
 * Some 30 sentences in the documents were corrected.
 
@@ -45,6 +45,8 @@ The Releases page offered build 180 until this release. These builds lie between
 3. Open Setup and press **Set everything up and check it**.
 4. **If you have clients and come from a build before 183:** Setup > Clients, press **Save clients** once, and wait until it says "Saved".
 5. **If you installed a pack on a Splunk 10 with build 182:** remove the pack and install it again. Its detections were all parked.
+6. **If you installed a pack from somewhere else,** with any older build: remove it and install it again. Only then is it read the new way.
+7. **If clients have logins:** look at Triage for alerts that no detection of yours made, and at the audit list for names that do not fit.
 
 Every step, and the way back: [manual, 2.7](install/04-install.md).
 
@@ -54,7 +56,7 @@ Every step, and the way back: [manual, 2.7](install/04-install.md).
 
 * The whole test suite, on Linux with Python 3.13 and Node.js 22, and once more on GitHub with Python 3.12 and Node.js 20. No failure.
 * The search commands, the inputs, the alert action and the gate start on Python 3.9, 3.11, 3.12, 3.13 and 3.14. The scripts are free of anything Python 3.7 does not know.
-* For each security repair there is a check that fails when the repair is taken out; this was tried for 41 of them, one by one.
+* For each security repair there is a check that fails when the repair is taken out; this was tried for 47 of them, one by one.
 * Splunk's AppInspect 4.4.1, on the package for Splunkbase and on the app with its detections: 0 errors and 0 failures. Warnings stay.
 * Three builds from the same source gave the same five files, byte for byte.
 * The commands of all 7,770 detections, with their macros written out: what runs only reads, but for five that look something up again (`map`) and one that keeps a list of its own (`outputlookup`), as Splunk's library made them.
@@ -62,7 +64,7 @@ Every step, and the way back: [manual, 2.7](install/04-install.md).
 ### Attacked, and by whom
 
 A second AI model (Astra, in ChatGPT's Codex) that had not written the code read it on 30 December as an attacker would, without a Splunk: four times for holes, then twice against the repairs. It gave 13 findings, then
-17. Each was checked in the code; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
+18, and a last look at the finished code gave three more. Each was checked in the code, and checking them turned up nine more; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
 tested the app. If you find a hole, please tell us [privately](../SECURITY.md).
 
 ### This build, on a Splunk
@@ -95,7 +97,7 @@ two test builds of 193, and Splunk was started again.
 | The test suite on Windows, without a Splunk: 40 of 43 entries passed, 3 could not run there | 183 and 184 | Windows |
 | Everyday use | up to 180 | Splunk 9.0.0, Windows |
 | Jira Cloud, e-mail, webhook and tickets inside Splunk, against the real thing | up to 180 | the same |
-| One real client login | 0.10.15 | the same |
+| A client login on Splunk 9.0.0 | 0.10.15 | the same |
 
 ## What was not tested
 

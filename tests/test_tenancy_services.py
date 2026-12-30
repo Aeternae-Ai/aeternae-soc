@@ -625,6 +625,19 @@ for may, ticket, texts in ((('ai', 'work'), 'no ticket: client users may not ope
     now = kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0]; notes = [n for n in rows_of(kv, 'aeth_notes') if n['alert_id'] == A1]
     assert out['ok'] == '1' and out['ticket'].startswith(ticket) and len(posted) - sent == ('tickets' in may) and now['ai_verdict'] == 'true_positive' and len(notes) == texts and bool(now.get('ticket_id')) is ('tickets' in may), (may, out, notes)
     assert now['notes'] - was_notes == (0 if 'notes' not in may else 2 if 'tickets' in may else 1), (may, now)
+# the same for a change confirmed in the chat: it is carried out once, the note count stays true, and the reason stands in the audit trail
+for may, texts in ((('ai', 'work'), 0), (('ai', 'work', 'notes'), 1)):
+    for do, status in (('close_benign', 'closed_benign'), ('assign_me', 'triage'), ('escalate', 'new'), ('note', 'new')):
+        kv = store(aeth_alerts=ALERTS, aeth_clients=CLIENTS); cmd = ai(kv, do=do, alert_id=A1, prompt='seen it, harmless'); trail = []; cmd._audit = lambda *a: trail.append(a)
+        cmd.service = types.SimpleNamespace(jobs=types.SimpleNamespace(oneshot=lambda q, **k: types.SimpleNamespace(read=lambda: b'{"results": [{"ok": "1", "ticket_id": "T-1"}]}')))
+        was_notes = int(kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0].get('notes') or 0); A.aeth_access.external_may = lambda service, what, sc=None: what in may
+        try: said = cmd._apply(kv)
+        except A.AiError as exc: said = str(exc)
+        finally: A.aeth_access.external_may = was_may
+        now = kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0]; notes = [n for n in rows_of(kv, 'aeth_notes') if n['alert_id'] == A1]
+        if do == 'note' and not texts: assert 'may not add notes' in said and not trail and not notes and now['status'] == 'new', (said, trail); continue
+        assert len(notes) == texts and now['status'] == status and len(trail) == 1 and trail[0][3]['reason'] == 'seen it, harmless', (may, do, said, notes, trail)
+        assert do == 'escalate' or int(now.get('notes') or 0) - was_notes == texts, (may, do, now)
 # the ticket system does not answer: the note says "escalated", so a second one on the alert has to say that there is no ticket
 def refused(req, timeout=0): raise OSError('connection refused')
 T.urlopen = refused

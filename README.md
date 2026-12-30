@@ -237,8 +237,8 @@ one press. **Undo** puts the old setting back.
 
 **Client users can be given logins since 0.10.15, with care.** Splunk's KV store has no permissions for single records, so the
 app keeps the queue closed to everyone but the SOC roles and serves client users through a gate of its own, which gives them
-their own records and nothing else (`TENANCY.md`, "The gate"). It was tried with one
-real client login on one Splunk 9.0 server, not more. So:
+their own records and nothing else (`TENANCY.md`, "The gate"). It was tried with a
+client login on one Splunk 9.0.0 (0.10.15) and on one Splunk 10.9.0.3 (build 193), not more. So:
 
 * keep the lock on (Setup > Access) and press **Check** next to "Check roles and users";
 * give each client its own Splunk role with its own indexes, the one Setup makes, and no other. Splunk's own `user` and

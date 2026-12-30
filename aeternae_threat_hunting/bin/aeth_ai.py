@@ -1629,13 +1629,16 @@ def main():
             alert = found[0]
             if do in ("note", "close_tp", "close_fp", "close_benign") and not reason:
                 raise AiError("a reason is required")
+            can_note = aeth_access.external_may(self.service, "notes", self._caller_scope())       # asked before anything is written; without that tick the reason stands in the audit trail alone
+            if do == "note" and not can_note:
+                raise AiError("client users may not add notes here (Setup > Access)")
             if do == "escalate":
                 r = self.service.jobs.oneshot('| aethticket action=create alert_id="%s"' % alert["alert_id"], output_mode="json", count=1)
                 rows = json.loads(r.read().decode("utf-8")).get("results", [])
                 row = rows[0] if rows else {}
                 if row.get("error") or not rows:
                     raise AiError("ticket not created: %s" % clip(row.get("error") or "no answer from the ticket command", 200))
-                if reason:
+                if reason and can_note:
                     kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": alert["alert_id"], "created": now, "author": user, "kind": "note",
                                                              "text": "Escalated from the AI chat: " + reason}))
                 self._audit(user, "ai_chat_escalate", alert["alert_id"], {"reason": reason})
@@ -1660,9 +1663,10 @@ def main():
                     raise AiError("needs your click: on its own the AI closes low and medium alerts only")       # checked on the alert as it is at this moment
                 doc.update(status={"close_tp": "closed_tp", "close_fp": "closed_fp", "close_benign": "closed_benign"}[do], closed_at=now, owner=doc.get("owner") or user)
                 text, kind = "%s %s" % (ACTION_LABEL[do].rstrip(":") + ", from the AI chat:", reason), "status"
-            doc.update(updated=now, notes=int(doc.get("notes") or 0) + 1)
+            doc.update(updated=now, notes=int(doc.get("notes") or 0) + bool(can_note))
             kv["aeth_alerts"].data.update(alert["_key"], json.dumps(doc))
-            kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": alert["alert_id"], "created": now, "author": user, "kind": kind, "text": text}))
+            if can_note:
+                kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": alert["alert_id"], "created": now, "author": user, "kind": kind, "text": text}))
             self._audit(user, "ai_chat_" + do, alert["alert_id"], {"status": doc.get("status"), "reason": reason})
             said = "%s %s" % (ACTION_LABEL[do], alert["alert_id"])
             if do.startswith("close_") and alert.get("ticket_id"):          # the ticket follows its alert, as on the Triage page

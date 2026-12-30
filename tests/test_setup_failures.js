@@ -83,7 +83,7 @@ function splunk(w) {
       if (c[d._key]) return { status: 409, json: {} }; c[d._key] = d; delete d._key; return { json: {} };
     }
     if ((m = /\/storage\/passwords(?:\/([^?]+))?/.exec(u))) {
-      if (m[1]) { const p = m[1].split(':'), r = w.pw[p[0]] || {}; if (!(p[1] in r)) return { status: 404, json: {} }; if (method === 'POST') r[p[1]] = form(body).password; return list([key(p[0], p[1])]); }
+      if (m[1]) { const p = m[1].split(':'), r = w.pw[p[0]] || {}; if (!(p[1] in r)) return { status: 404, json: {} }; if (method === 'POST') r[p[1]] = form(body).password; const e = key(p[0], p[1]), only = (u.match(/[?&]f=\w+/g) || []).map(x => x.slice(3)); if (only.length) e.content = Object.fromEntries(Object.entries(e.content).filter(([k]) => only.includes(k))); return list([e]); }
       if (method === 'GET') { const at = /realm=(\w+)/.exec(u)[1]; const only = (u.match(/[?&]f=\w+/g) || []).map(x => x.slice(3)); return list(Object.keys(w.pw[at] || {}).map(x => key(at, x)).map(e => { if (only.length) e.content = Object.fromEntries(Object.entries(e.content).filter(([k]) => only.includes(k))); return e; })); }
       const f = form(body), r = w.pw[f.realm] = w.pw[f.realm] || {}; if (/^bad/.test(f.password)) return { status: 400, json: {} }; if (f.name in r) return { status: w.twice || 409, json: {} }; r[f.name] = f.password; return { json: {} };
     }
@@ -263,7 +263,7 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
 
   // ---- keys: unread is not "none", and a 400 is not always "exists already" (A1 5 and 6)
   p = page(w => { w.fail = (m, u) => PASSWORDS.test(u) ? { status: 403, json: { messages: [{ type: 'ERROR', text: 'no' }] } } : null; }); await p.run(1000); assert.ok(/^Could not read the credential store \(HTTP 403\).*admin role/.test(p.text('aeth-osint-status'))); assert.ok(!/No key saved/.test(p.text('aeth-ai-status')));
-  for (const twice of [409, 400]) { p = page(w => { w.twice = twice; }); await p.run(1000); p.by('aeth-ai-key').value = 'fresh'; p.by('aeth-ai-save').click(); await p.run(1000); assert.strictEqual(p.w.pw.aeth_ai.openai, 'fresh', String(twice)); }
+  for (const twice of [409, 400]) { p = page(w => { w.twice = twice; }); await p.run(1000); p.by('aeth-ai-key').value = 'fresh'; p.by('aeth-ai-save').click(); await p.run(1000); assert.strictEqual(p.w.pw.aeth_ai.openai, 'fresh', String(twice)); assert.ok(p.sent.filter(s => s.method === 'GET' && /storage\/passwords/.test(s.at)).every(s => /[?&]f=username/.test(s.at)), 'the look whether a key is there does not bring the key'); }
   p = page(w => { w.pw.aeth_ai = {}; }); await p.run(1000); p.by('aeth-ai-key').value = 'bad'; p.by('aeth-ai-save').click(); await p.run(1000); assert.ok(/key HTTP 400/.test(p.text('aeth-ai-status')), p.text('aeth-ai-status')); assert.strictEqual(p.writes(/passwords\/aeth_ai/).length, 0);
 
   // ---- clients: an unread old list is not "no old list", and nothing goes out while the registry is unread

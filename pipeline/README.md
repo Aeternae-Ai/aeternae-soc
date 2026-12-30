@@ -33,7 +33,8 @@ setx AETH_SPLUNK_TOKEN "<Splunk Web > Settings > Tokens > New Token>"
 setx MOONSHOT_API_KEY "<Kimi key>"
 setx ZAI_API_KEY "<GLM key>"
 ```
-Open a new terminal so the variables load. Keys are read from the environment only; nothing secret is written to disk.
+Open a new terminal so the variables load. The pipeline reads the keys from the environment and writes them nowhere. `setx` itself keeps them in your Windows user settings
+(the registry) until you take them out there.
 
 Everything it works out is kept in `state/` (not in the repository).
 

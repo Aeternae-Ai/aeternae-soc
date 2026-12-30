@@ -19,12 +19,13 @@ Only the newest release is kept up to date.
 * Requests that carry a key or data of yours go over HTTPS (plain HTTP only to this machine) and follow no redirect. Error texts are
   cleaned of anything that looks like a key before they are shown or logged.
 * The AI's search tool only reads, and its list of commands is short: none that write, send, ask the network or list users, and for analysts of
-  some clients no access to the queue collections or the audit index. What is in your logs is never taken as an instruction.
+  some clients no access to the queue collections or the audit index. The model is told to take what is in your logs as evidence, never as an instruction. That is
+  a rule for a model and no lock: the locks are that its tools only read, and that a change needs a click unless you switched burnout mode on.
 * A log line cannot name the client, the title or the severity of the alert about it: what an event brings along under those names is left out.
 * A detection pack from somebody else is tried only after Splunk itself has written out what its searches run, and only when all of that reads (`PACKS.md`).
 * The commands of this app that change something are marked as risky: Splunk Web asks before it runs one that came in with a link.
 * A client's users get their own records through the app's gate and nothing else (`TENANCY.md`, "The gate"). This was tried
-  with one real client login on one server.
+  with a client login on Splunk 9.0.0 (0.10.15) and on 10.9.0.3 (build 193).
 * **Not promised:** anything on a search head cluster or on Splunk Free. Neither has been tried, and Splunk Free has no users
   or roles, so none of the access rules apply there.
 * The packages are not signed yet. Compare the SHA-256 in `SHA256SUMS.txt`.

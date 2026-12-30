@@ -64,26 +64,30 @@ def balanced(q):
     return depth == 0 and not inq
 
 
+def outside(q):
+    """q at its full length with nothing left in it but what Splunk reads as the language of a search: all that stands in double quotes or behind a
+    backslash is a quotation mark, a comment is blank."""
+    out, inq, i = "", False, 0
+    while i < len(q):
+        n = 1
+        if not inq and q.startswith("```", i):
+            end = q.find("```", i + 3)
+            n = (end + 3 if end >= 0 else len(q)) - i
+            out += " " * n
+        elif q[i] == "\\":
+            n = min(2, len(q) - i)
+            out += '"' * n
+        else:
+            out += '"' if inq or q[i] == '"' else q[i]
+            inq ^= q[i] == '"'
+        i += n
+    return out
+
+
 def strange(q):
     """The words of a search that stand where a command stands and do not only read (the same reading as in aeth_packs.js). What a macro holds
     only Splunk can say: Setup asks its parser when the pack is installed."""
-    bare, inq, i = "", False, 0
-    while i < len(q):
-        if not inq and q.startswith("```", i):
-            i = q.find("```", i + 3)
-            if i < 0:
-                break
-            i += 2
-        elif q[i] == "\\":
-            i += 1
-            bare += "."
-        elif q[i] == '"':
-            inq = not inq
-            bare += "."
-        elif not inq:
-            bare += q[i]
-        i += 1
-    found = [re.match(r"\s*([A-Za-z_]\w*)", part, re.A) for part in re.split(r"[|\[]", bare)[1:]]
+    found = [re.match(r"\s*([A-Za-z_]\w*)", part, re.A) for part in re.split(r"[|\[]", outside(q))[1:]]
     return [m.group(1) for m in found if m and m.group(1).lower() not in READS] + (["dnslookup"] if re.search(r"\bdnslookup\b", q, re.I) else [])
 
 
@@ -108,9 +112,11 @@ def parsed_problem(answer, allow=()):
 
 def mapped(q):
     """The searches that `map` starts in q, taken out of their quotes. A map that names a saved search or a subsearch instead, or two
-    searches, gives none."""
-    found = re.findall(r'[|\[]\s*map\b(?:[^|"\[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=\s*"((?:[^"\\]|\\.)*)"(?!(?:[^|"\[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=)', "| " + q, re.I)
-    return [re.sub(r"\\(.)", r"\1", s) for s in found]
+    searches, gives none, and neither does the word in a text."""
+    q = "| " + q
+    bare = outside(q)
+    found = re.finditer(r'[|\[]\s*map(?:\s+(?!search\b)\w+\s*=\s*[^\s"|\[\]]+)*\s+search\s*=\s*"((?:[^"\\]|\\.)*)"(?!(?:[^|"\[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=)', q, re.I)
+    return [re.sub(r"\\(.)", r"\1", m.group(1)) for m in found if bare[m.start()] in "|["]
 
 
 def baseline(q):
@@ -120,7 +126,7 @@ def baseline(q):
     words, out = [w.lower() for w in strange(q)], set()
     if words.count("map") == len(mapped(q)):
         out.add("map")
-    read, written = [re.findall(r'[|\[]\s*%s\s+(?:\w+\s*=\s*\S+\s+)*([\w.-]+)' % c, "| " + q, re.I) for c in ("inputlookup", "outputlookup")]
+    read, written = [re.findall(r'[|\[]\s*%s\s+(?:\w+\s*=\s*\S+\s+)*([\w.-]+)' % c, outside("| " + q), re.I) for c in ("inputlookup", "outputlookup")]
     if words.count("outputlookup") == len(written) and set(written) <= set(read) and not any(w.lower().startswith("aeth") for w in written):
         out.add("outputlookup")
     return out

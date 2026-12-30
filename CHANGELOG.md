@@ -41,7 +41,8 @@ Each repair has a test that fails without it. Nobody is known to have used any o
   commands as well.
 * A task of one client is worked with the rights of the scheduler. It now reads that client's own events and the few lookups that everybody may read, and nothing else. A client whose search macro Setup has not
   written yet is not searched at all: press **Save clients** once.
-* A question to the web that carries an internal address, a key, or the name of the computer, the user or the client of the alert (three letters or more) is refused. In a search the AI can no longer use `aethenrich`,
+* A question to the web is refused when it carries an internal address, something that looks like a key, or the name of the computer, the user or the client of the alert (three letters or more; names every site has, such as
+  `administrator`, are let through). That is a net with holes, not a wall: it does not know every key or every name. In a search the AI can no longer use `aethenrich`,
   which asks outside services, nor Splunk's lookup that asks the DNS. **Enrich IP** and `| aethenrich` work as before for people.
 * Tools set to **None** in a profile are none. Before, that gave the profile both.
 

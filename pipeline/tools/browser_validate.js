@@ -41,17 +41,29 @@
     'appendcols appendpipe union foreach addtotals addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format ' +
     'return cluster rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict anomalies anomalousvalue ' +
     'anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge geostats timewrap selfjoin set diff fromjson tojson').split(' ');
+  // q at its full length with only the language of the search left in it: what stands in double quotes or behind a backslash is a quotation mark, a comment is blank
+  function outside(q) {
+    var out = '', inq = false, i = 0, n, end;
+    while (i < q.length) {
+      n = 1;
+      if (!inq && q.substr(i, 3) === '```') { end = q.indexOf('```', i + 3); n = (end < 0 ? q.length : end + 3) - i; out += ' '.repeat(n); }
+      else if (q[i] === '\\') { n = Math.min(2, q.length - i); out += '"'.repeat(n); }
+      else { out += inq || q[i] === '"' ? '"' : q[i]; if (q[i] === '"') inq = !inq; }
+      i += n;
+    }
+    return out;
+  }
   function strange(q) {
-    var bare = '', inq = false, i, out = [];
-    for (i = 0; i < q.length; i++) { if (!inq && q.substr(i, 3) === '```') { i = q.indexOf('```', i + 3); if (i < 0) break; i += 2; } else if (q[i] === '\\') { i++; bare += '.'; } else if (q[i] === '"') { inq = !inq; bare += '.'; } else if (!inq) bare += q[i]; }
-    bare.split(/[|[]/).slice(1).forEach(function (part) { var m = /^\s*([a-z_]\w*)/i.exec(part); if (m && READS.indexOf(m[1].toLowerCase()) < 0) out.push(m[1]); });
+    var out = [];
+    outside(q).split(/[|[]/).slice(1).forEach(function (part) { var m = /^\s*([a-z_]\w*)/i.exec(part); if (m && READS.indexOf(m[1].toLowerCase()) < 0) out.push(m[1]); });
     if (/\bdnslookup\b/i.test(q)) out.push('dnslookup');
     return out;
   }
-  const mapped = q => [...('| ' + q).matchAll(/[|[]\s*map\b(?:[^|"[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=\s*"((?:[^"\\]|\\.)*)"(?!(?:[^|"[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=)/gi)].map(m => m[1].replace(/\\(.)/g, '$1'));
+  const mapped = q => { const t = '| ' + q, bare = outside(t); return [...t.matchAll(/[|[]\s*map(?:\s+(?!search\b)\w+\s*=\s*[^\s"|[\]]+)*\s+search\s*=\s*"((?:[^"\\]|\\.)*)"(?!(?:[^|"[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=)/gi)]
+    .filter(m => bare[m.index] === '|' || bare[m.index] === '[').map(m => m[1].replace(/\\(.)/g, '$1')); };
   const baseline = q => {
     const words = strange(q).map(x => x.toLowerCase()), n = w => words.filter(x => x === w).length, out = [];
-    const [read, written] = ['inputlookup', 'outputlookup'].map(c => [...('| ' + q).matchAll(new RegExp('[|[]\\s*' + c + '\\s+(?:\\w+\\s*=\\s*\\S+\\s+)*([\\w.-]+)', 'gi'))].map(m => m[1]));
+    const [read, written] = ['inputlookup', 'outputlookup'].map(c => [...outside('| ' + q).matchAll(new RegExp('[|[]\\s*' + c + '\\s+(?:\\w+\\s*=\\s*\\S+\\s+)*([\\w.-]+)', 'gi'))].map(m => m[1]));
     if (n('map') === mapped(q).length) out.push('map');
     if (n('outputlookup') === written.length && written.every(w => read.includes(w) && !/^aeth/i.test(w))) out.push('outputlookup');
     return out;

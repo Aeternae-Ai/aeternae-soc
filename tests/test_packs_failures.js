@@ -16,6 +16,14 @@
 // The whole file aeth_packs.js runs in a small stand-in for a browser, the one of tests/test_discover.js. No Splunk, no network.
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path');
+{ // the console validator accepts `map` and `outputlookup` in the same cases as packs.py, and in none of those that only a text seems to make (build 193; the same cases in test_packs.py)
+  const src = fs.readFileSync(path.join(__dirname, '..', 'pipeline', 'tools', 'browser_validate.js'), 'utf8'), part = src.slice(src.indexOf('const READS'), src.indexOf('const refused'));
+  const more = new Function(part + "\nreturn q => { const ok = baseline(q); return strange(q).filter(w => !ok.includes(w.toLowerCase())).concat(...mapped(q).map(i => strange(/^\\s*\\|/.test(i) ? i : '| ' + i))); };")();
+  for (const q of ['| makeresults | eval a="| inputlookup base_a" | outputlookup base_a', '| makeresults | eval a=\\| inputlookup base_a | outputlookup base_a', '| makeresults ```| inputlookup base_a``` | outputlookup base_a',
+    '| inputlookup "base_a" | outputlookup "base_b"', '| makeresults | eval a="| map search=" . "x" | map zz_saved', '| makeresults | eval a="| map search=" . "x" | map "zz saved"', '| makeresults | map zz_saved search="search x=1"',
+    '| makeresults | map search="| makeresults | outputlookup zz"', '| inputlookup aeth_x | outputlookup aeth_x']) assert.ok(more(q).length, q);
+  for (const q of ['| inputlookup append=t base_a | eval a="| inputlookup x" | outputlookup base_a', 'x=1 | map maxsearches=3 search="search y=$z$ | eval b=\\"| x\\""', 'x=1 | stats count by host']) assert.deepStrictEqual(more(q), [], q);
+}
 {
   const root = path.join(__dirname, '..', 'aeternae_threat_hunting'), pj = fs.readFileSync(path.join(root, 'appserver', 'static', 'aeth_packs.js'), 'utf8');
   const bareRow = { action: 'status', ok: '1', installed: '0', build: '183', offline_dir: '/x', offline_file: '0', detections: '0', pack_searches: '0', shelf: '0', writable: '1' };
