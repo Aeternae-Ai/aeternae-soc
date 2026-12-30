@@ -64,7 +64,7 @@ Every step, and the way back: [manual, 2.7](install/04-install.md).
 ### Attacked, and by whom
 
 A second AI model (Astra, in ChatGPT's Codex) that had not written the code read it on 30 December as an attacker would, without a Splunk: four times for holes, then twice against the repairs. It gave 13 findings, then
-18, and three last looks at the finished code gave six more. Each was checked in the code, and checking them turned up nine more; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
+18, and three last looks at the finished code gave six more. Each was checked in the code, and checking them turned up eleven more; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
 tested the app. If you find a hole, please tell us [privately](../SECURITY.md).
 
 ### This build, on a Splunk

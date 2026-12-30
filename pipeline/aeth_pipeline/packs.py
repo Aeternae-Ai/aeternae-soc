@@ -94,7 +94,7 @@ def strange(q):
 def as_text(answer):
     """The search as Splunk's parser wrote it out, from its list of commands."""
     c = answer.get("commands") if isinstance(answer, dict) else None
-    return " | ".join("%s %s" % (x.get("command"), x.get("rawargs") or "") for x in c if isinstance(x, dict)) if isinstance(c, list) else ""
+    return "".join("| %s %s " % (x.get("command"), x.get("rawargs") or "") for x in c if isinstance(x, dict)) if isinstance(c, list) else ""
 
 
 def parsed_problem(answer, allow=()):
@@ -111,10 +111,10 @@ def parsed_problem(answer, allow=()):
 
 
 def mapped(q):
-    """The searches that `map` starts in q, taken out of their quotes. A map that names a saved search or a subsearch instead, or two
+    """The searches that `map` starts in q, taken out of their quotes. A map that names a saved search or takes a subsearch, or two
     searches, gives none, and neither does the word in a text."""
-    q, out = "| " + q, []
-    for m in re.finditer(r'[|\[] *map(?: +(?!search *=)[A-Za-z0-9_]+ *= *[^ "|\[\]]+)* +search *= *("+)(?![^|\[\]]*(?<![A-Za-z0-9_])search *=)', outside(q), re.I):
+    out = []                                 # without a pipe in front the first word of a search is something to look for, no command
+    for m in re.finditer(r'[|\[] *map(?: +(?!search *=)[A-Za-z0-9_]+ *= *[^ "=|\[\]]+)* +search *= *("+)(?![^|\[\]]*(?:\[|(?<![A-Za-z0-9_])search *=))', outside(q), re.I):
         text = re.match(r'"((?:[^"\\]|\\.)*)"\Z', q[m.start(1):m.end(1)], re.S)
         if text:
             out.append(re.sub(r"\\(.)", r"\1", text.group(1), flags=re.S))
@@ -124,10 +124,10 @@ def mapped(q):
 def tables(q, command):
     """The lookup tables that `inputlookup` or `outputlookup` name in q, None for one that is not a plain name standing alone beside its options."""
     out = []
-    for part in re.split(r"[|\[\]]", outside("| " + q))[1:]:
+    for part, sub in re.findall(r"[|\[]([^|\[\]]*)(?=(\[?))", outside(q)):              # what follows a closed bracket belongs to the command before it
         words = re.sub(r" *= *", "=", part).split()
         if words and words[0].lower() == command:
-            words = words[1:[w.lower() for w in words].index("where")] if "where" in [w.lower() for w in words] else words[1:]
+            words = words[1:[w.lower() for w in words].index("where")] if "where" in [w.lower() for w in words] else words[1:] + ([sub] if sub else [])
             names = [w for w in words if not re.match(r"[A-Za-z0-9_]+=[A-Za-z0-9_.-]+\Z", w)]
             out.append(names[0] if len(names) == 1 and re.match(r"[A-Za-z0-9_.-]+\Z", names[0]) else None)
     return out

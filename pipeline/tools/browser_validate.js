@@ -62,15 +62,15 @@
     if (/\bdnslookup\b/i.test(q)) out.push('dnslookup');
     return out;
   }
-  const mapped = q => { const t = '| ' + q, out = [];
-    for (const m of outside(t).matchAll(/([|[] *map(?: +(?!search *=)[A-Za-z0-9_]+ *= *[^ "|[\]]+)* +search *= *)("+)(?![^|[\]]*(?<![A-Za-z0-9_])search *=)/gi)) {
-      const at = m.index + m[1].length, text = /^"((?:[^"\\]|\\.)*)"$/s.exec(t.slice(at, at + m[2].length)); if (text) out.push(text[1].replace(/\\(.)/gs, '$1'));
+  const mapped = q => { const out = [];                    // without a pipe in front the first word of a search is something to look for, no command
+    for (const m of outside(q).matchAll(/([|[] *map(?: +(?!search *=)[A-Za-z0-9_]+ *= *[^ "=|[\]]+)* +search *= *)("+)(?![^|[\]]*(?:\[|(?<![A-Za-z0-9_])search *=))/gi)) {
+      const at = m.index + m[1].length, text = /^"((?:[^"\\]|\\.)*)"$/s.exec(q.slice(at, at + m[2].length)); if (text) out.push(text[1].replace(/\\(.)/gs, '$1'));
     }
     return out;
   };
   // the tables that inputlookup or outputlookup name, null for one that is not a plain name standing alone beside its options (tables() in packs.py)
-  const tables = (q, command) => outside('| ' + q).split(/[|[\]]/).slice(1).map(part => part.replace(/ *= */g, '=').split(/\s+/).filter(Boolean)).filter(w => w.length && w[0].toLowerCase() === command).map(w => {
-    const end = w.findIndex(x => x.toLowerCase() === 'where'), names = w.slice(1, end < 0 ? w.length : end).filter(x => !/^[A-Za-z0-9_]+=[A-Za-z0-9_.-]+$/.test(x));
+  const tables = (q, command) => [...outside(q).matchAll(/[|[]([^|[\]]*)(?=(\[?))/g)].map(m => [m[1].replace(/ *= */g, '=').split(/\s+/).filter(Boolean), m[2]]).filter(([w]) => w.length && w[0].toLowerCase() === command).map(([w, sub]) => {
+    const end = w.findIndex(x => x.toLowerCase() === 'where'), names = (end < 0 ? w.slice(1).concat(sub || []) : w.slice(1, end)).filter(x => !/^[A-Za-z0-9_]+=[A-Za-z0-9_.-]+$/.test(x));
     return names.length === 1 && /^[A-Za-z0-9_.-]+$/.test(names[0]) ? names[0] : null;
   });
   const baseline = q => {
@@ -87,7 +87,7 @@
     if (!p.ok) return (await p.text()).slice(0, 500);
     const c = (await p.json()).commands, literal = strange(q).map(x => x.toLowerCase());
     if (!Array.isArray(c) || !c.length || c.some(x => !x || typeof x.command !== 'string' || !x.command)) return 'Splunk did not say which commands it runs';
-    const full = c.map(x => x.command + ' ' + (x.rawargs || '')).join(' | '), said = baseline(full).filter(x => literal.includes(x));
+    const full = c.map(x => '| ' + x.command + ' ' + (x.rawargs || '')).join(' '), said = baseline(full).filter(x => literal.includes(x));
     const bad = c.reduce((l, x) => l.concat(strange('| ' + x.command), strange('| search ' + String(x.rawargs || ''))), []).filter(x => !said.includes(x.toLowerCase()));
     if (bad.length) return 'it does more than read: ' + [...new Set(bad)].sort().slice(0, 5).join(', ');
     for (const inner of mapped(full)) { const no = await refused(inner.replace(/^\s*search\s/i, '')); if (no) return no; }       // what map runs stands in quotes: the parser writes no macro out there
