@@ -21,7 +21,7 @@ Each repair has a test that fails without it. Nobody is known to have used any o
 * **The same for whoever builds the app.** The validator held a search against a list of forbidden words only, and sampled a noisy rule before it was read at all. It now goes by the same list as Setup,
   what a `map` runs included, and the build reads every search of the catalogue once more with its macros written out, whatever an older validation said. A rule id with other characters than letters, digits
   and `_ . : -` is refused. The shipped detections were read this way: none that runs does more than read, but for five that look something up again and one that keeps a baseline of its own, as Splunk's library has them.
-* **A link cannot make an admin's Splunk run this app's changing commands unseen.** The eight commands that change something are marked as risky, so Splunk Web asks before it
+* **A link cannot make an admin's Splunk run this app's changing commands unseen.** The eight commands that change something or run other searches are marked as risky, so Splunk Web asks before it
   runs one that came in with a link. The buttons of the pages are not asked about; a link of a page that opens a search is, when such a command stands in it.
 
 **What a client's own login could do**

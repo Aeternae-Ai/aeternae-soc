@@ -172,7 +172,7 @@ inv = {"".join(q.itertext()).strip()[:60]: "".join(q.itertext()) for q in views[
 for start in ("`aeth_ls_webserver`", "((`aeternae_win_all`)"):
     q = [v for k, v in inv.items() if k.startswith(start)]
     assert len(q) == 1 and "host=$entity|s$" in q[0], start
-# Commands that change something are marked is_risky (build 193): Splunk Web asks before it runs one that came in with a link. It asks for a panel's search as well, so
+# Commands that change something, or run other searches, are marked is_risky (build 193): Splunk Web asks before it runs one that came in with a link. It asks for a panel's search as well, so
 # no page may have one in a <query>; the pages call them over REST, which asks nothing.
 _conf = open(os.path.join(APP, "default", "commands.conf"), encoding="utf-8").read()
 _risky = {m.group(1) for m in re.finditer(r"(?m)^\[(\w+)\]\n((?:[^\[\n#]+\n)+)", _conf) if "\nis_risky = true\n" in "\n" + m.group(2)}
