@@ -50,32 +50,32 @@
   <row>
     <panel>
       <single>
-        <search base="cat"><query>| stats sum(count) as n</query></search>
+        <search base="cat"><query>| stats count as rows sum(count) as n | eval n=coalesce(n,0) | fields n</query></search>
         <option name="underLabel">detections in the app</option><option name="height">110</option><option name="drilldown">none</option>
       </single>
     </panel>
     <panel>
       <single>
-        <search base="cat"><query>| stats sum(eval(if(state="live",count,0))) as n</query></search>
+        <search base="cat"><query>| stats count as rows sum(eval(if(state="live",count,0))) as n | eval n=coalesce(n,0) | fields n</query></search>
         <option name="underLabel">live</option><option name="height">110</option><option name="drilldown">none</option>
         <option name="rangeColors">["0xff2a3a","0xff2a3a"]</option><option name="rangeValues">[0]</option><option name="useColors">1</option>
       </single>
     </panel>
     <panel>
       <single>
-        <search base="cat"><query>| stats sum(eval(if(state="waiting for data",count,0))) as n</query></search>
+        <search base="cat"><query>| stats count as rows sum(eval(if(state="waiting for data",count,0))) as n | eval n=coalesce(n,0) | fields n</query></search>
         <option name="underLabel">waiting for data</option><option name="height">110</option><option name="drilldown">none</option>
       </single>
     </panel>
     <panel>
       <single>
-        <search base="cat"><query>| stats sum(eval(if(state="waiting for the CIM add-on",count,0))) as n</query></search>
+        <search base="cat"><query>| stats count as rows sum(eval(if(state="waiting for the CIM add-on",count,0))) as n | eval n=coalesce(n,0) | fields n</query></search>
         <option name="underLabel">waiting for the CIM add-on</option><option name="height">110</option><option name="drilldown">none</option>
       </single>
     </panel>
     <panel>
       <single>
-        <search base="cat"><query>| stats sum(eval(if(state="parked",count,0))) as n</query></search>
+        <search base="cat"><query>| stats count as rows sum(eval(if(state="parked",count,0))) as n | eval n=coalesce(n,0) | fields n</query></search>
         <option name="underLabel">parked</option><option name="height">110</option><option name="drilldown">none</option>
       </single>
     </panel>

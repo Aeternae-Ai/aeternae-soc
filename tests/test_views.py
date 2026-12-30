@@ -53,6 +53,19 @@ for name in MINE:
         for o in s.findall("option"):
             assert o.get("name") != "underLabel" or len(o.text or "") <= 28, (name, o.text)
 
+# A tile has a value even when nothing is there yet. In Splunk a "stats" without "by" keeps its one row on empty input only when it
+# counts (count, dc); with nothing but sum() or median() there is no row at all, and the tile stays blank instead of saying 0 or "no
+# data yet". Measured on Splunk Enterprise 10.9.0.3, 30 December 2026.
+for name, root in views.items():
+    for s in root.iter("single"):
+        q = " ".join("".join(e.itertext()) for e in s.iter("query"))
+        last = [c for c in re.split(r"\|\s*(?=(?:stats|tstats|timechart)\b)", q) if re.match(r"(stats|tstats)\b", c)]
+        assert last, (name, "a tile whose number is not counted by stats: look at it by hand", q[:120])
+        head = whole = last[-1].split("|")[0]
+        while "(" in head and re.search(r"\([^()]*\)", head):          # what stands in brackets is what is added up: sum(count) does not count
+            head = re.sub(r"\([^()]*\)", "", head)
+        assert re.search(r"\b(count|dc)\b", re.sub(r"\bas \S+", "", head)) and not re.search(r"\bby\b", head), "%s: this tile is blank while there is nothing to add up: %s" % (name, whole.strip())
+
 # one time format: 12-24 00:22, or 2026-12-24 00:22 where the year matters. The US form also sorted wrongly across a year.
 hand = reports[:reports.index("# BEGIN AETH GENERATED")]
 for where, text in [("savedsearches.conf", hand)] + [(n, " ".join(e.text or "" for e in views[n].iter("query"))) for n in MINE]:
