@@ -143,6 +143,6 @@ An alarm you never tried is a hope. Once a month, on your own machine, with your
 
 1. Open a PowerShell window and type `whoami /all`, then `net user testalarm Str0ng-Pass-Once! /add` and `net user testalarm /delete` as administrator.
 2. Note the time. Search after ten minutes: `index=wineventlog (EventCode=4688 OR EventCode=1) testalarm`. The commands must be there.
-3. After the next full hour look at Triage. A new local account and the discovery command are things several detections look for.
+3. After about 75 minutes look at Triage. A new local account and the discovery command are things several detections look for.
 4. If step 2 shows nothing, the log does not arrive: part 5, second row. If step 2 is good and step 3 stays empty, look at the detections' state under **Detect > Detections**.
 5. Close the alerts as benign, "fire drill".

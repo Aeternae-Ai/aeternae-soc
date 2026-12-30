@@ -72,7 +72,7 @@ the `.cmd` file with a double click; it asks for administrator rights by itself.
 | Script | What it does | Log size it sets |
 |---|---|---|
 | `install-sysmon.cmd` | Downloads Sysmon from Microsoft, refuses it unless Microsoft signed it, installs it with a configuration that fits, and switches on the log of the task scheduler. | 256 MB |
-| `upgrade-sysmon-config.cmd` | Gives an installed Sysmon a fuller configuration: also loaded libraries, access to other programs, injected threads, named pipes, drivers, WMI. About 400 more detections need these. Keeps the old configuration and puts it back if Sysmon refuses the new one. | 512 MB |
+| `upgrade-sysmon-config.cmd` | Gives an installed Sysmon a fuller configuration: also loaded libraries and access to other programs, far more named pipes, and more of the rest. About 245 detections read those three. Keeps the old configuration and puts it back if Sysmon refuses the new one. | 512 MB |
 
 Start with the first. Add the second after a day, when you know how much one machine sends; expect clearly more events. On a 500 MB licence try
 it on one machine only. Each script writes a file with the extension `.log` next to itself. The last line must read `DONE`; a line with `ERROR` says what went wrong.

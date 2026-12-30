@@ -222,6 +222,7 @@ appLogo.png	aeternae_threat_hunting/static/appLogo.png	1		App logo that Splunk s
 appLogo_2x.png	aeternae_threat_hunting/static/appLogo_2x.png	1		High resolution app logo for Splunk; its hash is checked by aethbrand.
 screenshot.png	aeternae_threat_hunting/static/screenshot.png	1		Picture of the app for Splunk's app pages and the top of the README; its hash is checked by aethbrand.
 README.md	docs/README.md	1		The way into the documentation: which book or skill answers which question.
+RELEASE-NOTES.md	docs/RELEASE-NOTES.md	1		What changed in the newest build, what was worked on since the last release, what was tested and where, what was not tested, and the files of the release with their checksums.
 STORY.md	docs/STORY.md	1		Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product.
 demo.gif	docs/pictures/demo.gif	1		Moving picture of the app for the front page of the repository.
 Apache-2.0.txt	licenses/Apache-2.0.txt	1		Apache License 2.0 text, covering the parts taken from projects under it, shipped with the app package.
