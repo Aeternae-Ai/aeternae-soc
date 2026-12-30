@@ -83,6 +83,9 @@ def detection_problem(pack, d, seen):
         return 'the search must only look: it may not delete, write, send or run anything (found "%s")' % w.group(1)
     if not balanced(q):
         return 'the search has an unpaired [ ] or "'
+    w = strange(q)
+    if w:
+        return "the search must only look: %s is not one of the commands that a pack may use" % w[0]
     blank = PLACEHOLDER.search(q)
     if blank:
         return "has a placeholder that has to be filled in first (%s)" % blank.group(0)[:60]

@@ -1,6 +1,6 @@
 # An alert of your own
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 **Contents.** B. An alert of your own; B.1 What it is; B.2 The form, field by field; How often, and over which logs; B.3 Which columns the queue understands; B.4 Three examples, from the sentence to the alert; Example 1: "I want to know when somebody becomes a local administrator"; Example 2: "I want to know when somebody tries passwords on our VPN"; Example 3: "I want to know when a server stops sending logs"; B.5 Testing without waiting; B.6 Clients; B.7 In triage, and how to make the alert tunable; B.8 Changing, switching off, deleting; B.9 When no alert comes; B.10 The other way: from Splunk's own alerts; From the search page, once; Save as > Alert; All parameters of the action `aeth_queue`; Who owns the alert; B.11 Messages of the form
 
@@ -106,6 +106,10 @@ should set these itself, row by row, use the names with `aeth_`:
 | `aeth_client` | the client's *id*, not its name | made by the macro `` `aeth_client` `` |
 | `aeth_rule_id` | an id of its own, for mutes and exclusions | B.7 |
 | `aeth_spl` | the search behind the link **Rerun detection** on the alert | B.7 |
+
+These columns have to come from your search, not from the log. Splunk makes a field of every `name=value` and every JSON key in a line, so whoever can write a line could
+write these too. Since build 193 the queue therefore leaves such a column out of a row that is still an event (it has `_raw`) when the column's name stands in the text of that event. A row
+of `stats` or `table` is no event any more: there your search has made the columns.
 
 For example, high above 100 and medium below:
 
@@ -220,7 +224,7 @@ the next run opens a new one: that is why "every 4 hours" is a better choice her
 
 ### B.5 Testing without waiting
 
-**1. The button "Try it".** It runs the search once over the time of one run and shows one of these answers:
+**1. The button "Try it".** It runs the search once, from where a run begins up to now (a run on the schedule stops a minute earlier), and shows one of these answers:
 
 | Answer | Meaning |
 |---|---|

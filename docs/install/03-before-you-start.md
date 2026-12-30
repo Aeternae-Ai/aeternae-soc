@@ -109,7 +109,7 @@ the skipped runs, and **Detect > Optimizer** shows the places in use and says so
 |---|---|---|
 | The app | About 30 MB | |
 | Threat lists | Grow with the lists; the address-to-network table is the largest, up to 3 million lines | Replaced at each download |
-| Index `aeth_audit` (evidence and the audit trail) | At most 200 result rows for each alert, usually far fewer | Two years |
+| Index `aeth_audit` (evidence and the audit trail) | At most 200 result rows for each alert and run, usually far fewer | Two years |
 | Index `aeternae` (status of the threat lists, Okta log if set up) | Small without Okta | As Splunk's default for a new index |
 | Nightly backup of the queue | Compressed, small | The last 14 files |
 | Rows that wait to be filed, when Splunk's store did not answer (5.3) | Nothing in normal times, 200 MB at most | Until they are filed, 7 days at most |
@@ -398,4 +398,4 @@ source whose names were not checked on real logs carries the remark "Its field n
 
 [Contents](README.md) | [Back: Installation and Setup](02-installation-and-setup.md) | [Next: 2. Install](04-install.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

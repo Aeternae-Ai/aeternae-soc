@@ -52,7 +52,7 @@ Open **Triage queue**. The list is on the left, the alert you picked on the righ
 
 1. **Press "Assign to me".** So nobody does it twice, and burnout mode keeps its hands off.
 2. **Read the title and the summary.** What did the rule see, on which host, by which user?
-3. **Open "Evidence".** It shows the log lines behind the alert, up to 200.
+3. **Open "Evidence".** It shows the log lines behind the alert: up to 200 from each run that added to it.
 4. **Read "Detection"** below: what the rule looks for, and **Known false positives**. Very often your answer stands there.
 5. **Press "Investigate ..."** with the host or the user. One page shows everything around it: programs, sign-ins, connections, other alerts.
 6. **Ask the person.** "Did you install this on Tuesday at ten?" ends more alerts than any tool.
@@ -104,7 +104,7 @@ The AI can do the first draft: open the box on the alert, tick "selected alert",
 
 ### 4.6 The Optimizer
 
-**Detect > Optimizer** finds what floods the Splunk. **Check now** takes about a minute and changes nothing.
+**Detect > Optimizer** finds what floods the Splunk. **Check now** takes about a minute. It only measures, as long as the Optimizer does not stand on **Fix the safe ones**: then it also makes the fixes it marks as safe.
 
 | Part of a card | Meaning |
 |---|---|
@@ -157,4 +157,4 @@ An alarm you never tried is a hope. Once a month, on your own machine, with your
 
 [Contents](README.md) | [Back: 3. Setup, section by section](05-setup-section-by-section.md) | [Next: 5. When something does not work](07-when-something-does-not-work.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

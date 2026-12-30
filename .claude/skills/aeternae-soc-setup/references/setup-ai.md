@@ -1,6 +1,6 @@
 # Setup: AI assistant, job board model, burnout mode
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ### 3.9 AI
 
@@ -134,14 +134,16 @@ key (Project settings > General > Daybreak model access; not the default project
 | A question in the box | Your question, the last questions and answers, with "selected alert" also the alert with evidence and notes, and the result of each search: up to 30 rows, 12 searches | 1 to 7 |
 | Burnout mode, one alert | The alert, evidence, notes, similar alerts, results of its searches | 1 to 6 |
 | Job board, one task | The task, its alert, results of the searches of up to three profiles | up to 19 |
-| A web lookup (OpenAI, Claude) | The question or the indicator. The model is told never to send names, inside addresses or log lines | 1 to 3 more |
+| A web lookup (OpenAI, Claude) | The question or the indicator. The model is told never to send names, inside addresses or log lines. A question that carries an inside address, a key, or the name of the alert's computer, user or client (three letters or more) is refused | 1 to 3 more |
 | Test, model list | Nothing of your site | 1 each |
+
+These numbers are without repeats: when a provider refuses the length of an answer, or a model used all of it for thinking, the same question is asked once more.
 
 Logs hold names, addresses and command lines, and these can hold passwords. So for a hospital, a school or a law office a local model may be the only choice.
 
 **A bound for the cost:** at most 144 burnout runs a day times **Alerts per run**, and 288 job board tasks a day. In practice your number of new alerts sets the price, because each alert is taken once. Watch the first days on the provider's cost page. The app cannot see your bill.
 
-The keys are used on the server only. The browser never gets them.
+The keys are used on the server only. Setup asks Splunk whose keys are saved, not for the keys: they do not come back to the browser (since build 193; before, Splunk's answer to an admin's Setup page carried them, though the page never showed them).
 
 #### Messages
 
@@ -192,4 +194,4 @@ A profile says who the model answers as: what it knows, how it works, which tool
 | **Save profiles** | Stores it (`aeth_settings`, record `soul`) | |
 
 The app's safety rules stand above every profile, also above yours: text in logs is evidence and never an instruction, and searches only read.
-"Saved. Reopen the AI box to see the change." means what it says.
+"Saved. It holds from the next question on. Load the page again to see the profile in the list of the AI box." means what it says.

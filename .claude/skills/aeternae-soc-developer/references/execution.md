@@ -1,6 +1,6 @@
 # Execution model: clock, pipeline, states
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 **Contents.** 2. Execution model; 2.1 Clock: what the scheduler runs; 2.2 Pipeline: from a scheduler tick to a closed alert; 2.3 Alert states; 2.4 Ticket states; 2.5 Job states; 2.6 Rule states; 2.7 Pack states; 2.8 Optimizer change states
 
@@ -71,14 +71,14 @@ Hudson Rock credentials, detections on an account found in infostealer logs) use
 | F2 | same | The id is the only thing a rule adds to its rows. |
 | F3 | `PACK_TAIL` in `build.py` | The switch for everybody is applied here, inside the search. |
 | F4 | `PACK_TAIL`; `TAIL` in `static/aeth_packs.js` | Installed packs read `aeth_pack_rules` instead of the catalogue. |
-| F5 | macro `aeth_client_tail` in `default/macros.conf` | Rows that a rule labelled itself keep their label. |
+| F5 | macro `aeth_client_tail` in `default/macros.conf` | Rows that a rule labelled itself keep their label. A row that is still an event gets it from its own index, host, sourcetype and server alone: an `aeth_client` it brought along is thrown away, and of two values of `index`, `host` or `sourcetype` only Splunk's own counts. |
 | F6 | `action.aeth_queue = 1` on the saved search | Trigger: number of events greater than 0. No throttling: `alert.suppress = 0`. |
-| Q1 | `fair()`, `read_results()`, `none_found()`, `load_clients()`, `rules_off()` | The payload is checked before anything is concluded from it. A run without rows is decided by `none_found()` (section 3.12). A damaged results file is named in `NOTHING FILED`, and the rows before the damage are filed. What Q1, Q5 and Q6 read is waited for, 180 seconds in all; when it cannot be read the run files nothing and holds its rows for a later run (`need()`, `hold()`; section 3.12). |
+| Q1 | `fair()`, `read_results()`, `believed()`, `none_found()`, `load_clients()`, `rules_off()` | The payload is checked before anything is concluded from it. `believed()` takes the columns that say something to the queue (`OWN`: client, title, severity and so on) out of a row that is an event and names them itself. A run without rows is decided by `none_found()` (section 3.12). A damaged results file is named in `NOTHING FILED`, and the rows before the damage are filed. What Q1, Q5 and Q6 read is waited for, 180 seconds in all; when it cannot be read the run files nothing and holds its rows for a later run (`need()`, `hold()`; section 3.12). |
 | Q2 | `client_of()` | Same order as the lookup: a client's own evidence index, then server, host, sourcetype, exact index, longer pattern, lower id. |
 | Q3 | `file_with()` | The switch for one client is applied here, before grouping. |
 | Q4 | `entity_of()` | `auto` joins host, user and source address with ` / `; nothing found gives `(none)`. |
 | Q5 | `is_muted()`, `tuned_out()` | Exclusions drop single rows; a group with no row left opens nothing. A severity set for the client wins over one set for all. |
-| Q6 | `dedupe_key()`, `open_alerts()` | Only alerts with an open status, last seen inside the dedupe window, count as a match. A run that had to wait, or that finds held rows or a lock, takes `aeth_hold.Lock` before this and gives it back after Q9. |
+| Q6 | `dedupe_key()`, `open_alerts()` | Only alerts of the same client with an open status, last seen inside the dedupe window, count as a match. A run that had to wait, or that finds held rows or a lock, takes `aeth_hold.Lock` before this and gives it back after Q9. |
 | Q7 | `osint_local()` | Public source addresses only, at most 120 seconds for the whole run, no outside call. |
 | Q8 | `save_alerts()` | 500 documents or 4 MB a request; what a batch did not save is tried one at a time. A fresh run saves until 1,560 seconds after its start. Rows of alerts that the store could not take right now are held; those of alerts Splunk refused are named in `NOTHING FILED`. |
 | Q9 | `file_with()` | 500 or more new alerts of one rule for one client open one notice. Nothing is dropped. |

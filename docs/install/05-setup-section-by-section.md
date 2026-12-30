@@ -203,7 +203,8 @@ newest 20,000 events of each source and looks which of the needed names are in t
 | "no events yet" | The log arrives, but no event of this kind was in the sample | Nothing. |
 
 **Map** never overwrites a field that has a value. It writes a second name into `local/props.conf` of the app, for this source type (setting
-`FIELDALIAS-aeth_auto`). To take it back, delete that line and restart. After it you read "...: seen now in ..." or "The mapping for ... is saved, and ... is still
+`FIELDALIAS-aeth_auto`; for a field that Splunk works out itself a line `EVAL-<name>`, which keeps what was there first). Where a source is told apart by the name of its log, the stanza is
+called `source::<log>`. To take it back, delete these lines and restart. After it you read "...: seen now in ..." or "The mapping for ... is saved, and ... is still
 not seen in the newest events." In the second case the field is empty in your logs.
 
 The samples are kept for half an hour in the browser tab, so opening the page again is quick. **Scan again** takes new ones.
@@ -298,7 +299,7 @@ A small wizard for logs the scan did not recognise, or for a format of your own.
 | **What it is** | The kind of log. Filled in when the page recognised it. |
 | **Map and preview** | Matches names: the same name, the same name in other letter case, a known other name. For data that is arriving it also runs up to 40 detections over your last events and says how many fired. Saves nothing. |
 | **Ask the AI for the rest** | Only with the AI set up. Sends the names of the missing and the present fields with short example values to your AI provider. It may only answer with names that are in your data. Look at the example values before you go on. |
-| **Apply** | Writes the format and the second names for this source type (`local/props.conf`) and adds it to the source (`local/macros.conf`). |
+| **Apply** | Writes the format and the second names for this source type (`local/props.conf`). Data that is arriving is added to the source as well (`local/macros.conf`). A pasted sample does not say where its events will lie: when they arrive, press **Scan again**, and if the source does not find them by itself, choose them here and press **Apply** once more. |
 
 | Message | What to do |
 |---|---|
@@ -306,7 +307,7 @@ A small wizard for logs the scan did not recognise, or for a format of your own.
 | "12 of 14 fields the detections need are present; 9 of 11 detections have every field they filter on" | The second pair of numbers counts: 9 detections can fire. |
 | "The catalogue does not say which fields these ... detections filter on..." | The names cannot be compared. Go by "Run against the last events: ... fired". |
 | "Give the sourcetype name the data will arrive as." | Fill in the third field. |
-| "Saved for this Splunk: ... now feeds ..." | Done. To undo: switch the source off above, or delete the line `FIELDALIAS-aeth_auto` for this source type in `local/props.conf`. |
+| "Saved for this Splunk: ... now feeds ..." | Done. To undo: switch the source off above, and delete `FIELDALIAS-aeth_auto` and any `EVAL-...` added with it for this source type in `local/props.conf`. |
 
 **For a small site:** use it for one log at a time, and only when that log is one of ranks 1 to 10 in 1.8.
 
@@ -494,7 +495,7 @@ permissions of that folder, then press **Check** again. The file is `local/aeth_
 | **Hudson Rock** | hudsonrock.com | Stolen passwords, see below | From Hudson Rock |
 | **Save keys** | | Stores the keys you typed. Empty fields keep theirs | |
 
-What is sent: the one address, domain or hash you ask about, to each service that has a key. Private addresses are never sent. An answer is kept for 24 hours. One search
+What is sent: a public address goes to GreyNoise, also without a key, and to AbuseIPDB, VirusTotal and Shodan when they have one; a domain or hash goes to VirusTotal only, when it has a key. Private addresses are never sent. An answer is kept for 24 hours. One search
 asks for at most 25 new values (`limit=` up to 200).
 
 | Message | Meaning |
@@ -866,14 +867,16 @@ key (Project settings > General > Daybreak model access; not the default project
 | A question in the box | Your question, the last questions and answers, with "selected alert" also the alert with evidence and notes, and the result of each search: up to 30 rows, 12 searches | 1 to 7 |
 | Burnout mode, one alert | The alert, evidence, notes, similar alerts, results of its searches | 1 to 6 |
 | Job board, one task | The task, its alert, results of the searches of up to three profiles | up to 19 |
-| A web lookup (OpenAI, Claude) | The question or the indicator. The model is told never to send names, inside addresses or log lines | 1 to 3 more |
+| A web lookup (OpenAI, Claude) | The question or the indicator. The model is told never to send names, inside addresses or log lines. A question that carries an inside address, a key, or the name of the alert's computer, user or client (three letters or more) is refused | 1 to 3 more |
 | Test, model list | Nothing of your site | 1 each |
+
+These numbers are without repeats: when a provider refuses the length of an answer, or a model used all of it for thinking, the same question is asked once more.
 
 Logs hold names, addresses and command lines, and these can hold passwords. So for a hospital, a school or a law office a local model may be the only choice.
 
 **A bound for the cost:** at most 144 burnout runs a day times **Alerts per run**, and 288 job board tasks a day. In practice your number of new alerts sets the price, because each alert is taken once. Watch the first days on the provider's cost page. The app cannot see your bill.
 
-The keys are used on the server only. The browser never gets them.
+The keys are used on the server only. Setup asks Splunk whose keys are saved, not for the keys: they do not come back to the browser (since build 193; before, Splunk's answer to an admin's Setup page carried them, though the page never showed them).
 
 
 #### Messages
@@ -926,7 +929,7 @@ A profile says who the model answers as: what it knows, how it works, which tool
 | **Save profiles** | Stores it (`aeth_settings`, record `soul`) | |
 
 The app's safety rules stand above every profile, also above yours: text in logs is evidence and never an instruction, and searches only read.
-"Saved. Reopen the AI box to see the change." means what it says.
+"Saved. It holds from the next question on. Load the page again to see the profile in the list of the AI box." means what it says.
 
 
 ### 3.10 Detection packs
@@ -967,7 +970,7 @@ build was made with, and installs it. It takes a minute or two; Splunk is not re
 
 ### 3.11 Windows commands
 
-The button **Endpoints**, with "Windows commands" under its name (`#endpoints` in the address). It changes nothing in Splunk. It shows three things to copy; each block has a **Copy** button.
+The button **Endpoints**, with "Windows commands" under its name (`#endpoints` in the address). It changes nothing in Splunk. It shows two blocks of commands, each with a **Copy** button, and says where macros are changed by hand.
 
 | Part | What it is |
 |---|---|
@@ -987,7 +990,7 @@ If the button says **Not copied: select it and press Ctrl+C**, the browser did n
 
 | Control | What happens |
 |---|---|
-| **Install test data** | Makes the index `aeth_attackdata` and starts. The first files come at once, then a batch every 10 minutes: 25 files or 300 MB. |
+| **Install test data** | Makes the index `aeth_attackdata` and starts. The first files come at once, then a run every 10 minutes. A run takes up to seven minutes and goes in steps of 25 files or 300 MB (a larger file is a step of its own). |
 | **Pause** | Stops after the file it is on. |
 | **Continue the install** | Goes on where it stopped. |
 | **It is already installed** | For an index that already holds everything from an earlier install. Asks once. |
@@ -1031,7 +1034,7 @@ Its limits, which you cannot set: a fifth of the daily licence stays free for yo
 
 | Topic | How it is | How to change it |
 |---|---|---|
-| **Backup** | Every night at 3:17 all records of the app (not the logs, not the keys) go into one file in `$SPLUNK_HOME/var/aeternae_backup`. The last 14 are kept | Nothing to set. Copy the folder to another machine now and then |
+| **Backup** | Every night at 3:17 all records of the app (not the logs, not the keys, nor the two lists that only pass through: the answers of the lookup services and audit events that wait) go into one file in `$SPLUNK_HOME/var/aeternae_backup`. The last 14 are kept | Nothing to set. Copy the folder to another machine now and then |
 | **Overdue alerts** | On Triage an alert without an owner counts as overdue after: critical 15 minutes, high 1 hour, medium 4 hours, low 1 day | As admin, with your own minutes: the command below this table |
 | **Repeats** | The same detection for the same entity within 24 hours adds to the open alert. After it was closed, a new hit opens a new alert | Not meant to be changed |
 | **How long evidence is kept** | Index `aeth_audit`: two years | Settings > Indexes, or `frozenTimePeriodInSecs` in `local/indexes.conf` |
@@ -1066,4 +1069,4 @@ A restore writes the records of the backup over records with the same key. Newer
 
 [Contents](README.md) | [Back: 2. Install](04-install.md) | [Next: 4. The first day and the first week](06-the-first-day-and-the-first-week.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

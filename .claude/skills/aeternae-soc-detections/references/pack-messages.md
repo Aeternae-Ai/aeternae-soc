@@ -1,6 +1,6 @@
 # All messages of the pack loader
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ### A.9 All messages of the pack loader
 
@@ -41,6 +41,7 @@ The pack can be installed; this detection will not run.
 | mitre: technique ids like T1059 or T1059.001 | The name of a technique or tactic instead of its number. | |
 | search: 3 to 20,000 characters | | |
 | the search must only look: it may not delete, write, send or run anything (found "...") | One of the forbidden commands (A.3), or the same word after a `\|` inside quotes. | Take the command out. In a regular expression put that word first. |
+| the search must only look: ... is not one of the commands that a pack may use | A command that is not on the list in A.3, or `dnslookup`. | Take it out. A command of an add-on cannot be used in a pack: make an alert of your own from the search (B). |
 | the search has an unpaired [ ] or " | A bracket or a quote is missing. In JSON a quote inside the search is `\"`. | |
 | source "..." is not in this pack's sources | Misspelt, or the source is missing in the head. | |
 | a search that starts with \| cannot have a source | | Take `source` out, and let the search name its logs. |
@@ -51,7 +52,7 @@ The pack can be installed; this detection will not run.
 
 #### From this Splunk: parked during the installation
 
-These are explained in A.7: "Splunk does not accept the search: ...", "It fails when run: ...", "It finds something even where there is no data, so it
+These are explained in A.7: "Splunk does not accept the search: ...", "The search must only look: written out by Splunk it uses ...", "It fails when run: ...", "It finds something even where there is no data, so it
 would alert every hour.", "It fails on real data: ...", "Too noisy here: more than 10 results in the last 24 hours. Tune its search in the pack file,
 then update the pack.", "Its own test could not be run: ...", "Fails its own test: ...", "Too slow here: ...".
 

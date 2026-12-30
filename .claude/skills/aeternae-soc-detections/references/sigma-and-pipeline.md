@@ -1,6 +1,6 @@
 # Sigma rules into a pack, and rules for the pipeline
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ### A.6 Sigma rules into a pack, and rules for the pipeline
 
@@ -176,11 +176,14 @@ Then build the app with them. The commands run in the folder `pipeline/` and nee
 |---|---|
 | `fetch` | Downloads the public rule sets. Once. |
 | `convert` | Turns them and your rules into one list, `state/catalog.json`. |
-| `validate` | Tries every search that has no result yet on your Splunk: does it parse, is it silent without data, how often did it fire in the last 7 days, do its tests pass? The first time this takes about an hour. |
+| `validate` | Tries every search that has no result yet on your Splunk: does it parse, is it silent without data, how often did it fire in the last 7 days, do its tests pass? The first time this takes about an hour. A new rule of your own is not tested yet at this point: see below. |
 | `build` | Writes the detections into the app and packs it: `state/aeternae_threat_hunting.tgz`. |
 | `deploy` | Installs the package in the Splunk named in `config.toml`. |
 
 A rule of yours is live after the build only if it passed `validate`: its tests have to pass, and it may have fired at most 25 times in 7 days. The
 Detections page says why the others are not. Run `validate` before `build`: without its results every detection would be parked as "not validated", so `build` stops with an error when `state/validation.csv` is missing or empty.
+
+The tests of a new or changed rule reach Splunk through a lookup that `build` writes. So for rules of your own go round twice: `convert`, `validate`, `build`, then
+`validate --all` and `build` again. After the first round such a rule is parked as `not_tested`.
 
 > The next release of the app does not contain your rules. After an upgrade you have to build again. That is the main reason to prefer a pack.

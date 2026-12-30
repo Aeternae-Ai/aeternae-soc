@@ -15,8 +15,8 @@ Lint must report 0 failing. It checks the format, the field schema, the conversi
 1. **Only the logsources and field names in the table below.** Anything else is rejected. Never invent a field.
 2. **Detect behaviour, not one hash or one malware sample.** A good rule keeps working when the tool is renamed or
    the flags are reordered. Prefer OriginalFileName + Image pairs, parent/child relations, flag combinations.
-3. **Low noise on a normal Windows PC or server.** A rule that fires more than 25 times a week on an ordinary
-   machine is thrown away by the gate. Add `filter_main_*` selections for legitimate software you know does this.
+3. **Low noise on a normal Windows PC or server.** A rule with more than 25 results in the last 7 days, over all the
+   data of the Splunk that validates it, is parked (`noisy_needs_tuning`). Add `filter_main_*` selections for legitimate software you know does this.
 4. **Do not copy rules.** Write from your own knowledge of the technique. Before writing, search SigmaHQ's rules for the behaviour (after
    `python3 -m aeth_pipeline fetch` they are under `pipeline/state/sources/sigma/`). If a rule already covers it, write something that adds
    coverage (a variant, another data source, a bypass of the existing logic) or pick another behaviour.
@@ -63,7 +63,7 @@ Reference example: `rules/aeth/_example/proc_creation_certutil_urlcache_split_fl
 | `product: windows, category: sysmon_status` | Channel, Configuration, ConfigurationFileHash, EventID, ProcessGuid, ProcessId, Provider_Name, RuleName, SchemaVersion, State, User, UtcTime, Version |
 | `product: windows, category: sysmon_error` | Channel, Description, EventID, ID, ProcessGuid, ProcessId, Provider_Name, RuleName, User, UtcTime |
 | `product: windows, category: process_creation` | Channel, CommandLine, Company, CurrentDirectory, Description, EventID, FileVersion, Hashes, Image, IntegrityLevel, LogonGuid, LogonId, OriginalFileName, ParentCommandLine, ParentImage, ParentProcessGuid, ParentProcessId, ParentUser, ProcessGuid, ProcessId, Product, Provider_Name, RuleName, TerminalSessionId, User, UtcTime |
-| `product: windows, service: security` | AccessList, AccessMask, Application, AuthenticationPackageName, CallerProcessName, Channel, DestAddress, DestPort, EventID, FailureReason, IpAddress, IpPort, KeyLength, LogonProcessName, LogonType, NewProcessName, ObjectName, ObjectServer, ObjectType, ObjectValueName, ParentProcessName, PrivilegeList, ProcessName, Provider_Name, RelativeTargetName, SamAccountName, ServiceAccount, ServiceFileName, ServiceName, ServiceStartType, ServiceType, ShareName, SourceAddress, Status, SubjectUserName, TargetServerName, TargetUserName, TaskName, TicketEncryptionType, TicketOptions, WorkstationName |
+| `product: windows, service: security` | AccessList, AccessMask, Application, AuthenticationPackageName, CallerProcessName, Channel, DestAddress, DestPort, EventID, FailureReason, IpAddress, IpPort, KeyLength, LogonProcessName, LogonType, NewProcessName, ObjectName, ObjectServer, ObjectType, ObjectValueName, ParentProcessName, PrivilegeList, ProcessName, Provider_Name, RelativeTargetName, SamAccountName, ServiceAccount, ServiceFileName, ServiceName, ServiceStartType, ServiceType, ShareName, SourceAddress, Status, SubjectUserName, TargetServerName, TargetUserName, TaskName, TicketEncryptionType, TicketOptions, WorkstationName; from single events also AttributeLDAPDisplayName, AttributeValue, NewTargetUserName, ObjectClass, ObjectDN, OldTargetUserName, OperationType, PreAuthType, SubStatus, TaskContent, UserAccountControl |
 | `product: windows, service: system` | AccountName, Channel, EventID, ImagePath, Provider_Name, ServiceName, ServiceType, StartType |
 | `product: windows, service: application` | Channel, Data, EventID, Provider_Name |
 | `product: windows, service: windefend` | Channel, EventID, NewValue, OldValue, Path, ProcessName, Provider_Name, ThreatName |

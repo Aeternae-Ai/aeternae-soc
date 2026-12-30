@@ -2,7 +2,7 @@
 
 ## Detection pipeline
 
-Python that turns upstream rules into the packaged app. 250 entries in 20 files.
+Python that turns upstream rules into the packaged app. 263 entries in 20 files.
 
 
 ### pipeline/aeth_pipeline/__main__.py
@@ -21,24 +21,24 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 | 154 | `cmd_inventory` | function | `cmd_inventory(a)` | Asks Splunk which fields exist behind every log source macro and its BOTS twin, and writes them to `state/inventory.json` and `state/inventory.csv`. |
 | 165 | `cmd_validate` | function | `cmd_validate(a)` | Checks every converted rule in Splunk with several threads: syntax, rows without data, local and BOTS hits, unit test. Writes `state/validation.csv` and skips rules already done unless --all is given. |
 | 182 | `cmd_validate.save` | function | `save()` | Writes all results so far to `state/validation.csv`, so a stopped run can go on later. |
-| 186 | `cmd_validate.one` | function | `one(r)` | Checks one rule in Splunk and stores its result row: parse, empty rows, hits in 7 days, hits in BOTS and its unit test. Saves the file after every 100 rules. |
-| 226 | `cmd_plan` | function | `cmd_plan(a)` | Queues model jobs from the catalog and the validation results, with the Windows ATT&CK techniques that no live rule covers yet. |
-| 244 | `providers_from` | function | `providers_from(cfg)` | Returns a `Provider` for every model provider in the config that is not switched off, keyed by name. |
-| 248 | `cmd_work` | function | `cmd_work(a)` | Runs queued model jobs with the configured providers until they are done or the limit is reached. Afterwards saves the field inventory as JSON and CSV and puts interrupted jobs back in the queue. |
-| 260 | `cmd_status` | function | `cmd_status(a)` | Prints how many model jobs there are for each kind and state. |
-| 265 | `cmd_export` | function | `cmd_export(a)` | Writes a bundle of queued tasks to a file, to be answered by hand in ChatGPT, and prints how many it holds. |
-| 270 | `cmd_import` | function | `cmd_import(a)` | Reads a file of answers, checks each one in Splunk and prints how many were accepted. |
-| 275 | `cmd_build` | function | `cmd_build(a)` | Writes all generated parts of the app (macros, lookups, catalog, tests, packs, manifest) from the catalog and validation results, then packages it. Ends with an error when there are no validation results. |
-| 306 | `notices` | function | `notices()` | Writes the licence notice into every file that has to carry it and stops the command if the licence or a notice is still wrong. |
-| 314 | `cmd_licence` | function | `cmd_licence(a)` | The `licence` command: says whether the original GPL text is there and how many files carry its notice, or stops with a list of what is wrong. |
-| 321 | `cmd_package` | function | `cmd_package(a)` | Refreshes the brand hashes and the source archive the app offers for download, then packs the app as it is, without rebuilding the detections. |
-| 327 | `cmd_split` | function | `cmd_split(a)` | Cuts a finished package into four more: the app without the unit tests, the tests alone, the app without tests and detections, and the detections alone. Prints name and SHA-256 of each file, the source package included. |
-| 341 | `cmd_release` | function | `cmd_release(a)` | Runs `package` and then `release`: writes the five files of a release and `SHA256SUMS.txt` into a folder and prints their checksums. |
-| 350 | `cmd_deploy` | function | `cmd_deploy(a)` | Copies the built package to a folder that Splunk can read (the one named in the configuration, or C:\Users\Public\splunk-readable) and asks Splunk to install it. |
-| 360 | `cmd_profiles` | function | `cmd_profiles(a)` | Exports jobs for mapping vendor fields, or sends them to a model, or imports answers. Accepted mappings go to `state/profile_mappings.json` and the app's `props.conf`. |
-| 402 | `cmd_models` | function | `cmd_models(a)` | Prints the model names each configured provider offers, or the error it gave. |
-| 410 | `cmd_attack` | function | `cmd_attack(a)` | Downloads MITRE ATT&CK Enterprise and writes the current Windows techniques to `attack_techniques.json`. |
-| 428 | `main` | function | `main()` | Reads the command line, creates the state folder and runs the chosen pipeline command. `pack`, `profiles`, `replay-plan` and `lint` load their module only when used. |
+| 186 | `cmd_validate.one` | function | `one(r)` | Checks one rule in Splunk and stores its result row: parse and whether it only reads, empty rows, hits in 7 days, hits in BOTS and its unit test, which is read first as well. Saves the file after every 100 rules. |
+| 229 | `cmd_plan` | function | `cmd_plan(a)` | Queues model jobs from the catalog and the validation results, with the Windows ATT&CK techniques that no live rule covers yet. |
+| 247 | `providers_from` | function | `providers_from(cfg)` | Returns a `Provider` for every model provider in the config that is not switched off, keyed by name. |
+| 251 | `cmd_work` | function | `cmd_work(a)` | Runs queued model jobs with the configured providers until they are done or the limit is reached. Afterwards saves the field inventory as JSON and CSV and puts interrupted jobs back in the queue. |
+| 263 | `cmd_status` | function | `cmd_status(a)` | Prints how many model jobs there are for each kind and state. |
+| 268 | `cmd_export` | function | `cmd_export(a)` | Writes a bundle of queued tasks to a file, to be answered by hand in ChatGPT, and prints how many it holds. |
+| 273 | `cmd_import` | function | `cmd_import(a)` | Reads a file of answers, checks each one in Splunk and prints how many were accepted. |
+| 278 | `cmd_build` | function | `cmd_build(a)` | Writes all generated parts of the app (macros, lookups, catalog, tests, packs, manifest) from the catalog and validation results, then packages it. Ends with an error when there are no validation results. |
+| 309 | `notices` | function | `notices()` | Writes the licence notice into every file that has to carry it and stops the command if the licence or a notice is still wrong. |
+| 317 | `cmd_licence` | function | `cmd_licence(a)` | The `licence` command: says whether the original GPL text is there and how many files carry its notice, or stops with a list of what is wrong. |
+| 324 | `cmd_package` | function | `cmd_package(a)` | Refreshes the brand hashes and the source archive the app offers for download, then packs the app as it is, without rebuilding the detections. |
+| 330 | `cmd_split` | function | `cmd_split(a)` | Cuts a finished package into four more: the app without the unit tests, the tests alone, the app without tests and detections, and the detections alone. Prints name and SHA-256 of each file, the source package included. |
+| 344 | `cmd_release` | function | `cmd_release(a)` | Runs `package` and then `release`: writes the five files of a release and `SHA256SUMS.txt` into a folder and prints their checksums. |
+| 353 | `cmd_deploy` | function | `cmd_deploy(a)` | Copies the built package to a folder that Splunk can read (the one named in the configuration, or C:\Users\Public\splunk-readable) and asks Splunk to install it. |
+| 363 | `cmd_profiles` | function | `cmd_profiles(a)` | Exports jobs for mapping vendor fields, or sends them to a model, or imports answers. Accepted mappings go to `state/profile_mappings.json` and the app's `props.conf`. |
+| 405 | `cmd_models` | function | `cmd_models(a)` | Prints the model names each configured provider offers, or the error it gave. |
+| 413 | `cmd_attack` | function | `cmd_attack(a)` | Downloads MITRE ATT&CK Enterprise and writes the current Windows techniques to `attack_techniques.json`. |
+| 431 | `main` | function | `main()` | Reads the command line, creates the state folder and runs the chosen pipeline command. `pack`, `profiles`, `replay-plan` and `lint` load their module only when used. |
 
 
 ### pipeline/aeth_pipeline/build.py
@@ -53,29 +53,29 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 | 79 | `read_tests` | function | `read_tests(path)` | Loads the unit test results from the validation file into `TESTS`, by rule id. |
 | 88 | `known_fields` | function | `known_fields(macro)` | Returns the fields a rule over this macro may rely on: seen in data, documented by the vendor or created by the app's own field layer. |
 | 103 | `missing_fields` | function | `missing_fields(row)` | Returns the fields a rule uses that are not known for its source macro. |
-| 109 | `decide` | function | `decide(row, val)` | Decides whether a rule goes live. Returns the flag `1` or `0` and the reason, such as `ok`, `parse_error`, `noisy_needs_tuning` or `ready_when_source_on`. |
-| 166 | `write_catalog` | function | `write_catalog(rows, validation, app_dir)` | Writes `lookups/aeth_detections.csv`, one row per rule with its state, reason, check results and shortened texts. Returns the path. |
-| 186 | `prepare_lookups` | function | `prepare_lookups(rows, app_dir, escu_root)` | Reads the app's macros, copies the Security Content lookups the converted rules need into the app and writes their stanzas. Returns the names shipped and the names still missing. |
-| 216 | `write_sources` | function | `write_sources(rows, validation, app_dir)` | Writes `lookups/aeth_sources.csv`: for each log source macro its definition, vendor, rule counts and the search text Setup uses to find that data. |
-| 257 | `write_tests` | function | `write_tests(rows, rules_dir, app_dir)` | Turns the unit tests of the original rules into searches over made-up events and writes them to `lookups/aeth_tests.csv`. Returns how many rules have one. |
-| 304 | `write_macros` | function | `write_macros(app_dir, escu_root, escu_used)` | Writes the generated macros of the log sources and of ESCU into the app's `macros.conf`. |
-| 321 | `not_streaming` | function | `not_streaming(spl, macros=None)` | Returns why a search cannot be a `multisearch` branch, such as the first unsuitable command, or an empty string when it can. |
-| 344 | `is_streaming` | function | `is_streaming(spl, macros=None)` | Returns True when every top-level command of a search may stand in a `multisearch` branch. |
-| 361 | `respell` | function | `respell(spl)` | Writes certain literals of a search, listed in `SPELLINGS`, with a wildcard instead, in quoted text of the `search` command only. Leaves excluded terms, other commands, macro calls and comments alone, so that the search finds no less. |
-| 399 | `rule_search` | function | `rule_search(r)` | Prepares one rule for a pack: respells its search, carries the client along, and returns the search, the rewriter's status, and `events` or `summary` as its kind. |
-| 407 | `pack_search` | function | `pack_search(rules, skipped=None, ready=None)` | Builds the one search that runs a pack of rules: `multisearch` for event rules, `union` for the others, then the tail that adds rule name, severity and client. Notes rules that could not carry a client in `skipped`. |
-| 429 | `write_tenancy_skipped` | function | `write_tenancy_skipped(skipped, rows, state_dir)` | Writes `state/tenancy_skipped.csv`, the packed rules whose rows could not be given a client, with the reason. Returns the path. |
-| 444 | `write_packs` | function | `write_packs(rows, validation, app_dir, state_dir=None)` | Groups the live and waiting rules by source into packs of 20 and writes them as hourly saved searches. Also writes `lookups/aeth_unsplittable.csv` and returns the numbers of packs and of live rules. |
-| 515 | `safe_rex` | function | `safe_rex(spl)` | Rewrites a regex that looks for the same character four or more times into a form that cannot stall Splunk's regex engine. Returns the new search text. |
-| 521 | `safe_rex.one` | function | `one(m)` | Builds the replacement for one such pattern: n times "anything but the character, then the character" on one line. |
-| 529 | `dedupe` | function | `dedupe(rows)` | Drops rules that repeat an earlier one by upstream id or by search text, in the order of preference of the sources. Returns the rest and the number dropped. |
-| 545 | `read_always_rows` | function | `read_always_rows(path)` | Loads into `ALWAYS_ROWS` the ids of rules that return a row even without data. These rules are never scheduled. |
-| 552 | `read_validation` | function | `read_validation(path)` | Reads the validation results into a dict by rule id. Returns an empty dict when the file is missing. |
-| 559 | `apply_overrides` | function | `apply_overrides(rows, validation, path)` | Merges accepted model answers from `state/overrides.jsonl` into the rules: triage guides, new searches and new detections. Returns the rules and the validation results. |
-| 605 | `write_source_fields` | function | `write_source_fields(rows, validation, app_dir)` | Writes `lookups/aeth_source_fields.csv`: for each source, the fields its shipped rules filter on and how many rules use each. Returns the number of pairs. |
-| 625 | `write_known_data` | function | `write_known_data(app_dir, security_content)` | Writes `lookups/aeth_known_data.csv` from Security Content's data source files: per source type the add-on and field names. Setup uses it to recognise unknown data; returns the row count. |
-| 656 | `write_brand` | function | `write_brand(app_dir)` | Writes `default/aeth_brand.json` with the SHA-256 of every logo and brand file in the app, but only when the content changed, because the newest file gives a package its time. Returns the hashes. |
-| 675 | `write_manifest` | function | `write_manifest(app_dir, detections, live, pack_searches)` | Writes `aeth_manifest.json` with version, build, detection counts, pack count, collections, the Splunk version this build was run on (`tested`) and the one the builds up to 180 were run on (`tested_before`). Setup compares an install with it. |
+| 109 | `decide` | function | `decide(row, val)` | Decides whether a rule goes live. Returns the flag `1` or `0` and the reason, such as `ok`, `not_read_only`, `parse_error`, `noisy_needs_tuning` or `ready_when_source_on`. |
+| 170 | `write_catalog` | function | `write_catalog(rows, validation, app_dir)` | Writes `lookups/aeth_detections.csv`, one row per rule with its state, reason, check results and shortened texts. Returns the path. |
+| 190 | `prepare_lookups` | function | `prepare_lookups(rows, app_dir, escu_root)` | Reads the app's macros, copies the Security Content lookups the converted rules need into the app and writes their stanzas. Returns the names shipped and the names still missing. |
+| 220 | `write_sources` | function | `write_sources(rows, validation, app_dir)` | Writes `lookups/aeth_sources.csv`: for each log source macro its definition, vendor, rule counts and the search text Setup uses to find that data. |
+| 261 | `write_tests` | function | `write_tests(rows, rules_dir, app_dir)` | Turns the unit tests of the original rules into searches over made-up events and writes them to `lookups/aeth_tests.csv`. Returns how many rules have one. |
+| 308 | `write_macros` | function | `write_macros(app_dir, escu_root, escu_used)` | Writes the generated macros of the log sources and of ESCU into the app's `macros.conf`. |
+| 326 | `not_streaming` | function | `not_streaming(spl, macros=None)` | Returns why a search cannot be a `multisearch` branch, such as the first unsuitable command, or an empty string when it can. |
+| 349 | `is_streaming` | function | `is_streaming(spl, macros=None)` | Returns True when every top-level command of a search may stand in a `multisearch` branch. |
+| 366 | `respell` | function | `respell(spl)` | Writes certain literals of a search, listed in `SPELLINGS`, with a wildcard instead, in quoted text of the `search` command only. Leaves excluded terms, other commands, macro calls and comments alone, so that the search finds no less. |
+| 404 | `rule_search` | function | `rule_search(r)` | Prepares one rule for a pack: respells its search, carries the client along, and returns the search, the rewriter's status, and `events` or `summary` as its kind. |
+| 412 | `pack_search` | function | `pack_search(rules, skipped=None, ready=None)` | Builds the one search that runs a pack of rules: `multisearch` for event rules, `union` for the others, then the tail that adds rule name, severity and client. Refuses a rule id with other characters than letters, digits and `_ . : -`. Notes rules that could not carry a client in `skipped`. |
+| 436 | `write_tenancy_skipped` | function | `write_tenancy_skipped(skipped, rows, state_dir)` | Writes `state/tenancy_skipped.csv`, the packed rules whose rows could not be given a client, with the reason. Returns the path. |
+| 451 | `write_packs` | function | `write_packs(rows, validation, app_dir, state_dir=None)` | Groups the live and waiting rules by source into packs of 20 and writes them as hourly saved searches. Also writes `lookups/aeth_unsplittable.csv` and returns the numbers of packs and of live rules. |
+| 522 | `safe_rex` | function | `safe_rex(spl)` | Rewrites a regex that looks for the same character four or more times into a form that cannot stall Splunk's regex engine. Returns the new search text. |
+| 528 | `safe_rex.one` | function | `one(m)` | Builds the replacement for one such pattern: n times "anything but the character, then the character" on one line. |
+| 536 | `dedupe` | function | `dedupe(rows)` | Drops rules that repeat an earlier one by upstream id or by search text, in the order of preference of the sources. Returns the rest and the number dropped. |
+| 552 | `read_always_rows` | function | `read_always_rows(path)` | Loads into `ALWAYS_ROWS` the ids of rules that return a row even without data. These rules are never scheduled. |
+| 559 | `read_validation` | function | `read_validation(path)` | Reads the validation results into a dict by rule id. Returns an empty dict when the file is missing. |
+| 566 | `apply_overrides` | function | `apply_overrides(rows, validation, path)` | Merges accepted model answers from `state/overrides.jsonl` into the rules: triage guides, new searches and new detections. Returns the rules and the validation results. |
+| 612 | `write_source_fields` | function | `write_source_fields(rows, validation, app_dir)` | Writes `lookups/aeth_source_fields.csv`: for each source, the fields its shipped rules filter on and how many rules use each. Returns the number of pairs. |
+| 632 | `write_known_data` | function | `write_known_data(app_dir, security_content)` | Writes `lookups/aeth_known_data.csv` from Security Content's data source files: per source type the add-on and field names. Setup uses it to recognise unknown data; returns the row count. |
+| 663 | `write_brand` | function | `write_brand(app_dir)` | Writes `default/aeth_brand.json` with the SHA-256 of every logo and brand file in the app, but only when the content changed, because the newest file gives a package its time. Returns the hashes. |
+| 682 | `write_manifest` | function | `write_manifest(app_dir, detections, live, pack_searches)` | Writes `aeth_manifest.json` with version, build, detection counts, pack count, collections, the Splunk version this build was run on (`tested`) and the one the builds up to 180 were run on (`tested_before`). Setup compares an install with it. |
 
 
 ### pipeline/aeth_pipeline/escu_import.py
@@ -183,18 +183,26 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 42 | `balanced` | function | `balanced(q)` | Returns True when the square brackets and double quotes of a search are paired. |
-| 61 | `mitre_list` | function | `mitre_list(m)` | Turns a list or a comma-separated text of ATT&CK techniques into a list of upper-case ids. |
-| 70 | `detection_problem` | function | `detection_problem(pack, d, seen)` | Checks one detection of a pack: id, title, severity, techniques, search, blanks to fill in, source and tests. Returns the first problem as text, or an empty string. |
-| 113 | `check` | function | `check(p)` | Checks a whole pack file. Returns the problems that stop an install and a list of the detections that would be parked, each with its reason. |
-| 158 | `new_pack` | function | `new_pack(pid, name, license, version=None, author='', homepage='', description='')` | Returns an empty pack with its header fields filled in; the version defaults to today's date. |
-| 163 | `write` | function | `write(pack, out)` | Checks a pack, leaves out detections that fail the check, writes it as a JSON file and prints a summary. Ends the program when the pack itself is not valid. |
-| 177 | `from_sigma` | function | `from_sigma(folder, pid, name, license, version=None, author='', homepage='', repo_url='', skip_ids=(), description='')` | Converts a folder of Sigma rules into a pack. Leaves out rules the app already ships, rules without a log source, failed conversions and informational rules, and prints the counts. |
-| 210 | `okta_filter_to_spl` | function | `okta_filter_to_spl(expr)` | Translates an Okta System Log filter into Splunk search terms. Raises ValueError for an operator or a form it does not know. |
-| 239 | `_okta_mitre` | function | `_okta_mitre(threat)` | Collects the ATT&CK technique ids from the threat block of an Okta detection, sorted and each once. |
-| 249 | `from_okta` | function | `from_okta(root)` | Builds a pack from a copy of Okta's customer-detections repository, with detections as medium and hunts as low. Skips and lists files it cannot convert. |
-| 286 | `from_car` | function | `from_car(root)` | Builds a pack from a copy of MITRE's CAR repository, using only the analytics that have a Splunk search over Sysmon. |
-| 313 | `main` | function | `main(a)` | Runs the `pack` command: checks pack files and exits with 1 when one is not valid, or builds an Okta, CAR or Sigma pack and writes it to a file. |
+| 48 | `balanced` | function | `balanced(q)` | Returns True when the square brackets and double quotes of a search are paired. |
+| 67 | `strange` | function | `strange(q)` | Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too. |
+| 90 | `as_text` | function | `as_text(answer)` | Puts the list of commands from Splunk's parser together to one search again. |
+| 96 | `parsed_problem` | function | `parsed_problem(answer, allow=())` | Reads the answer of Splunk's parser and returns what in a search does more than read, or an empty string. `allow` names commands that stand in the text itself and are accepted. |
+| 109 | `mapped` | function | `mapped(q)` | Takes the searches that `map` runs out of their quotes. A map that names a saved search, a subsearch or two searches gives none. |
+| 116 | `baseline` | function | `baseline(q)` | Says which of `map` and `outputlookup` the validator and the build accept in a search: `map` when the search it runs stands there, `outputlookup` into a list that the same search reads and that is not one of this app. Splunk's own library has a few such searches. |
+| 129 | `written_out` | function | `written_out(q, macros, depth=0)` | Puts the definition of every macro in its place in a search, inside quotes too, with its arguments. A macro it does not know stays as it is. |
+| 131 | `written_out.put` | function | `put(m)` | Returns the definition of one macro call with its arguments filled in and its own macros written out. |
+| 143 | `more_than_reads` | function | `more_than_reads(q, macros)` | Lists the commands of a detection that do more than read, found without a Splunk: with the macros written out, and what `map` runs included. The build asks it for every rule. |
+| 152 | `mitre_list` | function | `mitre_list(m)` | Turns a list or a comma-separated text of ATT&CK techniques into a list of upper-case ids. |
+| 161 | `detection_problem` | function | `detection_problem(pack, d, seen)` | Checks one detection of a pack: id, title, severity, techniques, search, blanks to fill in, source and tests. Returns the first problem as text, or an empty string. Refuses a command that is not on the list of those that read. |
+| 207 | `check` | function | `check(p)` | Checks a whole pack file. Returns the problems that stop an install and a list of the detections that would be parked, each with its reason. |
+| 252 | `new_pack` | function | `new_pack(pid, name, license, version=None, author='', homepage='', description='')` | Returns an empty pack with its header fields filled in; the version defaults to today's date. |
+| 257 | `write` | function | `write(pack, out)` | Checks a pack, leaves out detections that fail the check, writes it as a JSON file and prints a summary. Ends the program when the pack itself is not valid. |
+| 271 | `from_sigma` | function | `from_sigma(folder, pid, name, license, version=None, author='', homepage='', repo_url='', skip_ids=(), description='')` | Converts a folder of Sigma rules into a pack. Leaves out rules the app already ships, rules without a log source, failed conversions and informational rules, and prints the counts. |
+| 304 | `okta_filter_to_spl` | function | `okta_filter_to_spl(expr)` | Translates an Okta System Log filter into Splunk search terms. Raises ValueError for an operator or a form it does not know. |
+| 333 | `_okta_mitre` | function | `_okta_mitre(threat)` | Collects the ATT&CK technique ids from the threat block of an Okta detection, sorted and each once. |
+| 343 | `from_okta` | function | `from_okta(root)` | Builds a pack from a copy of Okta's customer-detections repository, with detections as medium and hunts as low. Skips and lists files it cannot convert. |
+| 380 | `from_car` | function | `from_car(root)` | Builds a pack from a copy of MITRE's CAR repository, using only the analytics that have a Splunk search over Sysmon. |
+| 407 | `main` | function | `main(a)` | Runs the `pack` command: checks pack files and exits with 1 when one is not valid, or builds an Okta, CAR or Sigma pack and writes it to a file. |
 
 
 ### pipeline/aeth_pipeline/profiles.py
@@ -280,19 +288,19 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
-| 29 | `_NoRedirect` | class | `_NoRedirect(urllib.request.HTTPRedirectHandler)` | A URL handler that follows no redirect, so the Splunk token stays with the configured server. |
-| 31 | `_NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None, which makes a redirect answer end as an HTTP error. |
-| 35 | `Splunk` | class | `Splunk(object)` | REST client for the Splunk management port with token login, used by the pipeline to check searches and to install the app. |
-| 36 | `Splunk.__init__` | method | `__init__(self, cfg)` | Takes address, token variable and TLS setting from the config. Refuses plain http except to this machine; certificates are not checked for a local Splunk unless set otherwise. |
-| 49 | `Splunk._req` | method | `_req(self, method, path, params=None, body=None, ctype='application/x-www-form-urlencoded')` | Sends one request with the token from the environment. Returns the status and the parsed or raw answer, also for HTTP errors; raises RuntimeError when no token is set. |
-| 65 | `Splunk.parse` | method | `parse(self, spl)` | Asks Splunk's search parser whether a search is valid. Returns True or False and the error text. |
-| 70 | `Splunk.oneshot` | method | `oneshot(self, spl, earliest='-7d', latest='now', max_time=30, count=100)` | Runs a search and waits for its results over the given time range. Returns the rows; raises RuntimeError when the search fails. |
-| 79 | `Splunk.count` | method | `count(self, spl, earliest, cap=1000, max_time=30)` | Returns how many rows a search gives in a time range, counting no further than `cap`. |
-| 83 | `Splunk.rows_without_data` | method | `rows_without_data(self, spl)` | Runs a search over one second in 1970 and returns its row count, which must be 0 for a sound detection. |
-| 88 | `Splunk.fields` | method | `fields(self, macro, earliest='-30d')` | Returns the sorted field names found in the first 5,000 events behind a macro. |
-| 92 | `Splunk.sample` | method | `sample(self, spl, earliest='-7d', fields=None, n=20)` | Returns up to `n` events that a search finds, with only the given fields when some are named. |
-| 96 | `Splunk.kv_batch_save` | method | `kv_batch_save(self, collection, docs)` | Writes several records to a KV collection of the app in one request. Returns the status and the answer. |
-| 100 | `Splunk.install_app` | method | `install_app(self, package_path)` | Asks Splunk to install or update the app from a package file that the server can read. Returns the status and the answer. |
+| 32 | `_NoRedirect` | class | `_NoRedirect(urllib.request.HTTPRedirectHandler)` | A URL handler that follows no redirect, so the Splunk token stays with the configured server. |
+| 34 | `_NoRedirect.redirect_request` | method | `redirect_request(self, req, fp, code, msg, headers, newurl)` | Returns None, which makes a redirect answer end as an HTTP error. |
+| 38 | `Splunk` | class | `Splunk(object)` | REST client for the Splunk management port with token login, used by the pipeline to check searches and to install the app. |
+| 39 | `Splunk.__init__` | method | `__init__(self, cfg)` | Takes address, token variable and TLS setting from the config. Refuses plain http except to this machine; certificates are not checked for a local Splunk unless set otherwise. |
+| 52 | `Splunk._req` | method | `_req(self, method, path, params=None, body=None, ctype='application/x-www-form-urlencoded')` | Sends one request with the token from the environment. Returns the status and the parsed or raw answer, also for HTTP errors; raises RuntimeError when no token is set. |
+| 68 | `Splunk.parse` | method | `parse(self, spl)` | Asks Splunk's search parser whether a search is valid and only reads, its macros and what `map` runs included. Asks with a POST, and with a GET where that is refused. Returns True or False and the reason. |
+| 84 | `Splunk.oneshot` | method | `oneshot(self, spl, earliest='-7d', latest='now', max_time=30, count=100)` | Runs a search and waits for its results over the given time range. Returns the rows; raises RuntimeError when the search fails. |
+| 93 | `Splunk.count` | method | `count(self, spl, earliest, cap=1000, max_time=30)` | Returns how many rows a search gives in a time range, counting no further than `cap`. |
+| 97 | `Splunk.rows_without_data` | method | `rows_without_data(self, spl)` | Runs a search over one second in 1970 and returns its row count, which must be 0 for a sound detection. |
+| 102 | `Splunk.fields` | method | `fields(self, macro, earliest='-30d')` | Returns the sorted field names found in the first 5,000 events behind a macro. |
+| 106 | `Splunk.sample` | method | `sample(self, spl, earliest='-7d', fields=None, n=20)` | Returns up to `n` events that a search finds, with only the given fields when some are named. |
+| 110 | `Splunk.kv_batch_save` | method | `kv_batch_save(self, collection, docs)` | Writes several records to a KV collection of the app in one request. Returns the status and the answer. |
+| 114 | `Splunk.install_app` | method | `install_app(self, package_path)` | Asks Splunk to install or update the app from a package file that the server can read. Returns the status and the answer. |
 
 
 ### pipeline/aeth_pipeline/tenancy.py
@@ -372,12 +380,12 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 | 98 | `Gate.fields_for` | method | `fields_for(self, macro)` | Returns the set of fields behind a macro and asks Splunk for them the first time. |
 | 103 | `Gate.check` | method | `check(self, spl, allowed_macros)` | Checks a model's search: allowed macro, no forbidden command, valid syntax, known fields, no rows without data and not noisy. Returns True or False with the reason or the hit counts. |
 | 129 | `macro_menu` | function | `macro_menu(gate, names)` | Returns one line for each macro with up to 150 of its fields, as the choice shown to the model. |
-| 133 | `prompt` | function | `prompt(kind, job, gate)` | Builds the text sent to the model for one job of the given kind. Returns it with the macros the answer may use; a noisy rule's job includes sample events from Splunk. |
-| 168 | `run` | function | `run(db, providers, routing, gate, state_dir, kinds=None, limit=None, log=print)` | Works through the queue: asks the provider set for each kind, checks the answer and appends accepted ones to `state/overrides.jsonl`. Tries a job up to three times and returns how many were handled. |
-| 212 | `status` | function | `status(db)` | Returns the number of jobs for each kind and state from the queue. |
-| 216 | `export_bundle` | function | `export_bundle(db, gate, kind, limit, path)` | Writes pending jobs of one kind as a text file with JSON tasks for a person to paste into ChatGPT. Returns how many tasks it holds. |
-| 229 | `import_answers` | function | `import_answers(db, gate, path, state_dir, provider_name='astra')` | Reads a JSON file of answers, checks each against its pending job and appends the accepted ones to `state/overrides.jsonl`. Returns how many were accepted. |
-| 254 | `allowed_macros` | function | `allowed_macros()` | Returns the names of the log source macros whose data is collected here, the only ones a model may use. |
+| 133 | `prompt` | function | `prompt(kind, job, gate)` | Builds the text sent to the model for one job of the given kind. Returns it with the macros the answer may use; a noisy rule's job includes sample events from Splunk, once the rule was read and does no more than read. |
+| 171 | `run` | function | `run(db, providers, routing, gate, state_dir, kinds=None, limit=None, log=print)` | Works through the queue: asks the provider set for each kind, checks the answer and appends accepted ones to `state/overrides.jsonl`. Tries a job up to three times and returns how many were handled. |
+| 215 | `status` | function | `status(db)` | Returns the number of jobs for each kind and state from the queue. |
+| 219 | `export_bundle` | function | `export_bundle(db, gate, kind, limit, path)` | Writes pending jobs of one kind as a text file with JSON tasks for a person to paste into ChatGPT. Returns how many tasks it holds. |
+| 232 | `import_answers` | function | `import_answers(db, gate, path, state_dir, provider_name='astra')` | Reads a JSON file of answers, checks each against its pending job and appends the accepted ones to `state/overrides.jsonl`. Returns how many were accepted. |
+| 257 | `allowed_macros` | function | `allowed_macros()` | Returns the names of the log source macros whose data is collected here, the only ones a model may use. |
 
 
 ### pipeline/tools/astra_packs/vendor_case.py
@@ -410,12 +418,17 @@ Python that turns upstream rules into the packaged app. 250 entries in 20 files.
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
 | 30 | `one` | function | `one = function (q, earliest, latest, maxTime)` | Runs one search through Splunk Web's REST proxy with the signed-in admin's session and returns its rows. Throws an error with Splunk's messages when it fails. |
-| 37 | `count` | function | `count = function (q, e, l, cap, mt)` | Runs a search with a row cap and returns how many rows it gave in the time range. |
-| 46 | `flush` | function | `flush = function ()` | Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`. |
-| 52 | `work` | function | `work = function ()` | Takes rules from the shared list one by one and checks syntax, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side. |
+| 44 | `strange` | function | `strange(q)` | Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too. |
+| 51 | `mapped` | function | `mapped = function q` | The same as `mapped()` in `packs.py`, for the browser. |
+| 52 | `baseline` | function | `baseline = function q` | The same as `baseline()` in `packs.py`, for the browser. |
+| 53 | `baseline.n` | function | `n = function w` | Counts how often one command is among the words found. |
+| 59 | `refused` | function | `refused = function (q)` | Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string. |
+| 72 | `count` | function | `count = function (q, e, l, cap, mt)` | Runs a search with a row cap and returns how many rows it gave in the time range. |
+| 81 | `flush` | function | `flush = function ()` | Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`. |
+| 87 | `work` | function | `work = function ()` | Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side. |
 
 ---
 
 [Contents](README.md) | [Back: Page scripts](29-page-scripts.md) | [Next: Tools and Sysmon scripts](31-tools-and-sysmon-scripts.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

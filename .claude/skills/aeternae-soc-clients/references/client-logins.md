@@ -1,6 +1,6 @@
 # Giving a client's staff a login
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 ### C.7 Giving a client's staff a login
 
@@ -113,7 +113,8 @@ Users from LDAP or SAML get their roles from the mapping in Splunk. Map the grou
 
 A member of several groups may do what these groups allow together. Somebody in no group gets the ticks under **Setup > Access**.
 
-Never possible for a client login, whatever is ticked: opening Setup; deleting alerts, tasks or notes; muting; adding exclusions; switching a
+Never possible for a client login, whatever is ticked: opening Setup; making alerts, or changing on one more than its status, owner and severity; linking an alert to a ticket
+that the app did not open for it; deleting alerts, tasks or notes; muting; adding exclusions; switching a
 detection off or on; seeing alerts of the site or of other clients; seeing the stolen credentials. On the alert they read: "Mutes and rule switches
 are set by the SOC team: ask them, with this alert's ID."
 
@@ -160,8 +161,8 @@ The other way round: without an evidence index of its own the client's evidence 
 
 #### An analyst of your own who may see some clients only
 
-For your own people this is simpler. Put a role they hold into the field **Roles that work this client** of each of these clients. The pages then show
-them these clients only. This field does not limit the search bar: which indexes a role may search is set in Splunk, under `Settings > Roles`.
+For your own people this is simpler. Make a Splunk role for it that is no SOC role and inherits none (`power` is one as shipped), give them that role and no SOC role beside it, and put its name into the
+field **Roles that work this client** of each of these clients. The pages then show them these clients only. Whoever holds a SOC role works every client, whatever stands in that field. This field does not limit the search bar: which indexes a role may search is set in Splunk, under `Settings > Roles`.
 
 #### When somebody leaves
 

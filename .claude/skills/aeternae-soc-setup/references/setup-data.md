@@ -1,6 +1,6 @@
 # Setup: the page, Data, Detection packs, Windows commands
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 **Contents.** 3.1 The page; 3.2 Data; The fields at the top; The buttons; The list of log sources; The Fields column and "Map"; Splunk's own add-ons; Okta System Log; Data no detection reads yet; Add a data source; 3.10 Detection packs; 3.11 Windows commands
 
@@ -200,7 +200,8 @@ newest 20,000 events of each source and looks which of the needed names are in t
 | "no events yet" | The log arrives, but no event of this kind was in the sample | Nothing. |
 
 **Map** never overwrites a field that has a value. It writes a second name into `local/props.conf` of the app, for this source type (setting
-`FIELDALIAS-aeth_auto`). To take it back, delete that line and restart. After it you read "...: seen now in ..." or "The mapping for ... is saved, and ... is still
+`FIELDALIAS-aeth_auto`; for a field that Splunk works out itself a line `EVAL-<name>`, which keeps what was there first). Where a source is told apart by the name of its log, the stanza is
+called `source::<log>`. To take it back, delete these lines and restart. After it you read "...: seen now in ..." or "The mapping for ... is saved, and ... is still
 not seen in the newest events." In the second case the field is empty in your logs.
 
 The samples are kept for half an hour in the browser tab, so opening the page again is quick. **Scan again** takes new ones.
@@ -291,7 +292,7 @@ A small wizard for logs the scan did not recognise, or for a format of your own.
 | **What it is** | The kind of log. Filled in when the page recognised it. |
 | **Map and preview** | Matches names: the same name, the same name in other letter case, a known other name. For data that is arriving it also runs up to 40 detections over your last events and says how many fired. Saves nothing. |
 | **Ask the AI for the rest** | Only with the AI set up. Sends the names of the missing and the present fields with short example values to your AI provider. It may only answer with names that are in your data. Look at the example values before you go on. |
-| **Apply** | Writes the format and the second names for this source type (`local/props.conf`) and adds it to the source (`local/macros.conf`). |
+| **Apply** | Writes the format and the second names for this source type (`local/props.conf`). Data that is arriving is added to the source as well (`local/macros.conf`). A pasted sample does not say where its events will lie: when they arrive, press **Scan again**, and if the source does not find them by itself, choose them here and press **Apply** once more. |
 
 | Message | What to do |
 |---|---|
@@ -299,7 +300,7 @@ A small wizard for logs the scan did not recognise, or for a format of your own.
 | "12 of 14 fields the detections need are present; 9 of 11 detections have every field they filter on" | The second pair of numbers counts: 9 detections can fire. |
 | "The catalogue does not say which fields these ... detections filter on..." | The names cannot be compared. Go by "Run against the last events: ... fired". |
 | "Give the sourcetype name the data will arrive as." | Fill in the third field. |
-| "Saved for this Splunk: ... now feeds ..." | Done. To undo: switch the source off above, or delete the line `FIELDALIAS-aeth_auto` for this source type in `local/props.conf`. |
+| "Saved for this Splunk: ... now feeds ..." | Done. To undo: switch the source off above, and delete `FIELDALIAS-aeth_auto` and any `EVAL-...` added with it for this source type in `local/props.conf`. |
 
 **For a small site:** use it for one log at a time, and only when that log is one of ranks 1 to 10 in 1.8.
 
@@ -346,7 +347,7 @@ build was made with, and installs it. It takes a minute or two; Splunk is not re
 
 ### 3.11 Windows commands
 
-The button **Endpoints**, with "Windows commands" under its name (`#endpoints` in the address). It changes nothing in Splunk. It shows three things to copy; each block has a **Copy** button.
+The button **Endpoints**, with "Windows commands" under its name (`#endpoints` in the address). It changes nothing in Splunk. It shows two blocks of commands, each with a **Copy** button, and says where macros are changed by hand.
 
 | Part | What it is |
 |---|---|

@@ -1,6 +1,6 @@
 # Access and client separation
 
-From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the book's.
 
 **Contents.** 5. Access and client separation; 5.1 Who reaches the queue, and how; 5.2 How an event gets its client; 1.6 The default client; 1.7 Who may call what; 5. The gate; 5.1 Addresses; 5.2 Request; 5.3 How a request is checked; 5.4 What a client user may call; 5.5 Responses; 5.6 Who uses it
 
@@ -208,8 +208,8 @@ that time. Whatever cannot be found out refuses the request. An unexpected error
 
 | Collection | Kind | Read | Write | Needs | Fields that never change |
 |---|---|---|---|---|---|
-| `aeth_alerts` | client | own clients | add, change | work | `client_id client alert_id dedupe_key rule_id created` |
-| `aeth_jobs` | client | own clients | add, change | tasks | `client_id job_id created` |
+| `aeth_alerts` | client | own clients | change the fields in `WORK` and `LIGHT` | work | `client_id client alert_id dedupe_key rule_id created`, and all that is in neither list |
+| `aeth_jobs` | client | own clients | add (a `job_id` once), change | tasks | `client_id job_id created` |
 | `aeth_client_rules` | client | own clients | no |  |  |
 | `aeth_notes` | child | of one alert | add | notes | author is set by the gate |
 | `aeth_tickets` | child | of one alert | add, change, delete | tickets | `alert_id ticket_id created` |
@@ -220,12 +220,15 @@ that time. Whatever cannot be found out refuses the request. An unexpected error
 | `aeth_chat` | own | own record | own record | ai |  |
 | `aeth_clients` | registry | own, not removed | no |  |  |
 | `aeth_settings` | keys | 8 keys | no |  |  |
-| `aeth_audit_outbox` | drop | no | add one |  |  |
+| `aeth_audit_outbox` | drop | no | add one; `actor` and `by` are written by the gate |  |  |
 | `aeth_hudson` | soc | no | no |  |  |
 | `aeth_optimizer` | soc | no | no |  |  |
 
 The readable settings are `access deployment queue sla ai soul ticketing ticket_systems`; none holds a secret. A write that only touches the fields in
-`LIGHT` (note count, ticket and AI fields) of an alert does not need `work`: adding a note must be possible without it. A read of a *child*
+`LIGHT` (note count, ticket and AI fields) of an alert does not need `work`: adding a note must be possible without it. The ticket fields need `tickets` and the AI fields `ai`, whoever changes them.
+`WORK` is `status owner severity severity_rank closed_at ack_at`. A change of a field in `aeth_access.TICKET_LINK` (which ticket the alert has) needs a valid `ticket_proof`: a signature with the
+server's own secret over alert, client and ticket, which `aethticket` writes when it opens the ticket. A changed value has to be one that an alert can have (`_odd()`): a known status, a severity
+with its rank, a name, a time. What reads the same as before is written as it stood. A read of a *child*
 collection must name one alert or task in its query. A query for more than 100 clients is filtered by the gate itself instead of by the KV
 store.
 
@@ -249,6 +252,9 @@ store.
 | 403 | `client users may not do this here (Setup > Access, "<word>")` | the tick is missing |
 | 403 | `these fields cannot be changed: ...` | a fixed field differs |
 | 403 | `this is for the SOC roles`, `changing this is for the SOC roles`, `this setting is the admin's` | kind of the collection |
+| 403 | `a ticket is linked to an alert by the app when it opens one, not by hand` | no valid `ticket_proof` |
+| 400 | `status: not a value that an alert can have` (or `owner`, `severity` and so on) | `_odd()` |
+| 409 | `that job_id is taken`, `one job_id stands there twice` | the id of a new task belongs to another one |
 | 404 | `not found among your clients` | another client's record, or none |
 | 404 | `the gate does not serve '<name>'` | not in `RULES` |
 | 413 | `the request is too large`, `too many records to filter in one read; narrow the query` | `BODY_MAX`, `SCAN_MAX` |

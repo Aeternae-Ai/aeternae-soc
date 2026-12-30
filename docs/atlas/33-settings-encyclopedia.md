@@ -20,7 +20,7 @@ What the app's configuration files define.
 
 | Line | Name | What it is for |
 |---|---|---|
-| 16 | `install` | Marks a new install as not configured, so Splunk opens Setup first, and holds the build number (192) that browsers and Splunk use to tell versions apart. `check_app.py` refuses a package where it is wrong. |
+| 16 | `install` | Marks a new install as not configured, so Splunk opens Setup first, and holds the build number (193) that browsers and Splunk use to tell versions apart. `check_app.py` refuses a package where it is wrong. |
 | 21 | `launcher` | Gives the author, the description and the version (0.11.0) that Splunk shows for the app in its app list and launcher. The author line names the owners' company and, as `app.conf.spec` asks of an app on Splunkbase, the splunk.com user name it is published under. `check_app.py` compares this version with the one in `[id]`. |
 | 26 | `ui` | Makes the app visible in Splunk Web (`is_visible = 1`: Splunk's rules for apps ask for 0 or 1) under the name Aeternae SOC Community Edition and names `aeternae_setup` as the page Splunk sends a new admin to. |
 | 32 | `package` | Names the app's folder id, `aeternae_threat_hunting`, for Splunk's packaging and leaves Splunk's look for updates of the app on: Splunkbase refuses a package that switches it off, and so does `check_app.py`. |
@@ -62,18 +62,18 @@ What the app's configuration files define.
 
 | Line | Name | What it is for |
 |---|---|---|
-| 16 | `aethenrich` | Registers the search command that looks IPs, hashes and domains up at AbuseIPDB, GreyNoise, VirusTotal and Shodan with the keys saved in Setup. Run by Enrich IP on an alert, through `aeth_enrich_ip`, or by hand. |
-| 22 | `aethticket` | Registers the search command that opens a ticket for an alert, comments on it, closes it or reads its status. Run by the triage page, by Hudson Rock's auto ticket and by Setup's connection check for Jira. |
-| 28 | `aethai` | Registers the AI command: questions from the AI box, triage in burnout mode, the swarm on the Job board, confirmed changes, and moving the audit outbox. Used by the pages, Setup and three scheduled searches. |
-| 34 | `aethhudson` | Registers the search command that pulls stolen credentials from Hudson Rock, tests the key and domains, and opens tickets for new ones. Run by two scheduled searches and by the Setup page. |
-| 40 | `aethbrand` | Registers the search command that compares the SHA-256 of the app's brand files with the list in `aeth_brand.json` and returns one row per file. For anyone who wants to check an install; it changes nothing. |
-| 46 | `aethdata` | Registers the admin's command that installs the test data: status, start, pause, and run, which downloads and indexes one batch of Splunk's attack_data. Used by Setup, Test data, and its scheduled search. |
-| 52 | `aethbackup` | Registers the admin's command that backs the app's KV collections up to a file, lists backups, restores one collection, and deletes old closed alerts. Run by two saved searches, or by hand for a restore. |
-| 58 | `aethdetections` | Registers `aethdetections`, run by `aeth_detections.py`: says whether the detections are installed, and fetches and installs them (`action=status` or `action=install`). For admins only; Setup > Detection packs and the first run call it. |
-| 64 | `aethq` | Registers the search command that reads a queue collection as the caller may see it: straight from the KV store for the SOC, through the gate for client users. The dashboards use it through `aeth_my_alerts`. |
-| 70 | `aethreplay` | Registers the admin's command that runs detections before and after a change and compares the rows. Its pairs come from `replay-plan` in the pipeline; developers use it, and it writes nothing. |
-| 76 | `aethmine` | Registers the search command that keeps only rows whose `alert_id` belongs to an alert the caller may see, and adds client and other alert fields. The Command center, triage and ATT&CK pages put it after audit searches. |
-| 82 | `aethoptimize` | Registers the Optimizer's command: status, check, apply, undo, ignore, mode and the hourly watch. Used by the Optimizer page and its two scheduled searches; the SOC roles may only read the status. |
+| 18 | `aethenrich` | Registers the search command that looks IPs, hashes and domains up at AbuseIPDB, GreyNoise, VirusTotal and Shodan with the keys saved in Setup. Run by Enrich IP on an alert, through `aeth_enrich_ip`, or by hand. |
+| 24 | `aethticket` | Registers the search command that opens a ticket for an alert, comments on it, closes it or reads its status. Run by the triage page, by Hudson Rock's auto ticket and by Setup's connection check for Jira. Marked as risky: Splunk Web asks before it runs it from a link. |
+| 31 | `aethai` | Registers the AI command: questions from the AI box, triage in burnout mode, the swarm on the Job board, confirmed changes, and moving the audit outbox. Used by the pages, Setup and three scheduled searches. Marked as risky: Splunk Web asks before it runs it from a link. |
+| 38 | `aethhudson` | Registers the search command that pulls stolen credentials from Hudson Rock, tests the key and domains, and opens tickets for new ones. Run by two scheduled searches and by the Setup page. Marked as risky: Splunk Web asks before it runs it from a link. |
+| 45 | `aethbrand` | Registers the search command that compares the SHA-256 of the app's brand files with the list in `aeth_brand.json` and returns one row per file. For anyone who wants to check an install; it changes nothing. |
+| 51 | `aethdata` | Registers the admin's command that installs the test data: status, start, pause, and run, which downloads and indexes one batch of Splunk's attack_data. Used by Setup, Test data, and its scheduled search. Marked as risky: Splunk Web asks before it runs it from a link. |
+| 58 | `aethbackup` | Registers the admin's command that backs the app's KV collections up to a file, lists backups, restores one collection, and deletes old closed alerts. Run by two saved searches, or by hand for a restore. Marked as risky: Splunk Web asks before it runs it from a link. |
+| 65 | `aethdetections` | Registers `aethdetections`, run by `aeth_detections.py`: says whether the detections are installed, and fetches and installs them (`action=status` or `action=install`). For admins only; Setup > Detection packs and the first run call it. Marked as risky: Splunk Web asks before it runs it from a link. |
+| 72 | `aethq` | Registers the search command that reads a queue collection as the caller may see it: straight from the KV store for the SOC, through the gate for client users. The dashboards use it through `aeth_my_alerts`. |
+| 78 | `aethreplay` | Registers the admin's command that runs detections before and after a change and compares the rows. Its pairs come from `replay-plan` in the pipeline; developers use it, and it writes nothing. Marked as risky: Splunk Web asks before it runs it from a link. |
+| 85 | `aethmine` | Registers the search command that keeps only rows whose `alert_id` belongs to an alert the caller may see, and adds client and other alert fields. The Command center, triage and ATT&CK pages put it after audit searches. |
+| 91 | `aethoptimize` | Registers the Optimizer's command: status, check, apply, undo, ignore, mode and the hourly watch. Used by the Optimizer page and its two scheduled searches; the SOC roles may only read the status. Marked as risky: Splunk Web asks before it runs it from a link. |
 
 
 ## Event types
@@ -124,45 +124,45 @@ What the app's configuration files define.
 
 | Line | Name | What it is for |
 |---|---|---|
-| 23 | `aeth_client` | Adds `aeth_client` to each event: the id of the client it belongs to, or - for this site. A client's own evidence index comes first, then server, host and sourcetype rules, then an exact index, then a wildcard index. Used inside detection packs before grouping, and by built-in alerts. |
-| 27 | `aeth_client_tstats` | Does the same as `aeth_client` for rows that come from `tstats`, which may carry only the index. Written into tstats detections by the pipeline's `tenancy.py`. |
-| 33 | `aeth_client_cap` | Stands for `aeth_client` and nothing more. No pack uses it since 0.10.0; it stays so that a pack of the release before still runs in the middle of an upgrade. |
-| 38 | `aeth_client_tail` | Ends every detection pack, shipped or installed: rows that a rule has not labelled get their client from their own index, host and sourcetype, by the order of `aeth_client`; a label already set is kept. |
-| 43 | `aeternae_win_security` | Says where the Windows Security log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 47 | `aeternae_win_system` | Says where the Windows System log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 51 | `aeternae_win_powershell` | Says where the log of Windows PowerShell 5 is (Operational channel). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 55 | `aeternae_win_pwsh7` | Says where the log of PowerShell 7 is (`PowerShellCore/Operational`). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 59 | `aeternae_win_powershell_classic` | Says where the old `Windows PowerShell` log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 63 | `aeternae_win_defender` | Says where the Microsoft Defender log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 67 | `aeternae_win_rdp_sessions` | Says where the Remote Desktop session log is (`LocalSessionManager`). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 71 | `aeternae_win_wmi` | Says where the WMI-Activity log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 75 | `aeternae_win_bits` | Says where the log of the Background Intelligent Transfer Service is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 79 | `aeternae_win_firewall` | Says where the log of the Windows Firewall is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 83 | `aeternae_win_codeintegrity` | Says where the Windows Code Integrity log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 87 | `aeternae_sysmon` | Says where the Sysmon log is, in XML form. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
-| 91 | `aeternae_win_all` | Selects every Windows event, by index only. Used by the Telemetry, Command center, Investigate and Setup pages and by the report `AETH - Audit coverage` to see which logs arrive. |
-| 96 | `aeternae_service_accounts` | Lists the built-in Windows accounts that log on as services, such as SYSTEM. No page and no search of this build uses it any more; it stays for searches of your own. |
-| 101 | `aeternae_bots_win_security` | Selects the Windows Security log in Splunk's practice data BOTS v3. Used by the BOTS v3 lab page for suspicious process launches, event 4688. |
-| 105 | `aeternae_bots_sysmon` | Selects the Sysmon log in the BOTS v3 practice data. Used by three panels of the BOTS v3 lab page: process launches, rare programs and rare outbound connections. |
-| 109 | `aeternae_bots_dns` | Selects the DNS traffic that Splunk Stream recorded in the BOTS v3 practice data. Used by the BOTS v3 lab page to list the rarest names queried. |
-| 113 | `aeternae_bots_http` | Selects the HTTP traffic that Splunk Stream recorded in the BOTS v3 practice data. Used by the BOTS v3 lab page to list the rarest user agents. |
-| 117 | `aeternae_bots_cloudtrail` | Selects the AWS CloudTrail events in the BOTS v3 practice data. Used by the BOTS v3 lab page for denied calls and identity or storage changes. |
-| 121 | `aeternae_bots_o365` | Selects the Office 365 management events in the BOTS v3 practice data. Used by the BOTS v3 lab page for sharing, anonymous links and uploads. |
-| 125 | `aeternae_bots_web` | Selects the web server access log in the BOTS v3 practice data. Used by two panels of the BOTS v3 lab page: clients by errors, and attack probes. |
-| 130 | `aeternae_lolbin_flags(3)` | Marks a program start with known attacker signs, such as an encoded PowerShell command or an Office program that starts a shell. Used by the searches for suspicious launches (4688 and Sysmon) and the BOTS v3 lab page. |
-| 151 | `aeternae_web_probe_flags` | Marks a web request in the field `probe` when its address or user agent looks like scanning or an attack: WordPress, secrets, admin panels, traversal, SQL injection, XSS, commands. Used by the attack probe searches and the BOTS v3 lab page. |
-| 11220 | `aeth_enrich_ip(1)` | Adds everything the app can find out about an IP address: threat lists, network owner, place, and the answers of the keyed services through `aethenrich`. Behind Enrich IP on an alert and Full lookup on the OSINT page. |
-| 11226 | `aeth_enrich_ip_local(1)` | Adds threat lists, network owner and place to an IP address from local tables only, with no call outside. Used by `aeth_queue.py` for new alerts with a public source address and by the Investigate and OSINT pages. |
-| 11232 | `aeth_to_queue(2)` | Sends the results of any search to the triage queue under a given rule name and severity, by calling the alert action `aeth_queue`. For analysts to put at the end of a search of their own; no page calls it. |
-| 11238 | `aeth_private_ip(1)` | Tests whether an address is private, loopback, link-local, multicast or shared carrier space, which never belongs on a threat list match. Used by the two alerts on listed networks. |
-| 11248 | `aeth_my_alerts` | Reads the alert queue as the person running the search may see it, by calling `aethq`. Every dashboard that shows alerts starts with it: Command center, Service report, Investigate, OSINT and triage. |
-| 11256 | `aeth_reason_text` | Turns the catalogue's reason code into words (field `why`), such as `ready: starts when its log source is switched on in Setup`. Used by the Detections, Engine health and Command center pages. |
-| 11260 | `aeth_rule_state_text` | Turns a detection's reason into one of four states: live, waiting for data, waiting for the CIM add-on, or parked. Used by every page that counts detections, so they all count alike. |
-| 11265 | `aeth_source_text` | Turns the source tag of a detection into the name people know (field `from`), such as Sigma or Splunk Security Content. Used by the Detections and Engine health pages. |
-| 11272 | `aeth_detections_now` | Lists the detection catalogue as this Splunk stands: a detection that waited for its log source counts as live once its macro points at data. Used by the Detections, ATT&CK, Engine health, Command center and Setup pages. |
-| 11278 | `aeth_sources_now` | Lists the log sources as this Splunk stands: switched on or not, what the macro reads, and how many detections are live, waiting or parked. The Data sources page is built on it. |
-| 11286 | `aeth_audit_idx` | Names every index that holds audit events and evidence: `aeth_audit` and each client's own `_aeth` index. Used by the Command center, triage, Investigate and ATT&CK pages; Setup rewrites it when a client's index has another name. |
-| 11297 | `aeth_mine` | Keeps the rows of the clients the caller may work; admin and SOC roles keep all. Works for SOC roles only since 0.10.15, so no page uses it now: they use `aeth_my_alerts` and `aethmine`. It is a filter, not a lock. |
+| 25 | `aeth_client` | Adds `aeth_client` to each event: the id of the client it belongs to, or - for this site. A client's own evidence index comes first, then server, host and sourcetype rules, then an exact index, then a wildcard index. Used inside detection packs before grouping, and by built-in alerts. Of an index, host or sourcetype with two values only Splunk's own, the first, counts. |
+| 29 | `aeth_client_tstats` | Does the same as `aeth_client` for rows that come from `tstats`, which may carry only the index. Written into tstats detections by the pipeline's `tenancy.py`. |
+| 35 | `aeth_client_cap` | Stands for `aeth_client` and nothing more. No pack uses it since 0.10.0; it stays so that a pack of the release before still runs in the middle of an upgrade. |
+| 42 | `aeth_client_tail` | Ends every detection pack, shipped or installed: a row that is still an event gets its client from its own index, host and sourcetype, by the order of `aeth_client`, whatever the event says; a summary row keeps the label its rule gave it. |
+| 47 | `aeternae_win_security` | Says where the Windows Security log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 51 | `aeternae_win_system` | Says where the Windows System log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 55 | `aeternae_win_powershell` | Says where the log of Windows PowerShell 5 is (Operational channel). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 59 | `aeternae_win_pwsh7` | Says where the log of PowerShell 7 is (`PowerShellCore/Operational`). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 63 | `aeternae_win_powershell_classic` | Says where the old `Windows PowerShell` log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 67 | `aeternae_win_defender` | Says where the Microsoft Defender log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 71 | `aeternae_win_rdp_sessions` | Says where the Remote Desktop session log is (`LocalSessionManager`). No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 75 | `aeternae_win_wmi` | Says where the WMI-Activity log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 79 | `aeternae_win_bits` | Says where the log of the Background Intelligent Transfer Service is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 83 | `aeternae_win_firewall` | Says where the log of the Windows Firewall is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 87 | `aeternae_win_codeintegrity` | Says where the Windows Code Integrity log is. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 91 | `aeternae_sysmon` | Says where the Sysmon log is, in XML form. No page and no search of this build uses it any more: the detections read the `aeth_ls_` macros. It stays for searches of your own. |
+| 95 | `aeternae_win_all` | Selects every Windows event, by index only. Used by the Telemetry, Command center, Investigate and Setup pages and by the report `AETH - Audit coverage` to see which logs arrive. |
+| 100 | `aeternae_service_accounts` | Lists the built-in Windows accounts that log on as services, such as SYSTEM. No page and no search of this build uses it any more; it stays for searches of your own. |
+| 105 | `aeternae_bots_win_security` | Selects the Windows Security log in Splunk's practice data BOTS v3. Used by the BOTS v3 lab page for suspicious process launches, event 4688. |
+| 109 | `aeternae_bots_sysmon` | Selects the Sysmon log in the BOTS v3 practice data. Used by three panels of the BOTS v3 lab page: process launches, rare programs and rare outbound connections. |
+| 113 | `aeternae_bots_dns` | Selects the DNS traffic that Splunk Stream recorded in the BOTS v3 practice data. Used by the BOTS v3 lab page to list the rarest names queried. |
+| 117 | `aeternae_bots_http` | Selects the HTTP traffic that Splunk Stream recorded in the BOTS v3 practice data. Used by the BOTS v3 lab page to list the rarest user agents. |
+| 121 | `aeternae_bots_cloudtrail` | Selects the AWS CloudTrail events in the BOTS v3 practice data. Used by the BOTS v3 lab page for denied calls and identity or storage changes. |
+| 125 | `aeternae_bots_o365` | Selects the Office 365 management events in the BOTS v3 practice data. Used by the BOTS v3 lab page for sharing, anonymous links and uploads. |
+| 129 | `aeternae_bots_web` | Selects the web server access log in the BOTS v3 practice data. Used by two panels of the BOTS v3 lab page: clients by errors, and attack probes. |
+| 134 | `aeternae_lolbin_flags(3)` | Marks a program start with known attacker signs, such as an encoded PowerShell command or an Office program that starts a shell. Used by the searches for suspicious launches (4688 and Sysmon) and the BOTS v3 lab page. |
+| 155 | `aeternae_web_probe_flags` | Marks a web request in the field `probe` when its address or user agent looks like scanning or an attack: WordPress, secrets, admin panels, traversal, SQL injection, XSS, commands. Used by the attack probe searches and the BOTS v3 lab page. |
+| 11224 | `aeth_enrich_ip(1)` | Adds everything the app can find out about an IP address: threat lists, network owner, place, and the answers of the keyed services through `aethenrich`. Behind Enrich IP on an alert and Full lookup on the OSINT page. |
+| 11230 | `aeth_enrich_ip_local(1)` | Adds threat lists, network owner and place to an IP address from local tables only, with no call outside. Used by `aeth_queue.py` for new alerts with a public source address and by the Investigate and OSINT pages. |
+| 11236 | `aeth_to_queue(2)` | Sends the results of any search to the triage queue under a given rule name and severity, by calling the alert action `aeth_queue`. For analysts to put at the end of a search of their own; no page calls it. |
+| 11242 | `aeth_private_ip(1)` | Tests whether an address is private, loopback, link-local, multicast or shared carrier space, which never belongs on a threat list match. Used by the two alerts on listed networks. |
+| 11252 | `aeth_my_alerts` | Reads the alert queue as the person running the search may see it, by calling `aethq`. Every dashboard that shows alerts starts with it: Command center, Service report, Investigate, OSINT and triage. |
+| 11260 | `aeth_reason_text` | Turns the catalogue's reason code into words (field `why`), such as `ready: starts when its log source is switched on in Setup`. Used by the Detections, Engine health and Command center pages. |
+| 11264 | `aeth_rule_state_text` | Turns a detection's reason into one of four states: live, waiting for data, waiting for the CIM add-on, or parked. Used by every page that counts detections, so they all count alike. |
+| 11269 | `aeth_source_text` | Turns the source tag of a detection into the name people know (field `from`), such as Sigma or Splunk Security Content. Used by the Detections and Engine health pages. |
+| 11276 | `aeth_detections_now` | Lists the detection catalogue as this Splunk stands: a detection that waited for its log source counts as live once its macro points at data. Used by the Detections, ATT&CK, Engine health, Command center and Setup pages. |
+| 11282 | `aeth_sources_now` | Lists the log sources as this Splunk stands: switched on or not, what the macro reads, and how many detections are live, waiting or parked. The Data sources page is built on it. |
+| 11290 | `aeth_audit_idx` | Names every index that holds audit events and evidence: `aeth_audit` and each client's own `_aeth` index. Used by the Command center, triage, Investigate and ATT&CK pages; Setup rewrites it when a client's index has another name. |
+| 11301 | `aeth_mine` | Keeps the rows of the clients the caller may work; admin and SOC roles keep all. Works for SOC roles only since 0.10.15, so no page uses it now: they use `aeth_my_alerts` and `aethmine`. It is a filter, not a lock. |
 
 
 ## Source types and extractions
@@ -253,7 +253,7 @@ What the app's configuration files define.
 | 69 | `AETH Alert - Listed network reached a sign-in or admin page` | Opens a medium alert per address on a botnet or hijacked-network list that got an answer below HTTP 400 to a POST on any path, or to any request for a sign-in, owner or admin page of the web server. Runs hourly. |
 | 88 | `AETH Clients - Rebuild map` | Builds the two tables that tell which client an event belongs to from the client registry: exact indexes, where a client's evidence index is marked with a key that begins with `ev:`, and patterns, most specific first. Has no schedule; Setup runs it whenever clients are saved. |
 | 107 | `AETH Alert - SOC engine problem` | Opens a high alert when the app itself fails: no detection pack finished in 70 minutes, over 20 pack runs were skipped, audit events are stuck in the outbox, rows were not filed and are not tried again, or held rows have waited more than 10 minutes. Runs every 30 minutes. |
-| 134 | `AETH Backup - Nightly copy of the queue` | Runs `aethbackup` every night at 03:17, which writes the app's KV collections to one compressed file on the server and keeps the last 14. For the admin, who restores from it by hand. |
+| 134 | `AETH Backup - Nightly copy of the queue` | Runs `aethbackup` every night at 03:17, which writes the app's KV collections, all but two that only pass things on, to one compressed file on the server and keeps the last 14. For the admin, who restores from it by hand. |
 | 145 | `AETH Backup - Delete old closed alerts` | Deletes alerts closed more than 365 days ago, with their notes, after writing a backup. Ships switched off; once an admin turns it on it runs every Sunday. |
 | 155 | `AETH Data - Install test data` | Runs `aethdata` every 10 minutes to download and index the next files of Splunk's attack_data into `aeth_attackdata`. Does nothing unless the install was started in Setup, Test data. |
 | 167 | `AETH Audit - Move analysts' audit events` | Runs `aethai` every 5 minutes to move audit events from the outbox, where people without index rights leave them, to the index `aeth_audit`. Does nothing when the outbox is empty. |
@@ -366,16 +366,16 @@ What the app's configuration files define.
 
 ## Generated by the pipeline
 
-The pipeline writes these parts between marker comments; nobody edits them by hand. `macros.conf` holds 2,761 generated macros (lines 165 to 11214), `transforms.conf` 60 generated lookup definitions (lines 101 to 429), and `savedsearches.conf` 516 hourly detection packs.
+The pipeline writes these parts between marker comments; nobody edits them by hand. `macros.conf` holds 2,761 generated macros (lines 169 to 11218), `transforms.conf` 60 generated lookup definitions (lines 101 to 429), and `savedsearches.conf` 516 hourly detection packs.
 
 | Generated macros | How many | Lines |
 |---|---|---|
-| `aeth_escu_..._filter` | 2,038 | 1972 to 10331 |
-| `aeth_ls_...` | 253 | 165 to 1173 |
-| `aeth_cimx_...` | 220 | 10337 to 11214 |
-| `aeth_escu_src_...` | 99 | 1180 to 1964 |
-| `aeth_escu_bots_...` | 99 | 1184 to 1968 |
-| `aeth_escu_...` | 52 | 2000 to 9727 |
+| `aeth_escu_..._filter` | 2,038 | 1976 to 10335 |
+| `aeth_ls_...` | 253 | 169 to 1177 |
+| `aeth_cimx_...` | 220 | 10341 to 11218 |
+| `aeth_escu_src_...` | 99 | 1184 to 1968 |
+| `aeth_escu_bots_...` | 99 | 1188 to 1972 |
+| `aeth_escu_...` | 52 | 2004 to 9731 |
 
 | Line | Hourly detection pack | Schedule | Detections |
 |---|---|---|---|
@@ -900,4 +900,4 @@ The pipeline writes these parts between marker comments; nobody edits them by ha
 
 [Contents](README.md) | [Back: Tests](32-tests.md) | [Next: File inventory](34-file-inventory.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 193. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
