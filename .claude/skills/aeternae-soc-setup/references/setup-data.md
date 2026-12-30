@@ -61,8 +61,8 @@ Test data         install, pause
    running (part 5). After "Splunk refused it: sign in again, or ask for the admin role." do that first, then press **Read again**. The fields of a form are shut until its settings are read.
    The same line and button come when the answer cannot be used: a list of keys, users or roles with an incomplete entry, or a saved value that is an object or a list. Such a value is damaged in the
    store, so reading again helps only after it was mended there.
-   All this is about a read that failed. When Splunk gives no answer at all, not even an error, only the fields of Setup > Data have a time limit (3.1). What any other form saves then stays shut without a button, and nothing that is saved changes:
-   load the page again. This can happen to tickets, own ticket systems, AI, clients, the queue setting, access, Hold or Run, users and groups, the AI profile and Hudson Rock. New clients can still be typed or pasted in,
+   All this is about a read that failed. When Splunk gives no answer at all, not even an error, the fields of Setup > Data have a time limit of half a minute (3.1), and everything that is read under Access and Users one of a minute ("no answer in 60 seconds"), the list of the unsplittable detections one of four. What is written there is waited for as long as it takes, and what you press after it waits its turn. What any other form saves then stays shut without a button, and nothing that is saved changes:
+   load the page again. This can happen to tickets, own ticket systems, AI, clients, the queue setting, the AI profile and Hudson Rock. New clients can still be typed or pasted in,
    but not saved. **Scan again** and **Finish setup** work as long as no newly added client waits to be saved.
 
 "Could not save (HTTP 403). You need the admin role." means just that: you are signed in with a user that may not.
@@ -125,7 +125,7 @@ open the Command center**.
 | **Set everything up and check it** | See 2.5. |
 | **Scan again** | Saves the fields above and unsaved clients, counts all events by index and source type, compares them with the list of known log sources, and takes new samples for the field check. |
 | **Switch on everything found** | Points every source that has data at that data. Also updates sources whose logs turned up in one more index. Test data is left out. |
-| **Finish setup and open the Command center** | Off while **Set everything up and check it**, **Install all packs** or the install of the detections is at work: these run in the page, and leaving it would end them in the middle. While one pack is being installed, a press only says "Setup is still working" and does nothing more. Saves the fields above and unsaved clients, waits for a **Save access** or an **Apply** (Setup > Access) that is still at work, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that: it looks until the address gives a successful answer (HTTP 2xx) that was not sent on to another address and is not Splunk's own page. It checks no more than that. After 45 seconds it opens the page in any case. So a sign-in or error page can come up instead: sign in, or load it again. When something under **Setup > Access** was left undone, the first press says so and stays ("Not finished yet. Under Access: ..."); a second press goes on without it. |
+| **Finish setup and open the Command center** | Off while **Set everything up and check it**, **Install all packs** or the install of the detections is at work: these run in the page, and leaving it would end them in the middle. While one pack is being installed, a press only says "Setup is still working" and does nothing more. Saves the fields above and unsaved clients, waits for a **Save access** or an **Apply** (Setup > Access) that is still at work and says so after three seconds, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that: it looks until the address gives a successful answer (HTTP 2xx) that was not sent on to another address and is not Splunk's own page. It checks no more than that. After 45 seconds it opens the page in any case. So a sign-in or error page can come up instead: sign in, or load it again. When something under **Setup > Access** was left undone, the first press says so and stays ("Not finished yet. Under Access: ..."); a second press goes on without it. |
 
 The line under the buttons tells the result:
 
@@ -139,6 +139,7 @@ The line under the buttons tells the result:
 | "Type the federated index names first, then Scan again." | The field is empty. |
 | "Scan failed: ..." | The rest is Splunk's own message. Often the search took longer than 4 minutes: choose 24 hours as **Look back**. |
 | "The scan had no answer in four minutes, so nothing was switched on. ..." | Said by **Set everything up and check it**, which switches sources on only after a scan that went well. Choose a shorter **Look back**, or press it again when Splunk is less busy. |
+| "Waiting for what is being saved under Clients and Access. ..." | You pressed **Finish setup** while something is still being saved. It goes on by itself. If the line stays for minutes, the connection is dead: reload the page and look what was saved. |
 | "Not finished yet. Under Access: ..." | You pressed **Finish setup**. The rest of the line says what is undone under **Setup > Access** and which button does it. Pressing **Finish setup** again goes on without it: the app is not usable before it is marked as set up. |
 | "Field check failed: ..." | The sources are listed, only the comparison of names stopped. **Scan again**. |
 | "could not write ... (HTTP 403); you need the admin role" | Sign in as admin. |
@@ -219,7 +220,9 @@ The samples are kept for half an hour in the browser tab, so opening the page ag
 | "A Windows add-on is installed and Work alongside is off: the Windows detections find nothing until you switch it on." | Press the button. |
 | "On: 34 sources rewritten. Work alongside is on..." | Done. The number is how many macros were changed. |
 | "Not changed: ..." | Nothing was written: the list of sources could not be read. Press again. |
-| "Not switched on completely: ..." or "Not switched off completely: ..." | A write failed, or its answer was lost: you need the admin role, or somebody edits the same macro, or Splunk does not answer. The line then says what holds now. While the button still offers what you asked for, press it again. |
+| "Not switched on completely: ... press the button again, it does the rest." (or "off") | A write failed: you need the admin role, or somebody edits the same macro, or Splunk does not answer. The page has read again how it stands and says so behind it. Press the button again. |
+| "Switched on. Only the last answer of Splunk was lost ..." (or "off") | It is done. |
+| "Not switched on completely: ..., and how it stands now could not be read." (or "off") | Press **Read again**. If the button then still offers what you asked for, press it. |
 
 It is stored in `aeth_settings`, record `addons`. For a small site: do not install the Windows add-ons just for this app; it does not need them.
 

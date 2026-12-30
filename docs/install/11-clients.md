@@ -249,7 +249,7 @@ labelled. Three kinds of detection need your attention:
 | Detection | What happens | What to do |
 |---|---|---|
 | Packs and own alerts that count, the packs from the app's shelf included | Without the macro `` `aeth_client` `` their alerts go to this site, and the counts of all clients are added up. | Look for `stats` in the search on the Detections page. In your own packs and alerts: A.4 and B.6. For a pack from the shelf make your own version (A.7). |
-| Built-in detections with `join`, `transaction` or `append` (about 120) | They cannot be kept apart. When you save the first client, the app **holds** them: it switches them off, so that they cannot mix clients. If that fails, the line under the clients says so. | **Setup > Access**, "Unsplittable detections": *Hold* or *Run: their alerts go to the site, not to a client*, then **Apply** |
+| Built-in detections with `join`, `transaction` or `append` (about 120) | They cannot be kept apart. When you save the first client, the app **holds** them: it switches them off, so that they cannot mix clients. If that fails, the line under the clients says so, and Setup > Access says it again whenever you open Setup, until it is done. | **Setup > Access**, "Unsplittable detections": *Hold* or *Run: their alerts go to the site, not to a client*, then **Apply** |
 | The same, when the last client is removed | They are switched on again before the page says "Saved". | Nothing. If the page was closed before that, or a write failed, Setup says that they are held with no client left: **Setup > Access**, **Apply**. |
 
 
@@ -755,6 +755,9 @@ still in Splunk.
 
 | Message | Meaning |
 |---|---|
+| Waiting for the access settings… | You save your first client before **Setup > Access** has been read. It goes on by itself. |
+| No client was saved: the access settings are not read, ... | The first client is not saved without them, because an old **Run** in them would let the detections that cannot be split mix its logs with the next client's. Do what the end of the line says, then press **Save clients** again. What you typed stays. |
+| No client was saved: the choice of Hold or Run from before there were clients could not be cleared (...). | Splunk refused that write. Press **Save clients** again; "HTTP 403" means sign in as admin. |
 | The clients were saved, but the client map could not be rebuilt (...). | Alerts still get their client from the old map. Press **Save clients** again. |
 | The client map has not been built from this list yet: press Save clients. | The same, seen when the page opens. |
 | The client map was written by an earlier version of the app: press Save clients to write it again. | Seen once after an upgrade to build 183. Press it (C.4). |
@@ -763,7 +766,7 @@ still in Splunk.
 | Could not read the client registry (...). ... looks again by itself… | The KV store does not answer, mostly because Splunk was just started. Wait: the list comes by itself. |
 | Could not read the client registry (...), so clients cannot be saved from this page right now. | It did not answer for about three minutes, or Splunk refused it. The button **Read again** stands below: press it later, after a refusal once you are signed in as admin. What you typed into the list stays. |
 | Saved: ... Under Access: The lock could not be brought up to date with the clients (...). ... | The clients are saved. Under **Setup > Access** press **Save access**, after **Read again** when the line asks for it. Until then **Finish setup** asks for it once before it goes on. |
-| Saved: ... Under Access: Could not finish holding the detections: ... | The clients are saved, but detections that cannot be split still run for all of them. Under **Setup > Access** choose **Hold** and press **Apply**. |
+| Saved: ... Under Access: Could not finish holding the detections: ... | The clients are saved, but some detections that cannot be split still run for all of them. Under **Setup > Access** choose **Hold** and press **Apply**, after **Read again** when the line asks for it. |
 | Saved: ... Under Access: No client is left, but ... | The clients are saved, but detections may still be switched off although no client is left. Under **Setup > Access** choose **Run** and press **Apply**, after **Read again** when the line asks for it. |
 
 
