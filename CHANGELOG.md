@@ -16,28 +16,28 @@ every new check fails on build 191.
   what an older scan had found. It now asks for the scan itself, waits for its answer, and switches nothing on when that answer is an
   error or does not come within four minutes. The report says so.
 * **Setup: the newest scan counts.** When two scans ran at the same time, the one that ended last filled the list, also when it was the
-  older one. An older one now writes nothing into the list any more, and "Switch on everything found" goes by the newest list for every
-  source whose turn is still to come.
+  older one. An older one now writes nothing into the list any more. "Switch on everything found" goes by the newest list until it is
+  through, and leaves alone what was switched off by hand meanwhile.
 * **Setup: "Saved" is said last.** Save clients showed "Saved" while the access lists, the clients' macros and the held detections were
   still being written, so a page closed at that word cut them off. The line now says that the access lists are being brought up to date,
   and "Saved" when they are.
 * **Setup: Finish setup no longer passes over what failed.** When the access lists could not be brought up to date, or detections could not
   be held or released, that stood under Access and Finish left the page. It now says once what is undone and stays; pressing it again
-  goes on without it. It also waits for a **Save access** or an **Apply** that is still at work, and while it is leaving the page these
-  two and Save clients start nothing. A request under Access or Users that gets no answer at all is an error after a minute, so that
-  nothing waits for it for good.
+  goes on without it. It also waits for a **Save access** or an **Apply** that is still at work, and says so; while it is leaving the
+  page these two and Save clients start nothing. A question they wait for that gets no answer at all is an error after a minute, a
+  search after four. A change has no such limit: it could still be made after its time, over a newer one, so the next one waits for it.
 * **Setup: Save access, Apply and what follows a save of the clients run one after the other.** Pressed together they could write over
   each other: a queue that was just locked could be opened again by the older of the two.
 * **Setup: detections held for nobody, the rest of it.** Build 191 notices on opening that detections are held with no client left. It
   did not when the list of clients could only be read later. And its advice, choose Run and press Apply, stored "Run" for good, so the
   next first client did not hold the detections that would mix clients. With no client left the choice is now forgotten, also when
-  nothing was held, and a "Run" that an earlier build stored without a client is cleared before the first one is written. Holding them
-  that was cut off half way, by a failure or a closed page, is noticed when Setup is opened: the line says how many are held, and
-  Finish asks for it.
+  nothing was held, and a "Run" that an earlier build stored without a client is cleared before the first one is written. The first
+  client therefore waits until the access settings are read, and is not saved without them. Holding that was cut off half way, by a
+  failure or a closed page, is noticed when Setup is opened: the line says how many are held, and Finish asks for it.
 * **Setup: what a switch says that stopped half way.** "Press the switch again" was wrong when only the last answer was lost: the row had
-  changed, and its button did the opposite. Setup now reads the state again after a failure and says which of the two it was: done, and
-  only the answer lost; or not finished, and which button does the rest. A pack whose searches could not even be listed says "Nothing was
-  changed" again, as it should.
+  changed, and its button did the opposite. Setup now reads the state again after a failure and says which it was: done, and only the
+  answer lost; not finished, and which button does the rest; or not known, when it cannot be read either. A pack whose searches could
+  not even be listed says "Nothing was changed" again, as it should.
 * **Setup: a late answer of the old client list** (from before the registry) no longer writes over the list that was read meanwhile.
 * **Six more tiles were blank instead of 0**: the five of the Detections page, which is what a package without its detections shows until
   they are fetched, and "Median time to close" in the Command center. A test now looks at every tile of every page.

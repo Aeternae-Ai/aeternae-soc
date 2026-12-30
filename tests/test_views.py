@@ -56,7 +56,7 @@ for name in MINE:
 # A tile has a value even when nothing is there yet. In Splunk a "stats" without "by" keeps its one row on empty input only when it
 # counts (count, dc); with nothing but sum() or median() there is no row at all, and the tile stays blank instead of saying 0 or "no
 # data yet" (measured on Splunk Enterprise 10.9.0.3, 30 December 2026). The row alone is not enough: what is shown has to be such a
-# count itself, or an eval has to put something in place of the missing sum. blank() follows the search to its end and says what is wrong.
+# count itself, or an eval has to put a text or a number in place of the missing sum. blank() follows the search to its end and says what is wrong.
 def pipes(q):          # the commands of a search; what stands in quotes, in brackets or in a subsearch is not a pipe
     out, depth, quoted, cur = [], 0, False, ""
     for c in q:
@@ -69,10 +69,10 @@ def pipes(q):          # the commands of a search; what stands in quotes, in bra
 def blank(q):
     cmds = pipes(q); at = [i for i, c in enumerate(cmds) if re.match(r"(stats|tstats|timechart|chart|top|rare|eventstats)\b", c)]
     if not at or not re.match(r"(stats|tstats)\b", cmds[at[-1]]): return "its number does not come from stats"
-    last = re.sub(r"\bwhere\b.*", "", cmds[at[-1]]) if cmds[at[-1]].startswith("tstats") else cmds[at[-1]]
-    if re.search(r"\bby\b", re.sub(r"\([^()]*\)", "", last)): return "it has a row for each group, and none without one"
-    bare = last
+    bare = re.sub(r"\"[^\"]*\"", "", cmds[at[-1]])
     while re.search(r"\([^()]*\)", bare): bare = re.sub(r"\([^()]*\)", "", bare)          # what stands in brackets is what is added up: sum(count) does not count
+    if re.search(r"\bby\b", bare): return "it has a row for each group, and none without one"
+    if bare.startswith("tstats"): bare = re.sub(r"\bwhere\b.*", "", bare)
     parts = re.findall(r"\b(\w+)(?:\s+as\s+(\w+))?", re.sub(r"^(stats|tstats)\s*", "", bare)); fields = [(b or a, a) for a, b in parts]
     if not any(f in ("count", "dc") for _, f in fields): return "stats without a count has no row on empty input"
     sure, shown = {n for n, f in fields if f in ("count", "dc")}, fields[0][0]
@@ -80,15 +80,18 @@ def blank(q):
         if re.match(r"fields\s+\w+$", c): shown = c.split()[1]
         elif re.match(r"eval\b", c):
             for name, value in re.findall(r"(\w+)\s*=\s*((?:\"[^\"]*\"|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|[^,(\"])+)", c[4:]):
-                used = set(re.findall(r"\b[a-z_]\w*\b(?!\s*\()", re.sub(r"\"[^\"]*\"", "", value)))
-                if re.search(r"\b(coalesce|isnull|isnum|isnotnull)\(", value) or used <= sure | {"null", "true"}: sure.add(name)
+                empty = set(re.findall(r"\b[A-Za-z_]\w*\b(?!\s*\()", re.sub(r"\"[^\"]*\"", "", value))) - sure          # each field that may be missing needs its own text or number
+                filled = all(re.search(r"\b(?:isnull\(%s\)|coalesce\(%s)\s*,\s*(?:\"[^\"]+\"|\d+)\s*[,)]" % (f, f), value) for f in empty)
+                if filled and not re.search(r"\bnull\(", value) and (not re.search(r"\bcase\(", value) or re.search(r"\btrue\(\)\s*,", value)): sure.add(name)
                 else: sure.discard(name)
         else: return "it goes on with '%s' after the count" % c.split()[0]
     return "" if shown in sure else "'%s' is empty while there is nothing to add up" % shown
 for bad in ("| x | stats sum(count) as n", "| x | stats count as rows sum(count) as n | fields n", "| x | stats median(h) as h count as n | fields h", "| x | stats count as n | where n>0", "| x | stats count | timechart count",
-            "| x | stats count by a", "| x | stats count as rows sum(a) as n | eval n=round(n,1) | fields n", "| x | stats sum(count) as n | eval n=coalesce(n,0)"):
+            "| x | stats count by a", "| x | stats count as rows sum(a) as n | eval n=round(n,1) | fields n", "| x | stats sum(count) as n | eval n=coalesce(n,0)", "| tstats count where index=a by sourcetype",
+            "| x | stats count as rows sum(a) as n | eval n=coalesce(n,missing) | fields n", "| x | stats count as rows sum(a) as n | eval n=if(isnull(n),n,0) | fields n", "| x | stats count as n | eval n=null() | fields n",
+            "| x | stats count as rows sum(a) as n | eval n=case(isnull(n),\"none\",n>5,n) | fields n"):
     assert blank(bad), "this one would be blank: " + bad
-for good in ("| x | stats count", "| x | stats dc(a) as n", "| x | stats count as rows sum(a) as n | eval n=coalesce(n,0) | fields n", "| tstats count where index=a by_x=1"):
+for good in ("| x | stats count", "| x | stats dc(a) as n", "| x | stats count as rows sum(a) as n | eval n=coalesce(n,0) | fields n", "| tstats count where index=a by_x=1", "| x | stats median(a) as n count as c | eval n=if(isnull(n),\"none\",round(n,1)) | fields n"):
     assert not blank(good), (good, blank(good))
 seen = 0
 for name, root in views.items():
