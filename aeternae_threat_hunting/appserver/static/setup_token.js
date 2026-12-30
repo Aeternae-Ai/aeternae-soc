@@ -2236,7 +2236,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     sel.value = was; if (sel.value !== was) sel.value = '';
   }
   var showQuiet = false, FOUND_MAX = 3;
-  var offNow = {};                       // sources switched off with their button on this page: a list read before that still calls them on
+  var offNow = {};                       // sources switched off with their button on this page: the scan that was the newest then. A list read by it or before it still calls them on
   // What was found for a source: one line per index and sourcetype with its number of events, the busiest first; past three, the rest is one click away.
   function foundCell(r) {
     if (!r.found.length) return el('td', { text: 'not found' });
@@ -2262,8 +2262,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       else if (r.shipped) btn = el('button', { 'class': 'btn', type: 'button', text: 'Switch back on' });     // switched off by hand, nothing seen lately: go back to the shipped definition
       if (btn) btn.addEventListener('click', function () {
         var off = btn.textContent === 'Switch off';
-        btn.disabled = true; offNow[r.macro] = off;
-        (btn.textContent === 'Switch back on' ? call('DELETE', raw + '/configs/conf-macros/' + encodeURIComponent(r.macro)).then(function (x) { if (!x.ok) throw new Error('could not reset ' + r.macro + ' (HTTP ' + x.status + ')'); }) : setMacro(r.macro, off ? OFF : r.proposed)).then(scan).catch(function (e) { offNow[r.macro] = false; say(e.message, 'err'); });
+        btn.disabled = true; offNow[r.macro] = off ? Infinity : 0;
+        (btn.textContent === 'Switch back on' ? call('DELETE', raw + '/configs/conf-macros/' + encodeURIComponent(r.macro)).then(function (x) { if (!x.ok) throw new Error('could not reset ' + r.macro + ' (HTTP ' + x.status + ')'); }) : setMacro(r.macro, off ? OFF : r.proposed)).then(function () { if (off) offNow[r.macro] = scanTurn; return scan(); }).catch(function (e) { offNow[r.macro] = 0; say(e.message, 'err'); });
       });
       r.cell = fieldCell(r);
       return el('tr', { 'class': r.found.length ? 'found' : '' }, [el('td', {}, [el('b', {}, soft(r.source)), el('div', { 'class': 'aeth-hint', text: r.vendor + (r.checked === 'no' && r.found.length ? '. Its field names were not checked on real data.' : '') })]),
@@ -2330,7 +2330,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         var on = !!cur && cur.indexOf('aeth_ls_unavailable') < 0;
         // an "on" source only needs an update when data turned up in an index its definition does not search
         var covered = /index\s*=\s*"?\*"?/i.test(cur) || idx.every(function (i) { return cur.toLowerCase().indexOf(i.toLowerCase()) >= 0; });
-        return { source: src.source, macro: src.macro, vendor: src.vendor, rules: (parseInt(src.live, 10) || 0) + (parseInt(src.ready, 10) || 0), checked: src.field_checked,
+        return { turn: turn, source: src.source, macro: src.macro, vendor: src.vendor, rules: (parseInt(src.live, 10) || 0) + (parseInt(src.ready, 10) || 0), checked: src.field_checked,
           found: found, proposed: proposed, current: cur, sig: String(src.signature || ''), on: on, byHand: cur.trim() === OFF, stale: on && found.length > 0 && !covered, shipped: src.available === 'yes' };
       });
       var f = rows.filter(function (r) { return r.found.length; }), on = rows.filter(function (r) { return r.on; });
@@ -2618,7 +2618,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     enableAll(false);
   });
   // What is switched on in bulk: found, not on yet, and not switched off by hand.
-  function pending() { return rows.filter(function (r) { return r.found.length && !r.byHand && !offNow[r.macro] && (!r.on || r.stale) && !r.found.some(function (f) { return LAB_INDEX.test(f.index); }); }); }
+  function pending() { return rows.filter(function (r) { return r.found.length && !r.byHand && !(offNow[r.macro] >= r.turn) && (!r.on || r.stale) && !r.found.some(function (f) { return LAB_INDEX.test(f.index); }); }); }
   function enableAll(auto) {
     if (!rows.length) return Promise.resolve(false);       // nothing was scanned: that is not "all is on", and the line keeps saying why
     var todo = pending();

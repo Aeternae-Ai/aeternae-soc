@@ -1665,7 +1665,7 @@ console.log('several-clients tests passed');
   assert.ok(/waits, because the provider answered: no credit\. It tries again by itself about \d\d:\d\d\./.test(B.says(chat, [wait], 1000))); assert.ok(/works with/.test(B.says(chat, [wait], 3000)) && /works with anthropic\/opus/.test(B.says(Object.assign({ work_model: 'opus' }, chat), [wait], 1000)));
   assert.deepStrictEqual([B.label(wait, 1000)[0], B.label({ owner: 'ai', status: 'todo' }, 1)[0], B.label({ owner: 'ai-failed' }, 1)[0], B.label({ owner: 'ai', status: 'doing', wait_reason: 'x' }, 1)[0], B.label({ owner: 'ai', status: 'done' }, 1)[0]], ['swarm waiting', 'swarm', 'swarm stopped', 'swarm working\u2026', 'swarm']);
   // a source switched off by hand stays off when everything is switched on; the shipped "off" is not that
-  assert.ok(/OFF = '\(`aeth_ls_unavailable`\)'/.test(js) && /byHand: cur\.trim\(\) === OFF/.test(js) && /r\.found\.length && !r\.byHand && !offNow\[r\.macro\] && \(!r\.on \|\| r\.stale\)/.test(js));
+  assert.ok(/OFF = '\(`aeth_ls_unavailable`\)'/.test(js) && /byHand: cur\.trim\(\) === OFF/.test(js) && /r\.found\.length && !r\.byHand && !\(offNow\[r\.macro\] >= r\.turn\) && \(!r\.on \|\| r\.stale\)/.test(js));
   // the ticket check never asks another system than the saved one
   assert.ok(/if \(chosen !== \(lastTicketing\.provider \|\| 'local'\)\) \{ status\.className = 'aeth-status err'; status\.textContent = 'Save the ticket settings first/.test(js));
   console.log('model list checks passed');

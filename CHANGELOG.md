@@ -24,8 +24,9 @@ every new check fails on build 191.
 * **Setup: Finish setup no longer passes over what failed.** When the access lists could not be brought up to date, or detections could not
   be held or released, that stood under Access and Finish left the page. It now says once what is undone and stays; pressing it again
   goes on without it. It also waits for a **Save access** or an **Apply** that is still at work, and says so; while it is leaving the
-  page these two and Save clients start nothing. A question they wait for that gets no answer at all is an error after a minute, a
-  search after four. A change has no such limit: it could still be made after its time, over a newer one, so the next one waits for it.
+  page these two and Save clients start nothing. A question about the roles, the access lists or the access settings that gets no answer
+  at all is an error after a minute, so that nothing waits for it for good. A change has no such limit: it could still be made after
+  its time, over a newer one, so the next one waits for it.
 * **Setup: Save access, Apply and what follows a save of the clients run one after the other.** Pressed together they could write over
   each other: a queue that was just locked could be opened again by the older of the two.
 * **Setup: detections held for nobody, the rest of it.** Build 191 notices on opening that detections are held with no client left. It
