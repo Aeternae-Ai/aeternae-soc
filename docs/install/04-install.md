@@ -181,7 +181,7 @@ Everything else in Setup can wait: tickets, AI, keys, clients.
 6. Reload every open page of the app with Ctrl+F5. Browsers keep old scripts.
 7. **Setup > Data**: press **Set everything up and check it** again. It installs newer versions of the packs that the first run brings and compares. After an upgrade with a package without detections it
    also fetches the detections of the new version: the upgrade took the old ones out. Sources that you switched off by hand stay off.
-8. **Setup > Access**: press **Save access** once. Splunk keeps old permission lists over an upgrade; this writes today's.
+8. **Setup > Access**: press **Save access** once and wait until the line under it says "Saved". Splunk keeps old permission lists over an upgrade; this writes today's.
 9. If you use the AI: **Setup > AI**, **Test the models**.
 10. If you have clients: **Setup > Clients**, press **Save clients** once. An upgrade from a build before 183 needs it: the table that says whose log is whose is then written in the corrected order
     (C.4). Setup says so under the list: "The client map was written by an earlier version of the app: press Save clients to write it again." **Scan again** and **Finish setup** save the clients too.

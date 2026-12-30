@@ -50,8 +50,8 @@ Two things follow from this picture, and most questions of the first day are ans
 
 | | What is needed | Remark |
 |---|---|---|
-| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 188 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
-| Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy without data. |
+| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) up to build 180, and from build 183 on 10.9.0.3 (Linux, a test copy). Later builds than 180 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
+| Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy, since build 190 with public practice data. |
 | Licence | Trial, Developer or Enterprise | See 1.4. Splunk Free does not fill the queue. |
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |
 | Disk | 30 MB for the app, plus lists and your logs | See 1.5. |
@@ -231,7 +231,7 @@ the `.cmd` file with a double click; it asks for administrator rights by itself.
 | Script | What it does | Log size it sets |
 |---|---|---|
 | `install-sysmon.cmd` | Downloads Sysmon from Microsoft, refuses it unless Microsoft signed it, installs it with a configuration that fits, and switches on the log of the task scheduler. | 256 MB |
-| `upgrade-sysmon-config.cmd` | Gives an installed Sysmon a fuller configuration: also loaded libraries, access to other programs, injected threads, named pipes, drivers, WMI. About 400 more detections need these. Keeps the old configuration and puts it back if Sysmon refuses the new one. | 512 MB |
+| `upgrade-sysmon-config.cmd` | Gives an installed Sysmon a fuller configuration: also loaded libraries and access to other programs, far more named pipes, and more of the rest. About 245 detections read those three. Keeps the old configuration and puts it back if Sysmon refuses the new one. | 512 MB |
 
 Start with the first. Add the second after a day, when you know how much one machine sends; expect clearly more events. On a 500 MB licence try
 it on one machine only. Each script writes a file with the extension `.log` next to itself. The last line must read `DONE`; a line with `ERROR` says what went wrong.

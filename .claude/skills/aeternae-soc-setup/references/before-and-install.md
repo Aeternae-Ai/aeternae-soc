@@ -51,8 +51,8 @@ Two things follow from this picture, and most questions of the first day are ans
 
 | | What is needed | Remark |
 |---|---|---|
-| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) and, from build 183, on 10.9.0.3 (Linux, a test copy without data). Builds 181 to 188 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
-| Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy without data. |
+| Splunk | Splunk Enterprise, one server (search head and indexer in one) | Run on 9.0.0 (Windows) up to build 180, and from build 183 on 10.9.0.3 (Linux, a test copy). Later builds than 180 were not run on 9.0.0, and the versions in between were not tried. A search head cluster was not tried. The app is not for Splunk Cloud: it installs its detections into its own folders, which Splunk Cloud does not allow. |
+| Operating system | Windows or Linux | Windows with Splunk 9.0.0 up to build 180, Linux with 10.9.0.3 on a test copy, since build 190 with public practice data. |
 | Licence | Trial, Developer or Enterprise | See 1.4. Splunk Free does not fill the queue. |
 | KV store | Must run | It does, unless somebody switched it off. Check: `splunk show kvstore-status` on the command line. |
 | Disk | 30 MB for the app, plus lists and your logs | See 1.5. |
@@ -381,7 +381,7 @@ Everything else in Setup can wait: tickets, AI, keys, clients.
 6. Reload every open page of the app with Ctrl+F5. Browsers keep old scripts.
 7. **Setup > Data**: press **Set everything up and check it** again. It installs newer versions of the packs that the first run brings and compares. After an upgrade with a package without detections it
    also fetches the detections of the new version: the upgrade took the old ones out. Sources that you switched off by hand stay off.
-8. **Setup > Access**: press **Save access** once. Splunk keeps old permission lists over an upgrade; this writes today's.
+8. **Setup > Access**: press **Save access** once and wait until the line under it says "Saved". Splunk keeps old permission lists over an upgrade; this writes today's.
 9. If you use the AI: **Setup > AI**, **Test the models**.
 10. If you have clients: **Setup > Clients**, press **Save clients** once. An upgrade from a build before 183 needs it: the table that says whose log is whose is then written in the corrected order
     (C.4). Setup says so under the list: "The client map was written by an earlier version of the app: press Save clients to write it again." **Scan again** and **Finish setup** save the clients too.
