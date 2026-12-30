@@ -7,7 +7,7 @@ From the Aeternae SOC manual, version 0.11.0 build 193. Section numbers are the 
 Sometimes a client wants to see its own alerts, or helps to work them. This is possible. It needs care, because the question is not only what the
 *app* shows, but also what *Splunk* lets this person search.
 
-> The way described here was tried with a real client login on one Splunk 9.0 server, not on more. Test it with a login of your own before you give
+> The way described here was tried with a client login on one Splunk 9.0.0 (version 0.10.15) and on one Splunk 10.9.0.3 (build 193), not on more. Test it with a login of your own before you give
 > one away.
 
 #### Who may what

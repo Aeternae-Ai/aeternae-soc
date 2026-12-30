@@ -131,7 +131,7 @@ Read only, made from the pages' own parts. Set the period with the time picker w
 ```spl
 | `aeth_my_alerts` | addinfo | eval end=if(info_max_time="+Infinity",now(),info_max_time), pick=if(created>=info_min_time AND ack_at>=created AND ack_at<end,(ack_at-created)/60,null()), shut=if(like(status,"closed%") AND closed_at>=info_min_time AND closed_at<end AND closed_at>=created,(closed_at-created)/3600,null()) | stats count(pick) as picked_up avg(pick) as pick_mean_min median(pick) as pick_median_min count(shut) as closed avg(shut) as close_mean_h median(shut) as close_median_h by severity | foreach *_min *_h [ eval <<FIELD>>=round('<<FIELD>>',1) ]
 ```
-**5. Who did what.** For "who closed it" add `| where like(result,"closed%") OR like(result,"close_%")` after the `eval`. The actor is what the session said, not checked by the server.
+**5. Who did what.** For "who closed it" add `| where like(result,"closed%") OR like(result,"close_%")` after the `eval`. For a client login the gate writes the name that Splunk knows (since build 193; an actor `ai:...` stays, with the name in `by`). For your own analysts it is the name their page sent.
 ```spl
 `aeth_audit_idx` sourcetype=aeth:audit action!=created action!=updated | aethmine | eval result=coalesce('change.status',status,did,"-") | stats count dc(alert_id) as alerts latest(_time) as last by actor action result | eval last=strftime(last,"%Y-%m-%d %H:%M") | sort 0 -count
 ```

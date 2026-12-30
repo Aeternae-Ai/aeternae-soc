@@ -408,7 +408,7 @@ being in the group means holding that role.
 | "Splunk refused (HTTP ...). ... comes from LDAP: their roles are set by the group mapping in Splunk" | Map the role `aeth_g_...` under Settings > Authentication methods. |
 | "Tick at least one client." | A client team without a client sees nothing. |
 
-**For a small site:** two or three colleagues who work alerts: one group "SOC", kind SOC team, everybody in it. A manager who only reads: no group.
+**For a small site:** two or three colleagues who work alerts: one group "SOC", kind SOC team, everybody in it.
 
 **How to check:** the column **Sees** says "every client" for your people. Let one of them sign in and open **Triage queue**.
 
@@ -867,7 +867,7 @@ key (Project settings > General > Daybreak model access; not the default project
 | A question in the box | Your question, the last questions and answers, with "selected alert" also the alert with evidence and notes, and the result of each search: up to 30 rows, 12 searches | 1 to 7 |
 | Burnout mode, one alert | The alert, evidence, notes, similar alerts, results of its searches | 1 to 6 |
 | Job board, one task | The task, its alert, results of the searches of up to three profiles | up to 19 |
-| A web lookup (OpenAI, Claude) | The question or the indicator. The model is told never to send names, inside addresses or log lines. A question that carries an inside address, a key, or the name of the alert's computer, user or client (three letters or more) is refused | 1 to 3 more |
+| A web lookup (OpenAI, Claude) | The question or the indicator. The model is told never to send names, inside addresses or log lines. A question that carries an inside address, something that looks like a key, or the name of the alert's computer, user or client (three letters or more, but not names every site has, such as `administrator`) is refused. It does not know every name or key | 1 to 3 more |
 | Test, model list | Nothing of your site | 1 each |
 
 These numbers are without repeats: when a provider refuses the length of an answer, or a model used all of it for thinking, the same question is asked once more.

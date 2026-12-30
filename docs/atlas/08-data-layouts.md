@@ -532,7 +532,7 @@ is no JSON object is wrapped as `{"raw": ...}`. After 5 failed tries an event is
 
 Refused wherever they stand behind a pipe, inside quotes too (`WRITES` in `static/aeth_packs.js` and `pipeline/aeth_pipeline/packs.py`): `delete outputlookup outputcsv collect mcollect
 meventcollect tscollect sendemail sendalert script run runshellscript dbxquery rest map loadjob`. Allowed at all (`READS`, the same list in `aeth_packs.js`, `packs.py` and
-`tools/browser_validate.js`):
+`pipeline/tools/browser_validate.js`):
 
 ```text
 search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex

@@ -348,8 +348,8 @@ flowchart TD
 
 One command serves three users: the chat box, the burnout shift that triages new alerts, and the swarm that works tasks on the job board. The model
 never touches Splunk. It asks for a tool, and the app checks the request, runs it and hands the answer back. A search is checked twice, as written and
-after Splunk has expanded its macros. Changes are proposals until a person presses a button. When burnout mode may act by itself, `decide()` sets the limits in code: only
-low and medium alerts, only above a confidence, and never a change for all clients. Log text travels in a marked block that the model is told to treat as
+after Splunk has expanded its macros. Changes are proposals until a person presses a button. When burnout mode may act by itself, `decide()` sets the limits in code: it
+closes only low and medium alerts, and only from the confidence on that Setup names. It may also hand an alert of any severity to a person, with a ticket. It never makes a change for all clients. Log text travels in a marked block that the model is told to treat as
 evidence, not as instructions.
 
 ```mermaid

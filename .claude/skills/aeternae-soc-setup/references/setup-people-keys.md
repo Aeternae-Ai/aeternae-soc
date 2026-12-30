@@ -90,7 +90,7 @@ being in the group means holding that role.
 | "Splunk refused (HTTP ...). ... comes from LDAP: their roles are set by the group mapping in Splunk" | Map the role `aeth_g_...` under Settings > Authentication methods. |
 | "Tick at least one client." | A client team without a client sees nothing. |
 
-**For a small site:** two or three colleagues who work alerts: one group "SOC", kind SOC team, everybody in it. A manager who only reads: no group.
+**For a small site:** two or three colleagues who work alerts: one group "SOC", kind SOC team, everybody in it.
 
 **How to check:** the column **Sees** says "every client" for your people. Let one of them sign in and open **Triage queue**.
 

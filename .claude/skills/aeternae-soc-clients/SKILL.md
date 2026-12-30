@@ -100,7 +100,7 @@ The user's password is typed into Splunk, not into this chat.
 3. As admin open `/en-US/splunkd/__raw/services/aeth/gate?op=whoami&as_roles=aeth_g_<group>`: `"group": "external"` and only this client in `"ids"`. This view is read only.
 4. Sign in as the user in a private window. The queue shows only their alerts, and `index=* | stats count by index` shows only their indexes.
 
-**Be honest about two things.** Client logins were tried with one real client login on one Splunk 9.0 server, not more, so the user's own test counts. And such a user still sees some things: index names, names and texts of
+**Be honest about two things.** Client logins were tried with one login on one Splunk 9.0.0 and one on one Splunk 10.9.0.3, not more, so the user's own test counts. And such a user still sees some things: index names, names and texts of
 your own alerts and packs, mutes and exclusions made for all clients *with their reasons*, detections that are off for everybody, some settings (site name, SOC roles, AI provider; no keys). No client names belong there.
 
 An analyst of your own who should see only some clients: put a role they hold into **Roles that work this client** on each of these clients. That narrows the app's pages, not the search bar.

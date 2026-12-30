@@ -1197,14 +1197,14 @@ main.AethAi._work.mine	aeternae_threat_hunting/bin/aeth_ai.py	1382	mine = lambda
 main.AethAi._work.has_task	aeternae_threat_hunting/bin/aeth_ai.py	1386	has_task(a)	Tells whether the job board already has a task for this alert of this client, and remembers the answer for the run.
 main.AethAi._wait_for	aeternae_threat_hunting/bin/aeth_ai.py	1483	_wait_for(self, kv, job, doc, using, exc)	Puts a task back in the queue because the provider failed: counts the try, sets when to try again, and writes the reason into the conversation once. After `WAIT_TRIES` failures it is a person's turn.
 main.AethAi._try_again	aeternae_threat_hunting/bin/aeth_ai.py	1501	_try_again(self, kv, mine, using)	Gives tasks that stopped with one model back to the swarm when another model has been chosen since, and says so in the conversation.
-main.AethAi._apply	aeternae_threat_hunting/bin/aeth_ai.py	1510	_apply(self, kv)	Carries out one change the analyst confirmed: a note, status, ticket, task, tuning, mute or rule switch. Writes the KV collections and an audit event and returns a sentence that says what was done. A switch the store did not confirm raises an error that says so.
-main.AethAi._close_ticket	aeternae_threat_hunting/bin/aeth_ai.py	1672	_close_ticket(self, alert, text)	Runs `aethticket action=close` for an alert that was just closed and returns words that say what became of the ticket. Never raises.
-main.AethAi._alert_bundle	aeternae_threat_hunting/bin/aeth_ai.py	1687	_alert_bundle(self, kv, alert)	Collects what the model needs about an alert: its rule, up to six evidence events from the client's evidence index, its notes, and how often the same client's earlier alerts of the rule were closed and how. Keeps the alert's names, which must not go into a web question.
-main.AethAi._audit	aeternae_threat_hunting/bin/aeth_ai.py	1724	_audit(self, who, action, alert_id, extra)	Writes an audit event with actor, action, alert and details, or leaves it in the outbox when the caller may not write to the index.
-main.AethAi._triage_one	aeternae_threat_hunting/bin/aeth_ai.py	1728	_triage_one(self, kv, cfg, client, alert, who, forced_mode)	Has the model judge one alert, decides in code what follows, and saves the verdict, note and audit event. May close the alert or open a ticket, as far as the caller's ticks allow; returns a result row.
-main.AethAi._triage_one.note	aeternae_threat_hunting/bin/aeth_ai.py	1758	note(kind, text)	Adds a note of the AI or of the ticket to the alert, when the caller may add notes; otherwise it does nothing.
-main.AethAi.generate	aeternae_threat_hunting/bin/aeth_ai.py	1804	generate(self)	Runs the chosen action, such as ask, triage, work, apply, models, test, keys or drain, after checking the caller's rights. Yields result rows and turns every failure into an error row. A scope that could not be read is said as such, not as "not yours".
-main.AethAi.generate.client.http	aeternae_threat_hunting/bin/aeth_ai.py	1833	client.http = lambda m, u, h, b=None, timeout=None	Sends the provider requests of the `profile` action with a time limit of 600 seconds, because those answers are long.
+main.AethAi._apply	aeternae_threat_hunting/bin/aeth_ai.py	1510	_apply(self, kv)	Carries out one change the analyst confirmed: a note, status, ticket, task, tuning, mute or rule switch. Writes the KV collections and an audit event and returns a sentence that says what was done. Where the user may not add notes, the reason stands in the audit event only. A switch the store did not confirm raises an error that says so.
+main.AethAi._close_ticket	aeternae_threat_hunting/bin/aeth_ai.py	1676	_close_ticket(self, alert, text)	Runs `aethticket action=close` for an alert that was just closed and returns words that say what became of the ticket. Never raises.
+main.AethAi._alert_bundle	aeternae_threat_hunting/bin/aeth_ai.py	1691	_alert_bundle(self, kv, alert)	Collects what the model needs about an alert: its rule, up to six evidence events from the client's evidence index, its notes, and how often the same client's earlier alerts of the rule were closed and how. Keeps the alert's names, which must not go into a web question.
+main.AethAi._audit	aeternae_threat_hunting/bin/aeth_ai.py	1728	_audit(self, who, action, alert_id, extra)	Writes an audit event with actor, action, alert and details, or leaves it in the outbox when the caller may not write to the index.
+main.AethAi._triage_one	aeternae_threat_hunting/bin/aeth_ai.py	1732	_triage_one(self, kv, cfg, client, alert, who, forced_mode)	Has the model judge one alert, decides in code what follows, and saves the verdict, note and audit event. May close the alert or open a ticket, as far as the caller's ticks allow; returns a result row.
+main.AethAi._triage_one.note	aeternae_threat_hunting/bin/aeth_ai.py	1762	note(kind, text)	Adds a note of the AI or of the ticket to the alert, when the caller may add notes; otherwise it does nothing.
+main.AethAi.generate	aeternae_threat_hunting/bin/aeth_ai.py	1808	generate(self)	Runs the chosen action, such as ask, triage, work, apply, models, test, keys or drain, after checking the caller's rights. Yields result rows and turns every failure into an error row. A scope that could not be read is said as such, not as "not yours".
+main.AethAi.generate.client.http	aeternae_threat_hunting/bin/aeth_ai.py	1837	client.http = lambda m, u, h, b=None, timeout=None	Sends the provider requests of the `profile` action with a time limit of 600 seconds, because those answers are long.
 BackupError	aeternae_threat_hunting/bin/aeth_backup.py	52	BackupError(Exception)	Error of the backup command whose text is safe to show to the user.
 backup_dir	aeternae_threat_hunting/bin/aeth_backup.py	56	backup_dir()	Returns the folder that holds the backups: `var/aeternae_backup` under SPLUNK_HOME.
 private	aeternae_threat_hunting/bin/aeth_backup.py	61	private(path, mode)	Sets the permissions of a file or folder so only its owner can use it. Ignores a system that refuses.
@@ -1992,25 +1992,26 @@ without_detections	pipeline/aeth_pipeline/package.py	353	without_detections(file
 split	pipeline/aeth_pipeline/package.py	371	split(src, without, tests, bare=None, detections=None)	Writes the smaller packages out of a whole one: without tests, tests alone and, when asked for, without detections and detections alone. Ends the program before writing when the package lacks the licence or a needed file. Returns each file's SHA-256.
 release	pipeline/aeth_pipeline/package.py	399	release(src, folder)	Writes the five files of a release under their published names, with `SHA256SUMS.txt`. Ends the program when the detections are not the file that the package names, because Setup would refuse them.
 balanced	pipeline/aeth_pipeline/packs.py	48	balanced(q)	Returns True when the square brackets and double quotes of a search are paired.
-strange	pipeline/aeth_pipeline/packs.py	67	strange(q)	Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too.
-as_text	pipeline/aeth_pipeline/packs.py	90	as_text(answer)	Puts the list of commands from Splunk's parser together to one search again.
-parsed_problem	pipeline/aeth_pipeline/packs.py	96	parsed_problem(answer, allow=())	Reads the answer of Splunk's parser and returns what in a search does more than read, or an empty string. `allow` names commands that stand in the text itself and are accepted.
-mapped	pipeline/aeth_pipeline/packs.py	109	mapped(q)	Takes the searches that `map` runs out of their quotes. A map that names a saved search, a subsearch or two searches gives none.
-baseline	pipeline/aeth_pipeline/packs.py	116	baseline(q)	Says which of `map` and `outputlookup` the validator and the build accept in a search: `map` when the search it runs stands there, `outputlookup` into a list that the same search reads and that is not one of this app. Splunk's own library has a few such searches.
-written_out	pipeline/aeth_pipeline/packs.py	129	written_out(q, macros, depth=0)	Puts the definition of every macro in its place in a search, inside quotes too, with its arguments. A macro it does not know stays as it is.
-written_out.put	pipeline/aeth_pipeline/packs.py	131	put(m)	Returns the definition of one macro call with its arguments filled in and its own macros written out.
-more_than_reads	pipeline/aeth_pipeline/packs.py	143	more_than_reads(q, macros)	Lists the commands of a detection that do more than read, found without a Splunk: with the macros written out, and what `map` runs included. The build asks it for every rule.
-mitre_list	pipeline/aeth_pipeline/packs.py	152	mitre_list(m)	Turns a list or a comma-separated text of ATT&CK techniques into a list of upper-case ids.
-detection_problem	pipeline/aeth_pipeline/packs.py	161	detection_problem(pack, d, seen)	Checks one detection of a pack: id, title, severity, techniques, search, blanks to fill in, source and tests. Returns the first problem as text, or an empty string. Refuses a command that is not on the list of those that read.
-check	pipeline/aeth_pipeline/packs.py	207	check(p)	Checks a whole pack file. Returns the problems that stop an install and a list of the detections that would be parked, each with its reason.
-new_pack	pipeline/aeth_pipeline/packs.py	252	new_pack(pid, name, license, version=None, author='', homepage='', description='')	Returns an empty pack with its header fields filled in; the version defaults to today's date.
-write	pipeline/aeth_pipeline/packs.py	257	write(pack, out)	Checks a pack, leaves out detections that fail the check, writes it as a JSON file and prints a summary. Ends the program when the pack itself is not valid.
-from_sigma	pipeline/aeth_pipeline/packs.py	271	from_sigma(folder, pid, name, license, version=None, author='', homepage='', repo_url='', skip_ids=(), description='')	Converts a folder of Sigma rules into a pack. Leaves out rules the app already ships, rules without a log source, failed conversions and informational rules, and prints the counts.
-okta_filter_to_spl	pipeline/aeth_pipeline/packs.py	304	okta_filter_to_spl(expr)	Translates an Okta System Log filter into Splunk search terms. Raises ValueError for an operator or a form it does not know.
-_okta_mitre	pipeline/aeth_pipeline/packs.py	333	_okta_mitre(threat)	Collects the ATT&CK technique ids from the threat block of an Okta detection, sorted and each once.
-from_okta	pipeline/aeth_pipeline/packs.py	343	from_okta(root)	Builds a pack from a copy of Okta's customer-detections repository, with detections as medium and hunts as low. Skips and lists files it cannot convert.
-from_car	pipeline/aeth_pipeline/packs.py	380	from_car(root)	Builds a pack from a copy of MITRE's CAR repository, using only the analytics that have a Splunk search over Sysmon.
-main	pipeline/aeth_pipeline/packs.py	407	main(a)	Runs the `pack` command: checks pack files and exits with 1 when one is not valid, or builds an Okta, CAR or Sigma pack and writes it to a file.
+outside	pipeline/aeth_pipeline/packs.py	67	outside(q)	Returns a search at its full length with only the search language left in it: what stands in double quotes or behind a backslash is a quotation mark, a comment is blank.
+strange	pipeline/aeth_pipeline/packs.py	87	strange(q)	Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too.
+as_text	pipeline/aeth_pipeline/packs.py	94	as_text(answer)	Puts the list of commands from Splunk's parser together to one search again.
+parsed_problem	pipeline/aeth_pipeline/packs.py	100	parsed_problem(answer, allow=())	Reads the answer of Splunk's parser and returns what in a search does more than read, or an empty string. `allow` names commands that stand in the text itself and are accepted.
+mapped	pipeline/aeth_pipeline/packs.py	113	mapped(q)	Takes the searches that `map` runs out of their quotes. A map that names a saved search, a subsearch or two searches gives none, and neither does one that only stands in a text.
+baseline	pipeline/aeth_pipeline/packs.py	122	baseline(q)	Says which of `map` and `outputlookup` the validator and the build accept in a search: `map` when the search it runs stands there, `outputlookup` into a list that the same search reads and that is not one of this app. What stands in quotes does not count. Splunk's own library has a few such searches.
+written_out	pipeline/aeth_pipeline/packs.py	135	written_out(q, macros, depth=0)	Puts the definition of every macro in its place in a search, inside quotes too, with its arguments. A macro it does not know stays as it is.
+written_out.put	pipeline/aeth_pipeline/packs.py	137	put(m)	Returns the definition of one macro call with its arguments filled in and its own macros written out.
+more_than_reads	pipeline/aeth_pipeline/packs.py	149	more_than_reads(q, macros)	Lists the commands of a detection that do more than read, found without a Splunk: with the macros written out, and what `map` runs included. The build asks it for every rule.
+mitre_list	pipeline/aeth_pipeline/packs.py	158	mitre_list(m)	Turns a list or a comma-separated text of ATT&CK techniques into a list of upper-case ids.
+detection_problem	pipeline/aeth_pipeline/packs.py	167	detection_problem(pack, d, seen)	Checks one detection of a pack: id, title, severity, techniques, search, blanks to fill in, source and tests. Returns the first problem as text, or an empty string. Refuses a command that is not on the list of those that read.
+check	pipeline/aeth_pipeline/packs.py	213	check(p)	Checks a whole pack file. Returns the problems that stop an install and a list of the detections that would be parked, each with its reason.
+new_pack	pipeline/aeth_pipeline/packs.py	258	new_pack(pid, name, license, version=None, author='', homepage='', description='')	Returns an empty pack with its header fields filled in; the version defaults to today's date.
+write	pipeline/aeth_pipeline/packs.py	263	write(pack, out)	Checks a pack, leaves out detections that fail the check, writes it as a JSON file and prints a summary. Ends the program when the pack itself is not valid.
+from_sigma	pipeline/aeth_pipeline/packs.py	277	from_sigma(folder, pid, name, license, version=None, author='', homepage='', repo_url='', skip_ids=(), description='')	Converts a folder of Sigma rules into a pack. Leaves out rules the app already ships, rules without a log source, failed conversions and informational rules, and prints the counts.
+okta_filter_to_spl	pipeline/aeth_pipeline/packs.py	310	okta_filter_to_spl(expr)	Translates an Okta System Log filter into Splunk search terms. Raises ValueError for an operator or a form it does not know.
+_okta_mitre	pipeline/aeth_pipeline/packs.py	339	_okta_mitre(threat)	Collects the ATT&CK technique ids from the threat block of an Okta detection, sorted and each once.
+from_okta	pipeline/aeth_pipeline/packs.py	349	from_okta(root)	Builds a pack from a copy of Okta's customer-detections repository, with detections as medium and hunts as low. Skips and lists files it cannot convert.
+from_car	pipeline/aeth_pipeline/packs.py	386	from_car(root)	Builds a pack from a copy of MITRE's CAR repository, using only the analytics that have a Splunk search over Sysmon.
+main	pipeline/aeth_pipeline/packs.py	413	main(a)	Runs the `pack` command: checks pack files and exits with 1 when one is not valid, or builds an Okta, CAR or Sigma pack and writes it to a file.
 _rows	pipeline/aeth_pipeline/profiles.py	45	_rows(path)	Reads a CSV file with very long fields allowed and returns its rows as dicts.
 build_jobs	pipeline/aeth_pipeline/profiles.py	51	build_jobs(app_dir, observed_path, min_rules=1)	Compares the fields detections need with the fields seen or documented for each source type. Returns one mapping job for every source not collected here that lacks some.
 job_text	pipeline/aeth_pipeline/profiles.py	87	job_text(job)	Returns one mapping job as text for the model: source type, needed fields with rule counts and observed fields.
@@ -2130,14 +2131,15 @@ fix	pipeline/tools/astra_packs/vendor_case.py	74	fix(pack)	Corrects the field na
 fetch	pipeline/tools/attack_data/fetch_attack_data.py	26	fetch(m)	Downloads one dataset file with curl, going on from a partial file and trying up to three times. Checks the size against the manifest and updates the shared counts.
 report	pipeline/tools/attack_data/fetch_attack_data.py	46	report(finished)	Writes the counts of done and failed files, the size and the time to `fetch_progress.json` next to the script.
 one	pipeline/tools/browser_validate.js	30	one = function (q, earliest, latest, maxTime)	Runs one search through Splunk Web's REST proxy with the signed-in admin's session and returns its rows. Throws an error with Splunk's messages when it fails.
-strange	pipeline/tools/browser_validate.js	44	strange(q)	Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too.
-mapped	pipeline/tools/browser_validate.js	51	mapped = function q	The same as `mapped()` in `packs.py`, for the browser.
-baseline	pipeline/tools/browser_validate.js	52	baseline = function q	The same as `baseline()` in `packs.py`, for the browser.
-baseline.n	pipeline/tools/browser_validate.js	53	n = function w	Counts how often one command is among the words found.
-refused	pipeline/tools/browser_validate.js	59	refused = function (q)	Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string.
-count	pipeline/tools/browser_validate.js	72	count = function (q, e, l, cap, mt)	Runs a search with a row cap and returns how many rows it gave in the time range.
-flush	pipeline/tools/browser_validate.js	81	flush = function ()	Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`.
-work	pipeline/tools/browser_validate.js	87	work = function ()	Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side.
+outside	pipeline/tools/browser_validate.js	45	outside(q)	The same as `outside()` in `packs.py`, for the browser.
+strange	pipeline/tools/browser_validate.js	56	strange(q)	Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too.
+mapped	pipeline/tools/browser_validate.js	62	mapped = function q	The same as `mapped()` in `packs.py`, for the browser.
+baseline	pipeline/tools/browser_validate.js	64	baseline = function q	The same as `baseline()` in `packs.py`, for the browser.
+baseline.n	pipeline/tools/browser_validate.js	65	n = function w	Counts how often one command is among the words found.
+refused	pipeline/tools/browser_validate.js	71	refused = function (q)	Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string.
+count	pipeline/tools/browser_validate.js	84	count = function (q, e, l, cap, mt)	Runs a search with a row cap and returns how many rows it gave in the time range.
+flush	pipeline/tools/browser_validate.js	93	flush = function ()	Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`.
+work	pipeline/tools/browser_validate.js	99	work = function ()	Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side.
 Say	sysmon/install-sysmon.ps1	21	Say	Prints a line with the time and appends it to `install-sysmon.log` next to the script.
 Say	sysmon/upgrade-sysmon-config.ps1	24	Say	Prints a line with the time and appends it to `upgrade-sysmon-config.log` next to the script.
 rd	tests/test_0106.py	18	rd = lambda *p	Reads one file of the app, given as path parts under the app folder, and returns its UTF-8 text.
@@ -2943,127 +2945,127 @@ Asked.__init__	tests/test_packs.py	130	__init__(self, status, body, more=None, n
 Asked._req	tests/test_packs.py	131	_req(self, method, path, params=None, body=None, **k)	Notes the question and gives the prepared answer, or 405 for the method that this Splunk refuses.
 W	tests/test_packs.py	139	W = lambda inner	Makes the parser's answer for a `map` that runs the given search.
 L	tests/test_packs.py	145	L = lambda out	Makes a search that reads one list and writes another, and the parser's answer for it.
-packFile	tests/test_packs_failures.js	25	packFile = function id	Makes a small valid pack file with one detection.
-page	tests/test_packs_failures.js	30	page(w)	Loads the real packs script into a fake page as in `test_discover.js`, and lets a test answer any request itself through `on`; with `finish` it also gives the page a "Finish setup" button, so that the Okta checks can see it switched off. Also keeps every request that was sent, and hands the fake window back for `window.aethSetupBusy`.
-page.job	tests/test_packs_failures.js	31	job = function ()	Answers nothing special for a look at a job, unless a test gives its own.
-page.Node	tests/test_packs_failures.js	33	Node	A small stand-in for a page element.
-page.Node.constructor	tests/test_packs_failures.js	33	constructor(t)	Sets the tag and empty children, attributes, styles and handlers.
-page.Node.className	tests/test_packs_failures.js	34	className()	Returns the class of the element.
-page.Node.className	tests/test_packs_failures.js	34	className(v)	Sets the class of the element.
-page.Node.firstChild	tests/test_packs_failures.js	34	firstChild()	Returns the first child, or null.
-page.Node.nextSibling	tests/test_packs_failures.js	34	nextSibling()	Returns the element after this one in its parent, or null.
-page.Node.textContent	tests/test_packs_failures.js	35	textContent(v)	Replaces the children by a text.
-page.Node.textContent	tests/test_packs_failures.js	35	textContent()	Returns the text of the element and all its children.
-page.Node.setAttribute	tests/test_packs_failures.js	36	setAttribute(k, v)	Sets an attribute as text.
-page.Node.getAttribute	tests/test_packs_failures.js	36	getAttribute(k)	Returns an attribute, or null.
-page.Node.take	tests/test_packs_failures.js	36	take(c)	Takes a child away from its old parent and makes this element its parent.
-page.Node.appendChild	tests/test_packs_failures.js	37	appendChild(c)	Adds a child at the end.
-page.Node.insertBefore	tests/test_packs_failures.js	37	insertBefore(c, b)	Puts a child before another one, or at the end when that one is not there.
-page.Node.removeChild	tests/test_packs_failures.js	38	removeChild(c)	Takes a child out.
-page.Node.addEventListener	tests/test_packs_failures.js	39	addEventListener(e, fn)	Keeps one handler for each event.
-page.Node.click	tests/test_packs_failures.js	39	click()	Runs the click handler unless the element is disabled.
-page.Node.click.preventDefault	tests/test_packs_failures.js	39	preventDefault()	Does nothing in place of stopping the browser's default action.
-page.Node.all	tests/test_packs_failures.js	39	all()	Returns all elements below this one.
-page.Node.querySelector	tests/test_packs_failures.js	40	querySelector(q)	Finds the first element below with a class.
-page.by	tests/test_packs_failures.js	42	by = function id	Finds an element of the fake page by its id.
-page.createElement	tests/test_packs_failures.js	43	createElement = function t	Makes a fake element.
-page.createTextNode	tests/test_packs_failures.js	43	createTextNode = function t	Makes a fake text node.
-page.querySelectorAll	tests/test_packs_failures.js	43	querySelectorAll = function ()	Finds nothing.
-page.dispatchEvent	tests/test_packs_failures.js	43	dispatchEvent = function e	Notes the name of an event sent to the page.
-page.answer	tests/test_packs_failures.js	44	answer = function (u, method, b)	Plays Splunk for the packs script, after the test's own `on` was asked: manifest, shelf, pack files, search jobs, installed packs, saved searches, macros and server facts.
-page.fetch	tests/test_packs_failures.js	67	fetch = function (u, o)	Fake `fetch`: checks the address, notes the request in `sent` and gives the answer, after a delay when the answer asks for one.
-page.reply	tests/test_packs_failures.js	73	reply = function j	Turns a prepared answer into a response: lost, an HTTP status, a web page in place of JSON, a bare list or an object.
-page.reply.text	tests/test_packs_failures.js	75	text = function ()	Gives the answer as text.
-page.reply.json	tests/test_packs_failures.js	75	json = function ()	Gives the answer as parsed JSON.
-page.later	tests/test_packs_failures.js	77	later = function (fn, ms)	Fake `setTimeout`: notes when the function is due on the test's clock.
-page.now	tests/test_packs_failures.js	77	now()	Gives the time of the test's clock.
-page.win.aethSetupScan	tests/test_packs_failures.js	79	win.aethSetupScan = function ()	Stands in for what `setup_token.js` offers the guided run: the result the check asks for, or a scan that went well.
-page.constructor	tests/test_packs_failures.js	80	constructor(t)	Stand-in for `CustomEvent`: keeps the name.
-page.quiet	tests/test_packs_failures.js	81	quiet = function ()	Lets all promises that are ready run.
-page.run	tests/test_packs_failures.js	83	run = function (ms, until)	Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds.
-page.button	tests/test_packs_failures.js	84	button = function t	Finds a visible button by its text.
-page.text	tests/test_packs_failures.js	84	text = function id	Returns the text of the element with an id.
-page.now	tests/test_packs_failures.js	85	now = function ()	Returns the time of the test's clock.
-page.press	tests/test_packs_failures.js	85	press = function t	Presses a button by its text; fails when it is missing or switched off.
-page.p.idle	tests/test_packs_failures.js	86	p.idle = function ()	Lets time pass until the button of the first run can be pressed again.
-page.p.report	tests/test_packs_failures.js	87	p.report = function ()	Returns the table of the first-run report as an object, state and text by the name of the check.
-rec	tests/test_packs_failures.js	92	rec = function (id, version, more)	Makes the record of an installed pack with a given version and other fields on top.
-packsUrl	tests/test_packs_failures.js	93	packsUrl = function u	Tells whether an address is that of the installed packs.
-writes	tests/test_packs_failures.js	93	writes = function t	Returns the requests that change something: no reads, and no searches or parser questions.
-text	tests/test_packs_failures.js	94	text = function t	Returns the text of the packs section.
-rules	tests/test_packs_failures.js	94	rules = function t	Returns all detection records that were sent to be stored.
-ready	tests/test_packs_failures.js	95	ready = function w	Opens the page with the detections installed, lets it settle, and forgets the requests made until then.
-oktaParts	tests/test_packs_failures.js	101	oktaParts = function x	Finds the parts of the Okta box in the fake page: the address field, the token field, the Save button and its status line.
-oktaPost	tests/test_packs_failures.js	102	oktaPost = function (u, m)	True for the request that writes the Okta settings, so that a check can hold it or let it fail.
-on	tests/test_packs_failures.js	104	on = function (u, m)	Answers the requests of the Okta lock checks: it holds the read of the saved searches for 30 seconds, so that something else in Setup is still at work when Save is pressed.
-on	tests/test_packs_failures.js	111	on = function (u, m)	Answers the requests of the Okta waiting checks: it holds either the settings write or the token write for 30 seconds, so that the check can see the lock held and then released.
-on	tests/test_packs_failures.js	121	on = function (u, m)	Answers the requests of the Okta failure checks: it refuses either the settings write or the token write with status 503, so that the check can see the lock released, the token kept and "Not saved" said.
-on	tests/test_packs_failures.js	134	on = function u	Answers 503 for the installed packs while `down` is set: the page must look again by itself.
-on	tests/test_packs_failures.js	138	on = function u	Refuses the list of installed packs with 403: the page must ask once and say so.
-on	tests/test_packs_failures.js	140	on = function u	Keeps the list of installed packs at 503 through a first run.
-on	tests/test_packs_failures.js	143	on = function u	Answers 503 for the first four reads of the installed packs, so that the first run succeeds in the end.
-on	tests/test_packs_failures.js	145	on = function u	Answers 503 for the installed packs while the shelf can be read.
-on	tests/test_packs_failures.js	147	on = function u	Gives an object where the list of installed packs should be.
-parser 503	tests/test_packs_failures.js	150	parser 503 = function u	Fault: the search parser answers 503.
-parser gone	tests/test_packs_failures.js	150	parser gone = function u	Fault: the search parser does not answer.
-parser 403	tests/test_packs_failures.js	150	parser 403 = function u	Fault: the search parser refuses with 403.
-parser 500 with a text	tests/test_packs_failures.js	150	parser 500 with a text = function u	Fault: the search parser answers 500 with a message.
-parser 405	tests/test_packs_failures.js	150	parser 405 = function u	Fault: the search parser refuses both ways of asking with 405.
-jobs 500	tests/test_packs_failures.js	151	jobs 500 = function (u, m, b)	Fault: starting a try of a detection answers 500.
-no room	tests/test_packs_failures.js	151	no room = function (u, m, b)	Fault: Splunk has no room for another search.
-odd answer	tests/test_packs_failures.js	152	odd answer = function (u, m, b)	Fault: the answer to a try holds nothing.
-a page	tests/test_packs_failures.js	152	a page = function (u, m, b)	Fault: a web page comes back in place of the answer to a try.
-on	tests/test_packs_failures.js	156	on = function u	Fails the first two questions to the parser, so that the third decides.
-on	tests/test_packs_failures.js	162	on = function u	Answers the parser with the commands of this case.
-on	tests/test_packs_failures.js	166	on = function (u, m, b)	Answers the parser with a writing command when it is asked about the search of a test event.
-at	tests/test_packs_failures.js	170	at = function r	Returns the place of the first request that matches, to check the order of the steps.
-gone	tests/test_packs_failures.js	174	gone = function (u, m)	Lists one old search of the pack, so that something has to be taken out.
-on	tests/test_packs_failures.js	175	on = function (u, m)	Lets the storing of the detections fail after the old version was taken out.
-on	tests/test_packs_failures.js	178	on = function u	Gives an object without entries where the pack's searches should be listed.
-on	tests/test_packs_failures.js	183	on = function (u, m)	Lets one deletion after another fail in the way the test chooses.
-one	tests/test_packs_failures.js	187	one = function (u, m)	Lists one search of the pack and lets every deletion succeed.
-go	tests/test_packs_failures.js	189	go = function ()	Presses the button under test, with the second press for Remove, and waits three seconds.
-on	tests/test_packs_failures.js	190	on = function (u, m)	Breaks the list of installed packs after the page has settled, before a button is pressed.
-on	tests/test_packs_failures.js	191	on = function (u, m)	Answers 503 for exactly one read of the installed packs.
-on	tests/test_packs_failures.js	198	on = function u	Gives an empty list of searches with an error beside it.
-on	tests/test_packs_failures.js	202	on = function (u, m, b)	Gives a try of a detection an answer without a count.
-on	tests/test_packs_failures.js	203	on = function (u, m, b)	Gives the first try over 24 hours no count and the second one the usual answer.
-on	tests/test_packs_failures.js	204	on = function (u, m, b)	Gives the count as a number and not as a text.
-cimAt	tests/test_packs_failures.js	208	cimAt = function (add, off)	Answers for an install with or without the CIM add-on, with a data-model search that is on or off. Where the add-on is there its index settings answer as Splunk answers, with a definition.
-cimRun	tests/test_packs_failures.js	209	cimRun = function (add, off)	Does a first run with that answer and returns the row about data-model detections and the switches that were sent.
-on	tests/test_packs_failures.js	216	on = function u	Lets the reads that match an address fail during the first run, to see which rows become "Could not be checked".
-on	tests/test_packs_failures.js	219	on = function (u, m, b)	Lets the searches that match a text fail during the first run.
-on	tests/test_packs_failures.js	221	on = function u	Lets the parser fail during the first run.
-store	tests/test_packs_failures.js	228	store = function on	Does a first run with two KV collections in the manifest and returns the row about storage.
-day	tests/test_packs_failures.js	241	day = function (u, b, id)	Tells whether a request is the 24 hour try of a given detection.
-on	tests/test_packs_failures.js	242	on = function (u, m, b)	Lets the try of the second detection end with 504 after 30 seconds: only that one is parked.
-many	tests/test_packs_failures.js	250	many = function k	Makes a pack with a given number of detections.
-slowFor	tests/test_packs_failures.js	250	slowFor = function k	Lets the 24 hour tries of the first so many detections fail after 26 seconds.
-on	tests/test_packs_failures.js	256	on = function (u, m, b)	Lets a changing number of tries be too slow, to see from which number on the pack stops.
-overtaken	tests/test_packs_failures.js	261	overtaken = function v	Makes a page where another version of the pack is installed while its detections are being tried.
-overtaken.s.on	tests/test_packs_failures.js	261	s.on = function (u, m, b)	Installs the other version at the moment of the 24 hour try.
-packWrites	tests/test_packs_failures.js	261	packWrites = function t	Returns the changes that were sent, without the saved report of the first run.
-isAt	tests/test_packs_failures.js	261	isAt = function v	Checks which version of the pack is installed at the end.
-on	tests/test_packs_failures.js	269	on = function (u, m, b)	Lets the store go away before or during the tries of a pack.
-on	tests/test_packs_failures.js	272	on = function u	Answers the creation of a source macro with a given status: after 409 it is updated, after 503 the install stops.
-on	tests/test_packs_failures.js	275	on = function u	Answers 503 for the installed packs while `down` is set, after a pack was switched off.
-off	tests/test_packs_failures.js	275	off = function ()	Presses "Switch off" and waits a second.
-okta	tests/test_packs_failures.js	279	okta = function (key, f)	Answers reads of one record of `aeth_settings` with what a function gives.
-parts	tests/test_packs_failures.js	279	parts = function t	Finds the fields and the Save button of the Okta form.
-saves	tests/test_packs_failures.js	279	saves = function t	Returns the writes to `aeth_settings` that were sent.
-on	tests/test_packs_failures.js	286	on = function (u, m)	Answers the saving of the Okta form with a given status, to see when the record is created and when the page says "Not saved".
-on	tests/test_packs_failures.js	288	on = function (u, m)	Answers 503 when the Okta token is saved: it must be sent once only.
-on	tests/test_packs_failures.js	290	on = function u	Keeps the store unreadable until `down` is cleared, with the saved Okta settings behind it.
-again	tests/test_packs_failures.js	290	again = function ()	Finds the buttons "Read again" near the Okta form.
-on	tests/test_packs_failures.js	294	on = function u	Answers 503 for the last run of the Okta collector while `down` is set.
-on	tests/test_packs_failures.js	298	on = function (u, m)	Answers 503 for an add-on or for the saved mode, first of all.
-on	tests/test_packs_failures.js	301	on = function u	Gives a list of macros that is no list or comes with an error.
-on	tests/test_packs_failures.js	304	on = function (u, m)	Gives the pack one saved search and refuses the write of it with 503, so that the switch fails after its first step has begun.
-on	tests/test_packs_failures.js	308	on = function (u, m)	Lists one Windows source that "Work alongside" would rewrite and refuses the write of it with 503, so that the rewrite fails after it has begun.
-on	tests/test_packs_failures.js	312	on = function u	Answers 503 for the report of the last first run while `down` is set.
-on	tests/test_packs_failures.js	314	on = function (u, m)	Gives the old report of the first run so late that a new run has ended meanwhile.
-on	tests/test_packs_failures.js	317	on = function (u, m)	Answers 503 for every write to `aeth_settings`: each must be sent once only.
-on	tests/test_packs_failures.js	320	on = function u	Lets the list of saved searches fail while the CIM add-on is installed.
+packFile	tests/test_packs_failures.js	33	packFile = function id	Makes a small valid pack file with one detection.
+page	tests/test_packs_failures.js	38	page(w)	Loads the real packs script into a fake page as in `test_discover.js`, and lets a test answer any request itself through `on`; with `finish` it also gives the page a "Finish setup" button, so that the Okta checks can see it switched off. Also keeps every request that was sent, and hands the fake window back for `window.aethSetupBusy`.
+page.job	tests/test_packs_failures.js	39	job = function ()	Answers nothing special for a look at a job, unless a test gives its own.
+page.Node	tests/test_packs_failures.js	41	Node	A small stand-in for a page element.
+page.Node.constructor	tests/test_packs_failures.js	41	constructor(t)	Sets the tag and empty children, attributes, styles and handlers.
+page.Node.className	tests/test_packs_failures.js	42	className()	Returns the class of the element.
+page.Node.className	tests/test_packs_failures.js	42	className(v)	Sets the class of the element.
+page.Node.firstChild	tests/test_packs_failures.js	42	firstChild()	Returns the first child, or null.
+page.Node.nextSibling	tests/test_packs_failures.js	42	nextSibling()	Returns the element after this one in its parent, or null.
+page.Node.textContent	tests/test_packs_failures.js	43	textContent(v)	Replaces the children by a text.
+page.Node.textContent	tests/test_packs_failures.js	43	textContent()	Returns the text of the element and all its children.
+page.Node.setAttribute	tests/test_packs_failures.js	44	setAttribute(k, v)	Sets an attribute as text.
+page.Node.getAttribute	tests/test_packs_failures.js	44	getAttribute(k)	Returns an attribute, or null.
+page.Node.take	tests/test_packs_failures.js	44	take(c)	Takes a child away from its old parent and makes this element its parent.
+page.Node.appendChild	tests/test_packs_failures.js	45	appendChild(c)	Adds a child at the end.
+page.Node.insertBefore	tests/test_packs_failures.js	45	insertBefore(c, b)	Puts a child before another one, or at the end when that one is not there.
+page.Node.removeChild	tests/test_packs_failures.js	46	removeChild(c)	Takes a child out.
+page.Node.addEventListener	tests/test_packs_failures.js	47	addEventListener(e, fn)	Keeps one handler for each event.
+page.Node.click	tests/test_packs_failures.js	47	click()	Runs the click handler unless the element is disabled.
+page.Node.click.preventDefault	tests/test_packs_failures.js	47	preventDefault()	Does nothing in place of stopping the browser's default action.
+page.Node.all	tests/test_packs_failures.js	47	all()	Returns all elements below this one.
+page.Node.querySelector	tests/test_packs_failures.js	48	querySelector(q)	Finds the first element below with a class.
+page.by	tests/test_packs_failures.js	50	by = function id	Finds an element of the fake page by its id.
+page.createElement	tests/test_packs_failures.js	51	createElement = function t	Makes a fake element.
+page.createTextNode	tests/test_packs_failures.js	51	createTextNode = function t	Makes a fake text node.
+page.querySelectorAll	tests/test_packs_failures.js	51	querySelectorAll = function ()	Finds nothing.
+page.dispatchEvent	tests/test_packs_failures.js	51	dispatchEvent = function e	Notes the name of an event sent to the page.
+page.answer	tests/test_packs_failures.js	52	answer = function (u, method, b)	Plays Splunk for the packs script, after the test's own `on` was asked: manifest, shelf, pack files, search jobs, installed packs, saved searches, macros and server facts.
+page.fetch	tests/test_packs_failures.js	75	fetch = function (u, o)	Fake `fetch`: checks the address, notes the request in `sent` and gives the answer, after a delay when the answer asks for one.
+page.reply	tests/test_packs_failures.js	81	reply = function j	Turns a prepared answer into a response: lost, an HTTP status, a web page in place of JSON, a bare list or an object.
+page.reply.text	tests/test_packs_failures.js	83	text = function ()	Gives the answer as text.
+page.reply.json	tests/test_packs_failures.js	83	json = function ()	Gives the answer as parsed JSON.
+page.later	tests/test_packs_failures.js	85	later = function (fn, ms)	Fake `setTimeout`: notes when the function is due on the test's clock.
+page.now	tests/test_packs_failures.js	85	now()	Gives the time of the test's clock.
+page.win.aethSetupScan	tests/test_packs_failures.js	87	win.aethSetupScan = function ()	Stands in for what `setup_token.js` offers the guided run: the result the check asks for, or a scan that went well.
+page.constructor	tests/test_packs_failures.js	88	constructor(t)	Stand-in for `CustomEvent`: keeps the name.
+page.quiet	tests/test_packs_failures.js	89	quiet = function ()	Lets all promises that are ready run.
+page.run	tests/test_packs_failures.js	91	run = function (ms, until)	Moves the test's clock on, runs each timer when it is due, and stops early when a condition holds.
+page.button	tests/test_packs_failures.js	92	button = function t	Finds a visible button by its text.
+page.text	tests/test_packs_failures.js	92	text = function id	Returns the text of the element with an id.
+page.now	tests/test_packs_failures.js	93	now = function ()	Returns the time of the test's clock.
+page.press	tests/test_packs_failures.js	93	press = function t	Presses a button by its text; fails when it is missing or switched off.
+page.p.idle	tests/test_packs_failures.js	94	p.idle = function ()	Lets time pass until the button of the first run can be pressed again.
+page.p.report	tests/test_packs_failures.js	95	p.report = function ()	Returns the table of the first-run report as an object, state and text by the name of the check.
+rec	tests/test_packs_failures.js	100	rec = function (id, version, more)	Makes the record of an installed pack with a given version and other fields on top.
+packsUrl	tests/test_packs_failures.js	101	packsUrl = function u	Tells whether an address is that of the installed packs.
+writes	tests/test_packs_failures.js	101	writes = function t	Returns the requests that change something: no reads, and no searches or parser questions.
+text	tests/test_packs_failures.js	102	text = function t	Returns the text of the packs section.
+rules	tests/test_packs_failures.js	102	rules = function t	Returns all detection records that were sent to be stored.
+ready	tests/test_packs_failures.js	103	ready = function w	Opens the page with the detections installed, lets it settle, and forgets the requests made until then.
+oktaParts	tests/test_packs_failures.js	109	oktaParts = function x	Finds the parts of the Okta box in the fake page: the address field, the token field, the Save button and its status line.
+oktaPost	tests/test_packs_failures.js	110	oktaPost = function (u, m)	True for the request that writes the Okta settings, so that a check can hold it or let it fail.
+on	tests/test_packs_failures.js	112	on = function (u, m)	Answers the requests of the Okta lock checks: it holds the read of the saved searches for 30 seconds, so that something else in Setup is still at work when Save is pressed.
+on	tests/test_packs_failures.js	119	on = function (u, m)	Answers the requests of the Okta waiting checks: it holds either the settings write or the token write for 30 seconds, so that the check can see the lock held and then released.
+on	tests/test_packs_failures.js	129	on = function (u, m)	Answers the requests of the Okta failure checks: it refuses either the settings write or the token write with status 503, so that the check can see the lock released, the token kept and "Not saved" said.
+on	tests/test_packs_failures.js	142	on = function u	Answers 503 for the installed packs while `down` is set: the page must look again by itself.
+on	tests/test_packs_failures.js	146	on = function u	Refuses the list of installed packs with 403: the page must ask once and say so.
+on	tests/test_packs_failures.js	148	on = function u	Keeps the list of installed packs at 503 through a first run.
+on	tests/test_packs_failures.js	151	on = function u	Answers 503 for the first four reads of the installed packs, so that the first run succeeds in the end.
+on	tests/test_packs_failures.js	153	on = function u	Answers 503 for the installed packs while the shelf can be read.
+on	tests/test_packs_failures.js	155	on = function u	Gives an object where the list of installed packs should be.
+parser 503	tests/test_packs_failures.js	158	parser 503 = function u	Fault: the search parser answers 503.
+parser gone	tests/test_packs_failures.js	158	parser gone = function u	Fault: the search parser does not answer.
+parser 403	tests/test_packs_failures.js	158	parser 403 = function u	Fault: the search parser refuses with 403.
+parser 500 with a text	tests/test_packs_failures.js	158	parser 500 with a text = function u	Fault: the search parser answers 500 with a message.
+parser 405	tests/test_packs_failures.js	158	parser 405 = function u	Fault: the search parser refuses both ways of asking with 405.
+jobs 500	tests/test_packs_failures.js	159	jobs 500 = function (u, m, b)	Fault: starting a try of a detection answers 500.
+no room	tests/test_packs_failures.js	159	no room = function (u, m, b)	Fault: Splunk has no room for another search.
+odd answer	tests/test_packs_failures.js	160	odd answer = function (u, m, b)	Fault: the answer to a try holds nothing.
+a page	tests/test_packs_failures.js	160	a page = function (u, m, b)	Fault: a web page comes back in place of the answer to a try.
+on	tests/test_packs_failures.js	164	on = function u	Fails the first two questions to the parser, so that the third decides.
+on	tests/test_packs_failures.js	170	on = function u	Answers the parser with the commands of this case.
+on	tests/test_packs_failures.js	174	on = function (u, m, b)	Answers the parser with a writing command when it is asked about the search of a test event.
+at	tests/test_packs_failures.js	178	at = function r	Returns the place of the first request that matches, to check the order of the steps.
+gone	tests/test_packs_failures.js	182	gone = function (u, m)	Lists one old search of the pack, so that something has to be taken out.
+on	tests/test_packs_failures.js	183	on = function (u, m)	Lets the storing of the detections fail after the old version was taken out.
+on	tests/test_packs_failures.js	186	on = function u	Gives an object without entries where the pack's searches should be listed.
+on	tests/test_packs_failures.js	191	on = function (u, m)	Lets one deletion after another fail in the way the test chooses.
+one	tests/test_packs_failures.js	195	one = function (u, m)	Lists one search of the pack and lets every deletion succeed.
+go	tests/test_packs_failures.js	197	go = function ()	Presses the button under test, with the second press for Remove, and waits three seconds.
+on	tests/test_packs_failures.js	198	on = function (u, m)	Breaks the list of installed packs after the page has settled, before a button is pressed.
+on	tests/test_packs_failures.js	199	on = function (u, m)	Answers 503 for exactly one read of the installed packs.
+on	tests/test_packs_failures.js	206	on = function u	Gives an empty list of searches with an error beside it.
+on	tests/test_packs_failures.js	210	on = function (u, m, b)	Gives a try of a detection an answer without a count.
+on	tests/test_packs_failures.js	211	on = function (u, m, b)	Gives the first try over 24 hours no count and the second one the usual answer.
+on	tests/test_packs_failures.js	212	on = function (u, m, b)	Gives the count as a number and not as a text.
+cimAt	tests/test_packs_failures.js	216	cimAt = function (add, off)	Answers for an install with or without the CIM add-on, with a data-model search that is on or off. Where the add-on is there its index settings answer as Splunk answers, with a definition.
+cimRun	tests/test_packs_failures.js	217	cimRun = function (add, off)	Does a first run with that answer and returns the row about data-model detections and the switches that were sent.
+on	tests/test_packs_failures.js	224	on = function u	Lets the reads that match an address fail during the first run, to see which rows become "Could not be checked".
+on	tests/test_packs_failures.js	227	on = function (u, m, b)	Lets the searches that match a text fail during the first run.
+on	tests/test_packs_failures.js	229	on = function u	Lets the parser fail during the first run.
+store	tests/test_packs_failures.js	236	store = function on	Does a first run with two KV collections in the manifest and returns the row about storage.
+day	tests/test_packs_failures.js	249	day = function (u, b, id)	Tells whether a request is the 24 hour try of a given detection.
+on	tests/test_packs_failures.js	250	on = function (u, m, b)	Lets the try of the second detection end with 504 after 30 seconds: only that one is parked.
+many	tests/test_packs_failures.js	258	many = function k	Makes a pack with a given number of detections.
+slowFor	tests/test_packs_failures.js	258	slowFor = function k	Lets the 24 hour tries of the first so many detections fail after 26 seconds.
+on	tests/test_packs_failures.js	264	on = function (u, m, b)	Lets a changing number of tries be too slow, to see from which number on the pack stops.
+overtaken	tests/test_packs_failures.js	269	overtaken = function v	Makes a page where another version of the pack is installed while its detections are being tried.
+overtaken.s.on	tests/test_packs_failures.js	269	s.on = function (u, m, b)	Installs the other version at the moment of the 24 hour try.
+packWrites	tests/test_packs_failures.js	269	packWrites = function t	Returns the changes that were sent, without the saved report of the first run.
+isAt	tests/test_packs_failures.js	269	isAt = function v	Checks which version of the pack is installed at the end.
+on	tests/test_packs_failures.js	277	on = function (u, m, b)	Lets the store go away before or during the tries of a pack.
+on	tests/test_packs_failures.js	280	on = function u	Answers the creation of a source macro with a given status: after 409 it is updated, after 503 the install stops.
+on	tests/test_packs_failures.js	283	on = function u	Answers 503 for the installed packs while `down` is set, after a pack was switched off.
+off	tests/test_packs_failures.js	283	off = function ()	Presses "Switch off" and waits a second.
+okta	tests/test_packs_failures.js	287	okta = function (key, f)	Answers reads of one record of `aeth_settings` with what a function gives.
+parts	tests/test_packs_failures.js	287	parts = function t	Finds the fields and the Save button of the Okta form.
+saves	tests/test_packs_failures.js	287	saves = function t	Returns the writes to `aeth_settings` that were sent.
+on	tests/test_packs_failures.js	294	on = function (u, m)	Answers the saving of the Okta form with a given status, to see when the record is created and when the page says "Not saved".
+on	tests/test_packs_failures.js	296	on = function (u, m)	Answers 503 when the Okta token is saved: it must be sent once only.
+on	tests/test_packs_failures.js	298	on = function u	Keeps the store unreadable until `down` is cleared, with the saved Okta settings behind it.
+again	tests/test_packs_failures.js	298	again = function ()	Finds the buttons "Read again" near the Okta form.
+on	tests/test_packs_failures.js	302	on = function u	Answers 503 for the last run of the Okta collector while `down` is set.
+on	tests/test_packs_failures.js	306	on = function (u, m)	Answers 503 for an add-on or for the saved mode, first of all.
+on	tests/test_packs_failures.js	309	on = function u	Gives a list of macros that is no list or comes with an error.
+on	tests/test_packs_failures.js	312	on = function (u, m)	Gives the pack one saved search and refuses the write of it with 503, so that the switch fails after its first step has begun.
+on	tests/test_packs_failures.js	316	on = function (u, m)	Lists one Windows source that "Work alongside" would rewrite and refuses the write of it with 503, so that the rewrite fails after it has begun.
+on	tests/test_packs_failures.js	320	on = function u	Answers 503 for the report of the last first run while `down` is set.
+on	tests/test_packs_failures.js	322	on = function (u, m)	Gives the old report of the first run so late that a new run has ended meanwhile.
+on	tests/test_packs_failures.js	325	on = function (u, m)	Answers 503 for every write to `aeth_settings`: each must be sent once only.
+on	tests/test_packs_failures.js	328	on = function u	Lets the list of saved searches fail while the CIM add-on is installed.
 read	tests/test_pages_failures.js	19	read = function (f)	Reads one of the app's page scripts as text.
 Node	tests/test_pages_failures.js	21	Node	A small stand-in for a page element.
 Node.constructor	tests/test_pages_failures.js	22	constructor(tag, text)	Sets the tag, the text, an empty value and empty children, attributes, styles and handlers.
@@ -3639,40 +3641,42 @@ Resp.read	tests/test_tenancy_services.py	599	read(s)	Returns the ticket response
 Resp.getcode	tests/test_tenancy_services.py	600	getcode(s)	Returns status 201 for the fake ticket response.
 urlopen	tests/test_tenancy_services.py	602	urlopen(req, timeout=0)	Stands in for `urlopen` in ticketing: records address and body and answers with issue 9 of the asked project.
 A.aeth_access.external_may	tests/test_tenancy_services.py	619	A.aeth_access.external_may = lambda service, what, sc=None	Says yes to the ticks of this case only.
-refused	tests/test_tenancy_services.py	629	refused(req, timeout=0)	Stands in for a ticket system that refuses the connection.
-kv['aeth_settings'].data.query_by_id	tests/test_tenancy_services.py	647	kv['aeth_settings'].data.query_by_id = lambda key	Gives something that is not a record for every setting.
-kv['aeth_alerts'].data.query_by_id	tests/test_tenancy_services.py	652	kv['aeth_alerts'].data.query_by_id = lambda key	Gives something that is not a record when an alert is read again.
-kv['aeth_rule_state'].data.query_by_id	tests/test_tenancy_services.py	653	kv['aeth_rule_state'].data.query_by_id = lambda key	Gives something that is not a record for the switch of a detection.
-kv['aeth_client_rules'].data.delete_by_id	tests/test_tenancy_services.py	654	kv['aeth_client_rules'].data.delete_by_id = lambda key	Pretends to delete the switch of a detection for one client and does nothing.
-kv['aeth_jobs'].data.query	tests/test_tenancy_services.py	656	kv['aeth_jobs'].data.query = lambda **k	Gives something that is not a list for the tasks of the job board.
-odd	tests/test_tenancy_services.py	659	odd(data, nth=1)	Makes one query of a fake collection, the first unless another is named, answer with an empty object.
-odd.data.query	tests/test_tenancy_services.py	661	data.query = lambda *a, **k	Counts the queries and gives the empty object for the chosen one.
-applied	tests/test_tenancy_services.py	670	applied(name, **opts)	Applies a confirmed change while a query of one collection gives an empty object. Returns what was said, or "failed".
-setup_says	tests/test_tenancy_services.py	683	setup_says(**opts)	Calls the AI command's `_setup` and returns the provider or the error text.
-kv['aeth_settings'].data.query_by_id	tests/test_tenancy_services.py	695	kv['aeth_settings'].data.query_by_id = lambda key	Gives something that is not a record for the AI settings.
-kv['aeth_clients'].data.query	tests/test_tenancy_services.py	698	kv['aeth_clients'].data.query = lambda **k	Gives something that is not a list, or an empty one, for the clients.
-kv['aeth_alerts'].data.query	tests/test_tenancy_services.py	700	kv['aeth_alerts'].data.query = lambda **k	Gives something that is not a list for the alerts.
-asks	tests/test_tenancy_services.py	705	asks(change=lambda d: None, soul='')	Asks the AI a question on a site with a profile of its own, after a change to the fake settings. Returns `ok`, the profile's name or the error, and the system prompt.
-bad_soul	tests/test_tenancy_services.py	709	bad_soul(junk)	Makes a change that turns every settings record into something that is not one.
-tools_of	tests/test_tenancy_services.py	717	tools_of(**own)	Returns the tools a profile gets.
-d.query_by_id	tests/test_tenancy_services.py	726	d.query_by_id = lambda key	Gives something that is not a record for one task and the real record for the others.
-m.chat	tests/test_tenancy_services.py	727	m.chat = lambda *a, **k	Fake model that always answers "done".
-shift_says	tests/test_tenancy_services.py	739	shift_says(change, action='triage')	Runs a triage or swarm shift in burnout mode while the client registry answers in a chosen way. Returns how much was worked, the error and how often the clients were read.
-gives	tests/test_tenancy_services.py	743	gives(answer)	Makes a change that gives a fixed answer to every query for the clients.
-gives.change	tests/test_tenancy_services.py	744	change(data)	Applies it to a fake collection and returns the list that counts the reads.
-gives.change.data.query	tests/test_tenancy_services.py	744	data.query = lambda **k	Counts the query and gives the fixed answer.
-looked	tests/test_tenancy_services.py	755	looked(doc)	Lets the AI's search tool get a given document as Splunk's answer and returns what the model would see, or the refusal.
-looked.body	tests/test_tenancy_services.py	756	body = lambda d	Makes a body that gives a document as JSON.
-switch_off	tests/test_tenancy_services.py	768	switch_off(status, scope)	Switches a detection off through the AI while the store fails with a given status. Returns `ok`, the error and how many records were inserted.
-Cache	tests/test_tenancy_services.py	794	Cache(Data)	A fake enrichment cache that takes records in batches.
-Cache.batch_save	tests/test_tenancy_services.py	795	batch_save(s, *docs)	Adds copies of the records.
-enrich	tests/test_tenancy_services.py	796	enrich(cache, values=('8.8.8.8',), keys=None)	Runs the enrichment command over some addresses with a given cache and keys, and returns the rows.
-cache.query	tests/test_tenancy_services.py	811	cache.query = lambda **k	Gives something that is not a list for the cache.
-late	tests/test_tenancy_services.py	814	late(service, realm)	Gives no key at the first question and the key at the second, as when the store has just come up.
-never	tests/test_tenancy_services.py	819	never(service, realm)	Never gives a key, because the user works no client.
-keyless	tests/test_tenancy_services.py	823	keyless(cache, keys)	Runs the enrichment command with a provider that needs no key and one that does, and returns the row.
-junk_first	tests/test_tenancy_services.py	831	junk_first(**k)	Gives an empty object for the first query of the cache and the real records after it.
-once_up	tests/test_tenancy_services.py	832	once_up(service, realm)	Gives the key only once the cache has answered.
+cmd._audit	tests/test_tenancy_services.py	631	cmd._audit = lambda *a	Keeps the audit events instead of sending them.
+A.aeth_access.external_may	tests/test_tenancy_services.py	633	A.aeth_access.external_may = lambda service, what, sc=None	Says yes to the ticks of this case only.
+refused	tests/test_tenancy_services.py	642	refused(req, timeout=0)	Stands in for a ticket system that refuses the connection.
+kv['aeth_settings'].data.query_by_id	tests/test_tenancy_services.py	660	kv['aeth_settings'].data.query_by_id = lambda key	Gives something that is not a record for every setting.
+kv['aeth_alerts'].data.query_by_id	tests/test_tenancy_services.py	665	kv['aeth_alerts'].data.query_by_id = lambda key	Gives something that is not a record when an alert is read again.
+kv['aeth_rule_state'].data.query_by_id	tests/test_tenancy_services.py	666	kv['aeth_rule_state'].data.query_by_id = lambda key	Gives something that is not a record for the switch of a detection.
+kv['aeth_client_rules'].data.delete_by_id	tests/test_tenancy_services.py	667	kv['aeth_client_rules'].data.delete_by_id = lambda key	Pretends to delete the switch of a detection for one client and does nothing.
+kv['aeth_jobs'].data.query	tests/test_tenancy_services.py	669	kv['aeth_jobs'].data.query = lambda **k	Gives something that is not a list for the tasks of the job board.
+odd	tests/test_tenancy_services.py	672	odd(data, nth=1)	Makes one query of a fake collection, the first unless another is named, answer with an empty object.
+odd.data.query	tests/test_tenancy_services.py	674	data.query = lambda *a, **k	Counts the queries and gives the empty object for the chosen one.
+applied	tests/test_tenancy_services.py	683	applied(name, **opts)	Applies a confirmed change while a query of one collection gives an empty object. Returns what was said, or "failed".
+setup_says	tests/test_tenancy_services.py	696	setup_says(**opts)	Calls the AI command's `_setup` and returns the provider or the error text.
+kv['aeth_settings'].data.query_by_id	tests/test_tenancy_services.py	708	kv['aeth_settings'].data.query_by_id = lambda key	Gives something that is not a record for the AI settings.
+kv['aeth_clients'].data.query	tests/test_tenancy_services.py	711	kv['aeth_clients'].data.query = lambda **k	Gives something that is not a list, or an empty one, for the clients.
+kv['aeth_alerts'].data.query	tests/test_tenancy_services.py	713	kv['aeth_alerts'].data.query = lambda **k	Gives something that is not a list for the alerts.
+asks	tests/test_tenancy_services.py	718	asks(change=lambda d: None, soul='')	Asks the AI a question on a site with a profile of its own, after a change to the fake settings. Returns `ok`, the profile's name or the error, and the system prompt.
+bad_soul	tests/test_tenancy_services.py	722	bad_soul(junk)	Makes a change that turns every settings record into something that is not one.
+tools_of	tests/test_tenancy_services.py	730	tools_of(**own)	Returns the tools a profile gets.
+d.query_by_id	tests/test_tenancy_services.py	739	d.query_by_id = lambda key	Gives something that is not a record for one task and the real record for the others.
+m.chat	tests/test_tenancy_services.py	740	m.chat = lambda *a, **k	Fake model that always answers "done".
+shift_says	tests/test_tenancy_services.py	752	shift_says(change, action='triage')	Runs a triage or swarm shift in burnout mode while the client registry answers in a chosen way. Returns how much was worked, the error and how often the clients were read.
+gives	tests/test_tenancy_services.py	756	gives(answer)	Makes a change that gives a fixed answer to every query for the clients.
+gives.change	tests/test_tenancy_services.py	757	change(data)	Applies it to a fake collection and returns the list that counts the reads.
+gives.change.data.query	tests/test_tenancy_services.py	757	data.query = lambda **k	Counts the query and gives the fixed answer.
+looked	tests/test_tenancy_services.py	768	looked(doc)	Lets the AI's search tool get a given document as Splunk's answer and returns what the model would see, or the refusal.
+looked.body	tests/test_tenancy_services.py	769	body = lambda d	Makes a body that gives a document as JSON.
+switch_off	tests/test_tenancy_services.py	781	switch_off(status, scope)	Switches a detection off through the AI while the store fails with a given status. Returns `ok`, the error and how many records were inserted.
+Cache	tests/test_tenancy_services.py	807	Cache(Data)	A fake enrichment cache that takes records in batches.
+Cache.batch_save	tests/test_tenancy_services.py	808	batch_save(s, *docs)	Adds copies of the records.
+enrich	tests/test_tenancy_services.py	809	enrich(cache, values=('8.8.8.8',), keys=None)	Runs the enrichment command over some addresses with a given cache and keys, and returns the rows.
+cache.query	tests/test_tenancy_services.py	824	cache.query = lambda **k	Gives something that is not a list for the cache.
+late	tests/test_tenancy_services.py	827	late(service, realm)	Gives no key at the first question and the key at the second, as when the store has just come up.
+never	tests/test_tenancy_services.py	832	never(service, realm)	Never gives a key, because the user works no client.
+keyless	tests/test_tenancy_services.py	836	keyless(cache, keys)	Runs the enrichment command with a provider that needs no key and one that does, and returns the row.
+junk_first	tests/test_tenancy_services.py	844	junk_first(**k)	Gives an empty object for the first query of the cache and the real records after it.
+once_up	tests/test_tenancy_services.py	845	once_up(service, realm)	Gives the key only once the cache has answered.
 reset	tests/test_tenancy_volume.py	35	reset(**cols)	Empties the volume test's fake KV store, events and fault switches, then fills the given collections.
 clear	tests/test_tenancy_volume.py	43	clear()	Zeroes the request counters and the request list of the volume test.
 put	tests/test_tenancy_volume.py	47	put(c, doc)	Stores a document by key in the volume fake and indexes new alerts by dedupe key.

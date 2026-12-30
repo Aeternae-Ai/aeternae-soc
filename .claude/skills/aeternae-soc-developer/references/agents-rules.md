@@ -24,8 +24,8 @@ of Ashley Perez and Joshua Ragland (USPTO application serial no. 99917733, publi
 
 `docs/atlas/README.md` (architecture, developer manual, every search, function, setting and file with its line), `docs/install/README.md` (what a user sees), and the skills in `.claude/skills/`: `aeternae-soc` is the index of the others
 and says which page to open for what;
-`aeternae-soc-developer` for the code, `aeternae-soc-detections` for detections and packs, `aeternae-soc-queries`, `aeternae-soc-clients`, `aeternae-soc-setup`. In a skill folder,
-`python3 scripts/find.py WORD` finds functions, files, settings and searches. All of it is made from the source by program: do not edit it by hand.
+`aeternae-soc-developer` for the code, `aeternae-soc-detections` for detections and packs, `aeternae-soc-queries`, `aeternae-soc-clients`, `aeternae-soc-setup`. In the folders of `aeternae-soc-developer`
+and `aeternae-soc-queries`, `python3 scripts/find.py WORD` finds functions, files, settings and searches. All of it is made from the source by program: do not edit it by hand.
 
 ## What this is
 
@@ -164,7 +164,7 @@ it also checks that nav, commands, KV collections and lookups used by the code e
 Chat history: KV `aeth_chat`, `_key` = user name. Clients: KV `aeth_clients`, one record per client (`TENANCY.md`); `aeth_settings` key `clients` is the
 older place, which Setup moves over;
 `aeth_queue.client_of()` labels alerts by the `index` of the result.
-Alert text goes to the model inside a `<data>` block and is never treated as instructions. Keys are never logged or returned.
+Alert text goes to the model inside a `<data>` block and the model is told to take it as evidence, not as instructions. Keys are never logged or returned.
 
 ## Field layer (props.conf)
 
