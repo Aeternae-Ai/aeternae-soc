@@ -184,11 +184,11 @@ Python that turns upstream rules into the packaged app. 267 entries in 20 files.
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
 | 48 | `balanced` | function | `balanced(q)` | Returns True when the square brackets and double quotes of a search are paired. |
-| 67 | `outside` | function | `outside(q)` | Returns a search at its full length with only the search language left in it: what stands in double quotes or behind a backslash is a quotation mark; a comment and any character that ASCII does not print is blank. |
-| 87 | `strange` | function | `strange(q)` | Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too. |
-| 94 | `as_text` | function | `as_text(answer)` | Puts the list of commands from Splunk's parser together to one search again. |
+| 67 | `outside` | function | `outside(q)` | Returns a search at its full length with only the search language left in it: what stands in double quotes, behind a backslash or outside ASCII is a quotation mark, a comment is blank. |
+| 87 | `strange` | function | `strange(q)` | Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` and a character outside ASCII too. |
+| 94 | `as_text` | function | `as_text(answer)` | Puts the list of commands from Splunk's parser together to one search again, with a pipe in front of each. |
 | 100 | `parsed_problem` | function | `parsed_problem(answer, allow=())` | Reads the answer of Splunk's parser and returns what in a search does more than read, or an empty string. `allow` names commands that stand in the text itself and are accepted. |
-| 113 | `mapped` | function | `mapped(q)` | Takes the searches that `map` runs out of their quotes. A map that names a saved search, a subsearch or two searches gives none, and neither does one that only stands in a text. |
+| 113 | `mapped` | function | `mapped(q)` | Takes the searches that `map` runs out of their quotes. A map that names a saved search, takes a subsearch or has two searches gives none, and neither does one that only stands in a text. |
 | 124 | `tables` | function | `tables(q, command)` | Lists the lookup tables that `inputlookup` or `outputlookup` name in a search. Gives None for a name in quotes, a missing one, or one with other characters than letters, digits and `_ . -`. |
 | 136 | `baseline` | function | `baseline(q)` | Says which of `map` and `outputlookup` the validator and the build accept in a search: `map` when the search it runs stands there, `outputlookup` into a list that the same search reads and that is not one of this app. What stands in quotes does not count. Splunk's own library has a few such searches. |
 | 149 | `written_out` | function | `written_out(q, macros, depth=0)` | Puts the definition of every macro in its place in a search, inside quotes too, with its arguments. A macro it does not know stays as it is. |
@@ -421,15 +421,15 @@ Python that turns upstream rules into the packaged app. 267 entries in 20 files.
 |---|---|---|---|---|
 | 30 | `one` | function | `one = function (q, earliest, latest, maxTime)` | Runs one search through Splunk Web's REST proxy with the signed-in admin's session and returns its rows. Throws an error with Splunk's messages when it fails. |
 | 46 | `outside` | function | `outside(q)` | The same as `outside()` in `packs.py`, for the browser. |
-| 57 | `strange` | function | `strange(q)` | Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too. |
-| 63 | `mapped` | function | `mapped = function q` | The same as `mapped()` in `packs.py`, for the browser. |
-| 70 | `tables` | function | `tables = function (q, command)` | The same as `tables()` in `packs.py`, for the browser. |
-| 74 | `baseline` | function | `baseline = function q` | The same as `baseline()` in `packs.py`, for the browser. |
-| 75 | `baseline.n` | function | `n = function w` | Counts how often one command is among the words found. |
-| 81 | `refused` | function | `refused = function (q)` | Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string. |
-| 94 | `count` | function | `count = function (q, e, l, cap, mt)` | Runs a search with a row cap and returns how many rows it gave in the time range. |
-| 103 | `flush` | function | `flush = function ()` | Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`. |
-| 109 | `work` | function | `work = function ()` | Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side. |
+| 57 | `strange` | function | `strange(q)` | The same as `strange()` in `packs.py`, for the browser. |
+| 65 | `mapped` | function | `mapped = function q` | The same as `mapped()` in `packs.py`, for the browser. |
+| 72 | `tables` | function | `tables = function (q, command)` | The same as `tables()` in `packs.py`, for the browser. |
+| 76 | `baseline` | function | `baseline = function q` | The same as `baseline()` in `packs.py`, for the browser. |
+| 77 | `baseline.n` | function | `n = function w` | Counts how often one command is among the words found. |
+| 83 | `refused` | function | `refused = function (q)` | Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string. |
+| 96 | `count` | function | `count = function (q, e, l, cap, mt)` | Runs a search with a row cap and returns how many rows it gave in the time range. |
+| 105 | `flush` | function | `flush = function ()` | Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`. |
+| 111 | `work` | function | `work = function ()` | Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side. |
 
 ---
 

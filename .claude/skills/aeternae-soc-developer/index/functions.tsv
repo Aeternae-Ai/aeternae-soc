@@ -1992,11 +1992,11 @@ without_detections	pipeline/aeth_pipeline/package.py	353	without_detections(file
 split	pipeline/aeth_pipeline/package.py	371	split(src, without, tests, bare=None, detections=None)	Writes the smaller packages out of a whole one: without tests, tests alone and, when asked for, without detections and detections alone. Ends the program before writing when the package lacks the licence or a needed file. Returns each file's SHA-256.
 release	pipeline/aeth_pipeline/package.py	399	release(src, folder)	Writes the five files of a release under their published names, with `SHA256SUMS.txt`. Ends the program when the detections are not the file that the package names, because Setup would refuse them.
 balanced	pipeline/aeth_pipeline/packs.py	48	balanced(q)	Returns True when the square brackets and double quotes of a search are paired.
-outside	pipeline/aeth_pipeline/packs.py	67	outside(q)	Returns a search at its full length with only the search language left in it: what stands in double quotes or behind a backslash is a quotation mark; a comment and any character that ASCII does not print is blank.
-strange	pipeline/aeth_pipeline/packs.py	87	strange(q)	Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too.
-as_text	pipeline/aeth_pipeline/packs.py	94	as_text(answer)	Puts the list of commands from Splunk's parser together to one search again.
+outside	pipeline/aeth_pipeline/packs.py	67	outside(q)	Returns a search at its full length with only the search language left in it: what stands in double quotes, behind a backslash or outside ASCII is a quotation mark, a comment is blank.
+strange	pipeline/aeth_pipeline/packs.py	87	strange(q)	Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` and a character outside ASCII too.
+as_text	pipeline/aeth_pipeline/packs.py	94	as_text(answer)	Puts the list of commands from Splunk's parser together to one search again, with a pipe in front of each.
 parsed_problem	pipeline/aeth_pipeline/packs.py	100	parsed_problem(answer, allow=())	Reads the answer of Splunk's parser and returns what in a search does more than read, or an empty string. `allow` names commands that stand in the text itself and are accepted.
-mapped	pipeline/aeth_pipeline/packs.py	113	mapped(q)	Takes the searches that `map` runs out of their quotes. A map that names a saved search, a subsearch or two searches gives none, and neither does one that only stands in a text.
+mapped	pipeline/aeth_pipeline/packs.py	113	mapped(q)	Takes the searches that `map` runs out of their quotes. A map that names a saved search, takes a subsearch or has two searches gives none, and neither does one that only stands in a text.
 tables	pipeline/aeth_pipeline/packs.py	124	tables(q, command)	Lists the lookup tables that `inputlookup` or `outputlookup` name in a search. Gives None for a name in quotes, a missing one, or one with other characters than letters, digits and `_ . -`.
 baseline	pipeline/aeth_pipeline/packs.py	136	baseline(q)	Says which of `map` and `outputlookup` the validator and the build accept in a search: `map` when the search it runs stands there, `outputlookup` into a list that the same search reads and that is not one of this app. What stands in quotes does not count. Splunk's own library has a few such searches.
 written_out	pipeline/aeth_pipeline/packs.py	149	written_out(q, macros, depth=0)	Puts the definition of every macro in its place in a search, inside quotes too, with its arguments. A macro it does not know stays as it is.
@@ -2133,15 +2133,15 @@ fetch	pipeline/tools/attack_data/fetch_attack_data.py	26	fetch(m)	Downloads one 
 report	pipeline/tools/attack_data/fetch_attack_data.py	46	report(finished)	Writes the counts of done and failed files, the size and the time to `fetch_progress.json` next to the script.
 one	pipeline/tools/browser_validate.js	30	one = function (q, earliest, latest, maxTime)	Runs one search through Splunk Web's REST proxy with the signed-in admin's session and returns its rows. Throws an error with Splunk's messages when it fails.
 outside	pipeline/tools/browser_validate.js	46	outside(q)	The same as `outside()` in `packs.py`, for the browser.
-strange	pipeline/tools/browser_validate.js	57	strange(q)	Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too.
-mapped	pipeline/tools/browser_validate.js	63	mapped = function q	The same as `mapped()` in `packs.py`, for the browser.
-tables	pipeline/tools/browser_validate.js	70	tables = function (q, command)	The same as `tables()` in `packs.py`, for the browser.
-baseline	pipeline/tools/browser_validate.js	74	baseline = function q	The same as `baseline()` in `packs.py`, for the browser.
-baseline.n	pipeline/tools/browser_validate.js	75	n = function w	Counts how often one command is among the words found.
-refused	pipeline/tools/browser_validate.js	81	refused = function (q)	Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string.
-count	pipeline/tools/browser_validate.js	94	count = function (q, e, l, cap, mt)	Runs a search with a row cap and returns how many rows it gave in the time range.
-flush	pipeline/tools/browser_validate.js	103	flush = function ()	Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`.
-work	pipeline/tools/browser_validate.js	109	work = function ()	Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side.
+strange	pipeline/tools/browser_validate.js	57	strange(q)	The same as `strange()` in `packs.py`, for the browser.
+mapped	pipeline/tools/browser_validate.js	65	mapped = function q	The same as `mapped()` in `packs.py`, for the browser.
+tables	pipeline/tools/browser_validate.js	72	tables = function (q, command)	The same as `tables()` in `packs.py`, for the browser.
+baseline	pipeline/tools/browser_validate.js	76	baseline = function q	The same as `baseline()` in `packs.py`, for the browser.
+baseline.n	pipeline/tools/browser_validate.js	77	n = function w	Counts how often one command is among the words found.
+refused	pipeline/tools/browser_validate.js	83	refused = function (q)	Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string.
+count	pipeline/tools/browser_validate.js	96	count = function (q, e, l, cap, mt)	Runs a search with a row cap and returns how many rows it gave in the time range.
+flush	pipeline/tools/browser_validate.js	105	flush = function ()	Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`.
+work	pipeline/tools/browser_validate.js	111	work = function ()	Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side.
 Say	sysmon/install-sysmon.ps1	21	Say	Prints a line with the time and appends it to `install-sysmon.log` next to the script.
 Say	sysmon/upgrade-sysmon-config.ps1	24	Say	Prints a line with the time and appends it to `upgrade-sysmon-config.log` next to the script.
 rd	tests/test_0106.py	18	rd = lambda *p	Reads one file of the app, given as path parts under the app folder, and returns its UTF-8 text.
