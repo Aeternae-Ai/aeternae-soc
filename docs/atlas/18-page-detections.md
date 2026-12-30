@@ -37,10 +37,10 @@
 
 **What it shows.** How many detections the app holds, running or not. The number changes only with a new version of the app. Installed packs are not in it.
 
-**How it works.** Continues the shared base and adds up its counts.
+**How it works.** Continues the shared base and adds up its counts. The count beside it keeps one row, so that an empty catalogue reads 0.
 
 ```spl
-| stats sum(count) as n
+| stats count as rows sum(count) as n | eval n=coalesce(n,0) | fields n
 ```
 
 
@@ -50,10 +50,10 @@
 
 **What it shows.** How many detections run in this Splunk right now. It is always drawn in red, as the main number, not as a warning. If it falls, a log source has been switched off.
 
-**How it works.** Continues the shared base: the sum over the rows with `state="live"`. An analyst's switch (Triage or Tuning page) does not change it: the catalogue does not know about it.
+**How it works.** Continues the shared base: the sum over the rows with `state="live"`. An analyst's switch (Triage or Tuning page) does not change it: the catalogue does not know about it. The count beside it keeps one row, so that an empty catalogue reads 0.
 
 ```spl
-| stats sum(eval(if(state="live",count,0))) as n
+| stats count as rows sum(eval(if(state="live",count,0))) as n | eval n=coalesce(n,0) | fields n
 ```
 
 
@@ -63,10 +63,10 @@
 
 **What it shows.** How many detections are ready and start by themselves as soon as Setup finds their log source. A high number is normal where you do not have those products.
 
-**How it works.** Continues the shared base: the sum over the rows with `state="waiting for data"`, the reason code `ready_when_source_on`.
+**How it works.** Continues the shared base: the sum over the rows with `state="waiting for data"`, the reason code `ready_when_source_on`. The count beside it keeps one row, so that an empty catalogue reads 0.
 
 ```spl
-| stats sum(eval(if(state="waiting for data",count,0))) as n
+| stats count as rows sum(eval(if(state="waiting for data",count,0))) as n | eval n=coalesce(n,0) | fields n
 ```
 
 
@@ -76,10 +76,10 @@
 
 **What it shows.** How many detections need Splunk's Common Information Model add-on. Without the add-on the number is normal. It falls to 0 when the add-on is installed and Setup has switched these searches on.
 
-**How it works.** Continues the shared base: the sum over the rows with `state="waiting for the CIM add-on"`, the reason code `ready_when_cim_on`. The macro `aeth_detections_now` counts them as live as soon as one of the hourly packs over the data models is on.
+**How it works.** Continues the shared base: the sum over the rows with `state="waiting for the CIM add-on"`, the reason code `ready_when_cim_on`. The macro `aeth_detections_now` counts them as live as soon as one of the hourly packs over the data models is on. The count beside it keeps one row, so that an empty catalogue reads 0.
 
 ```spl
-| stats sum(eval(if(state="waiting for the CIM add-on",count,0))) as n
+| stats count as rows sum(eval(if(state="waiting for the CIM add-on",count,0))) as n | eval n=coalesce(n,0) | fields n
 ```
 
 
@@ -89,10 +89,10 @@
 
 **What it shows.** How many detections do not run, whatever data arrives. They need a change to the detection or to the app. The table below says why.
 
-**How it works.** Continues the shared base: the sum over the rows with `state="parked"`, which is every detection that is neither live nor ready.
+**How it works.** Continues the shared base: the sum over the rows with `state="parked"`, which is every detection that is neither live nor ready. The count beside it keeps one row, so that an empty catalogue reads 0.
 
 ```spl
-| stats sum(eval(if(state="parked",count,0))) as n
+| stats count as rows sum(eval(if(state="parked",count,0))) as n | eval n=coalesce(n,0) | fields n
 ```
 
 
@@ -146,4 +146,4 @@
 
 [Contents](README.md) | [Back: Page: Data sources](17-page-data-sources.md) | [Next: Page: Engine health](19-page-engine-health.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

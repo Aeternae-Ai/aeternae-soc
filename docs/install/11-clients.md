@@ -89,7 +89,7 @@ Open **Setup > Clients** and press **+ Add a client**.
 Press **Add**. The client stands in the list, but nothing is written yet: "Added ACME Corp; not saved yet: press Save clients. Saving creates the
 indexes acme_corp, acme_corp_aeth on this Splunk, where they are not there yet."
 
-Press **Save clients**. Now the app does five things, one after the other:
+Press **Save clients**. Now the app does six things, one after the other. Keep the page open until it says "Saved":
 
 ```text
  1. checks the whole list             a mistake stops the save and is shown above the list
@@ -97,6 +97,8 @@ Press **Save clients**. Now the app does five things, one after the other:
  3. writes the client's record        KV collection aeth_clients
  4. writes its search macro           `aeth_c_acme_corp`
  5. rebuilds the map                  the tables the detections look clients up in
+ 6. brings Setup > Access up to date  who may read the queue and the macros; with the first client
+                                      it also holds the detections that cannot be split (C.4)
 ```
 
 The answer: "Saved: 1 client. 2 indexes are recognised by name. 1 search macro written. Indexes: ACME Corp: created acme_corp, acme_corp_aeth."
@@ -247,8 +249,8 @@ labelled. Three kinds of detection need your attention:
 | Detection | What happens | What to do |
 |---|---|---|
 | Packs and own alerts that count, the packs from the app's shelf included | Without the macro `` `aeth_client` `` their alerts go to this site, and the counts of all clients are added up. | Look for `stats` in the search on the Detections page. In your own packs and alerts: A.4 and B.6. For a pack from the shelf make your own version (A.7). |
-| Built-in detections with `join`, `transaction` or `append` (about 120) | They cannot be kept apart. When you save the first client, the app **holds** them: it switches them off, so that they cannot mix clients. | **Setup > Access**, "Unsplittable detections": *Hold* or *Run: their alerts go to the site, not to a client*, then **Apply** |
-| The same, when the last client is removed | They are switched on again. | nothing |
+| Built-in detections with `join`, `transaction` or `append` (about 120) | They cannot be kept apart. When you save the first client, the app **holds** them: it switches them off, so that they cannot mix clients. If that fails, the line under the clients says so. | **Setup > Access**, "Unsplittable detections": *Hold* or *Run: their alerts go to the site, not to a client*, then **Apply** |
+| The same, when the last client is removed | They are switched on again before the page says "Saved". | Nothing. If the page was closed before that, or a write failed, Setup says that they are held with no client left: **Setup > Access**, **Apply**. |
 
 
 ### C.5 The default client
@@ -760,7 +762,9 @@ still in Splunk.
 | 2 search macros are not written yet or out of date: press Save clients to write them. | Normal after an upgrade. |
 | Could not read the client registry (...). ... looks again by itself… | The KV store does not answer, mostly because Splunk was just started. Wait: the list comes by itself. |
 | Could not read the client registry (...), so clients cannot be saved from this page right now. | It did not answer for about three minutes, or Splunk refused it. The button **Read again** stands below: press it later, after a refusal once you are signed in as admin. What you typed into the list stays. |
-| The lock could not be brought up to date with the clients (...). ... | Under **Setup > Access** press **Save access**, after **Read again** when the line asks for it. |
+| Saved: ... Under Access: The lock could not be brought up to date with the clients (...). ... | The clients are saved. Under **Setup > Access** press **Save access**, after **Read again** when the line asks for it. Until then **Finish setup** asks for it once before it goes on. |
+| Saved: ... Under Access: Could not finish holding the detections: ... | The clients are saved, but detections that cannot be split still run for all of them. Under **Setup > Access** choose **Hold** and press **Apply**. |
+| Saved: ... Under Access: No client is left, but ... | The clients are saved, but detections may still be switched off although no client is left. Under **Setup > Access** choose **Run** and press **Apply**, after **Read again** when the line asks for it. |
 
 
 ### C.14 Behind the curtain
@@ -774,4 +778,4 @@ Do not edit these by hand: Setup checks what it writes, a search does not. A cli
 
 [Contents](README.md) | [Back: B. An alert of your own](10-an-alert-of-your-own.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

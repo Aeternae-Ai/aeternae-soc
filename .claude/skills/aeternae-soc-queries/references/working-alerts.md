@@ -1,6 +1,6 @@
 # Working an alert, making it stay away, healthy numbers
 
-From the Aeternae SOC manual, version 0.11.0 build 191. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
 
 ### 4.4 Working one alert
 

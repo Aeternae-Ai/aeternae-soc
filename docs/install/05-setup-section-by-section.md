@@ -126,7 +126,7 @@ open the Command center**.
 | **Set everything up and check it** | See 2.5. |
 | **Scan again** | Saves the fields above and unsaved clients, counts all events by index and source type, compares them with the list of known log sources, and takes new samples for the field check. |
 | **Switch on everything found** | Points every source that has data at that data. Also updates sources whose logs turned up in one more index. Test data is left out. |
-| **Finish setup and open the Command center** | Off while **Set everything up and check it**, **Install all packs** or the install of the detections is at work: these run in the page, and leaving it would end them in the middle. While one pack is being installed, a press only says "Setup is still working" and does nothing more. Saves, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that: it looks until the address gives a successful answer (HTTP 2xx) that was not sent on to another address and is not Splunk's own page. It checks no more than that. After 45 seconds it opens the page in any case. So a sign-in or error page can come up instead: sign in, or load it again. |
+| **Finish setup and open the Command center** | Off while **Set everything up and check it**, **Install all packs** or the install of the detections is at work: these run in the page, and leaving it would end them in the middle. While one pack is being installed, a press only says "Setup is still working" and does nothing more. Saves the fields above and unsaved clients, waits for a **Save access** or an **Apply** (Setup > Access) that is still at work, marks the app as set up, says "Setup is finished. Opening the Command center…" and opens it as soon as Splunk shows it. Splunk 10 goes on for about ten seconds showing its own page "has not been fully configured" in place of the app's pages; Setup waits for the end of that: it looks until the address gives a successful answer (HTTP 2xx) that was not sent on to another address and is not Splunk's own page. It checks no more than that. After 45 seconds it opens the page in any case. So a sign-in or error page can come up instead: sign in, or load it again. When something under **Setup > Access** was left undone, the first press says so and stays ("Not finished yet. Under Access: ..."); a second press goes on without it. |
 
 The line under the buttons tells the result:
 
@@ -139,6 +139,8 @@ The line under the buttons tells the result:
 | "Windows logs in XML format were found (...): the Application log detections read the classic format, so set renderXml = false on that input." | Change that one input and restart Splunk or the forwarder. |
 | "Type the federated index names first, then Scan again." | The field is empty. |
 | "Scan failed: ..." | The rest is Splunk's own message. Often the search took longer than 4 minutes: choose 24 hours as **Look back**. |
+| "The scan had no answer in four minutes, so nothing was switched on. ..." | Said by **Set everything up and check it**, which switches sources on only after a scan that went well. Choose a shorter **Look back**, or press it again when Splunk is less busy. |
+| "Not finished yet. Under Access: ..." | You pressed **Finish setup**. The rest of the line says what is undone under **Setup > Access** and which button does it. Pressing **Finish setup** again goes on without it: the app is not usable before it is marked as set up. |
 | "Field check failed: ..." | The sources are listed, only the comparison of names stopped. **Scan again**. |
 | "could not write ... (HTTP 403); you need the admin role" | Sign in as admin. |
 | "Could not read the Data settings (...). ... looks again by itself…" | The fields, **Scan again** and **Finish setup** are shut until the settings are read. The page looks ten times, with pauses that add up to about three minutes; the time each look waits for its answer, at most 30 seconds here, comes on top, so it can take about eight minutes in all. Then the two buttons open again and **Read again** comes. A press on any of them reads the settings first. "no answer in 30 seconds" in the brackets means that Splunk did not answer at all in that time. The page looks again after this too. |
@@ -220,7 +222,8 @@ The samples are kept for half an hour in the browser tab, so opening the page ag
 |---|---|
 | "A Windows add-on is installed and Work alongside is off: the Windows detections find nothing until you switch it on." | Press the button. |
 | "On: 34 sources rewritten. Work alongside is on..." | Done. The number is how many macros were changed. |
-| "Not changed: a source could not be rewritten: ..." | You need the admin role, or somebody edits the same macro. Press again. |
+| "Not changed: ..." | Nothing was written: the list of sources could not be read. Press again. |
+| "Not switched on completely: ..." or "Not switched off completely: ..." | A write failed, or its answer was lost: you need the admin role, or somebody edits the same macro, or Splunk does not answer. The line then says what holds now. While the button still offers what you asked for, press it again. |
 
 It is stored in `aeth_settings`, record `addons`. For a small site: do not install the Windows add-ons just for this app; it does not need them.
 
@@ -419,7 +422,7 @@ being in the group means holding that role.
 | **SOC roles** | Splunk roles whose users work the whole queue, separated by commas. `admin` is always in it | `admin, power` |
 | **Alert queue: Locked to the SOC roles** | Ticked: only the SOC roles can open the queue's storage. Not ticked: every role that can open the app | Ticked as shipped |
 | **Client logins may** | What a client user may do who is in no group: **change alerts**, **add notes**, **open and update tickets**, **use the job board**, **use the AI** | All five ticked |
-| **Save access** | Writes the permission lists of 12 KV collections, of the client tables and of each client's macro, checks what Splunk stored, then saves the settings (`aeth_settings`, record `access`) | |
+| **Save access** | Looks whether Splunk has the roles, writes the permission lists of 14 KV collections (the lock is about 12 of them), of the client tables and of each client's macro, checks what Splunk stored for those 12, then saves the settings (`aeth_settings`, record `access`). Keep the page open until it says "Saved" | |
 
 **For a small site:** keep the lock on. If a colleague shall work alerts, give them the role `power`, or make a group (3.4). Do not add the role `user`
 to the SOC roles unless everybody in Splunk may see every alert.
@@ -434,7 +437,8 @@ With the lock on, somebody who holds only the role `user` cannot read the queue 
 | "The access lists differ. Press Save access to make them match." | Press it. |
 | "Not a role name: ..." | A role name has small letters, digits, `_` and `-`. |
 | "Not saved: this Splunk has no role called ..." | Look the name up under Settings > Roles. A name nobody holds would lock people out. |
-| "Not saved completely: Could not change: ... Press Save access again." | Press again. If it stays, you do not have the admin role. |
+| "Not saved completely: Could not change: ... Press Save access again." | Press again. If it stays, you do not have the admin role, or Splunk's store does not answer (part 5). |
+| "Not started: Finish setup is at work ..." | You pressed a button while **Finish setup** was leaving the page. Nothing was written. Open Setup again and press it there. |
 | "Not saved: the clients could not be read yet, and their roles would lose their access. ..." | Wait a minute, press **Save access** again. If it stays, press **Read again** under the clients. |
 
 
@@ -463,7 +467,7 @@ Only when a client's own staff, or somebody who may see one client only, signs i
 | Control | What it is |
 |---|---|
 | **Keys for analysts**: **Check** | People without the admin role cannot read Splunk's password store. The app keeps the keys you saved in a sealed file on the server that its commands use for them. They can use a key but not see it. The line says which keys are ready: "Assigned analysts can use: AI (openai), tickets (jira)." |
-| **Unsplittable detections**: **Run** or **Hold**, **Apply** | 123 detections use join, transaction or append and cannot keep clients apart. With clients, **Hold** switches them off for everybody. Without clients leave it on **Run**. The page chooses Hold by itself with the first client and Run again when the last one is gone. |
+| **Unsplittable detections**: **Run** or **Hold**, **Apply** | 123 detections use join, transaction or append and cannot keep clients apart. With clients, **Hold** switches them off for everybody. Without clients leave it on **Run**. The page chooses Hold by itself with the first client and Run again when the last one is gone; a **Run** that you apply while clients exist stays until then. If the detections are still held with no client left, because the page was closed too early or a write failed, Setup says so ("... are held, but no client is left") and has chosen **Run**: press **Apply**. |
 
 "Not ready for analysts: ... (the server could not write its sealed copy)" means that Splunk's user may not write into the folder `local` of the app. Correct the
 permissions of that folder, then press **Check** again. The file is `local/aeth_keys.sealed`; it is made with a secret of this server and is useless on another one.
@@ -1059,4 +1063,4 @@ A restore writes the records of the backup over records with the same key. Newer
 
 [Contents](README.md) | [Back: 2. Install](04-install.md) | [Next: 4. The first day and the first week](06-the-first-day-and-the-first-week.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

@@ -63,10 +63,10 @@
 
 **What it shows.** How long an alert lives, from opening to closing, over everything in the queue. "no data yet" means that nothing has been closed so far.
 
-**How it works.** The queue, closed alerts of all time. `coalesce(nullif(closed_at,0),updated)` takes the last change where no closing time was written, as in alerts from older versions. For a chosen period use the Service report.
+**How it works.** The queue, closed alerts of all time. `coalesce(nullif(closed_at,0),updated)` takes the last change where no closing time was written, as in alerts from older versions. For a chosen period use the Service report. The count beside the median keeps one row while nothing is closed; without it the tile would be blank (build 192).
 
 ```spl
-| `aeth_my_alerts` | search status="closed_*" | eval h=(coalesce(nullif(closed_at,0),updated)-created)/3600 | stats median(h) as h | eval h=if(isnull(h),"no data yet",round(h,1)." h")
+| `aeth_my_alerts` | search status="closed_*" | eval h=(coalesce(nullif(closed_at,0),updated)-created)/3600 | stats median(h) as h count as n | eval h=if(isnull(h),"no data yet",round(h,1)." h") | fields h
 ```
 
 
@@ -216,4 +216,4 @@ index=aeternae sourcetype=aeth:osint | stats latest(status) as Status latest(row
 
 [Contents](README.md) | [Back: Page: BOTS v3 lab](15-page-bots-v3-lab.md) | [Next: Page: Data sources](17-page-data-sources.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

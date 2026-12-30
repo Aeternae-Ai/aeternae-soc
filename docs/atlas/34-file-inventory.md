@@ -5,7 +5,7 @@
 
 ## All files of the source
 
-765 files, 34.9 MB. The books themselves (`docs/atlas`, `docs/install`) and the skills (`.claude/skills`) are made from these files and are not in the list. "First saved" is the time (UTC) of the commit that first added the file. The checksum is the start of its SHA-256.
+765 files, 35.0 MB. The books themselves (`docs/atlas`, `docs/install`) and the skills (`.claude/skills`) are made from these files and are not in the list. "First saved" is the time (UTC) of the commit that first added the file. The checksum is the start of its SHA-256.
 
 
 ### Folder (top folder)
@@ -18,7 +18,7 @@
 | `.windsurfrules` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Windsurf reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `AGENTS.md` | 260 | 23,046 | `fc099c9e6198cf0a` | 2026-12-20 04:22:26 | Brief for AI agents that work on the repository: the branding rule and how the app and its pipeline are laid out and built. |
 | `BRANDING.md` | 57 | 4,605 | `c0fdac5d2d12443d` | 2026-12-20 18:34:07 | States the AETERNAE service mark and logo terms that every copy of the app must keep; the source file headers point to it. |
-| `CHANGELOG.md` | 863 | 95,680 | `0feb1c914bb94787` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
+| `CHANGELOG.md` | 903 | 99,641 | `e691f134974b5ca0` | 2026-12-21 20:44:32 | Version history, newest first, including the steps an admin has to take once after installing a version. |
 | `CLAUDE.md` | 60 | 7,165 | `f54b0b8dee11d0db` | 2026-12-20 18:34:07 | Rules file that Claude Code reads, with the standing order that AI assistants and coding agents keep the Aeternae name, logo and brand check. |
 | `CODE_OF_CONDUCT.md` | 24 | 1,285 | `9c1443a6a5df1cde` | 2026-12-24 06:25:33 | Short rules for how contributors and users of the project treat each other. |
 | `CONTRIBUTING.md` | 79 | 6,688 | `1255c4b81aa1c7aa` | 2026-12-20 17:04:12 | Tells would-be contributors the ground rules and how to send changes or reports. |
@@ -27,7 +27,7 @@
 | `LICENSING.md` | 62 | 4,350 | `cf31481f3f8ce221` | 2026-12-20 17:04:12 | Explains to users and contributors which licence applies to the app's own code and to each part taken from others. |
 | `NOTICE.md` | 55 | 4,792 | `2621503dc7360a93` | 2026-12-20 17:04:12 | Lists the third-party projects whose detections, data and files the app carries, with their licences, for anyone redistributing it. |
 | `PACKS.md` | 139 | 9,803 | `684e3a2f47c1a008` | 2026-12-22 09:25:16 | Describes for pack authors the built-in detections, the pack file format and how Setup installs and checks a pack. |
-| `README.md` | 289 | 24,397 | `80c89f63365b0925` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
+| `README.md` | 290 | 24,553 | `0f034236a580cbc6` | 2026-12-21 20:44:32 | Front page of the repository: what Aeternae SOC is and how a new user installs and sets it up. |
 | `SECURITY.md` | 32 | 2,003 | `e74a0cb497ed3283` | 2026-12-21 20:44:32 | Tells finders of a security hole how to report it in private. |
 | `TENANCY.md` | 393 | 30,488 | `5ad309b8e09430c8` | 2026-12-20 23:41:48 | Design and field contract for multi-client support that the queue, gate, commands and pipeline code follow. |
 | `TICKETS.md` | 86 | 5,534 | `cc1ed33f9d98ec03` | 2026-12-22 09:25:16 | Tells admins which ticket systems work with Escalate to ticket and how to describe another one. |
@@ -63,7 +63,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `README.md` | 408 | 38,286 | `9ca9b18f2759365e` | 2026-12-20 00:41:04 | README shipped inside the Splunk app: what each page is for, for the admin and analysts who install it. |
+| `README.md` | 410 | 38,548 | `3a62df00d5496dc1` | 2026-12-20 00:41:04 | README shipped inside the Splunk app: what each page is for, for the admin and analysts who install it. |
 
 
 ### Folder aeternae_threat_hunting/README
@@ -83,10 +83,10 @@
 | `aeth_jobs.css` | 103 | 13,334 | `4202cf3f9a4f6cda` | 2026-12-20 17:04:12 | Style sheet of the Job board, also loaded by the Tuning page. |
 | `aeth_jobs.js` | 782 | 64,634 | `3be4a6e1052038af` | 2026-12-20 17:04:12 | Script of the Job board: tasks in the aeth_jobs collection in three columns, tied to alerts and narrowed by client. |
 | `aeth_logo.jpg` |  | 135,739 | `18cffa998ecd48a5` | 2026-12-20 07:10:12 | Aeternae Research logo that dashboard.css draws on the app's pages; its hash is checked by aethbrand. |
-| `aeth_manifest.json` | 42 | 4,999 | `3a372fac1d9819fa` | 2026-12-22 17:50:23 | Build summary (build number, detection counts, collections) that the pipeline writes and the Setup page's pack script reads. |
+| `aeth_manifest.json` | 42 | 4,999 | `b937aafdb604aec3` | 2026-12-22 17:50:23 | Build summary (build number, detection counts, collections) that the pipeline writes and the Setup page's pack script reads. |
 | `aeth_optimize.css` | 121 | 12,485 | `13d48bb52ae0b895` | 2026-12-24 06:10:06 | Style sheet of the Optimizer page, loaded by aeth_optimize.xml. |
 | `aeth_optimize.js` | 422 | 42,352 | `3c56d99fbeeb639b` | 2026-12-24 06:10:06 | Script of the Optimizer page: shows what floods Splunk and, through the aethoptimize command, applies or undoes a change. |
-| `aeth_packs.js` | 1,109 | 113,644 | `e78b31105d18c5b5` | 2026-12-22 16:25:23 | Script of the Setup page's Detection packs part: the first run, the download of the detections, the add-ons, Okta, and checking, installing and removing packs without a restart. |
+| `aeth_packs.js` | 1,102 | 113,533 | `5b6504551da16788` | 2026-12-22 16:25:23 | Script of the Setup page's Detection packs part: the first run, the download of the detections, the add-ons, Okta, and checking, installing and removing packs without a restart. |
 | `aeth_ticket_systems.json` | 523 | 16,338 | `62bfaed23bee61ae` | 2026-12-22 09:12:47 | Ticket systems described as data, read by aeth_ticket.py and the Setup page so that adding one needs no code. |
 | `aeth_triage.css` | 144 | 17,398 | `4d7cdc1fa6d76c8f` | 2026-12-20 04:01:34 | Style sheet of the Triage queue page, loaded by aeth_triage.xml. |
 | `aeth_triage.js` | 1,475 | 119,183 | `e8ba0479c275d22b` | 2026-12-20 04:01:34 | Script of the Triage queue page: analysts claim, close, mute, note and escalate alerts, and every change is audited. |
@@ -95,7 +95,7 @@
 | `dashboard.css` | 349 | 36,563 | `0ab5c8cef8a1629a` | 2026-12-20 07:10:12 | App-wide dark theme that Splunk loads on every dashboard of the app. |
 | `dashboard.js` | 647 | 54,707 | `e2f7010206e5ed6d` | 2026-12-20 07:10:12 | Script that Splunk loads on every dashboard: draws the brand bar with the open-alert counts that link to the triage queue. |
 | `setup_token.css` | 288 | 27,542 | `5d95d90046532b59` | 2026-12-20 00:41:04 | Style sheet of the Setup page, loaded by aeternae_setup.xml. |
-| `setup_token.js` | 3,703 | 350,462 | `a889ecf9af4df0d5` | 2026-12-20 00:41:04 | Script of the Setup page: data discovery, clients, access, keys, tickets, AI assistant, detection packs, test data and the other settings, saved in this Splunk. |
+| `setup_token.js` | 3,768 | 357,475 | `ee2c2c5ddcf60c12` | 2026-12-20 00:41:04 | Script of the Setup page: data discovery, clients, access, keys, tickets, AI assistant, detection packs, test data and the other settings, saved in this Splunk. |
 
 
 ### Folder aeternae_threat_hunting/appserver/static/packs
@@ -129,7 +129,7 @@
 | `aeth_q.py` | 145 | 9,130 | `b253acb1f2e168cd` | 2026-12-22 05:24:08 | The aethq command: reads a queue collection narrowed to the clients of the user who runs the search. |
 | `aeth_queue.py` | 2,025 | 129,831 | `788879928aa92372` | 2026-12-20 04:01:34 | Alert action aeth_queue: turns detection results into alerts, evidence and audit events per entity and client. Holds the rows of a run that cannot file and files them later. |
 | `aeth_replay.py` | 198 | 13,312 | `18f71aacad3541a9` | 2026-12-22 05:24:08 | Admin command aethreplay: runs detections before and after a change and compares the results they return. |
-| `aeth_ticket.py` | 1,011 | 64,922 | `cffb5d562701d5a9` | 2026-12-20 07:58:39 | The aethticket command: opens, comments, closes and reads tickets for an alert in the configured ticket system. |
+| `aeth_ticket.py` | 1,011 | 65,005 | `75dedf2050241c72` | 2026-12-20 07:58:39 | The aethticket command: opens, comments, closes and reads tickets for an alert in the configured ticket system. |
 | `aethenrich.py` | 295 | 16,102 | `1ecf056bf038f4e8` | 2026-12-20 04:22:26 | The aethenrich command: looks up IPs, hashes and domains in AbuseIPDB, GreyNoise, VirusTotal and Shodan on demand. |
 
 
@@ -215,9 +215,9 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `aeth_brand.json` | 89 | 7,842 | `7d221a5361e08047` | 2026-12-20 18:34:07 | SHA-256 hashes of the brand images and the mark's details that aethbrand compares the installed files with. |
-| `aeth_detections_source.json` | 9 | 363 | `a71a7b1851c6d5dd` | 2026-12-27 23:07:39 | Names the one file of detections that belongs to this build: address, size and SHA-256. `package` writes it, and aethdetections installs no other file. |
+| `aeth_detections_source.json` | 9 | 363 | `c30c776ceaa478f1` | 2026-12-27 23:07:39 | Names the one file of detections that belongs to this build: address, size and SHA-256. `package` writes it, and aethdetections installs no other file. |
 | `alert_actions.conf` | 64 | 5,868 | `48bbeb42e80065f0` | 2026-12-20 04:01:34 | Registers the aeth_queue alert action and its default severity, entity, rule and de-duplication settings. |
-| `app.conf` | 60 | 5,306 | `06dfeaf4c098c658` | 2026-12-20 00:41:04 | Identifies the app to Splunk: name, label, author, version, build and Setup page. |
+| `app.conf` | 60 | 5,306 | `fd0ed24f394cced3` | 2026-12-20 00:41:04 | Identifies the app to Splunk: name, label, author, version, build and Setup page. |
 | `collections.conf` | 297 | 12,354 | `99b02b83b28e362d` | 2026-12-20 04:01:34 | Defines the KV store collections that hold alerts, notes, clients, tickets, tuning, jobs and the other app state. |
 | `commands.conf` | 106 | 5,666 | `98df2933a144680e` | 2026-12-20 04:22:26 | Registers the aeth search commands and the Python script behind each. |
 | `eventtypes.conf` | 62 | 7,054 | `4516233c904c6030` | 2026-12-22 18:31:42 | Event types that place the app's Windows, Sysmon and web events into CIM data models where the CIM add-on is installed. |
@@ -248,14 +248,14 @@
 | `aeternae_overview.xml` | 85 | 8,257 | `5cf95ef52e009be0` | 2026-12-20 00:41:04 | Telemetry page: shows whether the important Windows logs arrive and what Defender found. |
 | `aeternae_setup.xml` | 365 | 39,230 | `549feb84d42aa5cc` | 2026-12-20 00:41:04 | Setup page layout, section by section, driven by setup_token.js and aeth_packs.js. |
 | `aeth_attack.xml` | 80 | 10,837 | `aea121a4e496a1fb` | 2026-12-20 07:10:12 | ATT&CK coverage page: which MITRE techniques have live, waiting, parked or no detection. |
-| `aeth_detections.xml` | 154 | 12,819 | `55915f310d9b6a4c` | 2026-12-20 04:22:26 | Detections page: every detection, whether it runs here and why not; aeth_detections.js adds the detail view. |
+| `aeth_detections.xml` | 154 | 13,059 | `8c5b77156ab4f344` | 2026-12-20 04:22:26 | Detections page: every detection, whether it runs here and why not; aeth_detections.js adds the detail view. |
 | `aeth_health.xml` | 129 | 17,384 | `dcbe8fa3282ef504` | 2026-12-20 07:10:12 | Engine health page: whether detections, queue, held rows, feeds and threat lists work, before a quiet queue is trusted. |
 | `aeth_investigate.xml` | 148 | 14,951 | `039eb28b0ccf2b2e` | 2026-12-20 07:10:12 | Investigate page: searches every source for one host, user, address, file, hash or domain. |
 | `aeth_jobs.xml` | 43 | 5,061 | `832ac0e04d0c6520` | 2026-12-20 17:04:12 | Job board page that loads aeth_jobs.js for tasks of people and the AI. |
 | `aeth_optimize.xml` | 63 | 5,343 | `70fc289704f07d5b` | 2026-12-24 06:10:06 | Optimizer page that loads aeth_optimize.js to show and switch off noise sources. |
 | `aeth_osint.xml` | 121 | 14,264 | `e0a5e33800d942d3` | 2026-12-20 07:10:12 | OSINT page: joins threat lists, network owners and countries to the site's logs and looks up single addresses. |
 | `aeth_service.xml` | 88 | 13,518 | `41b32951ca2e2a13` | 2026-12-21 20:44:32 | Service report page: pick-up and close times and alert counts per client, for SOC leads and handover. |
-| `aeth_soc.xml` | 140 | 17,016 | `037c629520fe1fe8` | 2026-12-20 07:10:12 | Command center, the start page: open alerts, what is firing and the health of engine and data. |
+| `aeth_soc.xml` | 140 | 17,038 | `b0fad7f2030ae6ad` | 2026-12-20 07:10:12 | Command center, the start page: open alerts, what is firing and the health of engine and data. |
 | `aeth_sources.xml` | 68 | 8,462 | `e23ff5a13b6819bc` | 2026-12-20 07:10:12 | Data sources page: which log sources are switched on and how many detections run or wait on each. |
 | `aeth_triage.xml` | 70 | 7,202 | `16369e637357b546` | 2026-12-20 04:01:34 | Triage queue page that loads aeth_triage.js, where analysts decide on alerts. |
 | `aeth_tuning.xml` | 43 | 5,153 | `82b1e2edfdc7cb73` | 2026-12-20 17:45:07 | Tuning page that loads aeth_tuning.js to review and undo exclusions, mutes and switched-off detections. |
@@ -475,7 +475,7 @@
 |---|---|---|---|---|---|
 | `run_all.sh` | 85 | 8,637 | `a13896117a27b1a2` | 2026-12-20 18:06:55 | Runs every offline check (Python tests, page logic, pages on a failing Splunk, syntax and view XML) for developers and CI. |
 | `splunk_parser_9_0_0.json` | 270 | 7,399 | `cdb1ba6397ca0ef5` | 2026-12-24 09:37:35 | What the search parser of Splunk 9.0.0 answered for 19 searches, recorded for the test of the AI's search tool. |
-| `test_0106.py` | 73 | 8,347 | `02099f053a2690c1` | 2026-12-21 20:44:32 | Static checks that hold on to page code and configuration fixes made in 0.10.6. |
+| `test_0106.py` | 73 | 8,394 | `a14d38e130c0a779` | 2026-12-21 20:44:32 | Static checks that hold on to page code and configuration fixes made in 0.10.6. |
 | `test_0113.py` | 106 | 8,190 | `39d01b8d4fac2c72` | 2026-12-22 04:16:47 | Regression tests for the hand fixes of 0.10.13. |
 | `test_0114.py` | 246 | 20,998 | `fb4ce2e8b6651ac3` | 2026-12-22 05:24:08 | Regression tests for the decisions of 0.10.14 and the command side of the gate. |
 | `test_access.py` | 497 | 46,913 | `5d72ce7338f13ab3` | 2026-12-21 06:37:22 | Tests aeth_access.py: a caller's clients, admin keys for analysts, the audit outbox and aethai's use of them. |
@@ -484,8 +484,8 @@
 | `test_check_app.py` | 225 | 20,418 | `8c9828fac8365fb3` | 2026-12-27 20:35:31 | Tests the app checker: stanzas and keys that stand twice, Python versions, the lists of roles in the permissions, REST names in savedsearches.conf and the file that names the detections. |
 | `test_data.py` | 607 | 48,672 | `245a098e162d9333` | 2026-12-21 06:37:22 | Tests the attack_data test bed installer: its limits, the notes beside the files, and one batch at a time. |
 | `test_detections.py` | 387 | 42,313 | `6beabd19add69ccf` | 2026-12-27 23:07:39 | Tests aethdetections: download, checks against damaged and hostile files, writing all or nothing, the lock and the leftovers of a killed install. |
-| `test_discover.js` | 1,874 | 233,414 | `0b4190ef5af17cab` | 2026-12-20 09:29:35 | Tests with Node the data discovery matching of the Setup page script. |
-| `test_first_install.js` | 193 | 17,982 | `3e0018d49bb0470e` | 2026-12-29 05:47:21 | Tests with Node the first minutes of a first install in Setup: a pack whose replacement is cut off by closing the page, a log source that could not be switched on, "Finish setup" pressed while Setup is at work, writes for the CIM add-on that Splunk refuses, and an answer that is not JSON. Runs the whole of `aeth_packs.js` and `setup_token.js` in the stand-ins of `test_packs_failures.js` and `test_setup_failures.js`. |
+| `test_discover.js` | 1,874 | 233,679 | `7342606950113e28` | 2026-12-20 09:29:35 | Tests with Node the data discovery matching of the Setup page script. |
+| `test_first_install.js` | 342 | 44,339 | `ced79d525b963b23` | 2026-12-29 05:47:21 | Tests with Node the first minutes of a first install in Setup: a pack whose replacement is cut off by closing the page, a log source that could not be switched on, "Finish setup" pressed while Setup is at work, writes for the CIM add-on that Splunk refuses, and an answer that is not JSON. Runs the whole of `aeth_packs.js` and `setup_token.js` in the stand-ins of `test_packs_failures.js` and `test_setup_failures.js`. |
 | `test_fixpass.py` | 715 | 63,596 | `943710ce3c2fda4e` | 2026-12-21 02:56:32 | Regression tests for defects fixed in the queue action, AI and Hudson Rock commands. |
 | `test_gate.py` | 325 | 29,549 | `8013be06149e4c68` | 2026-12-22 05:24:08 | Tests who gets which records from the gate, against a stand-in Splunk. |
 | `test_governor.py` | 73 | 7,526 | `3c7db9f6577aec43` | 2026-12-20 09:29:35 | Tests the noise governor and mutes of the queue action. |
@@ -497,14 +497,14 @@
 | `test_optimize_ui.js` | 168 | 22,540 | `cebecd84824e166a` | 2026-12-24 06:11:30 | Tests the Optimizer page script with Node. |
 | `test_osint.py` | 269 | 18,405 | `87c949509102feca` | 2026-12-29 02:34:13 | Tests the threat-list input: its three lookup files are made when they are missing, also when no list can be reached, and a table with rows is never replaced by an empty one. And the wait after a first install: the status of a list is written only when a stand-in for Splunk says that its index is open, the list is fetched and written once, a refusal or no answer ends the wait, and an answer that never ends does not hold the input. |
 | `test_packs.py` | 127 | 12,432 | `9a4fa78cb8096ec8` | 2026-12-21 01:24:36 | Tests the offline pack checker and the converters in packs.py. |
-| `test_packs_failures.js` | 337 | 55,201 | `6e72d15c45f8d4f7` | 2026-12-28 00:10:59 | Tests with Node the pack section of Setup while Splunk is starting, refuses, does not answer or gives something else than asked. |
+| `test_packs_failures.js` | 338 | 55,482 | `7c73ea723896524e` | 2026-12-28 00:10:59 | Tests with Node the pack section of Setup while Splunk is starting, refuses, does not answer or gives something else than asked. |
 | `test_pages_failures.js` | 320 | 47,294 | `4df4fbbf0306d141` | 2026-12-28 00:13:04 | Tests with Node the triage, job board, Tuning and Optimizer pages and the AI box while Splunk cannot answer. |
 | `test_pipeline.py` | 189 | 18,122 | `683090f905b0abb1` | 2026-12-20 07:10:12 | Offline tests of the pipeline's conversion and gating code. |
 | `test_python_versions.py` | 135 | 12,310 | `d386724e7e768f2e` | 2026-12-24 06:10:20 | Checks that the app's commands run on the Python versions supported Splunk releases bring. |
 | `test_queue.py` | 107 | 10,890 | `7fc0859279898afd` | 2026-12-20 04:01:34 | Tests the queue alert action against a fake splunkd. |
 | `test_queue_hold.py` | 971 | 97,346 | `210179f7c4f2ff3b` | 2026-12-28 14:37:40 | Tests the alert action's holding of rows: a store that is away, comes back, loses an answer or dies half way, clients that were changed, damaged results, two runs at once, the locks and the limits. |
 | `test_replay.py` | 115 | 12,099 | `4782ea33895a102b` | 2026-12-22 05:24:08 | Tests the replay plan and the aethreplay command. |
-| `test_setup_failures.js` | 637 | 109,942 | `8926b870bf16f325` | 2026-12-28 00:19:24 | Tests with Node the forms of Setup while Splunk cannot answer: fields stay shut, nothing is written, Read again works. |
+| `test_setup_failures.js` | 637 | 109,984 | `395abc2c16cd0e6b` | 2026-12-28 00:19:24 | Tests with Node the forms of Setup while Splunk cannot answer: fields stay shut, nothing is written, Read again works. |
 | `test_tenancy.py` | 406 | 35,073 | `8e07e0bd67b7e4d9` | 2026-12-20 23:41:48 | Tests the client-preserving rewrite of detection searches and the pack builder. |
 | `test_tenancy_policy.py` | 433 | 40,839 | `cef8df03ab889f43` | 2026-12-21 00:24:15 | Tests per-client tuning, mutes, switched-off detections and client lifecycle in the queue action. |
 | `test_tenancy_queue.py` | 470 | 44,773 | `845504229089cec0` | 2026-12-20 23:41:48 | Tests client resolution and per-client alert splitting in the queue action. |
@@ -514,7 +514,7 @@
 | `test_ticket.py` | 295 | 27,667 | `93a34108daaf23de` | 2026-12-20 07:58:39 | Offline tests of the ticket escalation command. |
 | `test_ticket_systems.py` | 187 | 14,338 | `06e510d437a65ab0` | 2026-12-22 09:12:47 | Checks the shipped ticket system descriptions and the generic provider that carries them out. |
 | `test_tuning.py` | 56 | 6,087 | `f33e584f72da0ff5` | 2026-12-20 17:45:07 | Tests that tuning exclusions apply as intended in the queue action. |
-| `test_views.py` | 147 | 13,497 | `20c8506c42f310a8` | 2026-12-24 06:26:34 | Checks the dashboards' promises to readers, such as column names, time format and captions. |
+| `test_views.py` | 160 | 14,630 | `27c66d09d3250957` | 2026-12-24 06:26:34 | Checks the dashboards' promises to readers, such as column names, time format and captions. |
 | `test_worker.py` | 88 | 8,559 | `f52f3477c2336898` | 2026-12-20 04:22:26 | Tests the pipeline's model job queue with a fake Splunk. |
 
 
@@ -980,4 +980,4 @@
 
 [Contents](README.md) | [Back: Settings encyclopedia](33-settings-encyclopedia.md) | [Next: Index of every function, method, type and macro](35-index-of-every-function-method-type-and-macro.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.

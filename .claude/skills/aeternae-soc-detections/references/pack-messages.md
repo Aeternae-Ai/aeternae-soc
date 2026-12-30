@@ -1,6 +1,6 @@
 # All messages of the pack loader
 
-From the Aeternae SOC manual, version 0.11.0 build 191. Section numbers are the book's.
+From the Aeternae SOC manual, version 0.11.0 build 192. Section numbers are the book's.
 
 ### A.9 All messages of the pack loader
 
@@ -83,7 +83,8 @@ The reasons:
 | Could not read the installed packs: ... | The KV store is starting, or Splunk refused it. | "This page looks again by itself.": wait, it does so for about three minutes. Then, and after a refusal, press **Read again**; after a refusal sign in as admin first. |
 | Could not read them: ... | The same, for the parked ones. | Click the number again. |
 | No record says which. Install the pack again to try every detection. | The parked ones have mistakes that did not allow a record, for example a wrong id or severity. | Choose the file again: the preview names them under **Will be parked**. |
-| Not changed: ... | The list of installed packs could not be read, the pack is not in it any more, or switching failed for a search. | Press the button again. |
+| Not changed: ... Nothing was changed. | The list of installed packs or of the pack's searches could not be read, or the pack is not in the list any more. | Press the button again. |
+| Not switched off completely: ..., or on | A search or the pack's record could not be written, or the answer was lost. Some of its searches may be switched already. | Look at the row of the pack. While it does not show what you asked for, press the same button again: it goes over all of its searches. |
 | Not removed: ... Nothing was changed. | It stopped before anything was deleted. | Wait a minute, press **Remove** again. |
 | Not removed completely: ... | A search, the detections or a source could not be deleted. The pack stays in the list, so that you can remove it again. | Press **Remove** again. |
 

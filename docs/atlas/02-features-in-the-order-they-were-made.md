@@ -2,7 +2,7 @@
 
 # Features, in the order they were made
 
-232 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 06:15:48 UTC** (December 29, 2026, 1:15:48 AM EST). This book was made from the source as it stood on **2026-12-29 22:58:01 UTC** (December 29, 2026, 5:58:01 PM EST).
+232 features. The first was saved on **2026-12-20 00:41:04 UTC** (December 19, 2026, 7:41:04 PM EST), the last on **2026-12-29 06:15:48 UTC** (December 29, 2026, 1:15:48 AM EST). This book was made from the source as it stood on **2026-12-30 02:16:51 UTC** (December 29, 2026, 9:16:51 PM EST).
 
 "First created" is the time of the commit that first brought the feature. Many were changed later; the text says what they are today. Times are UTC; Detroit was five hours behind.
 
@@ -367,6 +367,7 @@
 | 2026-12-29 06:15:48 | 0.11.0 | 189 | The first minutes of a first install: the status of the threat lists waits for its index, a pack that was cut off is built again, and the report of Setup says what failed |
 | 2026-12-29 16:13:15 | 0.11.0 | 190 | Nothing in Setup starts on top of the guided run or of Finish: the pack buttons, “Work alongside” and Okta Save share one lock, and two lists that Splunk's sort read backwards now read A to Z |
 | 2026-12-29 20:08:39 | 0.11.0 | 191 | A change that stops half way says so, Finish waits for the clients' access work, the guided run scans again before it switches sources on, held detections with no client left are noticed, and Investigate finds a host in the host field |
+| 2026-12-30 02:16:51 | 0.11.0 | 192 | Setup waits for what it has begun: the guided run switches sources on only after a scan that went well, "Saved" comes last, Finish asks for what is undone under Access, the newest scan counts, the choice of Hold or Run goes with the last client, and tiles read 0 instead of nothing |
 
 
 ## How it was built
@@ -383,4 +384,4 @@ The owners planned and directed the work and built it with AI tools. **As the ow
 
 [Contents](README.md) | [Back: About this atlas](01-about-this-atlas.md) | [Next: Architecture](03-architecture.md)
 
-Aeternae SOC Community Edition, version 0.11.0 build 191. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
+Aeternae SOC Community Edition, version 0.11.0 build 192. Copyright (C) 2026 AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez, https://aeternaeresearch.com. GPL-3.0-only with the additional terms in [LICENSING.md](../../LICENSING.md); the notice and the names stay when you pass it on.
