@@ -2,6 +2,67 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 193: security repairs (30 December 2026)
+
+**Install this one over any older build.** Restart Splunk afterwards, open Setup and press **Set everything up and check it**, as after every update with
+the package that comes without its detections (the same 7,770). Before this release a second AI model was asked to break the app, on its source code and
+without a Splunk, and then to get around the repairs. Each finding was checked against the code, and those that turn on what Splunk does were tried on Splunk 10.9.0.3.
+Each repair has a test that fails without it. Nobody is known to have used any of the holes.
+
+**What somebody outside could do**
+
+* **A log line can no longer say whose alert it is, or how bad.** Splunk makes a field of every `name=value` and every JSON key in a line, so a line could bring
+  fields with the names this app uses for the client, the title, the severity and the number of hits, and in some searches the alert took them. An event now always gets its client from
+  where it is stored, and the queue drops such columns when the event brought them along. A JSON event with a key called `index` was even counted for a second client;
+  only Splunk's own value counts now. One endless number in a line stopped a whole run of alerts from being filed; it is now counted as the highest number the queue knows.
+* **A detection pack is read before it is tried.** Setup runs every search of a pack once before it installs it, with the rights of the admin who pressed the button. A search could
+  hide a command that writes behind a macro, a saved search or a command of this app. Setup now asks Splunk what the search really runs and tries it
+  only when every command is on the list of those that read (PACKS.md). The four packs that come with the app are not affected.
+* **The same for whoever builds the app.** The validator held a search against a list of forbidden words only, and sampled a noisy rule before it was read at all. It now goes by the same list as Setup,
+  what a `map` runs included, and the build reads every search of the catalogue once more with its macros written out, whatever an older validation said. A rule id with other characters than letters, digits
+  and `_ . : -` is refused. The shipped detections were read this way: none that runs does more than read, but for five that look something up again and one that keeps a baseline of its own, as Splunk's library has them.
+* **A link cannot make an admin's Splunk run this app's changing commands unseen.** The eight commands that change something are marked as risky, so Splunk Web asks before it
+  runs one that came in with a link. The buttons of the pages are not asked about; a link of a page that opens a search is, when such a command stands in it.
+
+**What a client's own login could do**
+
+* It could write an alert of its own making into the queue, also one that caught the hits of another client. Client logins no longer create alerts, and the queue joins hits only to an
+  open alert of the same client, the notices of the engine included.
+* It could give a job an id that somebody else's already had, and lock that one. An id is now taken once, within one request too.
+* It could change more of an alert than its status, owner and severity, among them the search behind **Rerun detection** and the ticket it points to. Only the first three can be changed now, and only
+  to values that an alert can have; a ticket is linked to an alert by the app alone.
+* It could sign an audit record with another name. The name is now the one Splunk knows, also when the record is so long that it is cut.
+* The ticks under "Client logins may" stand each for itself. A login that may only read could write a few fields for tickets and the AI, and one that may work alerts could do so too, or have the AI open a ticket
+  without the tick for tickets. And the other way round: a change, a ticket or a verdict that is allowed no longer fails because the login may not add notes.
+
+**The AI assistant**
+
+* Its search tool read an apostrophe as a quotation mark, which Splunk does not, so a command that writes could be hidden behind one. It now reads a search as Splunk does and checks Splunk's own list of
+  commands as well.
+* A task of one client is worked with the rights of the scheduler. It now reads that client's own events and the few lookups that everybody may read, and nothing else. A client whose search macro Setup has not
+  written yet is not searched at all: press **Save clients** once.
+* A question to the web that carries an internal address, a key, or the name of the computer, the user or the client of the alert (three letters or more) is refused. In a search the AI can no longer use `aethenrich`,
+  which asks outside services, nor Splunk's lookup that asks the DNS. **Enrich IP** and `| aethenrich` work as before for people.
+* Tools set to **None** in a profile are none. Before, that gave the profile both.
+
+**Keys**
+
+* Setup asked Splunk for the names of the stored keys and got the keys with them, in the admin's own browser. It now asks for the names only.
+* An error of a ticket system that repeats the request could show the key it was sent with. The key is cut out.
+
+**Corrections**
+
+* Setup, Add a source: pressing **Apply** twice with the same field names no longer writes the rule twice; the message of a pasted sample says what was saved.
+* Setup, Detections: "Splunk does not have to be restarted" is now "as a rule".
+* The validator asked Splunk's parser in a way that Splunk 10.9 refuses (`validate`, the worker and `browser_validate.js`). It asks as Setup does now.
+* The app's own README, the manual, TENANCY.md, PACKS.md and the pipeline's documents were read once more against the code, and some 30 sentences corrected.
+  A domain or a hash that you look up goes to VirusTotal, not to GreyNoise. Build 188, not 189, was the one installed through Splunk's own page.
+
+**Do once**
+
+* If clients have logins: look at Triage for alerts that no detection of yours made, and at the audit list for names that do not fit. A ticket that was opened with an older build stays linked to its alert.
+* A pack from somewhere else that you installed with an older build was tried the old way. Remove it and install it again, and Setup will say if it holds something it should not.
+
 ## 0.11.0 build 192: Setup waits for what it has begun (30 December 2026)
 
 Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
@@ -142,8 +203,8 @@ August 2018, 107 source types) was loaded into a Splunk Enterprise 10.9.0.3 test
 64 of the detection searches were run over it, and two that fired were dispatched with their alert action: seven alerts reached
 the queue with their evidence, audit trail, drilldowns and ATT&CK techniques, and the Command center, Triage and Engine health
 pages showed them. The 14 panels of the BOTS page were run on the same data and found the real intrusion (the encoded PowerShell
-on three machines, the shared OneDrive link, the refused AWS calls, the web probes). What was not run: an install through Splunk Web of this build (189 was installed that way and recorded), Splunk Cloud,
-Windows, Splunk 9.
+on three machines, the shared OneDrive link, the refused AWS calls, the web probes). What was not run: an install through Splunk Web of this build (188 was installed that way and recorded; until 30 December this line said 189),
+Splunk Cloud, Windows, Splunk 9.
 
 ## 0.11.0 build 189: the first minutes of a first install (29 December 2026)
 

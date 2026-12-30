@@ -22,7 +22,7 @@ scale and isolation.
 | Matcher | lookup `aeth_client_map`, columns `index, host, sourcetype, client_id, client` | WILDCARD on the three inputs, `max_matches = 1`, first row wins |
 | Matcher file | shipped `aeth_client_map.csv` (sentinel row only); sites use `aeth_client_map_local.csv` through a `local/transforms.conf` override of `filename` | so an upgrade never replaces a site's map |
 | Map builder | saved search `AETH Clients - Rebuild map` | Setup dispatches it after every save |
-| Row field | `aeth_client` | holds the client id; `-` means "no rule matched: default client" |
+| Row field | `aeth_client` | holds the client id; `-` means "no rule matched: default client". An event's own field of that name is thrown away (build 193): only where the event is stored says whose it is, and of an `index`, `host` or `sourcetype` with two values only Splunk's own, the first, counts |
 | Macros | `` `aeth_client` `` (events), `` `aeth_client_tstats` `` (tstats rows with `index`), `` `aeth_client_tail` `` (end of every pack) | macros.conf |
 | Alert fields | `client` (display name), `client_id` (`""` for the default client) | KV `aeth_alerts` |
 | Job fields | `client`, `client_id` | KV `aeth_jobs` |
@@ -144,9 +144,10 @@ stopping at 2,000 alerts. Mute and switch-off ask "this client" or "all clients"
   the shared `aeth_audit`).
 * **Client macro.** Setup writes one search macro per client to `local/macros.conf`: `aeth_c_<id with - as _>`, so an
   analyst, a dashboard or the AI searches exactly one client's data with `` `aeth_c_acme_corp` ``. Its definition is
-  built only from the record: `(index="a" OR index="b")`, with `splunk_server` terms when `servers` is set, with
-  `host`/`sourcetype` terms for a shared-index rule, and `index="federated:<name>"` for federated clients. A removed
-  client's macro is rewritten to match nothing. The pure builder is `clientMacro(record)` in `setup_token.js`.
+  built from the record: `(index="a" OR index="b")`, with `splunk_server` terms when `servers` is set, with
+  `host`/`sourcetype` terms for a shared-index rule, and `index="federated:<name>"` for federated clients. What the matching
+  order gives to another client is taken out with `NOT (...)`, so every save of the clients writes all of these macros anew. A removed
+  client's macro is rewritten to match nothing. The pure builder is `clientMacro(record, rules)` in `setup_token.js`.
 * **Matching** takes the server into account: the pattern table has a `server` column (matched against
   `splunk_server`); a rule with a server pattern has `spec` +8. Two clients may use the same index name on different
   servers. Only rules with no server, host or sourcetype pattern and an exact index go to `aeth_client_index`.
@@ -303,7 +304,8 @@ What an external user may do, per collection:
 
 | Collection | Read | Write |
 |---|---|---|
-| `aeth_alerts`, `aeth_jobs` | their clients' records | add and change their clients' records; client, ids and creation time never change; no delete |
+| `aeth_alerts` | their clients' records | change status, owner and severity, and what notes, tickets and the AI keep on the alert; nothing else. Which ticket an alert has is written by the app alone (it signs it, `ticket_proof`). No adding: alerts are made by the queue. No delete |
+| `aeth_jobs` | their clients' records | add and change their clients' tasks; client, id and creation time never change, and an id that is taken is refused; no delete |
 | `aeth_notes`, `aeth_job_log` | of one named alert or task of theirs | add (signed with their own name by the gate); never change or delete |
 | `aeth_tickets` | of an alert of theirs | add, change, delete |
 | `aeth_tuning`, `aeth_suppress` | made for every client or for theirs | none |
@@ -312,12 +314,12 @@ What an external user may do, per collection:
 | `aeth_clients` | their own client records | none |
 | `aeth_settings` | `access`, `deployment`, `queue`, `sla`, `ai`, `soul`, `ticketing`, `ticket_systems` | none |
 | `aeth_chat` | their own record | their own record |
-| `aeth_audit_outbox` | none | add one event (the gate adds who) |
+| `aeth_audit_outbox` | none | add one event (the gate writes who, over what the event says) |
 | `aeth_hudson`, `aeth_optimizer` and every collection not named | none | none |
 
 **Group controls.** Setup > Access, "Client users may": change alerts (`work`), add notes (`notes`), open and update
 tickets (`tickets`), use the job board (`tasks`), use the AI (`ai`). Stored in `aeth_settings/access.external_may`; no
-setting means all five, as before. The gate enforces them on writes, `aethticket` and `aethai` on their own work.
+setting means all five, as before. The few fields of an alert that notes, tickets and the AI keep need the tick of their own. The gate enforces them on writes, `aethticket` and `aethai` on their own work.
 Internal users are never narrowed.
 
 **Splunk's permissions still apply on top.** A client role that holds a capability which reads every collection or the
@@ -387,7 +389,6 @@ there; the page says so when Splunk refuses the change.
 
 A per-analyst split inside the SOC (see Access). Rewriting the 123 detections the rewriter leaves alone
 (`lookups/aeth_unsplittable.csv`; the build's own list is `pipeline/state/tenancy_skipped.csv`) so they can run per client.
-Per-client reporting.
 
 No longer on this list: since build 183 an alert run that cannot file its rows holds them in a folder on the Splunk server and
 files them later (the app's README, "When the queue cannot be written").

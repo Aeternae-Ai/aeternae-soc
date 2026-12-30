@@ -701,7 +701,8 @@ def govern(sd, rule_id, rule, now, client_id="", client="", limit=0, counts=None
         try:                                               # the switch is saved: a notice that fails must not report "not silenced"
             # Only an OPEN notice counts. Rows of a switched-off rule never get here (main drops them first), so this runs
             # once per silencing; a notice closed after an earlier one must not hide the next.
-            seen = sd.find("aeth_alerts", {"$and": [{"dedupe_key": key}, {"$or": [{"status": st} for st in OPEN]}]}, limit=1)
+            mine = {"client_id": client_id} if client_id else {"$or": [{"client_id": c} for c in ("", "-", None)]}         # another client's record under this key is not this notice
+            seen = sd.find("aeth_alerts", {"$and": [{"dedupe_key": key}, {"$or": [{"status": st} for st in OPEN]}, mine]}, limit=1)
         except Exception as exc:
             log("governor: %s is silenced for %s, but its notice could not be checked: %s" % (rule_id, who, exc))
             return True
@@ -747,13 +748,14 @@ def key_chunks(keys, since):
         yield part
 
 
-def open_alerts(sd, keys, since):
+def open_alerts(sd, keys, since, owner=None):
     """{dedupe key: the open alert seen since then} for the keys that have one, read in bulk: a few requests for a whole run
     instead of one per alert. A request splunkd answers with an error (it may still be too long for a proxy or a site's
     limits) is split in two and asked again, down to a single key. There, and for any other failure (no answer, a
     timeout, a store that is not up: 503), the error is raised as it always was: without knowing what is open the action must not guess and double
-    every alert."""
-    found = {}
+    every alert. owner: {dedupe key: client id}. The key names the client, but only the queue keeps to that: a record of another client under
+    this key is not this alert, whoever wrote it, and would take the hits out of sight of the client they belong to."""
+    found, plain = {}, lambda cid: "" if cid in (None, "-") else str(cid)
 
     def ask(part):
         try:
@@ -767,7 +769,7 @@ def open_alerts(sd, keys, since):
             ask(part[len(part) // 2:])
             return
         for d in docs:
-            if isinstance(d, dict):
+            if isinstance(d, dict) and (owner is None or plain(d.get("client_id")) == plain(owner.get(d.get("dedupe_key")))):
                 found.setdefault(d.get("dedupe_key"), d)    # two open alerts with one key (there should not be): the first, as before
         if len(docs) >= LOOKUP_ROWS and len(part) > 1:      # the answer was cut off: ask for the keys it did not reach, one by one
             for k in part:
@@ -919,6 +921,28 @@ def read_results(path, broken=None, missing=None):
     return rows
 
 
+OWN = ("aeth_client", "aeth_rule", "aeth_rule_id", "aeth_severity", "aeth_mitre", "aeth_spl", "aeth_events")      # the columns that say something to the queue
+
+
+def believed(rows, search_name=""):
+    """The rows without the columns of OWN that their own event may have brought along. Splunk makes a field out of every name=value and every JSON
+    key in a log line, so whoever can write one (a web request will do) could name the client, the title, the severity or the rule of the alert
+    about it. Only a row that still is an event (it has _raw) can carry such words. The end of a detection pack sets these columns itself, after
+    the event was read; in any other search a column counts as the event's when its name stands in the event's text, however it is written there."""
+    pack, own_id = str(search_name or "").startswith(("AETHD Pack ", "AETHP ")), str(search_name or "").startswith("AETH Custom - ")
+    out = []
+    for row in rows:
+        have = [k for k in OWN if row.get(k)] if row.get("_raw") else []
+        if have and not pack:
+            text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), str(row["_raw"])).lower()
+            text = re.sub(r"[^a-z0-9]", "", text)             # Splunk makes aeth_client of aeth-client and aeth.client too
+            have = [k for k in have if k.replace("_", "") in text and not (own_id and k == "aeth_rule_id" and str(row[k]).startswith("own:"))]      # Setup writes that id at the end of the search
+        elif have:
+            have = [k for k in have if k == "aeth_events"]
+        out.append({k: v for k, v in row.items() if k not in have} if have else row)
+    return out
+
+
 PLACEHOLDERS = {"-", "n/a", "na", "null", "none", "unknown", "not_translated", "(null)", "0.0.0.0", "::"}
 
 
@@ -1006,7 +1030,8 @@ def hits_of(rows):
     total = 0
     for row in rows:
         text = str(row.get("aeth_events") or "").strip()
-        total += min(10 ** 9, max(1, int(text))) if text.isdigit() and text.isascii() else 1
+        text = text.lstrip("0") if text.isdigit() and text.isascii() else ""
+        total += 1 if not text else int(text) if len(text) < 10 else 10 ** 9          # Python refuses to read a number of some thousand digits
     return total
 
 
@@ -1539,7 +1564,7 @@ def main():
             fate.rows = []                            # such a run has no rows of its own
         else:
             broken, missing = [], []
-            fate.rows = rows = read_results(payload.get("results_file"), broken, missing)
+            fate.rows = rows = believed(read_results(payload.get("results_file"), broken, missing), payload.get("search_name"))
             if broken and not rows:
                 fate.rows = None
                 raise broken[0]
@@ -1803,7 +1828,7 @@ def file_with(sd, payload, rows, started, held, lock, fate):
                 sd.alive = lock.alive
             if held and locked == aeth_hold.BUSY:     # held rows can wait a little longer; a fresh run goes on without the lock
                 raise NotNow("another run has the lock")
-        known = need("the list of open alerts", lambda: open_alerts(sd, keys, since))
+        known = need("the list of open alerts", lambda: open_alerts(sd, keys, since, {item[9]: item[1] for item in plan}))
         if locked or not waited:
             break                                     # else the wait was for this very list: once more, with the lock
     # Everything is read: what comes now is saved, however long the reads took. A fresh run has until SAVE_LIMIT for it, so that it can still hold what is
@@ -1933,7 +1958,8 @@ def file_with(sd, payload, rows, started, held, lock, fate):
     floods, notices, extra = sorted(k for k, n_saved in opened.items() if n_saved >= FLOOD_NOTICE), [], []
     try:
         tag = lambda cid: cid or "-"                  # how keys spell the client; "-" is the default client
-        have = open_alerts(sd, ["engine:flood|%s|%s" % (tag(cid), f_rule_id) for f_rule_id, cid in floods], 0) if floods else {}
+        owner = {"engine:flood|%s|%s" % (tag(cid), f_rule_id): cid for f_rule_id, cid in floods}
+        have = open_alerts(sd, list(owner), 0, owner) if floods else {}
         for f_rule_id, cid in floods:
             c_name, f_rule, count = c_names.get(cid, ""), names[(f_rule_id, cid)], opened[(f_rule_id, cid)]
             who = ("client %s" % (c_name or cid))[:80] if c_name or cid else "the default client"

@@ -266,6 +266,10 @@ eng = notices()
 assert len(eng) == 1 and (eng[0]['client'], eng[0]['client_id'], eng[0]['dedupe_key'], eng[0]['entity']) == ('Client A', 'a', 'engine:silenced|a|sigma:n', 'Sigma: N'), eng
 assert 'client Client A' in eng[0]['summary'] and 'for that client only' in eng[0]['summary'] and 'Tuning page' in eng[0]['summary'] and 'every client.' not in eng[0]['summary']
 assert {r['client_id'] for s, r in events if s == 'aeth:audit'} == {'', 'a', 'b'} and len([r for s, r in events if s == 'aeth:audit']) == 4
+# another client's record under the key of the notice is not the notice (build 193)
+keep = json.loads(json.dumps(store)); store['aeth_alerts'] = [dict(d, client_id='b') if d.get('rule_id') == 'engine:silenced' else d for d in store['aeth_alerts']]; store['aeth_client_rules'] = []
+run([n('X1', 'a'), n('X8', 'a'), n('X9', 'a')]); assert sorted(d['client_id'] for d in notices()) == ['a', 'b'], notices()
+store.clear(); store.update(keep)
 # the next run: A's rows of that rule are dropped before the governor is asked; B and the site still get theirs
 run([n('X1', 'a'), n('X4', 'a'), n('Y2', 'b'), n('Z2', '-')])
 new = sorted((x['client_id'], x['entity'], x['hits']) for x in store['aeth_alerts'] if x.get('status') == 'new' and x['rule_id'] == 'sigma:n')

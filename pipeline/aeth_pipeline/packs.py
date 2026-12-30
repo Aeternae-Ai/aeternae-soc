@@ -35,6 +35,12 @@ from . import texts
 
 SEVERITIES = ("critical", "high", "medium", "low")
 WRITES = re.compile(r"\|\s*(delete|outputlookup|outputcsv|collect|mcollect|meventcollect|tscollect|sendemail|sendalert|script|run|runshellscript|dbxquery|rest|map|loadjob)\b", re.I)
+# The commands a pack search may use (the same list as in aeth_packs.js): they read, and nothing else.
+READS = set("""search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex spath top rare lookup inputlookup
+tstats mstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv fillnull filldown convert iplocation makeresults join append
+appendcols appendpipe union foreach addtotals addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format
+return cluster rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict anomalies anomalousvalue
+anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge geostats timewrap selfjoin set diff fromjson tojson""".split())
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{1,80}$")
 TECH = re.compile(r"^T\d{4}(\.\d{3})?$")
 
@@ -56,6 +62,91 @@ def balanced(q):
                 return False
         i += 1
     return depth == 0 and not inq
+
+
+def strange(q):
+    """The words of a search that stand where a command stands and do not only read (the same reading as in aeth_packs.js). What a macro holds
+    only Splunk can say: Setup asks its parser when the pack is installed."""
+    bare, inq, i = "", False, 0
+    while i < len(q):
+        if not inq and q.startswith("```", i):
+            i = q.find("```", i + 3)
+            if i < 0:
+                break
+            i += 2
+        elif q[i] == "\\":
+            i += 1
+            bare += "."
+        elif q[i] == '"':
+            inq = not inq
+            bare += "."
+        elif not inq:
+            bare += q[i]
+        i += 1
+    found = [re.match(r"\s*([A-Za-z_]\w*)", part, re.A) for part in re.split(r"[|\[]", bare)[1:]]
+    return [m.group(1) for m in found if m and m.group(1).lower() not in READS] + (["dnslookup"] if re.search(r"\bdnslookup\b", q, re.I) else [])
+
+
+def as_text(answer):
+    """The search as Splunk's parser wrote it out, from its list of commands."""
+    c = answer.get("commands") if isinstance(answer, dict) else None
+    return " | ".join("%s %s" % (x.get("command"), x.get("rawargs") or "") for x in c if isinstance(x, dict)) if isinstance(c, list) else ""
+
+
+def parsed_problem(answer, allow=()):
+    """What Splunk's parser says a search runs once its macros are written out: "" when all of it only reads, else what is wrong.
+    allow: commands that stand in the text of the search itself and are accepted there; one that only a macro brings is not."""
+    commands = answer.get("commands") if isinstance(answer, dict) else None
+    if not isinstance(commands, list) or not commands or any(not isinstance(c, dict) or not isinstance(c.get("command"), str) or not c["command"] for c in commands):
+        return "Splunk did not say which commands it runs"
+    bad = []
+    for c in commands:
+        bad += strange("| " + c["command"]) + strange("| search " + str(c.get("rawargs") or ""))
+    bad = sorted({w for w in bad if w.lower() not in allow})
+    return "it does more than read: %s" % ", ".join(bad[:5]) if bad else ""
+
+
+def mapped(q):
+    """The searches that `map` starts in q, taken out of their quotes. A map that names a saved search or a subsearch instead, or two
+    searches, gives none."""
+    found = re.findall(r'[|\[]\s*map\b(?:[^|"\[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=\s*"((?:[^"\\]|\\.)*)"(?!(?:[^|"\[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=)', "| " + q, re.I)
+    return [re.sub(r"\\(.)", r"\1", s) for s in found]
+
+
+def baseline(q):
+    """What the validator and the build accept beside READS, and a pack may not: Splunk's own library has a few searches that look something up again
+    (map, when the search it runs stands there to be read as well) or keep a baseline (outputlookup, into a list that the same search reads,
+    and never into one of this app)."""
+    words, out = [w.lower() for w in strange(q)], set()
+    if words.count("map") == len(mapped(q)):
+        out.add("map")
+    read, written = [re.findall(r'[|\[]\s*%s\s+(?:\w+\s*=\s*\S+\s+)*([\w.-]+)' % c, "| " + q, re.I) for c in ("inputlookup", "outputlookup")]
+    if words.count("outputlookup") == len(written) and set(written) <= set(read) and not any(w.lower().startswith("aeth") for w in written):
+        out.add("outputlookup")
+    return out
+
+
+def written_out(q, macros, depth=0):
+    """q with every macro of macros.conf (tenancy.parse_macros) put in its place, also inside quotes, where Splunk's parser leaves it: `map` runs it from there."""
+    def put(m):
+        args = [a.strip().strip('"') for a in re.split(r',(?=(?:[^"]*"[^"]*")*[^"]*$)', m.group(2))] if m.group(2) else []
+        d = macros.get("%s(%d)" % (m.group(1), len(args)) if args else m.group(1))
+        if d is None or depth > 8:
+            return m.group(0)
+        body = d["definition"]
+        for name, value in zip(d["args"], args):
+            body = body.replace("$%s$" % name, value)
+        return written_out(body, macros, depth + 1)
+    return re.sub(r'`([A-Za-z0-9_:.-]+)(?:\(((?:[^`"]|"(?:[^"\\]|\\.)*")*)\))?`', put, re.sub(r"```.*?```", " ", q, flags=re.S))
+
+
+def more_than_reads(q, macros):
+    """The commands of a detection that do more than read, found without a Splunk: [] when there are none."""
+    full = written_out(q, macros)
+    bad = [w for w in strange(full) if w.lower() not in baseline(full)]
+    for inner in mapped(full):
+        bad += strange(inner if inner.lstrip().startswith("|") else "| " + inner)
+    return sorted(set(bad))
 
 
 def mitre_list(m):
@@ -89,6 +180,9 @@ def detection_problem(pack, d, seen):
         return 'the search must only look: it may not delete, write, send or run anything (found "%s")' % w.group(1)
     if not balanced(q):
         return 'the search has an unpaired [ ] or "'
+    w = strange(q)
+    if w:
+        return "the search must only look: %s is not one of the commands that a pack may use" % w[0]
     blank = PLACEHOLDER.search(q)
     if blank:
         return "has a placeholder that has to be filled in first (%s)" % blank.group(0)[:60]

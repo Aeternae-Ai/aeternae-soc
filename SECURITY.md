@@ -18,8 +18,11 @@ Only the newest release is kept up to date.
   command or page returns a key. Analysts use the admin's keys through a sealed server-side copy.
 * Requests that carry a key or data of yours go over HTTPS (plain HTTP only to this machine) and follow no redirect. Error texts are
   cleaned of anything that looks like a key before they are shown or logged.
-* The AI's search tool only reads, and its list of commands is short: none that write, send or list users, and for analysts of
+* The AI's search tool only reads, and its list of commands is short: none that write, send, ask the network or list users, and for analysts of
   some clients no access to the queue collections or the audit index. What is in your logs is never taken as an instruction.
+* A log line cannot name the client, the title or the severity of the alert about it: what an event brings along under those names is left out.
+* A detection pack from somebody else is tried only after Splunk itself has written out what its searches run, and only when all of that reads (`PACKS.md`).
+* The commands of this app that change something are marked as risky: Splunk Web asks before it runs one that came in with a link.
 * A client's users get their own records through the app's gate and nothing else (`TENANCY.md`, "The gate"). This was tried
   with one real client login on one server.
 * **Not promised:** anything on a search head cluster or on Splunk Free. Neither has been tried, and Splunk Free has no users
@@ -28,5 +31,8 @@ Only the newest release is kept up to date.
 
 ## Known limits
 
+* An alert of your own whose search ends in `| table *` hands over rows that are no events any more. Columns called `aeth_...` that a log line brought along are believed there. Name the
+  columns you want.
+* A lookup that an add-on made to run a program (an external lookup) is a lookup like any other to the pack check and to the AI's search tool; only Splunk's own `dnslookup` is refused by name.
 * The settings record is readable by every role that can open the app. There are no secrets in it.
 * The bundled Splunk SDK for Python is 2.1.1, unchanged. Newer releases (3.0 on) need Python 3.13, and this app also has to run on the Python 3.7 of Splunk 9.0.

@@ -333,7 +333,7 @@ and its confidence floor cannot be set below 50.
 
 ## Requirements
 
-- Splunk Enterprise. Builds 183 to 192 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
+- Splunk Enterprise. Builds 183 to 193 were run on Splunk 10.9.0.3 on Linux, the builds up to 180 on 9.0.0 on Windows; the
   first-run report in Setup says which of the two yours is. Windows event logs in classic format in index `wineventlog`;
   Sysmon as XML.
 - The app brings its own indexes: `aeternae` (status of the threat lists, and the Okta System Log when that is set up) and
@@ -360,9 +360,10 @@ project's site) open in your browser, not from the server.
   detections they are. A Splunk that cannot reach GitHub takes the same file from this app's `local/` folder. **Install test
   data** fetches recorded attack logs of Splunk's `attack_data` project from GitHub (`media.githubusercontent.com`,
   `raw.githubusercontent.com`).
-- **When somebody starts a lookup** (**Full lookup with your keys** on the OSINT page, or `| aethenrich`): the address, domain
-  or hash that is looked up goes to GreyNoise, which answers without a key, so this works before anything is set up; and to
-  AbuseIPDB, VirusTotal and Shodan once their keys are saved. Opening the page asks nobody: it reads the lists above.
+- **When somebody starts a lookup** (**Enrich IP** on an alert, **Full lookup with your keys** on the OSINT page, or `| aethenrich`):
+  a public address goes to GreyNoise, which answers without a key, so this works before anything is set up; and to AbuseIPDB,
+  VirusTotal and Shodan once their keys are saved. A domain or a file hash goes to VirusTotal alone, once its key is saved.
+  Opening the page asks nobody: it reads the lists above.
 - **Only after you set it up in Setup:** the AI assistant (the provider you choose; it is sent the alert and what it asks to
   look at), Hudson Rock (your domains), the Okta System Log, your ticket system and your mail server (the alert and its evidence).
 

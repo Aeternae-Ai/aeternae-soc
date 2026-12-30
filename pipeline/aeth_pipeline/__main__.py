@@ -203,6 +203,9 @@ def cmd_validate(a):
             t = tests.get(r["rule_id"])
             if t and res["parse_ok"] == "1":
                 try:
+                    fine, why = sp.parse(t["test_spl"])
+                    if not fine:
+                        raise RuntimeError(why)
                     got = sp.oneshot(t["test_spl"], earliest="0", max_time=60, count=1)
                     got = (got[0].get("got") or "") if got else ""
                     res["test_result"] = "pass" if got == t["expect"] else "fail"

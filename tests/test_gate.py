@@ -149,10 +149,20 @@ assert ask("t-acme", "POST", c="aeth_alerts", k="a1", body=dict(a1, client_id="b
 assert ask("t-acme", "POST", c="aeth_alerts", k="a1", body=dict(a1, alert_id="AETH-9"))[0] == 403
 assert ask("t-acme", "POST", c="aeth_alerts", k="a2", body=dict(S.kv["aeth_alerts"]["a2"], status="closed_fp"))[0] == 404 and S.kv["aeth_alerts"]["a2"]["status"] == "new"
 assert ask("t-acme", "POST", c="aeth_alerts", body={"alert_id": "AETH-X", "client_id": "beta"})[0] == 403
-assert ask("t-acme", "POST", c="aeth_alerts", body={"_key": "ax", "alert_id": "AETH-X", "client_id": "acme"})[0] == 201
+# a client login makes no alerts (build 193): with another client's dedupe_key one would take that client's hits, with its alert_id lock its notes. No page ever asked for it
+planted = {"_key": "ap", "alert_id": "AETH-2", "client_id": "acme", "status": "new", "dedupe_key": "r|beta|srv01", "last_seen": 9e9}
+assert ask("t-acme", "POST", c="aeth_alerts", body=planted)[0] == 403 and ask("t-acme", "POST", c="aeth_alerts", k="ap", body=planted)[0] == 403 and ask("t-acme", "POST", c="aeth_alerts", k="batch_save", body=[planted])[0] == 403 and "ap" not in S.kv["aeth_alerts"]
+S.kv["aeth_alerts"]["ax"] = {"_key": "ax", "alert_id": "AETH-X", "client_id": "acme"}
+# a task has an id of its own: a second one with it would shut both clients out of the log (parent_ok wants every task of that id to be the caller's)
+for body in ({"job_id": "JOB-2", "client_id": "acme"}, {"job_id": "JOB-1", "client_id": "acme"}):
+    assert ask("t-acme", "POST", c="aeth_jobs", body=body)[0] == 409 and ask("t-acme", "POST", c="aeth_jobs", k="batch_save", body=[dict(body, _key="jx")])[0] == 409 and sorted(S.kv["aeth_jobs"]) == ["j1", "j2"], body
+assert ask("t-acme", "POST", c="aeth_jobs", body={"client_id": "acme"})[0] == 400 and ask("t-acme", "POST", c="aeth_jobs", body={"_key": "j3", "job_id": "JOB-3", "client_id": "acme"})[0] == 201
+assert ask("t-acme", "POST", c="aeth_jobs", k="j3", body=dict(S.kv["aeth_jobs"]["j3"], title="x"))[0] == 200; del S.kv["aeth_jobs"]["j3"]
+two = [{"_key": "j4", "job_id": "JOB-4", "client_id": "acme"}, {"_key": "j5", "job_id": "JOB-4", "client_id": "acme"}]
+assert ask("t-acme", "POST", c="aeth_jobs", k="batch_save", body=two)[0] == 409 and sorted(S.kv["aeth_jobs"]) == ["j1", "j2"]          # free, but not twice in one batch
 assert ask("t-acme", "DELETE", c="aeth_alerts", k="a1")[0] == 403 and "a1" in S.kv["aeth_alerts"]
-assert ask("t-acme", "POST", c="aeth_alerts", k="batch_save", body=[dict(S.kv["aeth_alerts"]["a1"], hits=5), dict(S.kv["aeth_alerts"]["a2"], status="x")])[0] == 404
-assert S.kv["aeth_alerts"]["a2"]["status"] == "new" and "hits" not in S.kv["aeth_alerts"]["a1"]              # one foreign record refuses the whole batch
+assert ask("t-acme", "POST", c="aeth_alerts", k="batch_save", body=[dict(S.kv["aeth_alerts"]["a1"], severity="low", severity_rank=1), dict(S.kv["aeth_alerts"]["a2"], status="x")])[0] == 404
+assert S.kv["aeth_alerts"]["a2"]["status"] == "new" and "severity" not in S.kv["aeth_alerts"]["a1"]              # one foreign record refuses the whole batch
 st, r = ask("t-acme", "POST", c="aeth_notes", body={"alert_id": "AETH-1", "author": "root", "text": "hi"}); assert st == 201
 assert S.kv["aeth_notes"][r["_key"]]["author"] == "ann"                                                      # signed by the gate, not by the page
 st, r = ask("t-acme", "POST", c="aeth_notes", body={"alert_id": "AETH-1", "author": "ai:triage", "text": "x"}); assert S.kv["aeth_notes"][r["_key"]]["author"] == "ai:triage" and S.kv["aeth_notes"][r["_key"]]["via"] == "ann"      # the AI writes with the session of whoever asked it: that name stands beside it
@@ -166,6 +176,11 @@ for coll in ("aeth_tuning", "aeth_suppress", "aeth_client_rules", "aeth_rule_sta
 assert ask("t-acme", "POST", c="aeth_chat", k="bob", body={"m": 9})[0] == 403 and ask("t-acme", "POST", c="aeth_chat", k="ann", body={"m": 9})[0] == 200
 st, r = ask("t-acme", "POST", c="aeth_audit_outbox", body={"t": 1, "ev": "{}"}); assert st == 201 and S.kv["aeth_audit_outbox"][r["_key"]]["by"] == "ann"
 assert ask("t-acme", c="aeth_audit_outbox")[0] == 403
+# the audit trail names who really sent it (build 193): drain() writes what stands in ev, so the name has to stand there
+def sent(ev): st, r = ask("t-acme", "POST", c="aeth_audit_outbox", body={"t": 1, "ev": ev if isinstance(ev, str) else json.dumps(ev), "src": "aeth_triage"}); assert st == 201; return json.loads(S.kv["aeth_audit_outbox"].pop(r["_key"])["ev"])
+assert sent({"actor": "root", "action": "close"}) == {"actor": "ann", "by": "ann", "action": "close"} and sent({"action": "x", "by": "root"}) == {"actor": "ann", "by": "ann", "action": "x"}
+assert sent({"actor": "ai:openai/m", "action": "verdict"}) == {"actor": "ai:openai/m", "by": "ann", "action": "verdict"}          # the AI writes for whoever asked it, and that name stands beside it
+for text in ("no json", "[1]", "3", ""): assert sent(text) == {"raw": text, "actor": "ann", "by": "ann"}, text
 
 # ---- what Setup > Access lets client users do
 S.kv["aeth_settings"]["access"]["external_may"] = "notes"
@@ -282,17 +297,50 @@ st, w = ask("t-both", op="whoami"); assert w["may"] == ["notes", "tickets", "wor
 st, w = ask("t-acme", op="whoami"); assert w["may"] == ["ai", "notes", "tasks", "tickets", "work"], w   # in no group: the site's default
 st, w = ask("t-soc", op="whoami"); assert w["group"] == "internal" and len(w["may"]) == 5              # a SOC group never narrows
 assert ask("t-read", "POST", "aeth_notes", body={"alert_id": "AETH-1", "text": "x"})[0] in (200, 201)
-doc = dict(S.kv["aeth_alerts"]["a1"], owner="rae-or-bo", verdict="benign")
+doc = dict(S.kv["aeth_alerts"]["a1"], owner="rae-or-bo", severity="high", severity_rank=3, status="triage", ack_at=5, closed_at=0, updated=6)
 assert ask("t-read", "POST", "aeth_alerts", "a1", body=doc)[0] == 403                                    # readers may not change alerts
 assert ask("t-both", "POST", "aeth_alerts", "a1", body=doc)[0] == 200
+# what was found stays as it was found (build 193): a client login could put a search of its own behind "Rerun detection", and a colleague of the SOC would run it with his rights
+for new in ({"drilldown": "| makeresults"}, {"title": "x"}, {"rule": "x"}, {"entity": "x"}, {"summary": "x"}, {"dispatch": 1}, {"hits": 0}, {"last_seen": 9e9}, {"status": "closed_fp", "drilldown": "| makeresults"}):
+    assert ask("t-both", "POST", "aeth_alerts", "a1", body=dict(doc, **new))[0] == 403 and ask("t-both", "POST", c="aeth_alerts", k="batch_save", body=[dict(doc, _key="a1", **new)])[0] == 403, new
+# a value that no page knows would take the alert out of every list, open or closed (build 193)
+for new in ({"status": "gone"}, {"status": ""}, {"status": None}, {"status": ["new"]}, {"status": {"a": 1}}, {"severity": "huge", "severity_rank": 3}, {"severity": "low"}, {"severity_rank": 99}, {"owner": ["x"]}, {"owner": "o" * 201}, {"closed_at": "soon"}, {"ack_at": {}}, {"ack_at": True}):
+    assert ask("t-both", "POST", "aeth_alerts", "a1", body=dict(doc, **new))[0] == 400, new
+for new in ({"severity": "low", "severity_rank": 1}, {"status": "in_progress"}, {"status": "closed_benign", "closed_at": 7}, {"status": "triage", "closed_at": 0, "owner": ""}, {"closed_at": None, "owner": None}):
+    assert ask("t-both", "POST", "aeth_alerts", "a1", body=dict(doc, **new))[0] == 200, new
+assert ask("t-both", "POST", "aeth_alerts", "a1", body=doc)[0] == 200
+for how in (dict(k="a1", body=dict(doc, severity_rank="3", ack_at="5")), dict(k="batch_save", body=[dict(doc, _key="a1", severity_rank="3", ack_at="5")])):       # a number stays a number
+    assert ask("t-both", "POST", c="aeth_alerts", **how)[0] == 200 and (S.kv["aeth_alerts"]["a1"]["severity_rank"], S.kv["aeth_alerts"]["a1"]["ack_at"]) == (3, 5)
 # somebody who may open tickets but not work alerts: aethticket writes the ticket's fields and the status "escalated" on the alert (it was refused after the ticket was open)
 ROLES["aeth_g_tickets"] = ["aeth_client_acme"]; USERS["t-tick"] = ("tia", ["aeth_g_tickets"]); S.kv["aeth_groups"]["tick"] = {"_key": "tick", "role": "aeth_g_tickets", "kind": "client", "may": "tickets"}
 now_is = S.kv["aeth_alerts"]["a1"]; opened = dict(now_is, status="escalated", ticket_id="SOC-1", ticket_project="SOC", ticket_url="https://x/browse/SOC-1")
+assert ask("t-tick", "POST", "aeth_alerts", "a1", body=opened)[0] == 403                                    # no server secret here: nobody could say that the app opened it
+G.aeth_access._server_secret = lambda: b"a secret of this server"; opened["ticket_proof"] = G.aeth_access.ticket_proof(opened)
+# only the app links a ticket (build 193): the site's ticket account reaches the tickets of others too, and a hand-made link would comment on them and close them
+for new in ({"ticket_proof": ""}, {"ticket_proof": "0" * 64}, {"ticket_id": "BETA-9"}, {"ticket_project": "BETA"}, {"ticket_url": "https://y"}, {"ticket_ref": "7"}, {"ticket_system": "desk"}):
+    assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(opened, **new))[0] == 403, new
+assert G.aeth_access.ticket_proof(dict(opened, alert_id="AETH-2")) != opened["ticket_proof"] != G.aeth_access.ticket_proof(dict(opened, client_id="beta"))
 assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(now_is, status="escalated"))[0] == 403          # not without a ticket
 assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(opened, status="closed_fp"))[0] == 403          # and no other status
 assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(opened, owner="tia"))[0] == 403
 assert ask("t-tick", "POST", "aeth_alerts", "a1", body=opened)[0] == 200
+assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(opened, ticket_status="done", updated=8))[0] == 200 and ask("t-both", "POST", "aeth_alerts", "a1", body=dict(opened, ticket_id="BETA-9"))[0] == 403
+assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(opened, ticket_id="", ticket_proof=""))[0] == 403 and ask("t-tick", "POST", "aeth_alerts", "a1", body=opened)[0] == 200
 assert ask("t-tick", "POST", "aeth_alerts", "a1", body=dict(S.kv["aeth_alerts"]["a1"], status="new"))[0] == 403
+# the few fields beside a note, a ticket or a verdict belong to those ticks (build 193): a login that may only read could set them all, "escalated" included
+ROLES["aeth_g_eyes"] = ROLES["aeth_g_ai"] = ["aeth_client_acme"]; USERS["t-eyes"], USERS["t-ai"] = ("eve", ["aeth_g_eyes"]), ("ida", ["aeth_g_ai"])
+S.kv["aeth_groups"].update({"eyes": {"_key": "eyes", "role": "aeth_g_eyes", "kind": "client", "may": ""}, "ai": {"_key": "ai", "role": "aeth_g_ai", "kind": "client", "may": "ai"}})
+now_is = {k: v for k, v in S.kv["aeth_alerts"]["a1"].items() if not k.startswith("ticket_")}; now_is["status"] = "new"; S.kv["aeth_alerts"]["a1"] = now_is
+mark = lambda who, **new: ask(who, "POST", "aeth_alerts", "a1", body=dict(now_is, **new))[0]
+for new in ({"status": "escalated", "ticket_id": "T-9"}, {"ticket_url": "https://x"}, {"ai_verdict": "benign"}, {"notes": 9}, {"updated": 9}): assert mark("t-eyes", **new) == 403, new
+assert mark("t-eyes") == 200                                                                               # nothing changed: nothing to forbid
+for new in ({"ticket_url": "https://x"}, {"ai_verdict": "benign", "ticket_id": "T-9"}): assert mark("t-ai", **new) == 403, new
+assert mark("t-ai", ai_verdict="benign", ai_by="ai:x", notes=4, updated=9) == 200; S.kv["aeth_alerts"]["a1"] = now_is
+# the tick for alerts does not bring those of tickets and of the AI along
+ROLES["aeth_g_work"] = ["aeth_client_acme"]; USERS["t-work"] = ("wes", ["aeth_g_work"]); S.kv["aeth_groups"]["work"] = {"_key": "work", "role": "aeth_g_work", "kind": "client", "may": "work"}
+for new in ({"ticket_status": "done"}, {"ai_verdict": "benign"}, {"ticket_pending": 5}): assert mark("t-work", **new) == 403, new
+assert mark("t-work", status="triage", owner="wes", notes=4, updated=9) == 200; S.kv["aeth_alerts"]["a1"] = now_is
+assert mark("t-read", ai_verdict="benign") == 403 and mark("t-read", notes=4, updated=9) == 200; S.kv["aeth_alerts"]["a1"] = now_is
 # groups that cannot be read: the site's default would be more than this group allows, so the request is refused (build 184)
 for how in ((503, "{}"), (403, "{}"), (200, "{}"), OSError("timed out")):
     st, got = through("t-read", failing("aeth_groups", how), op="whoami"); assert st == 503 and "may" not in got, (how, got)

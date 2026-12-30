@@ -34,6 +34,41 @@
     if (!r.ok) throw new Error((j.messages || []).map(m => m.text).join(' ').slice(0, 400) || r.status);
     return j.results || [];
   };
+  // Validation runs a search with the rights of whoever pressed Enter here, so it has to be one that only reads, its macros included: the same list and the same
+  // reading as in aeth_packs.js and packs.py, and the same exceptions as packs.baseline(): map when the search it runs stands there, outputlookup into a list the search reads too.
+  const READS = ('search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex spath top rare lookup inputlookup ' +
+    'tstats mstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv fillnull filldown convert iplocation makeresults join append ' +
+    'appendcols appendpipe union foreach addtotals addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format ' +
+    'return cluster rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict anomalies anomalousvalue ' +
+    'anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge geostats timewrap selfjoin set diff fromjson tojson').split(' ');
+  function strange(q) {
+    var bare = '', inq = false, i, out = [];
+    for (i = 0; i < q.length; i++) { if (!inq && q.substr(i, 3) === '```') { i = q.indexOf('```', i + 3); if (i < 0) break; i += 2; } else if (q[i] === '\\') { i++; bare += '.'; } else if (q[i] === '"') { inq = !inq; bare += '.'; } else if (!inq) bare += q[i]; }
+    bare.split(/[|[]/).slice(1).forEach(function (part) { var m = /^\s*([a-z_]\w*)/i.exec(part); if (m && READS.indexOf(m[1].toLowerCase()) < 0) out.push(m[1]); });
+    if (/\bdnslookup\b/i.test(q)) out.push('dnslookup');
+    return out;
+  }
+  const mapped = q => [...('| ' + q).matchAll(/[|[]\s*map\b(?:[^|"[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=\s*"((?:[^"\\]|\\.)*)"(?!(?:[^|"[\]]|"(?:[^"\\]|\\.)*")*?\bsearch\s*=)/gi)].map(m => m[1].replace(/\\(.)/g, '$1'));
+  const baseline = q => {
+    const words = strange(q).map(x => x.toLowerCase()), n = w => words.filter(x => x === w).length, out = [];
+    const [read, written] = ['inputlookup', 'outputlookup'].map(c => [...('| ' + q).matchAll(new RegExp('[|[]\\s*' + c + '\\s+(?:\\w+\\s*=\\s*\\S+\\s+)*([\\w.-]+)', 'gi'))].map(m => m[1]));
+    if (n('map') === mapped(q).length) out.push('map');
+    if (n('outputlookup') === written.length && written.every(w => read.includes(w) && !/^aeth/i.test(w))) out.push('outputlookup');
+    return out;
+  };
+  const refused = async (q) => {
+    const asked = { output_mode: 'json', parse_only: 't', q: (q.trim().startsWith('|') ? '' : 'search ') + q };
+    let p = await fetch(base + 'search/parser', { method: 'POST', headers: H, body: new URLSearchParams(asked) });
+    if (p.status === 405) p = await fetch(base + 'search/parser?' + new URLSearchParams(asked), { headers: H });       // Splunk 10.9 refuses the GET; one that refuses the POST is asked the old way
+    if (!p.ok) return (await p.text()).slice(0, 500);
+    const c = (await p.json()).commands, literal = strange(q).map(x => x.toLowerCase());
+    if (!Array.isArray(c) || !c.length || c.some(x => !x || typeof x.command !== 'string' || !x.command)) return 'Splunk did not say which commands it runs';
+    const full = c.map(x => x.command + ' ' + (x.rawargs || '')).join(' | '), said = baseline(full).filter(x => literal.includes(x));
+    const bad = c.reduce((l, x) => l.concat(strange('| ' + x.command), strange('| search ' + String(x.rawargs || ''))), []).filter(x => !said.includes(x.toLowerCase()));
+    if (bad.length) return 'it does more than read: ' + [...new Set(bad)].sort().slice(0, 5).join(', ');
+    for (const inner of mapped(full)) { const no = await refused(inner.replace(/^\s*search\s/i, '')); if (no) return no; }       // what map runs stands in quotes: the parser writes no macro out there
+    return '';
+  };
   const count = async (q, e, l, cap, mt) => { const r = await one(q + ' | head ' + cap + ' | stats count', e, l, mt); return r.length ? parseInt(r[0].count, 10) : 0; };
   const V = window.__V = { phase: 'loading', done: 0, total: 0, saved: 0, parseFail: 0, errs: [], started: Date.now() };
   const macros = new Set((await one('| rest /servicesNS/nobody/' + APP + '/admin/macros count=0 splunk_server=local | search title="aeth_*bots_*" | table title', '0', 'now', 60)).map(m => m.title));
@@ -54,8 +89,8 @@
       const r = rules.shift();
       const doc = { _key: r.rule_id, rule_id: r.rule_id, parse_ok: '1', parse_error: '', bots_hits: -1, local_hits: -1, empty_rows: 0, validated_at: Math.floor(Date.now() / 1000) };
       try {
-        const p = await fetch(base + 'search/parser?output_mode=json&parse_only=t&q=' + encodeURIComponent((r.spl.trim().startsWith('|') ? '' : 'search ') + r.spl), { headers: H });
-        if (!p.ok) { doc.parse_ok = '0'; doc.parse_error = (await p.text()).slice(0, 500); V.parseFail++; }
+        const no = await refused(r.spl);
+        if (no) { doc.parse_ok = '0'; doc.parse_error = no; V.parseFail++; }
         else {
           try { doc.empty_rows = await count(r.spl, '1', '2', 5, 30); } catch (e) { doc.parse_ok = '0'; doc.parse_error = String(e).slice(0, 500); V.parseFail++; }
           if (doc.parse_ok === '1') {
@@ -64,9 +99,9 @@
             if (macros.has(bm)) { try { doc.bots_hits = await count(r.spl.replace('`' + r.macro + '`', '`' + bm + '`'), '0', 'now', 200, 45); } catch (e) { /* BOTS is optional */ } }
           }
         }
-      } catch (e) { V.errs.push(r.rule_id + ': ' + String(e).slice(0, 150)); }
+      } catch (e) { doc.parse_ok = '0'; doc.parse_error = String(e).slice(0, 500); V.parseFail++; V.errs.push(r.rule_id + ': ' + String(e).slice(0, 150)); }
       if (tests[r.rule_id] && doc.parse_ok === '1') {
-        try { const t = await one(tests[r.rule_id].test_spl, '0', 'now', 60); const got = t.length ? (t[0].got || '') : '';
+        try { const no = await refused(tests[r.rule_id].test_spl); if (no) throw new Error(no); const t = await one(tests[r.rule_id].test_spl, '0', 'now', 60); const got = t.length ? (t[0].got || '') : '';
           doc.test_result = got === tests[r.rule_id].expect ? 'pass' : 'fail'; if (doc.test_result === 'fail') { V.testFail = (V.testFail || 0) + 1; doc.parse_error = 'unit test: expected ' + tests[r.rule_id].expect + ' got ' + got; } }
         catch (e) { doc.test_result = 'fail'; doc.parse_error = 'unit test error: ' + String(e).slice(0, 300); V.testFail = (V.testFail || 0) + 1; }
       }

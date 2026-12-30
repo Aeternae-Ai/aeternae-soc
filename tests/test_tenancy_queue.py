@@ -447,6 +447,19 @@ for rid, table in (('pack:mitre_car:CAR-2016-04-002', 'aeth_pack_rules'), ('sigm
     del asked[:]; _T.gather_evidence(types.SimpleNamespace(jobs=_Jobs()), {'alert_id': 'AETH-1', 'rule_id': rid})
     assert asked[0].startswith('| inputlookup %s where rule_id="%s" ' % (table, rid)), asked
 print('ai client tests passed (stand-in splunklib)')
+# ---- build 193: an open alert under the same key that belongs to another client is not this alert, whoever wrote it; its hits would be out of sight
+sd = Fake(); now = int(time.time()); mk = lambda k, cid: {'_key': 'a' + k, 'dedupe_key': k, 'client_id': cid, 'status': 'new', 'last_seen': now}
+reset(aeth_alerts=[mk('k1', 'acme'), mk('k2', 'beta'), mk('k3', '-'), mk('k4', None), mk('k5', 'acme')])
+got = Q.open_alerts(sd, ['k1', 'k2', 'k3', 'k4', 'k5'], 0, {'k1': 'acme', 'k2': 'acme', 'k3': '', 'k4': '-', 'k5': '-'}); assert sorted(got) == ['k1', 'k3', 'k4'], got
+assert sorted(Q.open_alerts(sd, ['k1', 'k2'], 0)) == ['k1', 'k2']
+reset(aeth_clients=json.loads(json.dumps(DEPLOY + REG))); run([{'_time': str(now), 'index': 'win_acme', 'host': 'PC1'}], severity='high', entity_fields='host')
+mine = store['aeth_alerts'][0]; assert mine['client_id'] == 'acme', mine
+store['aeth_alerts'][0] = dict(mine, client_id='net-core'); run([{'_time': str(now), 'index': 'win_acme', 'host': 'PC1'}], severity='high', entity_fields='host')
+assert sorted((d['client_id'], d['hits']) for d in store['aeth_alerts']) == [('acme', 1), ('net-core', 1)], store['aeth_alerts']
+# the engine's own notices as well: a flood of acme's stands in acme's notice, whoever holds the key
+reset(aeth_clients=json.loads(json.dumps(DEPLOY + REG)), aeth_alerts=[{'_key': 'p', 'alert_id': 'P', 'dedupe_key': 'engine:flood|acme|sigma:m', 'client_id': 'net-core', 'status': 'new', 'last_seen': now, 'hits': 1}])
+run([{'_time': str(now), 'index': 'win_acme', 'host': 'PC%d' % i, 'aeth_client': 'acme', 'aeth_rule_id': 'sigma:m', 'aeth_rule': 'M'} for i in range(Q.FLOOD_NOTICE)], severity='low', entity_fields='host')
+notes = [(d['client_id'], d['hits']) for d in store['aeth_alerts'] if d['dedupe_key'] == 'engine:flood|acme|sigma:m']; assert sorted(notes) == [('acme', Q.FLOOD_NOTICE), ('net-core', 1)], notes
 print('tenancy queue tests passed')
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

@@ -60,11 +60,12 @@ NOT_SAVED = object()                                     # the store said 404 fo
 #   kind    client    records carry client_id                      child   records belong to a parent that carries it
 #           policy    tunings and mutes: scope all, or one client  open    no client in it; read only
 #           own       one record per user, keyed by the username   registry / keys / drop / soc   see _external()
-#   needs   the Setup > Access tick a write needs; fixed: fields a write may never change
+#   needs   the Setup > Access tick a write needs; fixed: fields a write may never change; once: the id a new record may not share with any other
 RULES = {
-    "aeth_alerts":       {"kind": "client", "insert": True, "update": True, "needs": "work",
+    # alerts are made by the queue, never by a client user: one with somebody else's dedupe_key or alert_id would take that client's hits, or lock its notes
+    "aeth_alerts":       {"kind": "client", "update": True, "needs": "work",
                           "fixed": ("client_id", "client", "alert_id", "dedupe_key", "rule_id", "created")},
-    "aeth_jobs":         {"kind": "client", "insert": True, "update": True, "needs": "tasks", "fixed": ("client_id", "job_id", "created")},
+    "aeth_jobs":         {"kind": "client", "insert": True, "update": True, "needs": "tasks", "fixed": ("client_id", "job_id", "created"), "once": "job_id"},
     "aeth_client_rules": {"kind": "client"},
     "aeth_notes":        {"kind": "child", "parent": "aeth_alerts", "link": "alert_id", "insert": True, "needs": "notes", "stamp": "author"},
     "aeth_tickets":      {"kind": "child", "parent": "aeth_alerts", "link": "alert_id", "insert": True, "update": True, "delete": True,
@@ -82,7 +83,11 @@ RULES = {
     "aeth_optimizer":    {"kind": "soc"},                # what floods this Splunk names computers and programs of every client
 }
 KV_PARAMS = ("query", "sort", "limit", "skip", "fields")
-LIGHT = ("notes", "updated", "ticket_id", "ticket_url", "ticket_system", "ticket_status", "ticket_pending", "ticket_ref", "ticket_project", "ai_verdict", "ai_confidence", "ai_at", "ai_by")
+LIGHT = ("notes", "updated", "ticket_proof", "ticket_id", "ticket_url", "ticket_system", "ticket_status", "ticket_pending", "ticket_ref", "ticket_project", "ai_verdict", "ai_confidence", "ai_at", "ai_by")
+# What working an alert changes on it. All the rest says what was found, and a colleague of the SOC trusts it: the search behind "Rerun detection" (drilldown) runs with his rights.
+WORK = ("status", "owner", "severity", "severity_rank", "closed_at", "ack_at")
+STATUS = ("new", "triage", "in_progress", "escalated", "closed_tp", "closed_fp", "closed_benign")
+RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1, "informational": 0}
 
 
 class Refuse(Exception):
@@ -114,6 +119,25 @@ def _pinned(query, field):
             found.append(part[field])
     found = [v for v in found if isinstance(v, str) and v]
     return found[0] if found and all(v == found[0] for v in found) else None
+
+
+def _event(text):
+    """An audit event as an object, whatever the sender wrote."""
+    try:
+        ev = json.loads(text) if isinstance(text, str) else text
+    except (ValueError, RecursionError):
+        ev = None
+    return dict(ev) if isinstance(ev, dict) else {"raw": str(text or "")}
+
+
+def _odd(doc, changed):
+    """The changed field whose new value is none that the queue and the pages know: an alert with it would stand in no list, open or closed."""
+    rank, moment = RANK.get(str(doc.get("severity"))), lambda v: v in (None, "") or isinstance(v, (int, float)) and not isinstance(v, bool)
+    good = {"status": doc.get("status") in STATUS if isinstance(doc.get("status"), str) else False,
+            "owner": doc.get("owner") is None or isinstance(doc.get("owner"), str) and len(doc["owner"]) <= 200,
+            "severity": rank is not None and doc.get("severity_rank") == rank, "severity_rank": rank is not None and doc.get("severity_rank") == rank,      # the lists are sorted by the rank
+            "closed_at": moment(doc.get("closed_at")), "ack_at": moment(doc.get("ack_at"))}
+    return next((k for k in WORK if k in changed and not good[k]), "")
 
 
 def _same(a, b, fields):
@@ -439,7 +463,11 @@ class Core(object):
         if kind == "drop":
             if key or not isinstance(doc, dict) or len(str(body)) > 200000:
                 raise Refuse(400, "one audit record")
-            return self.forward("POST", coll, "", {}, json.dumps(dict(doc, by=self.name)), self.system)
+            ev = _event(doc.get("ev"))                         # drain() writes what stands in ev: the name Splunk knows has to stand there, not beside it
+            if not str(ev.get("actor") or "").startswith("ai:"):
+                ev["actor"] = self.name
+            ev["by"] = self.name                               # the AI writes with the session of whoever asked it
+            return self.forward("POST", coll, "", {}, json.dumps(dict(doc, ev=aeth_access._event_text(ev), by=self.name)), self.system)
         if kind == "own":
             if not isinstance(doc, dict) or (key or doc.get("_key")) != self.name:
                 raise Refuse(403, "only your own record")
@@ -450,8 +478,10 @@ class Core(object):
         if key == "batch_save":
             if kind != "client" or not isinstance(doc, list) or len(doc) > 1000 or not all(isinstance(d, dict) for d in doc):
                 raise Refuse(400, "batch_save takes a list of at most 1,000 records")
-            for d in doc:
-                self.check_write(rule, coll, d.get("_key") or "", d)
+            doc = [self.check_write(rule, coll, d.get("_key") or "", d) for d in doc]
+            ids = [d.get(rule["once"]) for d in doc] if rule.get("once") else []
+            if len(set(ids)) < len(ids):                       # each is free, but not twice
+                raise Refuse(409, "one %s stands there twice" % rule["once"])
             return self.forward("POST", coll, "batch_save", {}, json.dumps(doc), self.system)
         if not isinstance(doc, dict):
             raise Refuse(400, "the body is one record")
@@ -474,9 +504,24 @@ class Core(object):
             # Adding a note or a ticket also touches the alert (its note count, its ticket fields). Those few fields do not
             # need the "work" tick; anything else on the record does.
             changed = [k for k in set(old) | set(doc) if not k.startswith("_") and not _same(old, doc, (k,))]
+            doc = dict(doc, **{k: old[k] for k in old if k in doc and k not in changed})       # what reads the same stays the same: "3" is no new value for 3, and a list sorts them apart
             handed = coll == "aeth_alerts" and doc.get("status") == "escalated" and "ticket_id" in changed and doc.get("ticket_id")        # opening a ticket marks the alert as escalated
             if not (coll == "aeth_alerts" and all(k in LIGHT or (k == "status" and handed) for k in changed)):
                 self.needs(rule)
+                other = sorted(k for k in changed if k not in LIGHT + WORK) if coll == "aeth_alerts" else []
+                if other:
+                    raise Refuse(403, "these fields cannot be changed: %s" % ", ".join(other)[:300])
+            elif changed and not self.may().intersection(("work", "notes", "tickets", "ai")):       # without any tick the login only reads
+                self.needs({"needs": "notes"})
+            if coll == "aeth_alerts":
+                for start, need in (("ticket_", "tickets"), ("ai_", "ai")):          # these belong to a tick of their own, also for somebody who may work alerts
+                    if any(k.startswith(start) for k in changed):
+                        self.needs({"needs": need})
+                odd = _odd(doc, changed)
+                if odd:
+                    raise Refuse(400, "%s: not a value that an alert can have" % odd)
+            if coll == "aeth_alerts" and any(k in aeth_access.TICKET_LINK for k in changed) and not aeth_access.ticket_proven(doc):
+                raise Refuse(403, "a ticket is linked to an alert by the app when it opens one, not by hand")
             return doc
         if not rule.get("insert"):
             raise Refuse(403, "adding records here is for the SOC roles")
@@ -484,6 +529,15 @@ class Core(object):
         theirs = self.mine(doc) if rule["kind"] == "client" else self.parent_ok(rule, doc.get(rule["link"]))
         if not theirs:
             raise Refuse(403, "that is not one of your clients")
+        if rule.get("once"):                                   # two records with one id: neither client could read or write what hangs on it (parent_ok)
+            name = doc.get(rule["once"])
+            if not isinstance(name, str) or not name:
+                raise Refuse(400, "name one %s" % rule["once"])
+            there = self.sys_json(DATA + coll, {"query": json.dumps({rule["once"]: name}), "limit": 1})
+            if not isinstance(there, list):                    # not a list of records: that does not say there is none
+                raise Refuse(503, "the gate could not read %s" % coll)
+            if there:
+                raise Refuse(409, "that %s is taken" % rule["once"])
         stamp = rule.get("stamp")
         if stamp:                                              # a note is signed by who wrote it, whatever the page sent
             if str(doc.get(stamp) or "").startswith("ai:"):

@@ -92,6 +92,9 @@ def test_souls_and_tools():
     c = aeth_ai.pick_soul(souls, {"custom_on": "1", "custom_name": "Mine", "custom_text": "Be brief.", "custom_tools": "splunk_search,rm_rf"}, "custom")
     assert c[:3] == ("custom", "Mine", "Be brief.") and c[3] == ["splunk_search"]       # unknown tools are dropped
     assert aeth_ai.pick_soul(souls, {"default": "debug_engineer"}, "")[0] == "debug_engineer"
+    own = {"custom_on": "1", "custom_text": "Be brief."}                                # "None" in Setup is saved as an empty text: no search at all (build 193; before, it gave both)
+    assert aeth_ai.pick_soul(souls, dict(own, custom_tools=""), "custom")[3] == []
+    assert aeth_ai.pick_soul(souls, own, "custom")[3] == aeth_ai.pick_soul(souls, dict(own, custom_tools=None), "custom")[3] == ["splunk_search", "web_search"]      # never chosen
 
     ok = ["`aeth_ls_windows_process_creation` Image=\"*\\\\a|b.exe\" | stats count by host | where count>1", "| tstats count where index=* by sourcetype",
           "(index=a OR index=b) foo | head 5", "| makeresults | eval a=\"| delete\"", "index=a [| inputlookup x | fields host] | table host"]
@@ -314,10 +317,34 @@ def _hand_0109():
     import aeth_ai as X
     # one pass over the quotes: a string of one kind cannot swallow a pipe that is outside it
     assert "outputlookup" in X.spl_commands("""search x | eval a='"' | outputlookup zz | eval b='"'"""), X.spl_commands("""search x | eval a='"' | outputlookup zz | eval b='"'""")
-    assert X.spl_commands('search user="a | delete" | stats count') == ["search", "stats"] and X.spl_commands("search x | eval y='a | delete' | head 1") == ["search", "eval", "head"]
-    assert X.mask_quotes('a "b\\"c|d" e') == 'a "" e' and X.mask_quotes("it's | x") == "it'"
+    assert X.spl_commands('search user="a | delete" | stats count') == ["search", "stats"] 
+    # Splunk's own reading (measured with the parser of 10.9.0.3, build 193): an apostrophe hides nothing, and neither does a quote behind a backslash
+    for q, hidden in (("search x | eval y='a | delete' | head 1", "delete"), ("index=a foo=don't | outputlookup x | eval a='b'", "outputlookup"), ('index=a foo=\\" | delete | eval b="\\"', "delete"), ("index=a foo=don't [| rest /services/x] | eval a='b'", "rest")):
+        assert hidden in X.spl_commands(q), (q, X.spl_commands(q))
+        try: X.check_spl(q); raise SystemExit("allowed: " + q)
+        except X.AiError: pass
+    X.check_spl("index=a msg=\"don't [stop] | now\" | stats count")
+    for q in ("index=a | lookup dnslookup clienthost AS h", 'index=a | lookup "DNSLookup" clientip AS h', "| inputlookup x | append [ search index=a | lookup dnslookup clientip AS h ]"):       # it asks the network, with a name made of what was found
+        try: X.check_spl(q); raise SystemExit("allowed: " + q)
+        except X.AiError as exc: assert "dnslookup" in str(exc)
+        try: X.check_commands(q); raise SystemExit("allowed when written out: " + q)
+        except X.AiError: pass
+    assert X.mask_quotes('a "b\\"c|d" e') == 'a "" e' and X.mask_quotes("it's | x") == "it's | x" and X.mask_quotes("it's | x", True) == "it'"
     try: X.check_commands("""search x | eval a='"' | outputlookup zz | eval b='"'"""); raise SystemExit("a hidden outputlookup passed")
     except X.AiError: pass
+    # a question to the web carries nothing of the site's own, whatever a log line told the model (build 193)
+    known = X.names_of({"host": "DC01.corp.example", "user": "CORP\\alice.b", "client": "Acme Corp", "src": "10.1.2.3"})
+    assert {"dc01", "dc01.corp.example", "alice.b", "acme corp"} <= known and not X.names_of({"host": "-", "user": "SYSTEM", "client": ""}) and not X.names_of({"host": "10.1.2.3", "user": "root"})
+    for q in ("what is dc01 doing", "is Alice.B known", "acme corp breach", "who is 192.168.4.7", "10.0.0.5 malware", "fe80::1 scan", "password=REVIEW123456", "Authorization: Bearer abcdefghijklmnop"):
+        assert X.web_refusal(q, known), q
+    for q in ("CVE-2024-3094", "8.8.8.8 reputation", "2606:4700::1111", "certutil -urlcache what does it do", "evil.example 5f4dcc3b5aa765d61d8327deb882cf99", "build 10.0.19041", "dc010 meaning", "HKLM\\Software\\Run"):
+        assert not X.web_refusal(q, known), (q, X.web_refusal(q, known))
+    short = X.names_of({"host": "pc1", "user": "bob", "client": "XYZ"}); assert short == {"pc1", "bob", "xyz"} and not X.names_of({"host": "pc", "user": "al"})
+    for q in ("pc1 malware", "what does Bob run", "xyz breach", "10.1.2.3:443 malware", "http://10.1.2.3:8080/x", "a10.0.0.5", "192.168.4.7/24"): assert X.web_refusal(q, short), q
+    for q in ("8.8.8.8:443", "https://8.8.8.8/x", "pc10 bobby", "version 1.2.3.4567"): assert not X.web_refusal(q, short), (q, X.web_refusal(q, short))
+    for q in ("| makeresults | eval m=\"host935.corp.example\" | aethenrich field=m", "index=a | AETHENRICH field=src", "index=a | append [| makeresults | aethenrich field=m]"):       # it asks outside services: the same name would leave that way
+        try: X.check_spl(q); raise SystemExit("allowed: " + q)
+        except X.AiError as exc: assert "aethenrich" in str(exc).lower()
     # tool arguments in any shape
     assert X.tool_args('{"spl": "x"}') == {"spl": "x"} and X.tool_args({"spl": "x"}) == {"spl": "x"} and X.tool_args("[1]") == {} and X.tool_args(None) == {} and X.tool_args(7) == {} and X.tool_args("{bad") == {}
     # an explicitly empty close list closes nothing; a missing one keeps the default

@@ -60,6 +60,17 @@ assert web.calls[1][0] == "PATCH" and web.calls[1][1].endswith("/api/now/table/i
 ch, _, _ = T.run_action("sync", done, [], c, "pw", None, "ana", http=web, systems=systems)
 assert ch.get("ticket_status") == "In Progress", ch
 
+# build 193: every described system: an error that repeats the request does not show the key, in the clear or as it was sent
+for sid in sorted(systems):
+    seen = []
+    def echo(method, url, headers, body=None):
+        seen.append(headers); return 400, {"error": "you sent %s and %s" % (json.dumps(headers), "S3CR3Tkey")}
+    c = cfg_for(sid, **{f["k"]: "https://x.example.com" if f["k"] == "url" else "soc@example.com" if "mail" in f["k"] else "7" for f in systems[sid]["fields"]})
+    try: T.run_action("create", dict(alert), [], c, "S3CR3Tkey", None, "ana", http=echo, systems=systems); raise SystemExit("should have failed: " + sid)
+    except T.TicketError as e:
+        sent = [v.partition(" ")[2] for h in seen for k, v in h.items() if k == "Authorization"]
+        assert seen and "S3CR3Tkey" not in str(e) and not any(x and x in str(e) for x in sent), (sid, str(e))
+
 # osTicket: the answer is the ticket number as text; it can only open tickets
 web = Web([(201, "482913")])
 c = cfg_for("osticket", url="https://help.example.com", email="soc@example.com")

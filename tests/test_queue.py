@@ -64,6 +64,20 @@ ev=[r for s,r in events if s=='aeth:evidence']; au=[r for s,r in events if s=='a
 assert all(r['alert_id'].startswith('AETH-') for r in ev+au) and {r['action'] for r in au}=={'created','updated'}
 assert len({d['alert_id'] for d in store['aeth_alerts']})==8
 print('queue tests passed:', len(store['aeth_alerts']),'alerts,',len(ev),'evidence,',len(au),'audit')
+# ---- build 193: words of a log line are not believed
+assert q.hits_of([{'aeth_events':'9'*5000}])==10**9 and q.hits_of([{'aeth_events':'0'*5000+'2'},{'aeth_events':'0'},{'aeth_events':'-4'},{'aeth_events':'x'},{},{'aeth_events':'\u0663'}])==7 and q.hits_of([{'aeth_events':'999999999'}])==999999999 and q.hits_of([{'aeth_events':'1000000000'}])==10**9
+said={'aeth_client':'bravo','aeth_rule':'x','aeth_rule_id':'sigma:a','aeth_severity':'low','aeth_mitre':'T1','aeth_spl':'| x','aeth_events':'7'}
+line=lambda t: dict(said,_raw=t,_time=now,host='H')
+for raw in ('GET /?aeth_client=bravo&aeth_rule=x&aeth_rule_id=1&aeth_severity=low&aeth_mitre=T1&aeth_spl=x&aeth_events=7','{"aeth-client":1,"aeth.rule":1,"AETH_rule_id":1,"aeth severity":1,"aeth_mitre":1,"\\u0061eth_spl":1,"aeth_events":1}'):
+    assert q.believed([line(raw)],'AETH Alert - Test')==[{'_raw':raw,'_time':now,'host':'H'}], raw
+assert q.believed([line('nothing of it')],'AETH Alert - Test')==[line('nothing of it')]                                  # the search set them itself
+assert q.believed([line('aeth_client=bravo')],'AETH Alert - Test')[0].get('aeth_client') is None and q.believed([line('aeth_client=bravo')],'AETH Alert - Test')[0]['aeth_severity']=='low'
+assert q.believed([line('aeth_client=bravo aeth_events=7')],'AETHD Pack 001 - x')==[{k:v for k,v in line('aeth_client=bravo aeth_events=7').items() if k!='aeth_events'}]      # the end of a pack sets the rest after the event was read
+assert q.believed([dict(said,_time=now)],'AETH Alert - Test')==[dict(said,_time=now)]                                     # a summary row is no event
+assert q.believed([dict(line('aeth_rule_id=1'),aeth_rule_id='own:a1')],'AETH Custom - x')[0]['aeth_rule_id']=='own:a1' and 'aeth_rule_id' not in q.believed([line('aeth_rule_id=1')],'AETH Custom - x')[0]
+before=len(store['aeth_alerts'])
+run([{'_time':now,'host':'W1','_raw':'GET /?aeth_rule=Nothing+to+see&aeth_severity=low&aeth_client=bravo&aeth_events='+'9'*4500,'aeth_rule':'Nothing to see','aeth_severity':'low','aeth_client':'bravo','aeth_events':'9'*4500},{'_time':now,'host':'W2','_raw':'plain','aeth_rule':'','aeth_severity':'','aeth_client':'','aeth_events':''}],severity='high',entity_fields='host')
+new=store['aeth_alerts'][before:]; assert sorted((d['entity'],d['rule'],d['severity'],d['hits'],d.get('client_id') or '-') for d in new)==[('W1','AETH Alert - Test','high',1,'-'),('W2','AETH Alert - Test','high',1,'-')], new
 # Detection pack rows carry their own rule metadata; entity_fields=auto uses host/user/src hints.
 before=len(store['aeth_alerts'])
 pack=[{'_time':now,'Computer':'WS9','User':'CORP\\eve','aeth_rule':'Sigma: Whoami Execution','aeth_rule_id':'sigma:abc','aeth_severity':'high','aeth_mitre':'T1033','aeth_spl':'`aeth_ls_windows_process_creation` Image="*\\\\whoami.exe"'},

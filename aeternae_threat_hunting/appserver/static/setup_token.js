@@ -45,6 +45,8 @@ window.aethEntries = function (r, what, good) {
   return window.aethBody(r, what, function (j) { return !!j && Array.isArray(j.entry) && (j.entry.length > 0 ? j.entry.every(there) : !(Array.isArray(j.messages) && j.messages.some(function (m) { return m && /ERROR|FATAL/i.test(m.type); }))); });
 };
 // The same for the password store: an entry that does not say whose key it is would be taken for "no key saved".
+// Setup asks whose keys are there and nothing else. Without the two f= Splunk's answer to an admin carries every key in clear text into the browser.
+window.aethNamesOnly = '?count=0&f=username&f=realm&search=';
 window.aethKeys = function (r, what) { return window.aethEntries(r, what, function (e) { return typeof e.content.username === 'string' && !!e.content.username; }); };
 /* The answer to a search. Splunk's own words when it failed: an answer with an error and no row is a failed search, not "nothing found". */
 window.aethResults = function (r) {
@@ -162,7 +164,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function say(t, cls) { status.className = 'aeth-status' + (cls ? ' ' + cls : ''); status.textContent = t; }
   function nameOf(user) { var i = box.querySelector('input[data-provider="' + String(user).replace(/[^a-z0-9_]/gi, '') + '"]'); return (i && i.getAttribute('data-name')) || String(user); }
   function refresh() {
-    window.aethReadAgain(function () { return call('GET', base + '?count=0&search=' + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethKeys(r); }); }, 'the credential store', say, [], undefined, { line: status, go: refresh, fill: function (j) {
+    window.aethReadAgain(function () { return call('GET', base + window.aethNamesOnly + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethKeys(r); }); }, 'the credential store', say, [], undefined, { line: status, go: refresh, fill: function (j) {
       var have = j.entry.map(function (e) { return nameOf(e.content.username); });
       say(have.length ? 'Keys saved for ' + have.join(', ') + '.' : 'No keys saved yet.', have.length ? 'ok' : '');
     } }).catch(function (e) { say('Could not read the credential store (' + e.message + '), so this page cannot say which keys are saved.' + (e.status === 401 || e.status === 403 ? ' ' + window.aethRefused(true) : '') + ' Press Read again to look once more.', 'err'); });
@@ -401,7 +403,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     window.aethReadAgain(function () {
       if (mine !== turn) return new Promise(function () { });
       var settings = window.aethReadSettings(['aeth-ticket-save'], 'aeth-ticket-status', 'ticketing');
-      return Promise.all([call('GET', KV + '/ticketing'), call('GET', PW + '?count=0&search=' + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethKeys(r, 'the password store'); })])
+      return Promise.all([call('GET', KV + '/ticketing'), call('GET', PW + window.aethNamesOnly + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethKeys(r, 'the password store'); })])
         .then(function (res) { return mine !== turn ? null : settings(res[0]).then(function (cfg) { return [cfg, res[1]]; }); });        // null: the later one opens the form, not this one
     }, 'the ticketing settings', tell, whole, undefined, { line: status, go: refresh, saves: ['aeth-ticket-save'], fill: function (res) {
         var cfg = res[0] || {}, have = res[1].entry.map(function (e) { return e.content.username; });
@@ -623,7 +625,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function refresh() {
     return window.aethReadAgain(function () {
       var settings = window.aethReadSettings(['aeth-ai-save'], 'aeth-ai-status', 'AI');
-      return Promise.all([call('GET', KV + '/ai'), call('GET', PW + '?count=0&search=' + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethKeys(r, 'the password store'); })])
+      return Promise.all([call('GET', KV + '/ai'), call('GET', PW + window.aethNamesOnly + encodeURIComponent('realm=' + REALM)).then(function (r) { return window.aethKeys(r, 'the password store'); })])
         .then(function (res) { return settings(res[0]).then(function (c) { return [c, res[1]]; }); });
     }, 'the AI settings', say, fields.concat([model, pick, baseIn, wModel, wPick]), undefined, { line: status, go: refresh, saves: ['aeth-ai-save'], fill: function (res) {
         window.aethPlain(res[0], fields, /^(model|base)_|^work_model$/);
@@ -1508,7 +1510,10 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   function mapWrites(content, pairs) {
     var out = {}, plain = pairs.filter(function (p) { return !content['EVAL-' + p.from]; });
     if (plain.length) out['FIELDALIAS-aeth_auto'] = aliasLine(content['FIELDALIAS-aeth_auto'] || '', plain);
-    pairs.forEach(function (p) { if (content['EVAL-' + p.from]) out['EVAL-' + p.to] = content['EVAL-' + p.from]; });
+    pairs.forEach(function (p) {          // what the field has already comes first: what stands in the event, or what an expression of its own gives
+      var src = content['EVAL-' + p.from], own = content['EVAL-' + p.to]; if (!src || (own && own.indexOf(src) >= 0)) return;
+      out['EVAL-' + p.to] = 'coalesce(' + (own ? '(' + own + ')' : /^[A-Za-z_][A-Za-z0-9_]*$/.test(p.to) ? p.to : "'" + p.to.replace(/'/g, '') + "'") + ', ' + src + ')';
+    });
     return out;
   }
   // ---- wizard helpers: what format is this event, and which fields does it carry ----
@@ -2608,7 +2613,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
         var doc = { list: JSON.stringify(list.slice(-200)) };
         return call('POST', KV + '/ingest', JSON.stringify(doc)).then(function (r) { if (r.status === 404) { doc._key = 'ingest'; return call('POST', KV, JSON.stringify(doc)); } return r; })
           .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); });
-      }).catch(function (e) { unlisted = e.message; }); }).then(function () { say2('Saved for this Splunk: ' + st + ' now feeds ' + row.source + (cur.live ? '' : ' as soon as the data arrives and the scan above finds it') + '. Undo: switch the source off above, or remove the FIELDALIAS-aeth_auto line for this sourcetype.' + (unlisted ? ' Only its entry in the history of data sources was not written (' + unlisted + ').' : ''), unlisted ? 'err' : 'ok'); forgetSamples(); return scan(); })
+      }).catch(function (e) { unlisted = e.message; }); }).then(function () { say2((cur.live ? 'Saved for this Splunk: ' + st + ' now feeds ' + row.source + '. Undo: switch the source off above and take' : 'Saved: how ' + st + ' is read. When the data arrives, press Scan again; if ' + row.source + ' does not find it by itself, choose it here under "Data that is already arriving" and press Apply once more. Undo: take') + ' FIELDALIAS-aeth_auto, and any EVAL-\u2026 added with it, out of the stanza of this sourcetype in local/props.conf.' + (unlisted ? ' Only its entry in the history of data sources was not written (' + unlisted + ').' : ''), unlisted ? 'err' : 'ok'); forgetSamples(); return scan(); })
         .catch(function (e) { say2('Not finished: ' + e.message + '. ' + (did.length ? 'Already saved: ' + did.join(' and ') + '.' : 'Nothing was saved.') + ' Press Apply to try again.', 'err'); apply.disabled = false; });
     });
   })();
@@ -3392,7 +3397,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     if (doc['default'] === 'custom' && doc.custom_on !== '1') { say('Tick "Add a profile of my own" and paste its text to make it the default.', 'err'); return; }
     say('Saving…', '');
     call('POST', KV + '/soul', JSON.stringify(doc)).then(function (r) { if (r.status === 404) { doc._key = 'soul'; return call('POST', KV, JSON.stringify(doc)); } return r; })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); say('Saved. Reopen the AI box to see the change.', 'ok'); })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); say('Saved. It holds from the next question on. Load the page again to see the profile in the list of the AI box.', 'ok'); })
       .catch(function (e) { say('Could not save (' + e.message + '). You need the admin role.', 'err'); });
   });
 });

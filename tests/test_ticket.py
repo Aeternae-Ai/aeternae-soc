@@ -69,6 +69,16 @@ assert calls[-1][2]['Authorization'] == 'Bearer pat' and calls[-1][3]['fields'][
 for c, secret, http in ((dict(cfg, jira_url=''), 'S3CR3T', fake), (cfg, '', fake), (cfg, 'S3CR3T', lambda *a, **k: (400, {'errors': {'project': 'bad'}}))):
     try: T.run_action('create', alert, notes, c, secret, st, 'ana', http=http); raise SystemExit('should have failed')
     except T.TicketError as e: assert 'S3CR3T' not in str(e)
+# build 193: an error that repeats the request does not show the key, in the clear or as it travelled; and a ticket this app opened carries the proof the gate asks for
+import base64
+for c, shown in ((cfg, base64.b64encode(b'a@example.test:S3CR3T').decode()), (dict(cfg, jira_auth='bearer'), 'S3CR3T')):
+    for said in ({'errors': {'project': 'bad header Authorization: %s for S3CR3T' % shown}}, 'you sent %s and S3CR3T' % shown):
+        try: T.run_action('create', alert, notes, c, 'S3CR3T', st, 'ana', http=lambda *a, **k: (400, said)); raise SystemExit('should have failed')
+        except T.TicketError as e: assert 'S3CR3T' not in str(e) and shown not in str(e) and '[hidden]' in str(e), str(e)
+was = T.aeth_access._server_secret; T.aeth_access._server_secret = lambda: b'of this server'
+linked = dict(alert, client_id='acme', **T.run_action('create', dict(alert, client_id='acme'), notes, cfg, 'tok', st, 'ana', http=fake)[0])
+assert T.aeth_access.ticket_proven(linked) and not T.aeth_access.ticket_proven(dict(linked, ticket_id='SOC-1')) and not T.aeth_access.ticket_proven(dict(linked, client_id='beta')) and not T.aeth_access.ticket_proven(dict(linked, ticket_proof=''))
+T.aeth_access._server_secret = lambda: b''; assert T.aeth_access.ticket_proof(linked) == '' and not T.aeth_access.ticket_proven(dict(linked, ticket_proof='')); T.aeth_access._server_secret = was
 try: T.http_json('GET', 'file:///etc/passwd', {}); raise SystemExit('scheme check missing')
 except T.TicketError: pass
 
@@ -272,6 +282,18 @@ for junk in ({}, None, {'messages': [{'type': 'ERROR', 'text': 'x'}]}, {'entry':
     st = _Store({'_key': 'T-1', 'comments': '[1]'}); st.junk = {'T-1': junk}
     try: T.KvStore(st).get('T-1'); raise SystemExit('a local ticket that could not be read was taken for an empty one')
     except ValueError: pass
+# a login that may open tickets and not add notes (build 193): the ticket is open and linked, no note, no error; the gate would refuse the note after the ticket was made
+def _local(may, action='create', text='', cols=None):
+    cols = cols or {'aeth_alerts': _Store({'_key': 'a1', 'alert_id': 'A-1', 'rule': 'r', 'client_id': 'acme', 'notes': 2}), 'aeth_notes': _Store(), 'aeth_settings': _Store({'_key': 'ticketing', 'provider': 'local'}), 'aeth_tickets': _Store(), 'aeth_clients': _Store()}
+    Y = T.aeth_access; keep = (Y.kv, Y.caller_scope, Y.external_may, Y.audit)
+    Y.kv, Y.caller_scope, Y.external_may, Y.audit = (lambda service, who=None: {k: types.SimpleNamespace(data=v) for k, v in cols.items()}), (lambda service: {'known': True, 'all': False, 'ids': {'acme'}}), (lambda service, what, sc=None: what in may), (lambda *a, **k: None)
+    cmd = _built['AethTicket'](); cmd.action, cmd.alert_id, cmd.text, cmd.service = action, 'A-1', text, types.SimpleNamespace(jobs=None); cmd._metadata = types.SimpleNamespace(searchinfo=types.SimpleNamespace(username='ana'))
+    cmd.logger = types.SimpleNamespace(error=lambda *a: None, warning=lambda *a: None)
+    try: return list(cmd.generate())[0], cols
+    finally: Y.kv, Y.caller_scope, Y.external_may, Y.audit = keep
+row, cols = _local(('tickets',)); al = cols['aeth_alerts'].rows['a1']; assert row['ok'] == '1' and al['ticket_id'].startswith('TKT-') and al['notes'] == 2 and not cols['aeth_notes'].rows, (row, al)
+row, cols = _local(('tickets',), 'comment', 'seen', cols); assert row['ok'] == '1' and not cols['aeth_notes'].rows, row
+row, cols = _local(('tickets', 'notes')); assert row['ok'] == '1' and cols['aeth_alerts'].rows['a1']['notes'] == 3 and len(cols['aeth_notes'].rows) == 1, row
 print('ticket command, scope not read: passed')
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

@@ -21,8 +21,9 @@ Install. Nothing restarts and the app is not rebuilt. What happens:
 2. Every detection is tried on this Splunk: it must parse, it must find nothing in a second of 1970 (no data), and it
    may find at most 10 results in the last 24 hours. What fails, or takes too long, is parked with the reason (click "N parked").
    A Splunk that is busy or does not answer stops the install instead, and nothing is changed. An installed version is taken out only after all were tried.
-3. A search that deletes, writes, sends or runs anything is refused: `delete`, `outputlookup`, `outputcsv`, `collect`,
-   `sendemail`, `sendalert`, `script`, `run`, `dbxquery`, `rest`, `map`, `loadjob` and their relatives.
+3. A search may use the commands that read, and no others (since build 193; list below). Before it is tried, Splunk's own parser writes out every macro and
+   every saved search in it, and what comes out is held against the list as well. So a command that deletes, writes, sends or starts something does not get in
+   by another name, and neither does a command of this app or of an add-on. `dnslookup` is refused too: it asks the network.
 4. The detections go into the KV collection `aeth_pack_rules`, the pack into `aeth_packs`.
 5. The live ones are grouped by log source, 15 to a search, into hourly scheduled searches named
    `AETHP <pack id> <nn> - <source>` (`(own searches)` for detections that bring their whole search). They use the alert action the shipped detections use (`aeth_queue`), so the
@@ -77,6 +78,18 @@ than a handful, want them versioned, or want to hand them to someone else.
 | `detections[].severity` | `critical`, `high`, `medium` or `low`. |
 | `detections[].mitre` | technique ids, a list or comma separated. Optional. |
 
+**The commands a search of a pack may use:**
+
+```text
+search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex
+spath top rare lookup inputlookup tstats mstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv
+fillnull filldown convert iplocation makeresults join append appendcols appendpipe union foreach addtotals
+addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format return cluster
+rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict
+anomalies anomalousvalue anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge
+geostats timewrap selfjoin set diff fromjson tojson
+```
+
 **Making packs on the build machine** (`pipeline/`):
 
 ```
@@ -87,7 +100,8 @@ python3 -m aeth_pipeline pack check *.aethpack.json
 ```
 
 `pack sigma` runs any folder of Sigma rules through the converter the shipped catalogue went through and leaves out
-rules the app already ships (same Sigma id). `pack check` makes the checks of step 1 and 3 above offline.
+rules the app already ships (same Sigma id). `pack check` makes the checks of step 1 and 3 above offline, but for what a macro or a saved search holds: that only
+Splunk can say, and Setup asks it.
 
 **Packs in the `packs/` folder of the source** (made 22 December 2026; each keeps its own licence):
 

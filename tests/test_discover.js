@@ -73,8 +73,12 @@ console.log('discovery tests passed');
 
 // ---- field normalisation helpers ----
 const api2 = new Function(body + '; return { fieldGaps: fieldGaps, guessKnown: guessKnown, fitsSource: fitsSource, aliasLine: aliasLine, mapWrites: mapWrites };')();
-assert.deepStrictEqual(api2.mapWrites({ 'EVAL-User': 'if(a,b,c)', 'FIELDALIAS-aeth_auto': 'x ASNEW y' }, [{ from: 'User', to: 'user' }, { from: 'exe', to: 'Image' }]), { 'FIELDALIAS-aeth_auto': 'exe ASNEW Image x ASNEW y', 'EVAL-user': 'if(a,b,c)' });      // an alias on a field that is worked out does nothing
-assert.deepStrictEqual(api2.mapWrites({ 'EVAL-User': 'x' }, [{ from: 'User', to: 'user' }]), { 'EVAL-user': 'x' }); assert.deepStrictEqual(api2.mapWrites({}, [{ from: 'a', to: 'b' }]), { 'FIELDALIAS-aeth_auto': 'a ASNEW b' });
+assert.deepStrictEqual(api2.mapWrites({ 'EVAL-User': 'if(a,b,c)', 'FIELDALIAS-aeth_auto': 'x ASNEW y' }, [{ from: 'User', to: 'user' }, { from: 'exe', to: 'Image' }]), { 'FIELDALIAS-aeth_auto': 'exe ASNEW Image x ASNEW y', 'EVAL-user': 'coalesce(user, if(a,b,c))' });      // an alias on a field that is worked out does nothing
+assert.deepStrictEqual(api2.mapWrites({ 'EVAL-User': 'x' }, [{ from: 'User', to: 'user' }]), { 'EVAL-user': 'coalesce(user, x)' }); assert.deepStrictEqual(api2.mapWrites({}, [{ from: 'a', to: 'b' }]), { 'FIELDALIAS-aeth_auto': 'a ASNEW b' });
+// what the field had already is never taken away (build 193): neither an expression of its own nor what stands in the event; and a second press adds nothing
+assert.deepStrictEqual(api2.mapWrites({ 'EVAL-User': 'x', 'EVAL-user': 'lower(who)' }, [{ from: 'User', to: 'user' }]), { 'EVAL-user': 'coalesce((lower(who)), x)' });
+assert.deepStrictEqual(api2.mapWrites({ 'EVAL-User': 'x', 'EVAL-user': 'coalesce((lower(who)), x)' }, [{ from: 'User', to: 'user' }]), {});
+assert.deepStrictEqual(api2.mapWrites({ 'EVAL-User': 'x' }, [{ from: 'User', to: 'actor.id' }]), { 'EVAL-actor.id': "coalesce('actor.id', x)" });
 const needed = [{ field: 'CommandLine', rules: 900 }, { field: 'Image', rules: 800 }, { field: 'ParentImage', rules: 500 }, { field: 'Hashes', rules: 30 }];
 const synonyms = { CommandLine: ['process', 'cmdline'], Image: ['process_path'], ParentImage: ['parent_process_path'] };
 // an EDR normalised to CIM names: nothing matches directly, three fields have a stand-in, one is simply absent
@@ -1262,6 +1266,9 @@ console.log('several-clients tests passed');
   assert.ok(used >= 7, 'fewer pages read the audit trail: ' + used);
   const tri = fs.readFileSync(path.join(app, 'appserver', 'static', 'aeth_triage.js'), 'utf8');
   assert.ok(!/searchUrl\('index=aeth_audit/.test(tri));
+  // build 193: an address with a backslash at its end does not open the quotes of the search behind "Enrich IP"
+  const link = /searchUrl\(('\| makeresults \| eval ip="'[^\n]*?`')\)/.exec(tri); assert.ok(link, 'the link Enrich IP is gone');
+  for (const [ip, out] of [['203.0.113.9', '203.0.113.9'], ['a\\', 'a'], ['a" | delete', 'a | delete'], [['x', 'y'], 'x,y']]) assert.strictEqual(new Function('a', 'return ' + link[1])({ src: ip }), '| makeresults | eval ip="' + out + '" | `aeth_enrich_ip(ip)`');
   console.log('audit index macro check passed');
 }
 
@@ -1431,7 +1438,11 @@ console.log('several-clients tests passed');
   assert.ok(/only look/.test(one(d => { d.search = 'x=1 | map search="| delete"'; })));
   assert.ok(/only look/.test(one(d => { d.search = 'x=1 |sendalert foo'; })));
   ['run', 'runshellscript', 'RunShellScript'].forEach(w => assert.ok(/only look/.test(one(d => { d.search = 'x=1 | ' + w + ' y'; })), w));
-  ['running', 'runshellscripts'].forEach(w => assert.strictEqual(one(d => { d.search = 'x=1 | ' + w + ' y'; }), '', w));      // only the whole word is a command
+  // build 193: only the commands that read (the same cases as in test_packs.py)
+  for (const [w, q] of [['aethai', 'x=1 | aethai action=apply do=job'], ['running', 'x=1 | running y'], ['aethbackup', 'x=1 [| aethbackup action=purge days=90]'], ['dump', "x=don't | dump basename=x | eval a='b'"], ['dnslookup', 'x=1 | lookup "dnslookup" clienthost AS y'], ['aethq', 'x=1 ```"``` | aethq ```"```']])
+    assert.strictEqual(one(d => { d.search = q; }), 'the search must only look: ' + w + ' is not one of the commands that a pack may use', q);
+  for (const q of ['x="a | remove me" | where like(y,"%[z]%") | regex b="^[a-z]+$" | eval a="|x"', 'x=1 | Stats count by y | WHERE count>1', 'x=1 `aeth_client` | `some_macro("a")` | stats count', 'x=1 | append [ inputlookup z | head 1 ] | foreach a* [ eval b=1 ]', 'x=1 ```a note | with a pipe, and "``` | stats count ```"```', 'x=\\| other'])
+    assert.strictEqual(one(d => { d.search = q; }), '', q);
   assert.ok(/unpaired/.test(one(d => { d.search = 'x=1 ] [search index=_audit'; })));
   assert.ok(/unpaired/.test(one(d => { d.search = 'x="1'; })));
   assert.ok(/severity/.test(one(d => { d.severity = 'urgent'; })));
@@ -1785,6 +1796,7 @@ console.log('several-clients tests passed');
       if (/\/saved\/searches\?/.test(u) && method === 'GET') return { entry: /AETHD/.test(u) && w.here ? [{ name: 'AETHD Pack 001 - x', content: { search: 'index=main' } }] : [] };
       if (/apps\/local\/aeternae/.test(u)) return { entry: [{ content: { version: full.version, build: full.build } }] };
       if (/server\/info/.test(u)) return { entry: [{ content: { version: '9.0.0' } }] };
+      if (/search\/parser/.test(u)) { const q = (/[?&]?q=(.*?)(?:&parse_only.*)?$/.exec(b || u) || [])[1] || ''; return { commands: q.split('|').map(x => x.trim()).filter(Boolean).map(x => ({ command: x.split(' ')[0], rawargs: x.split(' ').slice(1).join(' ') })) }; }       // every search here is plain: no pipe inside quotes
       if (/apps\/local\/Splunk_/.test(u) || /aeth_settings/.test(u) && method === 'GET') return { __http: 404 };
       return {};
     };

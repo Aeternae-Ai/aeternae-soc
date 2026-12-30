@@ -354,6 +354,23 @@ def _server_secret():
     return b""
 
 
+TICKET_LINK = ("ticket_id", "ticket_url", "ticket_system", "ticket_ref", "ticket_project")      # which ticket an alert has
+
+
+def ticket_proof(alert):
+    """What only a script on this server can write beside an alert's ticket: that this app opened this ticket for this alert of this client.
+    The gate asks for it (check_write): the site's ticket account can reach other tickets too, and an alert that a client login had pointed at
+    one of them by hand would comment on it and close it. "" when the server's secret cannot be read."""
+    secret = _server_secret()
+    said = json.dumps([str(alert.get(k) or "") for k in ("alert_id", "client_id") + TICKET_LINK])
+    return hmac.new(secret, b"aeternae-soc ticket link v1 " + said.encode("ascii"), hashlib.sha256).hexdigest() if secret else ""
+
+
+def ticket_proven(alert):
+    want = ticket_proof(alert)
+    return bool(want) and hmac.compare_digest(want.encode("ascii"), str(alert.get("ticket_proof") or "").encode("utf-8"))
+
+
 def _subkeys(secret):
     return (hmac.new(secret, b"aeternae-soc sealed keys v1 enc", hashlib.sha256).digest(),
             hmac.new(secret, b"aeternae-soc sealed keys v1 mac", hashlib.sha256).digest())
@@ -586,15 +603,17 @@ def _event_text(event):
     except Exception:
         text = json.dumps({"action": "audit_error", "note": "the event could not be written as JSON"})
     if len(text) > OUTBOX_MAX:
-        # Escaping can make the JSON much longer than the raw prefix.
+        # Escaping can make the JSON much longer than the raw prefix. Who it was stays readable: the gate writes that name.
+        head = {k: str(event[k])[:256] for k in ("actor", "by") if event.get(k)} if isinstance(event, dict) else {}
+        cut = lambda n: json.dumps(dict(head, truncated=True, raw=text[:n]))
         low, high = 0, OUTBOX_MAX - 200
         while low < high:
             mid = (low + high + 1) // 2
-            if len(json.dumps({"truncated": True, "raw": text[:mid]})) <= OUTBOX_MAX:
+            if len(cut(mid)) <= OUTBOX_MAX:
                 low = mid
             else:
                 high = mid - 1
-        text = json.dumps({"truncated": True, "raw": text[:low]})
+        text = cut(low)
     return text
 
 

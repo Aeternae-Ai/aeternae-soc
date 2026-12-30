@@ -419,6 +419,10 @@ assert '[aeth_audit_outbox]' in conf('default/collections.conf')
 assert re.search(r'\[collections/aeth_audit_outbox\]\naccess = read : \[ admin, sc_admin \], write : \[ admin, sc_admin, power \]', conf('metadata/default.meta'))
 assert re.search(r"\[AETH Audit - Move analysts' audit events\][^\[]*search = \| aethai action=drain\n[^\[]*cron_schedule = \*/5 \* \* \* \*", conf('default/savedsearches.conf'))
 assert "KV + 'aeth_audit_outbox'" in js
+# an event that is too long for the outbox still says who it was (build 193)
+_long = X._event_text({'action': 'x', 'actor': 'zoe', 'by': 'zoe', 'note': '\u20ac"' * X.OUTBOX_MAX}); _d = json.loads(_long)
+assert len(_long) <= X.OUTBOX_MAX and _d['truncated'] is True and (_d['actor'], _d['by']) == ('zoe', 'zoe') and _d['raw'], _long[:200]
+assert set(json.loads(X._event_text('y' * (X.OUTBOX_MAX + 9)))) == {'truncated', 'raw'} and len(json.loads(X._event_text({'actor': 'n' * 9999, 'x': 'y' * X.OUTBOX_MAX}))['actor']) == 256
 print('access tests passed (scope, sealed keys, outbox, aethai)')
 
 # 0.10.7: fixes from the bug hunt
@@ -440,15 +444,35 @@ assert _t('NOT index=acme_win') == 'search index IN ("acme_*") (NOT index=acme_w
 assert _t('* | eval index="acme_win" | stats count') == 'search index IN ("acme_*") (*) | eval index="acme_win" | stats count'
 assert _t('user="a|b" (x OR y) | head 5', ('acme_win', 'acme_fw')) == 'search index IN ("acme_win", "acme_fw") (user="a|b" (x OR y)) | head 5'
 assert _t('| inputlookup aeth_detections | head 3') == '| inputlookup aeth_detections | head 3'
+# the worker's rights reach lookups that are nobody's business (build 193): a client's task reads the public ones only
+for _bad in ('| inputlookup aeth_client_map', '| inputlookup append=t aeth_client_map.csv', 'x | lookup aeth_client_index index OUTPUT client_id', 'x | lookup local=true some_other k', '| inputlookup "aeth_client_map"', '| makeresults | eval a=lookup("aeth_client_map.csv", b, c)', '| inputlookup'):
+    assert _t(_bad) is None, _bad
+for _name in A.TASK_LOOKUPS:              # the name may stand in quotes
+    assert _t('| inputlookup "%s" | head 1' % _name) == '| inputlookup "%s" | head 1' % _name and _t('x | lookup local=t "%s" a OUTPUT b' % _name), _name
+assert _t('x | lookup aeth_asn cidr AS src OUTPUT asn | lookup local=t aeth_asn_name asn | eval a="| lookup b"') and _t('| inputlookup aeth_sources where macro="lookup x"')
+assert A.task_search('EventCode=1 | head 2', 'search EventCode=1 | head 2', [], '(index="shared" host="acme-*")') == 'search ((index="shared" host="acme-*")) (EventCode=1) | head 2'
+class _Recs(dict):
+    def __getitem__(s, k): return types.SimpleNamespace(data=types.SimpleNamespace(query_by_id=lambda key: s.get(key)))
+_scope = lambda **rec: {k: v for k, v in cmd(session(['admin'], clients=CLIENTS))._task_scope(_Recs(acme=rec), {'client_id': 'acme'}).items() if k != 'client_id'}
+assert _scope(indexes='acme_win, acme_fw', macro_def='(index="acme_win" OR index="acme_fw")')['indexes'] == ['acme_win', 'acme_fw']
+assert _scope(indexes='acme_win, acme_fw') == {'indexes': [], 'where': ''}, 'another client may have a part of an index that this one names whole: only the macro Setup wrote says so'
+assert _scope(indexes='acme_win', evidence_index='acme_aeth', macro_def='(index="acme_win")') == {'indexes': ['acme_win', 'acme_aeth'], 'where': '((index="acme_win") OR index="acme_aeth")'}
+assert _scope(indexes='shared', hosts='acme-*', macro_def='(index="shared" host="acme-*")', evidence_index='aeth_audit') == {'indexes': ['shared'], 'where': '(index="shared" host="acme-*")'}, 'the common evidence index holds everybody'
+for _rec in ({'hosts': 'acme-*'}, {'sourcetypes': 'x'}, {'servers': 's1'}, {'indexes': 'acme_*'}, {'hosts': 'a', 'macro_def': '(index="shared") | delete'}, {'hosts': 'a', 'macro_def': '`x`', 'evidence_index': 'acme_aeth'}):
+    assert _scope(**dict({'indexes': 'shared'}, **_rec)) == {'indexes': [], 'where': ''}, (_rec, 'told apart by its macro alone, and that is not there')
 for _bad in ('x) OR (index=other', 'x ( y', 'user="abc', 'x [search index=main | fields host]', 'x | append [search index=main]', '`aeth_ls_windows`', '| tstats count where index=main by host', 'x | tstats append=t count where index=main',
              '| metadata type=hosts index=main', 'x | join host [search index=main]', '| savedsearch "anything"', 'x | multisearch', '| from datamodel:x'):
     assert _t(_bad) is None, _bad
 assert _t('EventCode=1', ()) is None and _t('EventCode=1', ('*',)) is None and _t('EventCode=1', ('bad"name',)) is None, 'no index, a bare * or a broken name is not a client index'
 assert _t('x', expanded='search x [search index=main]') is None, 'a subsearch that only shows after expansion'
+# an apostrophe holds nothing back: Splunk ends the search command at the pipe and runs the brackets behind it (measured on 10.9.0.3, build 193)
+for _bad in ("foo=don't) OR (index=other) | table 'b", "foo=don't) OR (index=other) | eval a='b | eval c='d'", "foo=don't [search index=other | fields host] | eval a='b'", 'foo=\\") OR (index=other) | eval a="\\"'):
+    assert _t(_bad) is None, _bad
+assert _t("foo=don't | head 1") == 'search index IN ("acme_*") (foo=don\'t) | head 1'
 assert A.split_pipe('a "b|c" (d | e') if False else True
 _w = cmd(session(['admin'], clients=CLIENTS))
 assert _w._task_scope(_w.service.kvstore, {'client_id': ''}) is None and _w._task_scope(_w.service.kvstore, {'client_id': '-'}) is None
-_sc = _w._task_scope(_w.service.kvstore, {'client_id': 'no-such-client'}); assert _sc == {'client_id': 'no-such-client', 'indexes': []}
+_sc = _w._task_scope(_w.service.kvstore, {'client_id': 'no-such-client'}); assert _sc == {'client_id': 'no-such-client', 'indexes': [], 'where': ''}
 _w._task = {'client_id': 'acme', 'indexes': ['acme_*']}
 for _spl in ('| inputlookup aeth_alerts', 'index=aeth_audit | head 1'):
     try: _w._search({'spl': _spl}, []); raise SystemExit('a task of one client searched the queue as the scheduler: ' + _spl)
@@ -473,7 +497,7 @@ for _t2 in ('Authorization: ApiKey abcdefghijklmnop', 'Authorization: Bearer "ab
 assert X.redact('no secret here, just words') == 'no secret here, just words'
 print('redactor scheme tests passed')
 assert 'supersecret123' not in X.redact('token=expired password: supersecret123') and 'abcdefghijklmnop' not in X.redact('Authorization: Custom.Auth abcdefghijklmnop')
-assert _t('user=bob | regex user="^[A-Za-z]+$"') == 'search index IN ("acme_*") (user=bob) | regex user="^[A-Za-z]+$"' and _t("x | eval y='a[1]'") is not None and _t('x "[" [search index=main]') is None
+assert _t('user=bob | regex user="^[A-Za-z]+$"') == 'search index IN ("acme_*") (user=bob) | regex user="^[A-Za-z]+$"' and _t("x | eval y='a[1]'") is None and _t('x "[" [search index=main]') is None
 print('second-round hunt fixes passed')
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

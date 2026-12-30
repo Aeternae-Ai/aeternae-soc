@@ -56,10 +56,11 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
       if (w.refuse && method === 'POST' && u.includes('aeth_pack_rules') && b.includes(w.refuse)) return { __http: 403, messages: [{ type: 'ERROR', text: 'not allowed' }] };
       // the record that says "incomplete" before a pack is replaced is told apart from the record of a finished install
       if (/\/collections\/data\/aeth_packs/.test(u)) { if (method === 'GET') return w.packs; const r = JSON.parse(b); log.push((/incomplete/.test(r.version) ? 'replacing ' : 'installed ') + r._key); w.packs = w.packs.filter(p => p._key !== r._key).concat([r]); return {}; }
-      if (/\/saved\/searches\?/.test(u) && method === 'GET') return { entry: /AETHD/.test(u) && w.here ? [{ name: 'AETHD Pack 001 - x', content: { search: 'index=main' } }] : [] };
+      if (/\/saved\/searches\?/.test(u) && method === 'GET') return { entry: /AETHD/.test(u) && w.here ? [{ name: 'AETHD Pack 001 - x', content: { search: 'index=main | map search="search x=1"' } }]      /* five detections of Splunk's own library use map: the last look of the guided run asks about their syntax alone */ : [] };
       if (/configs\/conf-macros\?/.test(u) && method === 'GET') return { entry: [] };
       if (/apps\/local\/aeternae/.test(u)) return { entry: [{ content: { version: full.version, build: full.build } }] };
       if (/server\/info/.test(u)) return { entry: [{ content: { version: '9.0.0' } }] };
+      if (/search\/parser/.test(u)) { const q = (/[?&]?q=(.*?)(?:&parse_only.*)?$/.exec(b || u) || [])[1] || ''; return { commands: q.split('|').map(x => x.trim()).filter(Boolean).map(x => ({ command: x.split(' ')[0], rawargs: x.split(' ').slice(1).join(' ') })) }; }       // every search here is plain: no pipe inside quotes
       if (/apps\/local\/Splunk_/.test(u) || /aeth_settings/.test(u) && method === 'GET') return { __http: 404 };
       return {};
     };
@@ -156,6 +157,14 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
     // Splunk's own no parks it, as before
     for (const f of [u => /search\/parser/.test(u) && { __http: 400, messages: [{ type: 'FATAL', text: "Unknown search command 'x'." }] }, (u, m, b) => /search\/jobs\?/.test(u) && /index=main/.test(b) && { messages: [{ type: 'ERROR', text: "Error in 'x' command." }], results: [] }]) {
       t = await ready({ packs: others, on: f }); t.press(ALL); await t.idle(); assert.deepStrictEqual(rules(t).map(r => r.state), ['parked']); assert.ok(/Unknown search command|Error in 'x' command/.test(rules(t)[0].reason)); assert.ok(/0 detections live, 1 parked/.test(text(t))); }
+    // what a macro holds only Splunk's parser says (build 193): a command that does more than read parks the detection, and nothing of it is run with the admin's rights
+    for (const [cmds, why] of [[[{ command: 'search', rawargs: 'index=main' }, { command: 'sendalert', rawargs: 'aeth_queue' }], /written out by Splunk it uses sendalert\./], [[{ command: 'aethai', rawargs: 'action=apply do=job' }], /written out by Splunk it uses aethai\./], [[{ command: 'search', rawargs: 'index=main [| rest /services/x]' }], /written out by Splunk it uses rest\./], [[{ command: 'append', rawargs: '[outputlookup x]' }], /written out by Splunk it uses outputlookup\./], [[], /did not say which commands the search runs, so it was not tried\.$/], [undefined, /did not say which commands the search runs, so it was not tried\.$/], [[{ command: 7 }], /did not say/]]) {
+      t = await ready({ packs: others, on: u => /search\/parser/.test(u) && { commands: cmds } }); t.press(ALL); await t.idle(); assert.deepStrictEqual(rules(t).map(r => r.state), ['parked'], String(why)); assert.ok(why.test(rules(t)[0].reason), rules(t)[0].reason);
+      assert.ok(!t.sent.some(x => /search\/jobs\?/.test(x) && /index=main/.test(x)), 'not one try of it'); }
+    // its own test is put together from a part of the search, so that is read as well before it runs
+    { const own = Object.assign(packFile('p_one'), { detections: [{ id: 'a1', title: 'With a test', severity: 'low', search: 'index=main x=1 | stats count', tests: [{ event: { x: '1' }, expect: true }] }] });
+      t = await ready({ packs: others, broken: { one: own }, on: (u, m, b) => /search\/parser/.test(u) && /makeresults/.test(b) && { commands: [{ command: 'makeresults', rawargs: '' }, { command: 'collect', rawargs: 'index=x' }] } }); t.press(ALL); await t.idle();
+      assert.deepStrictEqual(rules(t).map(r => r.state), ['parked']); assert.ok(/^The search must only look: written out by Splunk it uses collect\.$/.test(rules(t)[0].reason), rules(t)[0].reason); assert.ok(!t.sent.some(x => /search\/jobs\?/.test(x) && /makeresults/.test(x))); }
     // a source of the pack's own is tried as what it will be; its macro is written after that
     const src = Object.assign(packFile('p_one'), { sources: { app: { label: 'App', find: 'sourcetype="a"' } }, detections: [{ id: 'a1', title: 'With a source', severity: 'low', source: 'app', search: 'x=1' }] });
     t = await ready({ packs: others, broken: { one: src } }); t.press(ALL); await t.idle(); const at = r => t.sent.findIndex(x => r.test(x));
@@ -210,6 +219,8 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
       t = await ready({ on: (u, m, b) => re.test(b) && f }); t.press(FIRST); await t.idle(); const r = t.report(); assert.deepStrictEqual(Object.keys(r).filter(k => r[k] !== whole[k]).sort(), rows); rows.forEach(k => assert.ok(/Could not be checked/.test(r[k]))); }
     // the parser does not answer: the searches are not called accepted, nor refused
     for (const f of [{ __http: 503 }, { __down: 1 }]) { t = await ready({ packs: [rec('p_one', '2')], on: u => /search\/parser/.test(u) && f }); t.press(FIRST); await t.idle(); assert.ok(/^differs: 0 are accepted\. 1 more could not be checked: /.test(t.report()['Searches Splunk accepts']), JSON.stringify(t.report())); }
+    // a search the app came with may use map: Splunk accepts it, and that is what is asked here (build 193: the list for packs of others called two of the app's own searches refused)
+    assert.ok(/^as built: /.test(whole['Searches Splunk accepts']) && !/refused/.test(whole['Searches Splunk accepts']), whole['Searches Splunk accepts']);
     // a pack that failed in the first run stands in the report
     t = await ready({ broken: { one: { __http: 404 } } }); t.press(FIRST); await t.idle(); assert.ok(/^differs: None installed\. Not installed: Pack p_one \(its file could not be read, HTTP 404\)\.$/.test(t.report().Packs), t.report().Packs);
 

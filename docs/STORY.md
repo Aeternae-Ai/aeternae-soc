@@ -26,7 +26,7 @@ this is a possible fix: the whole path, inside the Splunk they already own, free
 
 With AI, a lot of it, and we would rather say so than have it guessed.
 
-1. **Collecting.** Swarms of agents, Mythos 5.2 and ChatGPT's Astra 6.3, gathered the information: rule sets and their licences, vendors' field names, the documentation of Splunk and of
+1. **Collecting.** Swarms of agents, Mythos 5.2 and ChatGPT's Astra, gathered the information: rule sets and their licences, vendors' field names, the documentation of Splunk and of
    the ticket systems, attack data to test with.
 2. **Planning.** Opus 5.5 turned that into build orders: what to build, in which order, what must not break, how to tell that it works.
 3. **Building in phases.** One build order after the other: detections and their mapping, the queue, investigation, tuning, tickets, the AI assistant, clients, the optimizer, packs. A phase
@@ -39,7 +39,7 @@ same as years of use by many people.
 
 ## What it has run on
 
-**One Splunk Enterprise 9.0.0 on Windows, up to build 180, and since build 183 a Splunk Enterprise 10.9.0.3 on Linux, a test copy that has held public practice data since build 190. Builds 181 and later were not run on 9.0.0 or on Windows.** What was tested on the newest build and what was not: [release notes](RELEASE-NOTES.md). If you use this, on any version, please
+**One Splunk Enterprise 9.0.0 on Windows, up to build 180, and since build 183 a Splunk Enterprise 10.9.0.3 on Linux, a test copy that has held public practice data since build 190. No build after 180 was run on 9.0.0 or in a Splunk on Windows.** What was tested on the newest build and what was not: [release notes](RELEASE-NOTES.md). If you use this, on any version, please
 [open an issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) as soon as something is off, and also when it simply works. That is how the next version gets better.
 
 ## The sensor: a product of its own, not in here

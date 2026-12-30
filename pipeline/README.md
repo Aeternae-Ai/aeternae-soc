@@ -56,12 +56,15 @@ Everything it works out is kept in `state/` (not in the repository).
 No token for port 8089? `tools/browser_validate.js` does the same validation from the Splunk Web console; export with
 `| inputlookup aeth_validation | outputlookup aeth_validation_export.csv` and copy that file to `state/validation.csv`.
 
-## Gates (nothing bypasses them)
+## Gates
 
-Parses in Splunk · starts with an `aeth_ls_*`/`aeth_escu_src_*` macro · no index/sourcetype/tstats/map/outputlookup ·
-every field exists behind the macro · ≤ 25 hits in your last 7 days · returns nothing when there is no data ·
-only uses lookups the app ships. Rules that only match data you don't collect stay in
-the catalog (reason `data_not_collected`).
+For a detection over logs you collect: parses in Splunk · starts with an `aeth_ls_*`/`aeth_escu_src_*` macro · no index/sourcetype/tstats/map/outputlookup ·
+every field was seen behind the macro or is in its documentation · ≤ 25 results in all in your last 7 days · returns nothing when there is no data ·
+only uses lookups the app ships · our own rules: their tests pass.
+
+Two kinds cannot be tried on data and ship without being live. A sound rule over logs you do not collect goes into a pack as `ready_when_source_on`: it parses,
+returns nothing without data and has its lookups, but its fields and its noise are not checked (one that is not sound stays out: `data_not_collected`). A search on
+Splunk's data models, `tstats` included, ships switched off as `ready_when_cim_on`. `decide()` in `aeth_pipeline/build.py` is the whole rule.
 
 ## One term is spelled differently in the packs
 
@@ -74,7 +77,7 @@ or Remove the Syslog - Builtin" (`sigma:e09eb557-96d2-4de9-ba2d-30f712a5afd3`).
 ## Catalog reasons
 
 `ok` (scheduled) · `ready_when_source_on` (sound, in a pack, waits for Setup to find its data) · `informational` (Sigma level informational: hunting only) · `fields_missing` (a field is not confirmed in any data and is not a documented name) · `tests_failed` · `data_not_collected` ·
-`noisy_needs_tuning` · `parse_error` · `lookup_missing` · `rows_without_data` · `needs_datamodel` / `no_source` / `failed`
+`not_read_only` (a command that is not on the list in PACKS.md, also behind a macro; read again at every build) · `noisy_needs_tuning` · `parse_error` · `lookup_missing` · `rows_without_data` · `needs_datamodel` / `no_source` / `failed`
 (conversion). Browse them on the Detections dashboard; model jobs pick up the fixable ones.
 
 ## Licences

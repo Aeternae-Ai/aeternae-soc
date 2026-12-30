@@ -36,6 +36,30 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   /*expack:start*/
   var SEVERITIES = ['critical', 'high', 'medium', 'low'], PER_SEARCH = 15, NOISE = 10;
   var WRITES = /\|\s*(delete|outputlookup|outputcsv|collect|mcollect|meventcollect|tscollect|sendemail|sendalert|script|run(?:shellscript)?|dbxquery|rest|map|loadjob)\b/i;
+  // The commands a search of a pack may use: they read, and nothing else. A name that is not here is refused, whoever made the command: this app has some that write.
+  var READS = ('search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex spath top rare lookup inputlookup ' +
+    'tstats mstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv fillnull filldown convert iplocation makeresults join append ' +
+    'appendcols appendpipe union foreach addtotals addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format ' +
+    'return cluster rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict anomalies anomalousvalue ' +
+    'anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge geostats timewrap selfjoin set diff fromjson tojson').split(' ');
+  // The words of a search that stand where a command stands, and do not only read. As Splunk reads it (measured with the parser of 10.9.0.3): a pipe or a bracket
+  // inside double quotes or behind a backslash is text, a ```comment``` is nothing, an apostrophe holds nothing. A macro or a saved search shows what it is when
+  // Splunk's parser has written it out (parsedProblem). dnslookup is a lookup that asks the network, so it could carry what it finds out of the house.
+  function strange(q) {
+    var bare = '', inq = false, i, out = [];
+    for (i = 0; i < q.length; i++) { if (!inq && q.substr(i, 3) === '```') { i = q.indexOf('```', i + 3); if (i < 0) break; i += 2; } else if (q[i] === '\\') { i++; bare += '.'; } else if (q[i] === '"') { inq = !inq; bare += '.'; } else if (!inq) bare += q[i]; }
+    bare.split(/[|[]/).slice(1).forEach(function (part) { var m = /^\s*([a-z_]\w*)/i.exec(part); if (m && READS.indexOf(m[1].toLowerCase()) < 0) out.push(m[1]); });
+    if (/\bdnslookup\b/i.test(q)) out.push('dnslookup');
+    return out;
+  }
+  // only: the searches this app came with are asked about their syntax alone (the last look of the guided run); a few of them look something up again with map.
+  function parsedProblem(j, only) {
+    var c = j && Array.isArray(j.commands) ? j.commands : [], bad = [];
+    if (!c.length || c.some(function (x) { return !x || typeof x.command !== 'string' || !x.command; })) return 'Splunk did not say which commands the search runs, so it was not tried.';
+    if (only === 'syntax') return '';
+    c.forEach(function (x) { if (READS.indexOf(x.command.toLowerCase()) < 0) bad.push(x.command); bad = bad.concat(strange('| search ' + String(x.rawargs || ''))); });
+    return bad.length ? 'The search must only look: written out by Splunk it uses ' + bad.filter(function (x, i) { return bad.indexOf(x) === i; }).slice(0, 5).join(', ') + '.' : '';
+  }
   var TAIL = ' | lookup aeth_rule_state rule_id AS aeth_rule_id OUTPUT state AS aeth_state | where isnull(aeth_state) OR aeth_state!="off" | fields - aeth_state' +
     ' | lookup aeth_pack_rules rule_id AS aeth_rule_id OUTPUT title AS aeth_rule severity AS aeth_severity mitre AS aeth_mitre spl AS aeth_spl';
   function ruleId(packId, detId) { return 'pack:' + packId + ':' + detId; }
@@ -74,6 +98,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     var w = WRITES.exec(q);
     if (w) return 'the search must only look: it may not delete, write, send or run anything (found "' + w[1] + '")';
     if (!balanced(q)) return 'the search has an unpaired [ ] or "';
+    w = strange(q); if (w.length) return 'the search must only look: ' + w[0] + ' is not one of the commands that a pack may use';
     var blank = PLACEHOLDER.exec(q);
     if (blank) return 'has a placeholder that has to be filled in first (' + blank[0].slice(0, 60) + ')';
     if (d.source) { if (!(pack.sources || {})[d.source]) return 'source "' + d.source + '" is not in this pack\'s sources'; if (/^\s*\|/.test(q)) return 'a search that starts with | cannot have a source'; }
@@ -380,7 +405,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     return lookAgain(function () {
       var t0 = Date.now();
       return ask().then(function (r) {
-        if (parser && r.ok) return {};
+        if (parser && r.ok) return r.json().then(function (j) { var p = parsedProblem(j, parser); return p ? { bad: p } : {}; });
         if (!r.ok && r.status !== 400) return ok(r);
         return r.json().then(function (j) {
           var told = (Array.isArray(j && j.messages) ? j.messages : []).filter(function (m) { return m && m.text; }), err = r.ok ? told.filter(function (m) { return /ERROR|FATAL/i.test(m.type); })[0] : told[0];
@@ -400,8 +425,11 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   }
   function testOne(d) {
     if (!d.tests) return Promise.resolve('');
-    return tried(function () { return call('POST', raw + '/search/jobs', form({ exec_mode: 'oneshot', count: 5, max_time: 30, earliest_time: '-1m', latest_time: 'now', search: testSearch(d) })); }, 'Its own test could not be run: ').then(function (x) {
-      return x.bad || testVerdict(d, (x.j.results[0] || {}).hit);
+    var full = testSearch(d);          // put together from a part of the search, so it is read once more before it runs
+    return tried(function () { return askParser(full); }, 'Its own test could not be run: ', true).then(function (p) {
+      return p.bad || tried(function () { return call('POST', raw + '/search/jobs', form({ exec_mode: 'oneshot', count: 5, max_time: 30, earliest_time: '-1m', latest_time: 'now', search: full })); }, 'Its own test could not be run: ').then(function (x) {
+        return x.bad || testVerdict(d, (x.j.results[0] || {}).hit);
+      });
     });
   }
   // Asks Splunk's search parser whether it accepts a search. As a POST: Splunk 9.0.0 and 10.9 both take that, while 10.9 answers a GET with 405
@@ -791,7 +819,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       detBox.appendChild(el('p', { 'class': 'aeth-hint', text: detState(r) }));
       if (!here && r.url) {
         link = /^https:\/\/github\.com\//.test(r.url) ? el('a', { href: r.url, target: '_blank', rel: 'noopener', text: r.url }) : r.url;
-        detBox.appendChild(facts([['Comes from', link], ['The button', 'Fetches that file' + (parseInt(r.bytes, 10) ? ' (' + (r.bytes / 1048576).toFixed(1) + ' MB)' : '') + ', checks that it is the one this build was made with, and installs it. Splunk does not have to be restarted.'],
+        detBox.appendChild(facts([['Comes from', link], ['The button', 'Fetches that file' + (parseInt(r.bytes, 10) ? ' (' + (r.bytes / 1048576).toFixed(1) + ' MB)' : '') + ', checks that it is the one this build was made with, and installs it. As a rule Splunk does not have to be restarted; this page says so when it does.'],
           ['No way to GitHub', r.offline_file === '1' ? 'The file is in ' + r.offline_dir + ' already: the button takes it from there.' : 'Fetch the file on another computer and put it, under its own name, into ' + r.offline_dir + ' on the Splunk server. The button then takes it from there.']]));
         if (r.writable === '0') detBox.appendChild(el('p', { 'class': 'aeth-status err', text: 'Splunk may not write into its own app folder on this server. Give the account that runs Splunk that right first.' }));
       }
@@ -1072,7 +1100,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
               return pool(list, 6, function (e) {
                 if (dead) return Promise.reject(dead);
                 var q = String(e.content.search);           // a saved search may leave the leading "search" out; the parser may not
-                return tried(function () { return askParser(/^\s*\|/.test(q) ? q : 'search ' + q); }, '', true).then(function (x) { var says = x.bad && x.bad.slice(0, 90); return says ? String(e.name).replace(/^AETHD /, '') + ' (' + says + ')' : ''; }, function (e) { dead = e; throw e; });
+                return tried(function () { return askParser(/^\s*\|/.test(q) ? q : 'search ' + q); }, '', 'syntax').then(function (x) { var says = x.bad && x.bad.slice(0, 90); return says ? String(e.name).replace(/^AETHD /, '') + ' (' + says + ')' : ''; }, function (e) { dead = e; throw e; });
               }, function (n) { if (n % 25 === 0) say1('3 of 3: Splunk has read ' + n + ' of ' + list.length + ' searches…'); }).then(function (res) { var open = res.filter(function (x) { return x && x.error; }); seen.parseOpen = open.length; seen.parseOpenWhy = open.length ? why(open[0].error) : ''; seen.parsed = list.length - open.length; seen.parseBad = res.filter(function (x) { return typeof x === 'string' && x; }); });
               });
             }).catch(function (e) { seen.parseError = why(e); if (seen.packSearches === undefined) seen.unread['Scheduled searches'] = why(e); if (seen.cimOn === undefined && !seen.unread['Data-model detections']) seen.unread['Data-model detections'] = why(e); })

@@ -41,6 +41,7 @@ one client than that client's ai_max_per_run. A tuning, a mute or a detection sw
 Log content is hostile input: an attacker can put text in a command line. The model is told so, gets the data in a
 marked block, must answer in a fixed JSON shape, and anything outside the allowed values is discarded.
 """
+import ipaddress
 import json
 import os
 import re
@@ -185,9 +186,11 @@ ALLOWED_COMMANDS = set("""search where eval stats eventstats streamstats timecha
 lookup inputlookup tstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv fillnull filldown convert iplocation makeresults
 join append appendcols appendpipe union foreach addtotals addcoltotals datamodel from eventcount replace reverse xmlkv extract kv multikv strcat format
 return cluster rangemap untable xyseries nomv fieldformat typer tags abstract highlight uniq accum autoregress delta trendline predict anomalies
-anomalousvalue outlier associate multisearch correlate contingency erex addinfo gauge geostats timewrap selfjoin set diff dbinspect audit history loadjob
-aethenrich""".split())
+anomalousvalue outlier associate multisearch correlate contingency erex addinfo gauge geostats timewrap selfjoin set diff dbinspect audit history loadjob""".split())
 FORBIDDEN_TEXT = re.compile(r"storage/passwords|clear_password|authorization/tokens|authentication/tokens|admin/passwords|\bserver/security", re.I)
+# A lookup of Splunk's own that asks the DNS: a name made of what a search found would leave the house with it. For the same reason aethenrich is not among the
+# commands above (build 193): it asks outside services, and a name that web_refusal() keeps in would go out that way.
+NETWORK_LOOKUP = re.compile(r"\bdnslookup\b", re.I)
 TIME_OK = re.compile(r"^[\w@:+\-./ ]{1,40}$")
 
 
@@ -214,9 +217,11 @@ def check_conditions(conds):
     return out
 
 
-def mask_quotes(spl):
-    """The search with the inside of every quoted string removed. Read left to right in ONE pass: masking double quotes first and
-    single quotes second let a string of one kind swallow a pipe that was really outside it (eval a='"' | outputlookup x | eval b='"')."""
+def mask_quotes(spl, single=False):
+    """The search with the inside of every quoted string removed, as Splunk itself reads it (measured with the parser of 10.9.0.3): only double
+    quotes hold a pipe or a bracket, an apostrophe never does (foo=don't | outputlookup x runs outputlookup), and a quote behind a backslash
+    outside of quotes opens nothing. single: single quotes hold them too, the way this was read before build 193. Read left to right in ONE pass:
+    masking one kind first and the other second let a string of one kind swallow a pipe that was really outside it."""
     out, quote, i, text = [], "", 0, str(spl or "")
     while i < len(text):
         c = text[i]
@@ -226,17 +231,24 @@ def mask_quotes(spl):
             elif c == quote:
                 out.append(c)
                 quote = ""
+        elif c == "\\" and not single:
+            out.append("\\")
+            i += 1
         else:
             out.append(c)
-            if c in "\"'":
+            if c == '"' or (single and c == "'"):
                 quote = c
         i += 1
     return "".join(out)
 
 
 def spl_commands(spl):
-    """Every command name in a search, subsearches included, with quoted text ignored."""
-    bare = mask_quotes(spl)
+    """Every command name in a search, subsearches included, with quoted text ignored. What either way of reading the quotes takes for a command counts."""
+    out = _commands(mask_quotes(spl))
+    return out + [c for c in _commands(mask_quotes(spl, True)) if c not in out]
+
+
+def _commands(bare):
     out = []
     for n, seg in enumerate(re.split(r"[|\[]", bare)):
         seg = seg.strip()
@@ -275,6 +287,34 @@ def tool_args(raw):
     return got if isinstance(got, dict) else {}
 
 
+EVERYBODY = {"system", "admin", "administrator", "root", "guest", "localhost", "unknown", "nobody", "none", "default", "service", "network service", "local service", "nt authority"}
+
+
+def names_of(alert):
+    """The names in an alert that are the site's own: its computer, its user, its client. In small letters, each also without its domain."""
+    out = set()
+    for k in ("host", "user", "client"):
+        text = str(alert.get(k) or "").strip().lower()
+        for part in {text, text.split("@")[0].split("\\")[-1], text.split(".")[0] if k == "host" else text}:
+            if len(part) >= 3 and part not in EVERYBODY and not re.match(r"^[\d.:]+$", part):
+                out.add(part)
+    return out
+
+
+def web_refusal(query, names=()):
+    """Why this may not go into a web search, or "". The model is told to look up indicators only (BASE_RULES); text in a log can tell it otherwise, so it is checked here too."""
+    if aeth_access.redact(query) != query:
+        return "what looks like a key or a password"
+    for word in re.findall(r"[0-9A-Fa-f:.]{3,45}", query) + re.findall(r"(?<![0-9.])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9])", query):
+        try:
+            if not ipaddress.ip_address(word.strip(".")).is_global:
+                return "an address of an internal network"
+        except ValueError:
+            pass
+    low = query.lower()
+    return "a name of this site that stands in the alert" if any(re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", low) for n in names) else ""
+
+
 def fence(text):
     """Text that goes between <data> and </data> in a prompt: whatever it holds, it cannot close the block or open another."""
     return re.sub(r"<\s*(/?)\s*data\b", lambda m: "<" + ("\\/" if m.group(1) else "\\") + "data", str(text), flags=re.I)
@@ -295,7 +335,9 @@ def split_pipe(spl):
                 i += 1
             elif c == quote:
                 quote = ""
-        elif c in "\"'":
+        elif c == "\\":
+            i += 1
+        elif c == '"':                                  # an apostrophe is a letter to Splunk here: what stands behind it is not hidden
             quote = c
         elif c == "(":
             depth += 1
@@ -311,28 +353,37 @@ def split_pipe(spl):
     return spl[:i].strip(), spl[i + 1:].strip() if i < n else ""
 
 
-def task_search(spl, expanded, allowed):
+# The lookups every role of this app may read. A client's task is worked with the scheduler's rights, and those reach the others too: who the clients are, for one.
+TASK_LOOKUPS = {"aeth_detections", "aeth_sources", "aeth_attack", "aeth_osint_ip", "aeth_asn", "aeth_asn_name"}
+
+
+def task_search(spl, expanded, allowed, where=""):
     """The search to run for a job-board task that belongs to ONE client. The worker usually runs as the scheduler, which may read
     every index, so the limit is not checked in the model's text (NOT, OR and eval make that unreliable): it is BUILT in. The
     model's event search is put in brackets behind the client's own indexes, and nothing in the pipeline may fetch other events:
-    no subsearch, no macro, no command that generates events. A lookup read (| inputlookup) is allowed; the queue's are refused elsewhere."""
+    no subsearch, no macro, no command that generates events. A lookup is read only when it is one of TASK_LOOKUPS. where: what the client's own
+    search macro stands for; it takes the place of the index list for a client that is told apart by more than its indexes."""
     allowed = [a.strip() for a in allowed or [] if a and re.match(r"^[A-Za-z0-9_*.-]{1,80}$", a.strip()) and a.strip().strip("*")]
     text = str(spl or "").strip()
-    bare = mask_quotes                                    # a [ inside quotes is text (a regex), not a subsearch
+    bare = lambda t: mask_quotes(t) + mask_quotes(t, True)      # a [ inside quotes is text (a regex), not a subsearch
     if "[" in bare(text) or "[" in bare(expanded) or "`" in bare(text):
         raise AiError("refused: this task belongs to one client; subsearches and macros are not used here. Search the client's events directly")
     used = set(spl_commands(expanded or text)[1:]) & TASK_GENERATORS
     if used:
         raise AiError("refused: this task belongs to one client; not available here: %s" % ", ".join(sorted(used)))
+    named = re.sub(r'(\blookup\s+(?:\w+\s*=\s*\S+\s+)*|\binputlookup\s+(?:\w+\s*=\s*\S+\s+)*)"(%s)"' % "|".join(sorted(TASK_LOOKUPS)), r"\1\2", expanded or text, flags=re.I)      # the name may stand in quotes
+    read = [n for t in (mask_quotes(named), mask_quotes(named, True)) for n in re.findall(r"(?:^|\|)\s*(?:input)?lookup\b([^|]*)", t, re.I)]
+    if any(next((w for w in part.split() if "=" not in w), "") not in TASK_LOOKUPS for part in read) or re.search(r"\blookup\s*\(", mask_quotes(expanded or text), re.I):      # eval has a lookup() too
+        raise AiError("refused: this task belongs to one client; the lookups it may read are %s" % ", ".join(sorted(TASK_LOOKUPS)))
     if text.startswith("|"):
         first = (spl_commands(text) or [""])[0]
         if first not in ("inputlookup", "makeresults"):
             raise AiError("refused: this task belongs to one client; start with the events to look at (for example EventCode=4625 user=bob), or with | inputlookup")
         return text
-    if not allowed:
-        raise AiError("refused: this client has no index set in its record, so its task cannot search events")
+    if not allowed and not where:
+        raise AiError("refused: this client has no index of its own in its record, or its search macro is not written yet (Setup > Clients, Save clients), so its task cannot search events")
     base, rest = split_pipe(text[6:].strip() if text.lower().startswith("search ") else text)
-    return "search index IN (%s) (%s)%s" % (", ".join('"%s"' % a for a in allowed), base or "*", " | " + rest if rest else "")
+    return "search %s (%s)%s" % ("(%s)" % where if where else "index IN (%s)" % ", ".join('"%s"' % a for a in allowed), base or "*", " | " + rest if rest else "")
 
 
 def check_commands(spl):
@@ -341,6 +392,8 @@ def check_commands(spl):
         raise AiError("refused: comments are not allowed in a search here")
     if FORBIDDEN_TEXT.search(spl):
         raise AiError("refused: searches may not read stored credentials or tokens")
+    if NETWORK_LOOKUP.search(spl):
+        raise AiError("refused: dnslookup asks the network. Use the web lookup or Full lookup for an indicator")
     bad = sorted({c for c in spl_commands(spl) if c not in ALLOWED_COMMANDS})
     if bad:
         raise AiError("refused: only read-only search commands are allowed here, not: %s" % ", ".join(bad))
@@ -377,13 +430,18 @@ def load_souls(folder):
 SOULS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "souls")
 
 
+def own_tools(settings):
+    """The tools of the site's own profile. An empty text is a choice too ("None" in Setup): no search in the logs and none on the web. Never chosen: both."""
+    chosen = settings.get("custom_tools")
+    return [t.strip() for t in str("splunk_search,web_search" if chosen is None else chosen).split(",") if t.strip() in TOOL_DEFS]
+
+
 def pick_soul(souls, settings, wanted):
     """(id, name, text, tools) for a request. 'custom' is the pasted soul from Setup, when it is switched on."""
     custom_on = str(settings.get("custom_on") or "") in ("1", "true", "on") and str(settings.get("custom_text") or "").strip()
     sid = (wanted or settings.get("default") or ("custom" if custom_on else "analyst")).strip()
     if sid == "custom" and custom_on:
-        tools = [t.strip() for t in str(settings.get("custom_tools") or "splunk_search,web_search").split(",") if t.strip() in TOOL_DEFS]
-        return "custom", clip(settings.get("custom_name") or "Custom", 60), clip(settings["custom_text"], 20000), tools
+        return "custom", clip(settings.get("custom_name") or "Custom", 60), clip(settings["custom_text"], 20000), own_tools(settings)
     if sid not in souls:
         sid = "analyst" if "analyst" in souls else (sorted(souls)[0] if souls else "")
     if not sid:
@@ -991,9 +1049,19 @@ def main():
             except Exception:
                 rec = {}                                # an unknown or unreadable client: no index at all, not every index
             names = [x.strip() for x in re.split(r"[\s,;]+", str(rec.get("indexes") or "")) if x.strip()]
-            if str(rec.get("evidence_index") or "").strip():
-                names.append(str(rec["evidence_index"]).strip())
-            return {"client_id": cid, "indexes": names}
+            # A client that shares an index, or names one by a pattern, is told from the others by its search macro alone: Setup writes what that stands for
+            # into the record (macro_def). Without it nothing is searched, not even an index that is named whole: another client may have a part of it, and the
+            # bare name would show those events too.
+            where = str(rec.get("macro_def") or "").strip()
+            if not re.match(r"^\([^|`\[\]]+\)$", where):
+                where = ""
+            if not where:
+                names = []
+            own = str(rec.get("evidence_index") or "").strip()
+            if own and own != aeth_access.AUDIT_INDEX and re.match(r"^[A-Za-z0-9_.-]{1,80}$", own) and (where or names):      # never the common one: it holds everybody's evidence
+                names.append(own)
+                where = where and '(%s OR index="%s")' % (where, own)
+            return {"client_id": cid, "indexes": names, "where": where}
 
         def _fresh(self, kv, alert):
             """The alert as it is now, by its key. None when it is gone or is not the caller's (any more)."""
@@ -1231,6 +1299,9 @@ def main():
                         q = clip(str(args.get("query") or "").strip(), 400)
                         if not q:
                             raise AiError("empty query")
+                        why = web_refusal(q, getattr(self, "_names", ()))
+                        if why:
+                            raise AiError("refused: a question to the web may not carry %s. Ask about the indicator alone" % why)
                         out = client.web(q)
                         trace.append({"tool": "web_search", "query": q})
                         return "<data>\n" + out + "\n</data>"
@@ -1261,10 +1332,12 @@ def main():
             if not expanded.strip():               # no expansion to check: the search is not run on trust
                 raise AiError("refused: Splunk did not return the expanded search, so it could not be checked")
             check_commands(expanded)                # all of it, however long a macro made it
+            if any(not isinstance(c, dict) or str(c.get("command") or "").lower() not in ALLOWED_COMMANDS for c in parsed.get("commands") or []):       # Splunk's own list of what would run
+                raise AiError("refused: only read-only search commands are allowed here")
             if own_only and QUEUE_TEXT.search(expanded):
                 raise AiError(QUEUE_REFUSAL)
             if task is not None:
-                full = task_search(spl, expanded, task["indexes"])        # the client's indexes are built into what runs
+                full = task_search(spl, expanded, task["indexes"], task.get("where") or "")        # the client's indexes are built into what runs
             if len(trace) >= 12:
                 raise AiError("search budget for this question is used up; answer with what you have")
             r = self.service.jobs.oneshot(full, output_mode="json", count=30, earliest_time=earliest, latest_time=latest, max_time=40)
@@ -1612,6 +1685,7 @@ def main():
                 return "; ticket %s is still open (%s)" % (tid, type(exc).__name__)
 
         def _alert_bundle(self, kv, alert):
+            self._names = set(getattr(self, "_names", ())) | names_of(alert)
             rid = str(alert.get("rule_id", "")).replace('"', "")
             rule, evidence, history = {}, [], {}
             try:
@@ -1652,6 +1726,7 @@ def main():
             aeth_access.audit(self.service, ev, source="aeth_ai")          # an analyst cannot write to an index: the outbox takes it
 
         def _triage_one(self, kv, cfg, client, alert, who, forced_mode):
+            can_note = aeth_access.external_may(self.service, "notes", self._caller_scope())       # without that tick a client login's verdict stands on the alert, and no note beside it
             rule, evidence, notes, history = self._alert_bundle(kv, alert)
             trace = []                              # triage always runs as the Triage analyst: that soul is locked to this job
             sid, sname, system, tools, run_tool = self._persona(kv, client, "triage_analyst", trace)
@@ -1671,7 +1746,7 @@ def main():
                 action = "note"                     # somebody (or a new hit) changed it meanwhile: the verdict is recorded, nothing is closed or escalated on old facts
             alert = cur
             doc = {k: val for k, val in alert.items() if not k.startswith("_")}
-            doc.update(updated=now, notes=int(doc.get("notes") or 0) + 1, ai_verdict=v["verdict"], ai_confidence=v["confidence"], ai_at=now, ai_by=who)
+            doc.update(updated=now, notes=int(doc.get("notes") or 0) + bool(can_note), ai_verdict=v["verdict"], ai_confidence=v["confidence"], ai_at=now, ai_by=who)
             if action in ("close_fp", "close_benign"):
                 doc.update(status="closed_fp" if action == "close_fp" else "closed_benign", closed_at=now)
             elif action == "escalate":
@@ -1680,12 +1755,16 @@ def main():
                 if doc.get("status") == "new":
                     doc["status"] = "triage"
             kv["aeth_alerts"].data.update(alert["_key"], json.dumps(doc))
-            kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": alert["alert_id"], "created": now, "author": who,
-                                                     "kind": "ai", "text": note_text(v, action, who)}))
+            def note(kind, text):
+                if can_note:
+                    kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": alert["alert_id"], "created": int(time.time()), "author": who, "kind": kind, "text": text}))
+            note("ai", note_text(v, action, who))
             if action == "escalate" and not doc.get("ticket_id"):
                 created = False
                 try:        # hand it to a person through the configured ticket system (local, Jira, email, webhook)
                     import aeth_ticket
+                    if not aeth_access.external_may(self.service, "tickets", self._caller_scope()):
+                        raise AiError("client users may not open tickets here (Setup > Access)")
                     tcfg = aeth_access._record(kv["aeth_settings"].data.query_by_id("ticketing"), "ticketing")
                     secret = ""
                     try:
@@ -1706,18 +1785,16 @@ def main():
                     created = True
                     ticket = res.get("ticket_id", "")
                     f2 = {k: val for k, val in fresh.items() if not k.startswith("_")}
-                    f2.update(changes, updated=int(time.time()), notes=int(f2.get("notes") or 0) + 1)
+                    f2.update(changes, updated=int(time.time()), notes=int(f2.get("notes") or 0) + bool(can_note))
                     kv["aeth_alerts"].data.update(fresh["_key"], json.dumps(f2))
-                    kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": alert["alert_id"], "created": int(time.time()),
-                                                             "author": who, "kind": "ticket", "text": tnote}))
+                    note("ticket", tnote)
                 except Exception as exc:
                     if created:
                         ticket = "%s; ticket created but local sync failed: %s" % (ticket or "unknown ticket id", clip(redact(exc), 120))
                     else:
                         ticket = "no ticket: %s" % clip(redact(exc), 120)
                         try:        # the note above says "escalated": the alert must say as well that nobody was handed a ticket
-                            kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": alert["alert_id"], "created": int(time.time()), "author": who, "kind": "ai",
-                                                                     "text": "No ticket was created: %s. The alert is still in the queue and needs a person." % clip(redact(exc), 300).rstrip(".")}))
+                            note("ai", "No ticket was created: %s. The alert is still in the queue and needs a person." % clip(redact(exc), 300).rstrip("."))
                         except Exception:
                             self.logger.warning("aethai: the note on %s that no ticket was created could not be written", alert["alert_id"])
             self._audit(who, "ai_triage", alert["alert_id"], {"verdict": v["verdict"], "confidence": v["confidence"], "did": action, "ticket_id": ticket})
@@ -1774,7 +1851,7 @@ def main():
                         yield dict(base, ok="1", soul=sid, soul_name=souls[sid]["name"], tools=",".join(souls[sid]["tools"]), is_default="1" if sid == chosen else "0",
                                    web="1" if client.can_search() else "0")
                     if custom:
-                        yield dict(base, ok="1", soul="custom", soul_name=clip(settings.get("custom_name") or "Custom", 60), tools=str(settings.get("custom_tools") or ""),
+                        yield dict(base, ok="1", soul="custom", soul_name=clip(settings.get("custom_name") or "Custom", 60), tools=",".join(own_tools(settings)),
                                    is_default="1" if chosen == "custom" else "0", web="1" if client.can_search() else "0")
                     return
                 if self.action == "models":

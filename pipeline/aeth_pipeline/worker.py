@@ -157,6 +157,9 @@ def prompt(kind, job, gate):
                 "using only these fields: %s.\nJSON keys: spl, notes.\n\nTitle: %s\nDescription: %s\nCurrent SPL/source: %s"
                 % (p.get("error", ""), macro, ", ".join(sorted(gate.fields_for(macro))[:200]), r["title"], r["description"], r.get("spl") or r.get("reference"))), {macro}
     if kind == "tune_noisy":
+        fine, why = gate.splunk.parse(r["spl"])          # it is run for the sample before any answer of the model is checked
+        if not fine:
+            raise ValueError("not sampled: %s" % why)
         sample = gate.splunk.sample(r["spl"], fields=[f for f in (r.get("fields") or "").split(",") if f][:8] or None, n=25)
         return ("This detection fires %s times in 7 days on this network, almost certainly benign activity. Add the narrowest "
                 "exclusions that remove the benign pattern without hiding real attacks. Return the FULL new SPL.\n"

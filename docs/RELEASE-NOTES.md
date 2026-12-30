@@ -1,23 +1,22 @@
-# Release notes: Aeternae SOC Community Edition 0.11.0 build 192
+# Release notes: Aeternae SOC Community Edition 0.11.0 build 193
 
 30 December 2026. What changed, what was worked on, what was tested and what was not. The [changelog](../CHANGELOG.md) has every detail.
 
-**In short.** Build 192 makes Setup wait for what it has begun and say so when something is left undone. The detections are the same 7,770 as in build 180. It was
+**In short.** Build 193 closes security holes. **Install it over any older build**; every older build has them. The detections are the same 7,770 as in build 180. It was
 run on one Splunk Enterprise 10.9.0.3 on Linux, a test copy. **It was not run on Windows and not on Splunk 9.0.0**; the last build that was is 180. Try it on a test
 server first, and [tell us](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) how it goes, good or bad.
 
-## What changed in build 192
+## What changed in build 193
 
-All of it is in Setup, but for the tiles.
+Before the release a second AI model was asked to break the app. What it found was checked against the code and closed. Nobody is known to have used any of it.
 
-* **The guided run switches log sources on only after a scan that went well.** It used to go on with what an older scan had found when a new one failed or took long.
-* **"Saved" comes last.** Save clients said it while the access lists and the held detections were still being written.
-* **Finish setup says what is undone** and waits for what is still being saved. A second press goes on without it.
-* **A late answer cannot open the alert queue again.** Changes to who may read the queue run one after the other, and each waits for the one before.
-* **The first client is not saved beside an old "Run".** Such a choice, stored while there was no client, would have let the detections that cannot be split mix its logs with the next client's.
-* **A switch that stopped half way says how things stand:** done, not finished, or not known.
-* **The newest scan counts,** and a source that you switched off by hand while a scan was running stays off.
-* **Six tiles show 0 or "no data yet" instead of nothing.**
+* **A log line can no longer say whose alert it is, or how bad.** A field of the right name in a log could put an alert into another client's queue, or lower it.
+* **A detection pack is read before it is tried.** A hostile pack could hide a command that writes behind a macro or a saved search. Setup asks Splunk what a search really runs, and tries it only when all of it reads.
+* **A link cannot make an admin's Splunk change things unseen.** Splunk Web asks before it runs one of this app's changing commands that came in with a link.
+* **A client's own login can do less:** no alerts of its own making, no taking over of a colleague's search or ticket, no audit record under another name.
+* **The AI assistant reads a search the way Splunk does,** a task of one client stays with that client's events, and a question to the web that carries a name of yours is refused.
+* **Setup asks for the names of the stored keys, not for the keys,** and an error of a ticket system does not show the key.
+* Some 30 sentences in the documents were corrected.
 
 ## What was worked on since build 180
 
@@ -36,7 +35,8 @@ The Releases page offered build 180 until this release. These builds lie between
 | 189 | The first minutes of a first install: five repairs |
 | 190 | Nothing starts on top of the guided run or of Finish setup |
 | 191 | A change that stops half way says so. Investigate finds a host's web requests. Two tiles show 0 |
-| 192 | This one |
+| 192 | Setup waits for what it has begun, and says what is undone |
+| 193 | This one: security repairs |
 
 ## When you upgrade
 
@@ -54,44 +54,51 @@ Every step, and the way back: [manual, 2.7](install/04-install.md).
 
 * The whole test suite, on Linux with Python 3.13 and Node.js 22, and once more on GitHub with Python 3.12 and Node.js 20. No failure.
 * The search commands, the inputs, the alert action and the gate start on Python 3.9, 3.11, 3.12, 3.13 and 3.14. The scripts are free of anything Python 3.7 does not know.
-* For each fault there is a check now that fails on build 191 or with its repair taken out.
-* Splunk's AppInspect 4.4.1, nine runs on the package for Splunkbase and two on the app with its detections: 0 errors and 0 failures in every one. Warnings stay: 12 and 13 at most.
+* For each security repair there is a check that fails when the repair is taken out; this was tried for 41 of them, one by one.
+* Splunk's AppInspect 4.4.1, on the package for Splunkbase and on the app with its detections: 0 errors and 0 failures. Warnings stay.
 * Three builds from the same source gave the same five files, byte for byte.
-* A second AI model that had not written the code read it four times. Three times its answer was HOLD; each finding was reproduced, repaired and given a test. The fourth answer was RELEASE.
+* The commands of all 7,770 detections, with their macros written out: what runs only reads, but for five that look something up again (`map`) and one that keeps a list of its own (`outputlookup`), as Splunk's library made them.
+
+### Attacked, and by whom
+
+A second AI model (Astra, in ChatGPT's Codex) that had not written the code read it on 30 December as an attacker would, without a Splunk: four times for holes, then twice against the repairs. It gave 13 findings, then
+17. Each was checked in the code; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
+tested the app. If you find a hole, please tell us [privately](../SECURITY.md).
 
 ### This build, on a Splunk
 
-One Splunk Enterprise 10.9.0.3 on Linux: a test copy that holds public practice data. The package was unpacked over build 191 and Splunk was started again.
+One Splunk Enterprise 10.9.0.3 on Linux: a test copy that holds public practice data. The package was unpacked over build 192 and Splunk was started again.
 
-* The guided run: of 11 lines 9 as built, one for the add-on that is not installed there, and one that counted 16 older runs that were skipped while that machine's disk was full.
-* The detections fetched from GitHub with the button, from the address this build names.
-* All 15 pages: no script error, no failed search, the legal line on each.
-* Clients: the first one with an old "Run" stored, the last one removed, the page closed at the moment it said "Saved". The 123 detections that cannot be split were held and let go as they should be.
-* Setup with slow, lost and refused answers: access settings that came 14 seconds late, an access list that was written 40 seconds late, a pack switch and "Work alongside" whose last answer was lost, access lists that were refused.
-* Log sources and a pack switched off and on, also while the page was at work.
-
-The checks of clients, access lists and lost answers ran on the package before the last one. After them only the lines changed that remember a source switched off by hand, and these were tried on the final package.
+* Log lines that name a client, a title, a severity and an endless number of hits, as text and as JSON with a key `index`: the alerts got the client of the index, and the severity and title of the search.
+* A client login made for this: it saw its own alerts only; took one, added a note, opened a ticket for it and closed it, on the page. What it may not do was tried through the gate's address and refused each time.
+* A pack made to be hostile (a command behind a macro, behind a saved search, in a subsearch, one of this app's own, a lookup that asks the DNS): each was parked with its reason, nothing of it ran, and its two honest detections went live.
+* The four packs that come with the app, installed again: as many detections live and parked as before (47 and 1, 162 and 0, 36 and 0, 39 and 3).
+* The AI's search tool, with a stand-in for the model on the same machine that asked for forbidden and for allowed searches, for an admin and for a task of one client.
+* Links with this app's commands in them: Splunk Web asks first.
+* The guided run, and all 15 pages: no script error, no failed search, the legal line on each.
 
 ### An earlier build, and not repeated on this one
 
 | What | Build | Where |
 |---|---|---|
 | Every control of Setup pressed, all 12 search commands, the app's own 17 saved searches | 191 | Splunk 10.9.0.3, Linux |
-| An alert from the hit to the end: assigned, noted, sent to a ticket, closed, muted, its detection switched off, and back | 191 | the same |
+| Setup with slow, lost and refused answers; clients made, removed, and the page closed half way | 192 | the same |
+| The detections fetched from GitHub with the button | 192 | the same |
+| Mute, exclusion, and a detection switched off and on again | 191 | the same |
 | The AI assistant, with Anthropic as the provider | 191 | the same |
 | Detections on real attack data: 64 of the detection searches over Splunk's Boss of the SOC v3 set (2,030,269 events); two that fired were run with their alert action and put seven alerts into the queue | 190 | the same |
 | A first install on an empty Splunk through the REST port, and with the files as GitHub serves them | 189 | the same |
 | A first install on an empty Splunk through Splunk's own page, recorded (the picture on the front page) | 188 | the same |
-| The test suite on Windows 10, without a Splunk: 40 of 43 entries passed, 3 could not run there | 183 | Windows |
+| The test suite on Windows, without a Splunk: 40 of 43 entries passed, 3 could not run there | 183 and 184 | Windows |
 | Everyday use | up to 180 | Splunk 9.0.0, Windows |
 | Jira Cloud, e-mail, webhook and tickets inside Splunk, against the real thing | up to 180 | the same |
 | One real client login | 0.10.15 | the same |
 
 ## What was not tested
 
-* **Windows, and Splunk 9.0.0,** with any build after 180.
+* **A Splunk on Windows, and Splunk 9.0.0,** with any build after 180. Only the test suite ran on Windows, with builds 183 and 184.
 * **Any other version of Splunk.** Only 9.0.0 and 10.9.0.3 were ever tried.
-* **A first install of this build on an empty Splunk, and its installation through Splunk's own page.** Both were done with builds 188 and 189.
+* **A first install of this build on an empty Splunk, and its installation through Splunk's own page.** Build 188 was installed on an empty Splunk through that page, build 189 through the REST port.
 * **A search head cluster, separate indexers and Splunk Free.** Splunk Cloud is not supported: the app installs its detections into its own folders, which Splunk Cloud does not allow.
 * **Federated search** against a second Splunk.
 * **Most detections against a real attack of their kind.** Splunk's parser reads every one that runs, and our own 446 have test events. How noisy they are on your logs nobody knows: expect to tune in the first week.
@@ -108,19 +115,20 @@ The checks of clients, access lists and lost answers ran on the package before t
 * An alert about events that are more than 2,000 days old carries its true times, but its evidence and audit lines are stamped with the time of filing ([changelog, build 190](../CHANGELOG.md)).
 * The lists under "Known and not changed" of builds 183 and 189 in the changelog still hold, but for one point: in Setup the reads under Access and Users have a
   time limit now (build 192).
+* What the app does not see: an alert of your own whose search ends in `| table *`, and lookups of an add-on that run a program ([SECURITY.md](../SECURITY.md), "Known limits").
 
 ## The files
 
 | File | For whom |
 |---|---|
-| `aeternae-soc-community-0.11.0-build192.tgz` | **The complete app. Take this one** |
-| `aeternae-soc-community-0.11.0-build192-without-detections.tar.gz` | The app as it goes to Splunkbase. Setup fetches the detections |
-| `aeternae-soc-community-0.11.0-build192-detections.tar.gz` | Those detections, for a Splunk that cannot reach GitHub |
-| `aeternae-soc-community-0.11.0-build192-without-tests.tar.gz` | The app with its detections, without their test events |
-| `aeternae-soc-community-0.11.0-build192-tests.tar.gz` | The test events alone, for whoever works on detections |
+| `aeternae-soc-community-0.11.0-build193.tgz` | **The complete app. Take this one** |
+| `aeternae-soc-community-0.11.0-build193-without-detections.tar.gz` | The app as it goes to Splunkbase. Setup fetches the detections |
+| `aeternae-soc-community-0.11.0-build193-detections.tar.gz` | Those detections, for a Splunk that cannot reach GitHub |
+| `aeternae-soc-community-0.11.0-build193-without-tests.tar.gz` | The app with its detections, without their test events |
+| `aeternae-soc-community-0.11.0-build193-tests.tar.gz` | The test events alone, for whoever works on detections |
 | `aeternae-sysmon-0.11.0.zip` | Scripts that install Microsoft's Sysmon with a fitting configuration |
-| `Aeternae-SOC-Installation-and-Setup-Manual-0.11.0-build192.pdf` | The [manual](install/README.md) as a book |
-| `Aeternae-SOC-Application-Atlas-0.11.0-build192.pdf` | The [atlas](atlas/README.md) as a book: architecture, every search, function, setting and file |
+| `Aeternae-SOC-Installation-and-Setup-Manual-0.11.0-build193.pdf` | The [manual](install/README.md) as a book |
+| `Aeternae-SOC-Application-Atlas-0.11.0-build193.pdf` | The [atlas](atlas/README.md) as a book: architecture, every search, function, setting and file |
 | `aeternae-soc.skill` and five more | The same knowledge for an AI assistant ([which is which](README.md#skills-the-same-knowledge-for-an-ai-assistant)) |
 | `SHA256SUMS.txt` | The checksum of each file above |
 
@@ -129,11 +137,11 @@ fetches them, and the test events in [aeternae-soc-test-events](https://github.c
 
 | File | SHA-256 |
 |---|---|
-| `...-build192.tgz` | `ba50b6dd49c36f8c7b141aaf571bfb8f5508c285f332bfb3f9c9686305fcabc5` |
-| `...-build192-without-detections.tar.gz` | `7a011929b749d33f56346b40eb9f63ff4a8cefb7c34c1144dace9e0616b106ed` |
-| `...-build192-detections.tar.gz` | `1c6e464d71f0470bb45abb7cd8262f7598a3b80475367ac8858087e1bb571301` |
-| `...-build192-without-tests.tar.gz` | `630fa76b0667b55559da02f20d29c265949aff4b440a9dfaaf89d8db5098d36b` |
-| `...-build192-tests.tar.gz` | `f95d6bc8405e1c08600a1d7ab3eff1035d0925a9975ad3ee38e20aa8360b302f` |
+| `...-build193.tgz` | `ba50b6dd49c36f8c7b141aaf571bfb8f5508c285f332bfb3f9c9686305fcabc5` |
+| `...-build193-without-detections.tar.gz` | `7a011929b749d33f56346b40eb9f63ff4a8cefb7c34c1144dace9e0616b106ed` |
+| `...-build193-detections.tar.gz` | `1c6e464d71f0470bb45abb7cd8262f7598a3b80475367ac8858087e1bb571301` |
+| `...-build193-without-tests.tar.gz` | `630fa76b0667b55559da02f20d29c265949aff4b440a9dfaaf89d8db5098d36b` |
+| `...-build193-tests.tar.gz` | `f95d6bc8405e1c08600a1d7ab3eff1035d0925a9975ad3ee38e20aa8360b302f` |
 
 ---
 

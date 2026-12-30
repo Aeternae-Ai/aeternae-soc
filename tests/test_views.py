@@ -172,6 +172,15 @@ inv = {"".join(q.itertext()).strip()[:60]: "".join(q.itertext()) for q in views[
 for start in ("`aeth_ls_webserver`", "((`aeternae_win_all`)"):
     q = [v for k, v in inv.items() if k.startswith(start)]
     assert len(q) == 1 and "host=$entity|s$" in q[0], start
+# Commands that change something are marked is_risky (build 193): Splunk Web asks before it runs one that came in with a link. It asks for a panel's search as well, so
+# no page may have one in a <query>; the pages call them over REST, which asks nothing.
+_conf = open(os.path.join(APP, "default", "commands.conf"), encoding="utf-8").read()
+_risky = {m.group(1) for m in re.finditer(r"(?m)^\[(\w+)\]\n((?:[^\[\n#]+\n)+)", _conf) if "\nis_risky = true\n" in "\n" + m.group(2)}
+_all = set(re.findall(r"(?m)^\[(\w+)\]", _conf))
+assert _all - _risky == {"aethenrich", "aethbrand", "aethq", "aethmine"}, _all - _risky
+for _name, _root in views.items():
+    for _q in _root.iter("query"):
+        _hit = _risky & set(re.findall(r"\|\s*(\w+)", _q.text or "")); assert not _hit, (_name, _hit)
 print("page tests passed: %d views" % len(views))
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

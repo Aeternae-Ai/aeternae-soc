@@ -84,7 +84,7 @@ function splunk(w) {
     }
     if ((m = /\/storage\/passwords(?:\/([^?]+))?/.exec(u))) {
       if (m[1]) { const p = m[1].split(':'), r = w.pw[p[0]] || {}; if (!(p[1] in r)) return { status: 404, json: {} }; if (method === 'POST') r[p[1]] = form(body).password; return list([key(p[0], p[1])]); }
-      if (method === 'GET') { const at = /realm=(\w+)/.exec(u)[1]; return list(Object.keys(w.pw[at] || {}).map(x => key(at, x))); }
+      if (method === 'GET') { const at = /realm=(\w+)/.exec(u)[1]; const only = (u.match(/[?&]f=\w+/g) || []).map(x => x.slice(3)); return list(Object.keys(w.pw[at] || {}).map(x => key(at, x)).map(e => { if (only.length) e.content = Object.fromEntries(Object.entries(e.content).filter(([k]) => only.includes(k))); return e; })); }
       const f = form(body), r = w.pw[f.realm] = w.pw[f.realm] || {}; if (/^bad/.test(f.password)) return { status: 400, json: {} }; if (f.name in r) return { status: w.twice || 409, json: {} }; r[f.name] = f.password; return { json: {} };
     }
     if ((m = /\/storage\/collections\/config\/(\w+)/.exec(u))) {
@@ -138,7 +138,7 @@ function page(change) {
     sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } }, history: { replaceState() { } }, addEventListener() { }, dispatchEvent() { } };
   const fetch = (u, o) => {
     const method = (o && o.method) || 'GET', at = decodeURIComponent(u), b = o && o.body ? String(o.body) : ''; assert.ok((u.match(/output_mode=json/g) || []).length <= 1, u);
-    const a = w.fail(method, at, b) || real(method, at, b); sent.push({ method, at, body: b, status: a.status || 200 });
+    const a = w.fail(method, at, b) || real(method, at, b); sent.push({ method, at, body: b, status: a.status || 200, said: JSON.stringify(a.json || '') });
     if (a.none) return Promise.reject(new TypeError('Failed to fetch'));
     if (a.hang) return new Promise(() => { });        // never answered; half: the answer begins and its body never ends
     const s = a.status || 200, reply = { ok: s < 300, status: s, redirected: !!a.url, url: a.url || 'http://s:8000' + u, text: () => a.torn ? Promise.reject(new TypeError('network error')) : Promise.resolve(a.text === undefined ? JSON.stringify(a.json) : a.text), json: () => a.half ? new Promise(() => { }) : a.html ? Promise.reject(new SyntaxError('Unexpected token <')) : Promise.resolve(JSON.parse(JSON.stringify(a.json))) };
@@ -306,6 +306,9 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
     p = page(w => { w.fail = (m, u) => /aeth\/gate/.test(u) ? a : null; }); await p.run(1000); const said = p.by('aeth-access').querySelectorAll('.ae-note').map(x => x.textContent).filter(t => /gate/.test(t))[0]; assert.ok(re.test(said), said); assert.strictEqual(/restart Splunk/.test(said), a.status === 404);
   }
 
+  // ---- Setup asks whose keys are saved, and no key comes into the browser (build 193)
+  p = page(); await p.run(1000); { const asked = p.sent.filter(s => s.method === 'GET' && /storage\/passwords/.test(s.at)); assert.deepStrictEqual([...new Set(asked.map(s => /realm=(\w+)/.exec(s.at)[1]))].sort(), ['aeth_ai', 'aeth_osint', 'aeth_ticket']); asked.forEach(s => assert.ok(/username/.test(s.said) && !/password|\$7\$/.test(s.said.replace(/"name":"[^"]*"/g, '')), s.said)); }
+
   // ---- the wizard: "Saved" only when it was (A2 4, Astra 6), and an unread sourcetype stanza is not an empty one (Astra 11)
   const wizard = async (fail, more) => {
     const q = page(w => { w.search = { 'fieldsummary maxvals=1': [{ field: 'uid', values: '[{"value":"ann"}]' }], '| head 1 | eval r=': [{ r: '{"uid": "ann"}' }], aeth_field_synonyms: [{ field: 'user', candidates: 'uid' }] }; if (more) more(w); w.fail = fail; }); await q.run(1000);
@@ -314,6 +317,10 @@ let through = false; process.on('exit', () => { if (!through && !process.exitCod
   };
   p = await wizard(() => null); assert.ok(/^Saved for this Splunk: acme:fw now feeds Firewall/.test(p.said) && !/history/.test(p.said), p.said); assert.strictEqual(p.w.conf.props['acme:fw'].KV_MODE, 'json'); assert.ok(/uid/.test(p.w.conf.props['acme:fw']['FIELDALIAS-aeth_auto'])); assert.strictEqual(JSON.parse(rec(p, 'ingest').list).length, 1);
   const macro = q => q.w.conf.macros.aeth_ls_firewall.definition;
+  // a pasted sample says nothing about where the events will lie: the source is not touched, and the line says what is still to do (build 193)
+  p = page(w => { w.search = { aeth_field_synonyms: [{ field: 'user', candidates: 'uid' }] }; }); await p.run(1000);
+  { const wz = p.by('aeth-wizard'), sel = wz.querySelectorAll('select'), area = wz.querySelector('textarea'), st = wz.querySelectorAll('input').filter(i => i.type !== 'checkbox')[0]; area.value = '{"uid": "ann"}'; st.value = 'acme:vpn'; p.button('Read it', 'aeth-wizard').click(); await p.run(100); sel[1].value = 'aeth_ls_firewall'; p.button('Map and preview', 'aeth-wizard').click(); await p.run(100); p.button('Apply', 'aeth-wizard').click(); await p.run(100);
+    const said = wz.querySelector('.aeth-status').textContent; assert.ok(/^Saved: how acme:vpn is read\. When the data arrives, press Scan again; if Firewall does not find it by itself, choose it here/.test(said) && !/now feeds/.test(said), said); assert.strictEqual(macro(p), '`aeth_ls_unavailable`'); assert.ok(/uid/.test(p.w.conf.props['acme:vpn']['FIELDALIAS-aeth_auto'])); }
   for (const at of [/conf-props\/acme/, /conf-props\?/]) { p = await wizard((m, u) => m === 'POST' && at.test(u) ? { status: 403, json: {} } : null); assert.ok(/^Not finished: .*KV_MODE, HTTP 403.*Nothing was saved/.test(p.said), p.said); assert.strictEqual(macro(p), '`aeth_ls_unavailable`', 'nothing is switched on after a refused write'); assert.ok(!p.button('Apply', 'aeth-wizard').disabled); }
   const HAD = w => { w.conf.props['acme:fw'] = { 'FIELDALIAS-aeth_auto': 'a AS b' }; };
   p = await wizard(is503(/conf-props\/acme/), HAD); assert.ok(/could not read the field settings of acme:fw \(HTTP 503\).*Already saved: how the events are read/.test(p.said), p.said); assert.strictEqual(p.w.conf.props['acme:fw']['FIELDALIAS-aeth_auto'], 'a AS b'); assert.strictEqual(macro(p), '`aeth_ls_unavailable`');

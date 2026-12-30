@@ -382,6 +382,10 @@ print('pack tests passed')
 real = T.load_macros()
 for name in ('aeth_client', 'aeth_client_tstats', 'aeth_client_tail'):
     assert name in real and not real[name]['iseval'] and 'aeth_client_map' in real[name]['definition'], name
+# build 193: an event names no client. The tail throws away an aeth_client that came with one before it looks up the index; a summary row keeps the one its rule gave it.
+assert real['aeth_client_tail']['definition'].startswith('eval aeth_client=if(isnotnull(_raw) AND isnotnull(index),null(),aeth_client), '), real['aeth_client_tail']['definition'][:90]
+for name in ('aeth_client', 'aeth_client_tail'):              # a JSON key called index gives the field two values, Splunk's own first: only that one counts, or a rule that counts by client counts the event for another client too
+    d = real[name]['definition'].split('| lookup ')[0]; assert all(x in d for x in ('index=mvindex(index,0)', 'mvindex(coalesce(splunk_server,"-"),0)', 'mvindex(coalesce(host,"-"),0)', 'mvindex(coalesce(sourcetype,"-"),0)')), d
 assert T.add_client('index=x a=1 | stats count by dest') == ('index=x a=1 | `aeth_client` | stats count by dest aeth_client', 'rewritten')
 print('tenancy tests passed')
 

@@ -613,6 +613,18 @@ for aid, project in ((A1, 'ACME'), (B1, 'SOC'), (H1, 'SOC')):
     assert (out['did'], out['ticket']) == ('escalate', project + '-9') and posted[-1][0] == 'https://example.atlassian.net/rest/api/2/issue' and posted[-1][1]['fields']['project'] == {'key': project}
     assert (now['ticket_id'], now['ticket_project'], now['status'], now['ticket_system']) == (project + '-9', project, 'escalated', 'jira')
 assert "project ACME is this client's own" in [n['text'] for n in rows_of(kv, 'aeth_notes') if n['kind'] == 'ticket'][0]
+# a client login whose ticks do not go that far (build 193): without "tickets" the AI opens none, without "notes" the verdict stands on the alert alone
+was_may = A.aeth_access.external_may
+for may, ticket, texts in ((('ai', 'work'), 'no ticket: client users may not open tickets here', 0), (('ai', 'work', 'notes'), 'no ticket: client users may not open tickets here', 2), (('ai', 'work', 'tickets'), 'ACME-9', 0), (('ai', 'work', 'tickets', 'notes'), 'ACME-9', 2)):
+    A.aeth_access.external_may = lambda service, what, sc=None: what in may
+    kv, sent = store(aeth_alerts=ALERTS, aeth_clients=[dict(CLIENTS[0], jira_project='ACME'), CLIENTS[1]], aeth_settings=[{'_key': 'ticketing', 'provider': 'jira', 'jira_url': 'https://example.atlassian.net', 'jira_project': 'SOC', 'jira_user': 'a@example.test'}]), len(posted)
+    cmd = ai(kv, verdict); cmd.service = types.SimpleNamespace(jobs=None, storage_passwords=types.SimpleNamespace(list=lambda count=-1: [types.SimpleNamespace(content={'realm': T.REALM, 'username': 'jira', 'clear_password': 'tok'})]))
+    was_notes = int(kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0].get('notes') or 0)
+    try: out = cmd._triage_one(kv, dict(A.DEFAULTS, burnout_mode='act'), verdict, kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0], 'ai:test/m', '')
+    finally: A.aeth_access.external_may = was_may
+    now = kv['aeth_alerts'].data.query(query=json.dumps({'alert_id': A1}))[0]; notes = [n for n in rows_of(kv, 'aeth_notes') if n['alert_id'] == A1]
+    assert out['ok'] == '1' and out['ticket'].startswith(ticket) and len(posted) - sent == ('tickets' in may) and now['ai_verdict'] == 'true_positive' and len(notes) == texts and bool(now.get('ticket_id')) is ('tickets' in may), (may, out, notes)
+    assert now['notes'] - was_notes == (0 if 'notes' not in may else 2 if 'tickets' in may else 1), (may, now)
 # the ticket system does not answer: the note says "escalated", so a second one on the alert has to say that there is no ticket
 def refused(req, timeout=0): raise OSError('connection refused')
 T.urlopen = refused
@@ -701,6 +713,12 @@ for soul in ('', 'custom'):
     fine, said, system = asks(lambda d: failing(d, 'query_by_id', 403), soul); assert fine == '0' and said == 'your role may not read the AI profile (HTTP 403): ask an admin to check the permissions of the collection aeth_settings' and system == ''
     assert asks(lambda d: failing(d, 'query_by_id', 404), soul)[0] == '1' and 'Never name' not in asks(lambda d: failing(d, 'query_by_id', 404), soul)[2]
 assert asks(bad_soul({}), 'threat_hunter')[0] == '1', 'a shipped profile asked for by its name does not hang on it'
+# "None" under "Tools it may use": the model is offered no search, and one it calls all the same is refused (build 193; before, None gave it the logs and the web)
+def tools_of(**own):
+    m = Model(); rows = list(ai(store(aeth_settings=[dict(mine_[0], **own)]), m, action='ask', prompt='hello', soul='', alert_id='').generate()); assert rows[0]['ok'] == '1', rows
+    return [t for t in m.tools if t != 'propose_action']
+assert tools_of() == [] and tools_of(custom_tools='splunk_search') == ['splunk_search'] and tools_of(custom_tools=None) == ['splunk_search'], 'this stand-in for a provider has no web search'
+rows = [r for r in ai(store(aeth_settings=mine_), action='souls').generate() if r.get('soul') == 'custom']; assert [r['tools'] for r in rows] == [''], rows
 kv = store(aeth_settings=mine_); bad_soul({})(kv['aeth_settings'].data); rows = list(ai(kv, action='souls').generate()); assert len(rows) == 1 and rows[0]['ok'] == '0' and 'could not be read' in rows[0]['error'], rows
 # the job board names shipped profiles: it goes on. A task that cannot be read again is passed over, and the next one is worked
 for junk in WRONG:

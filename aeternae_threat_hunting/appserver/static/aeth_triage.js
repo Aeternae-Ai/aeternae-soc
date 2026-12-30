@@ -232,6 +232,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Whether this user works the client with this id ("" or "-": the site itself), and whether a record is one of theirs to see.
   function mayWorkId(id) { id = id === undefined || id === null || id === '-' ? '' : String(id); return SCOPE.known && (SCOPE.all || (id !== '' && SCOPE.ids.indexOf(id) >= 0)); }
   function mayWork(rec) { return mayWorkId(clientId(rec)); }
+  // Whether the gate takes a note from this user (Setup > Access, "Client users may"). Where nobody said, as before: it is tried.
+  function mayNote() { return SCOPE.all || !Array.isArray(SCOPE.may) || SCOPE.may.indexOf('notes') >= 0; }
   /* The gate (bin/aeth_gate.py; TENANCY.md, "The gate"). Where Splunk has it, it says who this user is, inherited roles included,
      and a user who works some clients reads and writes the queue through it: the server narrows the records, not this page.
      Admin, the SOC roles and a Splunk without the gate use the KV store as before. */
@@ -260,7 +262,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     function record(b) { if (!b || typeof b !== 'object' || Array.isArray(b) || b._key !== 'access') throw new Error('this page could not find out which clients are yours (the access settings did not come as they should)'); return b; }
     return askGate().then(function (w) {
       var late = !!(w && w.late);
-      if (w && !late) return { known: true, all: !!w.all, ids: w.ids.map(String) };          // the server's answer
+      if (w && !late) return { known: true, all: !!w.all, ids: w.ids.map(String), may: w.may };          // the server's answer
       return Promise.all([j(root + '/services/authentication/current-context'), j(data + 'aeth_settings/access', record)]).then(function (res) {
       var me = (((res[0] || {}).entry || [])[0] || {}).content || {}, roles = me.roles || [], soc = (res[1] && res[1].soc_roles) || '';
       if (!roleNames(roles).length) throw new Error('Splunk did not say which roles you have');
@@ -1056,7 +1058,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   /* policy: what is to change besides the alert (a mute, a rule switched off). It is written first, once the alert was read again and
      may be worked: a note must never say that something was muted when it was not. If it fails, nothing else is written. */
   function saveChecked(a, change, note, policy) {
-    var key = a._key, doc = {}, committed = false;
+    var key = a._key, doc = {}, committed = false, ev = { action: note ? note.kind : 'update', alert_id: a.alert_id, change: change };
+    if (note && note.kind !== 'note' && !mayNote()) { ev.note = note.text; note = null; }          // the change is allowed and the note beside it is not: what it says stands in the audit event
     if (!key) return Promise.reject(new Error('This alert has no record key and cannot be saved.'));
     var path = KV + 'aeth_alerts/' + encodeURIComponent(key);
     return req('GET', path).catch(function (e) {
@@ -1077,7 +1080,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       return req('POST', path, doc);
     }).then(function () {
       Object.keys(doc).forEach(function (k) { a[k] = doc[k]; });
-      return Promise.all([audit({ action: note ? note.kind : 'update', alert_id: a.alert_id, change: change })]);
+      return Promise.all([audit(ev)]);
     }).catch(function (e) {
       if (!committed) throw e;
       return 'The policy change was applied, but recording it on the alert could not be confirmed. Refresh the alert; do not repeat the policy change.';
@@ -1175,7 +1178,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       if (!a.ticket_id) {
         bar.appendChild(el('button', { 'class': 'aq-btn aq-escalate', text: 'Escalate to ticket', on: { click: function () {
           ask('Escalate to a ticket', 'Optional: what the next team needs to know. The alert details and your notes are sent with it.', 'Create ticket', false, function (why) {
-            var first = why ? save(a, {}, noteFor(a, 'note', why.slice(0, 8000))) : Promise.resolve();
+            var first = why && mayNote() ? save(a, {}, noteFor(a, 'note', why.slice(0, 8000))) : Promise.resolve();
             var mail = '';
             return first.then(function () { return ticket('create', a); }).then(function (r) { mail = r.email || ''; return reloadOne(a); })
               .then(function () { if (/^failed/.test(mail)) flash('Ticket created, but the email ' + mail); });
@@ -1317,7 +1320,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
       (a.user && a.host) ? el('a', { href: appUrl + 'aeth_investigate?form.entity=' + encodeURIComponent(a.user), text: 'Investigate ' + a.user }) : null,
       el('a', { href: appUrl + 'aeth_jobs?alert=' + encodeURIComponent(a.alert_id) + '&title=' + encodeURIComponent('Investigate ' + a.alert_id + ': ' + String(a.rule || '').slice(0, 120)) + (clientPick(clientId(a)) ? '&client=' + encodeURIComponent(clientId(a)) : ''), text: 'Create task' }),
       a.src ? el('a', { href: appUrl + 'aeth_osint?form.ip=' + encodeURIComponent(a.src), text: 'OSINT ' + a.src }) : null,
-      a.src ? el('a', { href: searchUrl('| makeresults | eval ip="' + a.src.replace(/"/g, '') + '" | `aeth_enrich_ip(ip)`'), target: '_blank', text: 'Enrich IP' }) : null]);
+      a.src ? el('a', { href: searchUrl('| makeresults | eval ip="' + String(a.src).replace(/["\\]/g, '') + '" | `aeth_enrich_ip(ip)`'), target: '_blank', text: 'Enrich IP' }) : null]);
     var notes = el('div', { 'class': 'aq-notes' }, [el('p', { 'class': 'aq-empty', text: 'Loading notes…' })]);
     var text = el('textarea', { rows: '3', placeholder: 'Add a note: what you checked, what you found, next step.' });
     var add = el('button', { 'class': 'aq-btn primary', text: 'Add note', on: { click: function () {

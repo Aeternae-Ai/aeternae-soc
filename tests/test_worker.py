@@ -66,6 +66,16 @@ g = worker.Gate(FakeSplunk(), {})
 ok, info = g.check('`aeth_ls_windows_process_creation` Image="*x.exe" | stats count', {'aeth_ls_windows_process_creation'})
 assert not ok and 'no data' in info['reason'], info
 print('empty-window gate test passed')
+# build 193: the rule that is to be tuned is run for a sample before the model says anything, so it is read first
+class Sampled(FakeSplunk):
+    ran = []
+    def parse(s, spl): return ('aethai' not in spl, '' if 'aethai' not in spl else 'it does more than read: aethai')
+    def sample(s, spl, **k): s.ran.append(spl); return [{'a': '1'}]
+job = lambda spl: json.dumps({'rule': {'macro': 'aeth_ls_windows_process_creation', 'title': 'T', 'spl': spl}, 'local_hits': 30})
+g = worker.Gate(Sampled(), {}); assert 'Sample hits' in worker.prompt('tune_noisy', job('`aeth_ls_windows_process_creation` a=1'), g)[0] and len(Sampled.ran) == 1
+try: worker.prompt('tune_noisy', job('`aeth_ls_windows_process_creation` | aethai action=apply'), g); raise SystemExit('sampled')
+except ValueError as exc: assert 'aethai' in str(exc) and len(Sampled.ran) == 1
+print('sampling gate test passed')
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.
 # This file is part of Aeternae SOC Community Edition. It belongs to AETERNAE AI RESEARCH LLC (Aeternae Research), Joshua Ragland and Ashley Perez,

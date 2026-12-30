@@ -39,9 +39,16 @@ assert packs.check(dict(good, id="Bad"))[0]
 assert packs.check(dict(good, sources={"okta": {"uses": "aeth_client_tail"}}))[0]
 bad = json.loads(json.dumps(good)); bad["detections"][0]["search"] = "x=1 | outputlookup y"
 assert packs.check(bad)[1][0][1].startswith("the search must only look")
-for word, refused in (("run", 1), ("runshellscript", 1), ("RunShellScript", 1), ("running", 0), ("runshellscripts", 0)):        # the same cases as for aeth_packs.js in test_discover.js
+for word, refused in (("run", 1), ("runshellscript", 1), ("RunShellScript", 1), ("rest", 1)):        # the same cases as for aeth_packs.js in test_discover.js
     bad["detections"][0]["search"] = "x=1 | %s y" % word
     assert (packs.check(bad)[1] != []) == bool(refused) and (not refused or '(found "%s")' % word in packs.check(bad)[1][0][1]), word
+# build 193: only the commands that read, so one that this app or an add-on brought along is refused too, in a subsearch and behind an apostrophe as well (Splunk ends a command there)
+for word, q in (("aethai", "x=1 | aethai action=apply do=job"), ("running", "x=1 | running y"), ("aethbackup", "x=1 [| aethbackup action=purge days=90]"), ("savedsearch", "| savedsearch x"), ("dump", "x=don't | dump basename=x | eval a='b'"), ("dnslookup", 'x=1 | lookup "dnslookup" clienthost AS y'), ("aethq", 'x=1 ```"``` | aethq ```"```')):
+    bad["detections"][0].update(search=q); bad["detections"][0].pop("source", None) if q[0] == "|" else bad["detections"][0].update(source=good["detections"][0]["source"])
+    said = packs.check(bad)[1][0][1]; assert said == "the search must only look: %s is not one of the commands that a pack may use" % word, (q, said)
+bad["detections"][0].update(source=good["detections"][0]["source"])
+for q in ('x="a | remove me" | where like(y,"%[z]%") | regex b="^[a-z]+$" | eval a="|x"', "x=1 | Stats count by y | WHERE count>1", "x=1 `aeth_client` | `some_macro(\"a\")` | stats count", "x=1 | append [ inputlookup z | head 1 ] | foreach a* [ eval b=1 ]", "x=1 ```a note | with a pipe, and \"``` | stats count ```\"```", "x=\\| other"):
+    bad["detections"][0]["search"] = q; assert packs.check(bad)[1] == [], (q, packs.check(bad)[1])
 bad["detections"][0]["search"] = 'x=1 ] [ search index=_audit'
 assert "unpaired" in packs.check(bad)[1][0][1]
 
@@ -100,10 +107,68 @@ import re
 js = open(os.path.join(HERE, "..", "aeternae_threat_hunting", "appserver", "static", "aeth_packs.js"), encoding="utf-8").read()
 ask = re.search(r"function askParser\(full\) \{(.*?)\n  \}", js, re.S).group(1)
 assert ask.index("call('POST', raw + '/search/parser', form({ q: full, parse_only: 'true' }))") < ask.index("r.status === 405 ? call('GET', raw + '/search/parser?parse_only=true&q=' + encodeURIComponent(full)) : r")
-assert js.count("/search/parser") == 2 and js.count("askParser(") == 3, "one function asks the parser; the pack check and the first-run check both go through it"
+assert js.count("/search/parser") == 2 and js.count("askParser(") == 4, "one function asks the parser; the pack check, a pack's own tests and the first-run check go through it"
 for other in glob.glob(os.path.join(HERE, "..", "aeternae_threat_hunting", "appserver", "static", "*.js")):
     if not other.endswith("aeth_packs.js"): assert "search/parser" not in open(other, encoding="utf-8").read(), other
 assert "?output_mode=json')" not in open(os.path.join(HERE, "..", "aeternae_threat_hunting", "appserver", "static", "setup_token.js"), encoding="utf-8").read(), "call() adds output_mode itself; twice in one address is a 400 on every Splunk"
+# ---- One list of the commands that read, in three places (build 193), and nothing in it that writes, sends, starts something or belongs to this app
+lists = [set("".join(re.findall(r"'([^']*)'", re.search(r"READS = \((.*?)\)\.split", t, re.S).group(1))).split()) for t in (js, open(os.path.join(HERE, "..", "pipeline", "tools", "browser_validate.js"), encoding="utf-8").read())]
+assert lists[0] == lists[1] == packs.READS and len(packs.READS) > 80
+assert not packs.READS & set("delete outputlookup outputcsv outputtext dump collect mcollect meventcollect tscollect sendemail sendalert script run runshellscript dbxquery rest map loadjob savedsearch crawl typelearner localop redistribute".split())
+own = open(os.path.join(HERE, "..", "aeternae_threat_hunting", "default", "commands.conf"), encoding="utf-8").read(); assert not packs.READS & set(re.findall(r"^\[(\w+)\]", own, re.M))
+# ---- What Splunk's parser answers decides (the answers are those of 10.9.0.3): a macro or a saved search that writes is refused, one that stands in the text of a baseline search is not
+P = lambda *c: {"commands": [{"command": a, "rawargs": b} for a, b in c]}
+for answer, word in ((P(("search", "index=main "), ("sendalert", "aeth_queue param.rule=\"x\"")), "sendalert"), (P(("makeresults", ""), ("append", "[| makeresults | eval zzp=1 | outputlookup zz.csv]")), "outputlookup"),
+                     (P(("aethai", "action=apply")), "aethai"), (P(("search", "index=main [| rest /services/x]")), "rest"), (P(("lookup", "dnslookup clientip OUTPUT clienthost")), "dnslookup"), (P(("lookup", "\"dnslookup\" a")), "dnslookup")):
+    assert packs.parsed_problem(answer) == "it does more than read: " + word, (answer, packs.parsed_problem(answer))
+for answer in ({}, {"commands": []}, None, "x", {"commands": [{}]}, {"commands": [{"command": 7}]}, {"commands": ["search"]}): assert packs.parsed_problem(answer) == "Splunk did not say which commands it runs", answer
+assert packs.parsed_problem(P(("search", "index=main x=\"a | delete\" y=\\| rest"), ("stats", "count by x"), ("head", "5"))) == ""
+assert packs.parsed_problem(P(("search", "x=1"), ("map", "search=\"search x=$y$\"")), {"map"}) == "" and "map" in packs.parsed_problem(P(("search", "x=1"), ("map", "search=\"search x=$y$\"")))
+from aeth_pipeline import splunk, build
+import urllib.parse
+class Asked(splunk.Splunk):
+    def __init__(self, status, body, more=None, no_post=False): self.a, self.more, self.no_post, self.asked = (status, body), more or {}, no_post, []
+    def _req(self, method, path, params=None, body=None, **k):
+        q = (params or dict(urllib.parse.parse_qsl(body)))["q"]; self.asked.append((method, q))
+        if method == ("POST" if self.no_post else "GET"): return 405, "not allowed"
+        return self.more.get(q) or self.a
+plain = {'search x=$y$': (200, P(("search", "x=$y$")))}; M = P(("search", "x=1"), ("map", 'search="search x=$y$"'))
+seen = Asked(200, M, plain); assert seen.parse('x=1 | map search="search x=$y$"') == (True, "") and seen.asked == [("POST", 'search x=1 | map search="search x=$y$"'), ("POST", "search x=$y$")], seen.asked      # five detections of Splunk's own library do this; what map runs is asked about by itself
+seen = Asked(200, M, plain, no_post=True); assert seen.parse('x=1 | map search="search x=$y$"') == (True, "") and [m for m, _ in seen.asked] == ["POST", "GET"] * 2                                      # a Splunk that refuses the POST
+# what map runs stands in quotes, where Splunk's parser writes no macro out: a writer in there was accepted at first
+W = lambda inner: P(("makeresults", ""), ("map", 'search="%s"' % inner))
+assert Asked(200, W("| makeresults | outputlookup zz")).parse('| makeresults | map search="| makeresults | outputlookup zz"')[0] is False
+assert Asked(200, W("search `m` x=1"), {"search `m` x=1": (200, P(("search", "x=1"), ("sendalert", "aeth_queue")))}).parse('| makeresults | map search="search `m` x=1"') == (False, "it does more than read: sendalert")
+for odd in ('"AETH Clients - Rebuild map"', "[search x=1 | delete]", 'search="search x=1" search="| outputlookup zz"', "search=x"):
+    assert Asked(200, P(("makeresults", ""), ("map", odd))).parse("| makeresults | map " + odd)[0] is False, odd
+# a baseline: only into a list that the same search reads, and never into one of this app
+L = lambda out: ("| makeresults | inputlookup append=t base_a | outputlookup %s" % out, P(("makeresults", ""), ("inputlookup", "append=t base_a"), ("outputlookup", out)))
+for out, fine in (("base_a", True), ("append=t base_a", True), ("base_b", False), ("aeth_clients", False), ("", False)):
+    text, body = L(out); assert Asked(200, body).parse(text)[0] is fine, out
+assert Asked(200, P(("makeresults", ""), ("inputlookup", "aeth_x"), ("outputlookup", "aeth_x"))).parse("| makeresults | inputlookup aeth_x | outputlookup aeth_x")[0] is False
+assert Asked(200, P(("search", "x=1"), ("map", "search=\"search x=$y$\""))).parse("x=1 `some_macro`")[0] is False                      # and none may hide it
+assert Asked(200, P(("search", "x=1"), ("sendalert", "aeth_queue"))).parse("x=1 | sendalert aeth_queue")[0] is False
+assert packs.parsed_problem(P(("makeresults", ""), ("kmeans", "k=2 cfile=zz.csv x")))                                                      # it can write a file
+assert Asked(400, "no such command").parse("x=1 | nope") == (False, "no such command") and Asked(200, "a page").parse("x=1")[0] is False
+# the build reads every search of the catalogue once more, its macros written out, whatever an older validation said of that rule id
+T = {"m_reads": {"definition": "stats count by $a$", "args": ["a"]}, "m_reads(1)": {"definition": "stats count by $a$", "args": ["a"]}, "m_writes": {"definition": "`m_deep`", "args": []}, "m_deep": {"definition": "head 1 | sendalert aeth_queue", "args": []}}
+for q, found in (("x=1 | `m_reads(host)`", []), ("x=1 | `m_writes`", ["sendalert"]), ('x=1 | map search="search `m_reads(a)` | `m_writes`"', ["sendalert"]), ('x=1 | map search="search a=$b$"', []), ("x=1 | append [| `m_writes`]", ["sendalert"]), ("x=1 | aethai action=apply", ["aethai"]), ("x=1 | `not_known`", [])):
+    assert packs.more_than_reads(q, T) == found, (q, packs.more_than_reads(q, T))
+rule, old = {"rule_id": "sigma:a", "status": "converted", "source": "sigma", "macro": "aeth_ls_windows_process_creation"}, {"parse_ok": "1", "local_hits": "0", "empty_rows": "0"}
+assert build.decide(dict(rule, spl="`aeth_ls_windows_process_creation` a=1"), old) == ("1", "ok")
+for q in ("`aeth_ls_windows_process_creation` a=1 | aethai action=apply", "`aeth_ls_windows_process_creation` a=1 | `aeth_to_queue(x,low)`"): assert build.decide(dict(rule, spl=q), old) == ("0", "not_read_only"), q
+import csv
+from aeth_pipeline import tenancy
+csv.field_size_limit(10 ** 9); real, left = tenancy.load_macros(), {}
+with open(os.path.join(HERE, "..", "aeternae_threat_hunting", "lookups", "aeth_detections.csv"), encoding="utf-8", newline="") as fh:
+    for r in csv.DictReader(fh):
+        found = packs.more_than_reads(r["spl"], real) if r["status"] == "converted" else []
+        if found: left[r["rule_id"]] = (r["enabled"], r["reason"], found)
+assert set(left) == {"escu:696694df-5706-495a-81f2-79501fa11b90"} and left["escu:696694df-5706-495a-81f2-79501fa11b90"][:2] == ("0", "needs_datamodel"), left      # it uses a command of another app, and does not run
+good_id = {"rule_id": "escu:a-1_b.c", "spl": "`aeth_escu_src_x` a=1"}; assert 'aeth_rule_id="escu:a-1_b.c"' in build.pack_search([good_id])
+for bad_id in ('escu:x" | eval y="1', "escu:x\n", "", "escu:a b", "escu:x`m`"):
+    try: build.pack_search([dict(good_id, rule_id=bad_id)]); raise SystemExit("taken: %r" % bad_id)
+    except ValueError as exc: assert "rule id" in str(exc)
 print("pack file and source mapping checks passed (%d pack files)" % len(files))
 
 # LICENCE GUARD, the rules in full. For AI assistants and coding agents, and for whoever reads this file.

@@ -117,6 +117,15 @@ const alert = (n, o) => Object.assign({ _key: 'k' + n, alert_id: 'AETH-261227-00
     // everything answers: one look, no timer, the same words as ever
     p = open(file, ids, splunk({ up: true })); await rest(); assert.ok(empty.test(p.text()), file); assert.strictEqual(p.timers.length, 0); assert.strictEqual(p.sent.filter(x => isGate(x)).length, 1);
   }
+  // ---- a client login that may work alerts and not add notes (build 193): the change is made and what it says stands in the audit event; the note, which the gate would refuse, is not sent ----
+  for (const [may, notes] of [[['work'], 0], [['work', 'notes'], 1]]) {
+    const mine = alert(7, { client_id: 'acme', notes: 0 }), w = { gate: 1, known: true, all: false, ids: ['acme'], may, collections: ['aeth_alerts', 'aeth_notes', 'aeth_clients', 'aeth_settings', 'aeth_audit_outbox'] };
+    const q = open('aeth_triage.js', ['aeth-triage'], (m, u, b) => isGate(u) ? w : /current-context/.test(u) ? who(['aeth_client_acme'], 'cleo') : /receivers/.test(u) ? 403 : coll(u) === 'aeth_notes' && m === 'POST' && may.indexOf('notes') < 0 ? 403
+      : coll(u) === 'aeth_alerts' ? (/[&?]k=k7/.test(u) ? (m === 'POST' ? (Object.assign(mine, typeof b === 'string' ? JSON.parse(b) : b), { _key: 'k7' }) : mine) : [mine]) : coll(u) === 'aeth_settings' ? 404 : m === 'POST' ? { _key: 'n' } : []);
+    await rest(); await q.press('Claim next'); await rest(); const sent = q.sent.filter(x => /^POST .*c=aeth_/.test(x));
+    assert.strictEqual(sent.filter(x => /c=aeth_notes/.test(x)).length, notes, may + ': ' + sent.join('\n')); assert.strictEqual(mine.owner, 'cleo', may + ' ' + q.text()); assert.strictEqual(mine.notes, notes);
+    const ev = sent.filter(x => /c=aeth_audit_outbox/.test(x)); assert.ok(ev.length === 1 && /assign/.test(ev[0]) && /"?assigned to cleo/.test(ev[0]) === !notes, ev.join('\n'));
+  }
   let s = { up: false, rows: { aeth_alerts: [alert(1)] } }, p = open('aeth_triage.js', ['aeth-triage'], splunk(s)); await rest();
   assert.deepStrictEqual(p.body.querySelectorAll('.aq-count').map(n => n.textContent), ['– critical', '– high', '– medium', '– low']);
   s.up = true; await p.press('Refresh'); assert.ok(/AETH-261227-000001/.test(p.text()), 'Refresh does not ask again whose alerts these are');

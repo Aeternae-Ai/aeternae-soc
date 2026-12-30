@@ -225,6 +225,10 @@ class Provider(object):
     def __init__(self, cfg, secret, store=None, http=http_json):
         self.cfg, self.secret, self.store, self.http = cfg, secret, store, http
 
+    def _hide(self, text, headers):
+        """What a ticket system answered, fit for the analyst: some repeat the request in an error, and with it the key it came with."""
+        return aeth_access.redact(text, self.secret, str(headers.get("Authorization") or "").partition(" ")[2])
+
     def create(self, alert, summary, description):
         """Return {"ticket_id", "ticket_url", "ticket_status"}."""
         raise NotImplementedError
@@ -288,7 +292,7 @@ class JiraProvider(Provider):
     def _check(self, status, body, what):
         if status >= 300:
             detail = body if isinstance(body, str) else json.dumps((body.get("errors") or body.get("errorMessages") or body) if isinstance(body, dict) else body)
-            raise TicketError("Jira refused to %s (HTTP %s): %s" % (what, status, aeth_access.redact(detail)[:400]))
+            raise TicketError("Jira refused to %s (HTTP %s): %s" % (what, status, self._hide(detail, self._headers())[:400]))
 
     def create(self, alert, summary, description):
         base = self._base()
@@ -615,7 +619,7 @@ class GenericProvider(Provider):
         status, body = self.http(r["method"], fill(r["url"], v, in_url=True), self._headers(v), fill(r["body"], v) if r.get("body") is not None else None)
         if status >= 300:
             detail = body if isinstance(body, str) else json.dumps(body)
-            raise TicketError("%s refused to %s (HTTP %s): %s" % (self.system["label"], what, status, aeth_access.redact(detail)[:300]))
+            raise TicketError("%s refused to %s (HTTP %s): %s" % (self.system["label"], what, status, self._hide(detail, self._headers(v))[:300]))
         return v, r, body
 
     def create(self, alert, summary, description):
@@ -734,6 +738,7 @@ def run_action(action, alert, notes, cfg, secret, store, actor, text="", http=ht
                     pass
             raise
         changes = dict(t, ticket_system=name, status="escalated")
+        changes["ticket_proof"] = aeth_access.ticket_proof(dict(alert, **changes))
         note = "escalated to %s ticket %s" % (name, t["ticket_id"]) + ("; email %s" % sent if sent else "")
         row = dict(t, ticket_system=name, action="create", ok="1", email=sent)
         if name == "jira":                  # which project it went to, and whose: on the alert (ticket_project), in the note and in the result row
@@ -907,6 +912,7 @@ def main():
                     if want == "webhook" and keys.get("webhook_url"):       # the URL is kept with the keys (it is often the whole secret)
                         cfg = dict(cfg, webhook_url=keys["webhook_url"])
                 actor = getattr(self._metadata.searchinfo, "username", "") or "analyst"
+                can_note = aeth_access.external_may(self.service, "notes", sc)       # asked before anything is done: a note that is refused afterwards would make an error of a ticket that is open
 
                 mailer = splunk_mailer(self.service)
                 claim = None
@@ -965,10 +971,10 @@ def main():
                     if claim is not None:
                         doc.pop("ticket_pending", None)
                     doc.update(changes, updated=now)
-                    if note:
+                    if note and can_note:
                         doc["notes"] = int(doc.get("notes") or 0) + 1
                     kv["aeth_alerts"].data.update(key, json.dumps(doc))
-                if note:
+                if note and can_note:
                     kv["aeth_notes"].data.insert(json.dumps({"note_id": new_id("NOTE"), "alert_id": self.alert_id, "created": now,
                                                              "author": actor, "kind": "ticket", "text": note}))
                 audit = {"time": now, "actor": actor, "action": "ticket_" + self.action, "alert_id": self.alert_id,

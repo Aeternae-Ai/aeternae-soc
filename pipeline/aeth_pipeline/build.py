@@ -25,7 +25,7 @@ import os
 import re
 import shutil
 
-from . import escu_import, logsources, package, schema, tenancy, texts
+from . import escu_import, logsources, package, packs, schema, tenancy, texts
 
 HAVE_LOOKUPS = set()      # filled by prepare_lookups(): lookups this app ships (own + ESCU csv)
 ALWAYS_ROWS = set()       # rule_ids that return a row with no data (state/always_rows.txt), never scheduled
@@ -110,6 +110,10 @@ def decide(row, val):
     """Return (enabled, reason) for one catalog row given its validation result (or None)."""
     if row.get("status") != "converted":
         return "0", row.get("status", "")
+    # Whatever an earlier validation said of this rule id: its search is read again as it stands here, macros and all. It may have changed since, and
+    # builds before 193 accepted what was not a known writer.
+    if packs.more_than_reads(row.get("spl") or "", tenancy.load_macros() if tenancy._macros is None else tenancy._macros):
+        return "0", "not_read_only"
     if row.get("informational") == "1":
         return "0", "informational"        # labels an event (a logon, a file write); useful in a hunt, noise in a queue
     if row.get("cim") == "1":
@@ -311,6 +315,7 @@ def write_macros(app_dir, escu_root, escu_used):
 # too), so the list is the plain per-event commands and nothing that reads a lookup, a file or a model.
 STREAMING = {"search", "where", "regex", "eval", "rex", "rename", "fields", "fields-", "fillnull", "spath", "makemv", "nomv",
              "convert", "strcat", "replace"}
+RULE_ID = re.compile(r"[A-Za-z0-9_.:-]+\Z")
 PACK_UNION = "| union maxtime=600 timeout=600 maxout=10000000 "       # summary packs: union's own per-subsearch limits, raised
 PACK_TAIL = (" | lookup aeth_rule_state rule_id AS aeth_rule_id OUTPUT state AS aeth_state | where isnull(aeth_state) OR aeth_state!=\"off\" | fields - aeth_state"
              " | lookup aeth_detections rule_id AS aeth_rule_id OUTPUT title AS aeth_rule severity AS aeth_severity mitre AS aeth_mitre spl AS aeth_spl"
@@ -413,6 +418,8 @@ def pack_search(rules, skipped=None, ready=None):
     to leave as it was. ready: rule_id -> rule_search() result, when the caller has worked it out already."""
     parts, events = [], True
     for r in rules:
+        if not RULE_ID.match(r["rule_id"]):          # it goes into the search in quotes; checked here because every source of rules ends here
+            raise ValueError("a rule id may have letters, digits and _ . : - only: %r" % r["rule_id"][:80])
         spl, status, kind = ready[r["rule_id"]] if ready else rule_search(r)
         if skipped is not None and status.startswith("skipped:"):
             skipped.append((r["rule_id"], status))

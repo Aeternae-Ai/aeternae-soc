@@ -194,6 +194,8 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
   // Whether this user works the client with this id ("" or "-": the site itself), and whether a record is one of theirs to see.
   function mayWorkId(id) { id = id === undefined || id === null || id === '-' ? '' : String(id); return SCOPE.known && (SCOPE.all || (id !== '' && SCOPE.ids.indexOf(id) >= 0)); }
   function mayWork(rec) { return mayWorkId(clientId(rec)); }
+  // Whether the gate takes a note from this user (Setup > Access, "Client users may"). Where nobody said, as before: it is tried.
+  function mayNote() { return SCOPE.all || !Array.isArray(SCOPE.may) || SCOPE.may.indexOf('notes') >= 0; }
   /* The gate (bin/aeth_gate.py; TENANCY.md, "The gate"). Where Splunk has it, it says who this user is, inherited roles included,
      and a user who works some clients reads and writes the queue through it: the server narrows the records, not this page.
      Admin, the SOC roles and a Splunk without the gate use the KV store as before. */
@@ -222,7 +224,7 @@ require(['splunkjs/mvc/simplexml/ready!'], function () {
     function record(b) { if (!b || typeof b !== 'object' || Array.isArray(b) || b._key !== 'access') throw new Error('this page could not find out which clients are yours (the access settings did not come as they should)'); return b; }
     return askGate().then(function (w) {
       var late = !!(w && w.late);
-      if (w && !late) return { known: true, all: !!w.all, ids: w.ids.map(String) };          // the server's answer
+      if (w && !late) return { known: true, all: !!w.all, ids: w.ids.map(String), may: w.may };          // the server's answer
       return Promise.all([j(root + '/services/authentication/current-context'), j(data + 'aeth_settings/access', record)]).then(function (res) {
       var me = (((res[0] || {}).entry || [])[0] || {}).content || {}, roles = me.roles || [], soc = (res[1] && res[1].soc_roles) || '';
       if (!roleNames(roles).length) throw new Error('Splunk did not say which roles you have');

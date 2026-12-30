@@ -29,8 +29,8 @@ Splunk collects logs. This app turns them into work a person can do:
 
 It is for people who defend something and have no budget for it: small organisations, schools, clubs, volunteers, home labs.
 
-> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 192 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy:
-> install, Setup, every page, the packs; since build 190 with public practice data. No other version was tried.** What was tested on build 192 and what was not:
+> **Made on one Splunk Enterprise 9.0.0 on Windows, and tested there up to build 180. Builds 183 to 193 were also run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy:
+> install, Setup, every page, the packs; since build 190 with public practice data. No other version was tried.** What was tested on build 193 and what was not:
 > [release notes](docs/RELEASE-NOTES.md). First community release, version 0.11.0. If you use it, on any version,
 > please [open an issue](https://github.com/Aeternae-Ai/aeternae-soc/issues/new/choose) as soon as something is off, and also when it works.
 
@@ -65,8 +65,8 @@ can be pointed at the folder ([more](docs/README.md#skills-the-same-knowledge-fo
 
 | | |
 |---|---|
-| Splunk Enterprise | Run on 9.0.0 (up to build 180) and on 10.9.0.3 (builds 183 to 192, a test copy). **The versions in between have not been tried**; see "Splunk 10" below. One server (search head and indexer in one); a search head cluster has not been tried. **Not for Splunk Cloud:** the app installs its detections into its own folders, which Splunk Cloud does not allow (`CHANGELOG.md`, build 186, lists this and the other places where the package departs from Splunk's rules for Cloud apps). |
-| Operating system | Windows (with Splunk 9.0.0, up to build 180) and Linux (with Splunk 10.9.0.3, builds 183 to 192: install, Setup, every page, the packs). Builds 181 to 192 were not installed on Windows. |
+| Splunk Enterprise | Run on 9.0.0 (up to build 180) and on 10.9.0.3 (builds 183 to 193, a test copy). **The versions in between have not been tried**; see "Splunk 10" below. One server (search head and indexer in one); a search head cluster has not been tried. **Not for Splunk Cloud:** the app installs its detections into its own folders, which Splunk Cloud does not allow (`CHANGELOG.md`, build 186, lists this and the other places where the package departs from Splunk's rules for Cloud apps). |
+| Operating system | Windows (with Splunk 9.0.0, up to build 180) and Linux (with Splunk 10.9.0.3, builds 183 to 193: install, Setup, every page, the packs). Builds 181 to 193 were not installed on Windows. |
 | The KV store | Has to run (it does unless somebody switched it off). |
 | Logs | Best with Windows event logs and Sysmon, which most detections read. `sysmon/` has scripts that install Microsoft's Sysmon with a fitting configuration. |
 | Rights | You install and set up as a Splunk admin. |
@@ -130,8 +130,8 @@ goes to Splunkbase comes without the detections, and they are a download of thei
 | `...-tests.tar.gz` | the test events alone, with the licence | [aeternae-soc-test-events](https://github.com/Aeternae-Ai/aeternae-soc-test-events) |
 
 Install the app, open Setup and press **Set everything up and check it**. It fetches the detections from GitHub, checks that they
-are the file this build was made with, installs them and goes on. That needs no command line and no second restart. **Download and install the
-detections** under Setup > Detection packs does that step alone. You have to be an admin, and Splunk needs write access to the
+are the file this build was made with, installs them and goes on. That needs no command line, and as a rule no second restart: Setup says so
+when Splunk has to be restarted once more. **Download and install the detections** under Setup > Detection packs does that step alone. You have to be an admin, and Splunk needs write access to the
 app's own folder. If your Splunk reaches the internet through a proxy, it has to be in the environment Splunk is started with
 (`HTTPS_PROXY`).
 
@@ -180,13 +180,14 @@ without waiting for an attack? **Setup > Test data** downloads recordings of rea
 ## What leaves your Splunk
 
 From the first day the app downloads public block lists (Tor exits, Spamhaus DROP, FireHOL, abuse.ch, IP-to-ASN). It sends
-nothing about you to fetch them beyond the request itself. Everything else stays off until an admin switches it on in Setup:
+nothing about you to fetch them beyond the request itself. Everything else waits until an admin sets it up or somebody asks for it:
 
 | What | Goes to | When |
 |---|---|---|
 | Alert text, evidence and your questions | The AI provider you chose, or your own address | Somebody uses the AI, or "burnout mode" is on (the AI works through the queue by itself) |
 | Web lookups by the AI | The same provider's web search | The AI decides to look something up |
-| Addresses, domains, hashes | The lookup services you gave keys for | Somebody presses **Enrich IP** on an alert, or runs `aethenrich` |
+| A public address you look up | GreyNoise, which answers without a key, and AbuseIPDB, VirusTotal and Shodan once you saved a key for them | Somebody presses **Enrich IP** on an alert or **Full lookup with your keys** on the OSINT page, or runs `aethenrich` |
+| A domain or file hash you look up | VirusTotal, once you saved a key for it | Somebody runs `aethenrich` |
 | Your company's domain names | Hudson Rock | You switched it on and saved a key |
 | Ticket text with evidence | Your Jira, other ticket system, webhook or mail server | Somebody escalates, or automatic tickets are on |
 | A request for your own System Log | Your Okta organisation | You entered its address and a token |
@@ -196,7 +197,7 @@ Nothing is ever sent to Aeternae Research.
 
 ## Splunk 10
 
-Builds 183 to 192 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy: install, Setup, every page, the packs; since
+Builds 183 to 193 were run on Splunk Enterprise 10.9.0.3 on Linux, on a test copy: install, Setup, every page, the packs; since
 build 190 with public practice data. Checked apart from that, without a Splunk: the search commands start on Python 3.9, 3.11, 3.12, 3.13 and 3.14
 (Splunk 9.0 brings 3.7, Splunk 10 3.9, and since [10.9](https://help.splunk.com/en/splunk-enterprise/get-started/install-and-upgrade/10.9/upgrade-or-migrate-splunk-enterprise/about-upgrading-to-10.9-read-this-first)
 apps run on 3.13); all pages are version 1.1 (jQuery 3); there are no Node.js, CherryPy or Mako parts. The Command center and

@@ -14,7 +14,7 @@
 #    or to present the code as somebody else's work. End of notice.
 """| aethbackup action=run|list|restore|purge : a copy of the SOC's working state that survives the KV store.
 
-The queue lives in Splunk's KV store. This command writes every collection of the app to one compressed file per night
+The queue lives in Splunk's KV store. This command writes the collections of the app (all but the two in SKIP, which only pass through) to one compressed file per night
 ($SPLUNK_HOME/var/aeternae_backup/aeth-YYYYMMDD-HHMMSS.json.gz, the last KEEP kept), so a broken KV store, a bad upgrade
 or a mistaken bulk action can be undone.
 

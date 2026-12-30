@@ -19,9 +19,12 @@ in config.toml (default AETH_SPLUNK_TOKEN). The token is never written to disk b
 """
 import json
 import os
+import re
 import ssl
 import urllib.parse
 import urllib.request
+
+from . import packs
 
 APP = "aeternae_threat_hunting"
 
@@ -63,9 +66,20 @@ class Splunk(object):
             return exc.code, raw
 
     def parse(self, spl):
-        status, body = self._req("GET", "/servicesNS/nobody/%s/search/parser" % APP,
-                                 {"q": "search " + spl if not spl.lstrip().startswith("|") else spl, "parse_only": "true", "output_mode": "json"})
-        return status == 200, ("" if status == 200 else str(body)[:400])
+        path = "/servicesNS/nobody/%s/search/parser" % APP
+        asked = {"q": "search " + spl if not spl.lstrip().startswith("|") else spl, "parse_only": "true", "output_mode": "json"}
+        status, body = self._req("POST", path, body=urllib.parse.urlencode(asked))
+        if status == 405:                    # Splunk 10.9 refuses the GET; one that refuses the POST is asked the old way (as in aeth_packs.js)
+            status, body = self._req("GET", path, asked)
+        if status != 200:
+            return False, str(body)[:400]
+        # Validation runs the search with the rights of whoever validates, so it has to be one that only reads, its macros included. A few searches of
+        # Splunk's own library keep a baseline or look something up again (packs.baseline): accepted where the text itself says so, not when a macro hides it.
+        full = packs.as_text(body)
+        problem = packs.parsed_problem(body, {w.lower() for w in packs.strange(spl)} & packs.baseline(full))
+        for inner in packs.mapped(full):     # what map runs stands in quotes, and there the parser writes no macro out: it is asked about that search by itself
+            problem = problem or self.parse(re.sub(r"^\s*search\s", "", inner))[1]
+        return not problem, problem
 
     def oneshot(self, spl, earliest="-7d", latest="now", max_time=30, count=100):
         q = spl if spl.lstrip().startswith("|") else "search " + spl
