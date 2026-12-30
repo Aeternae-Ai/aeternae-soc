@@ -64,7 +64,7 @@ Every step, and the way back: [manual, 2.7](install/04-install.md).
 ### Attacked, and by whom
 
 A second AI model (Astra, in ChatGPT's Codex) that had not written the code read it on 30 December as an attacker would, without a Splunk: four times for holes, then twice against the repairs. It gave 13 findings, then
-18, and two last looks at the finished code gave five more. Each was checked in the code, and checking them turned up nine more; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
+18, and three last looks at the finished code gave six more. Each was checked in the code, and checking them turned up nine more; what turns on Splunk itself was tried on the test copy; all were repaired or, in two cases, corrected in the documents. This is no certificate: it was one day's work by a machine and one more that checked it. Nobody from outside has
 tested the app. If you find a hole, please tell us [privately](../SECURITY.md).
 
 ### This build, on a Splunk
@@ -142,11 +142,11 @@ fetches them, and the test events in [aeternae-soc-test-events](https://github.c
 
 | File | SHA-256 |
 |---|---|
-| `...-build193.tgz` | `7d1dfe4e43f13452b6420829c77853a7649ba0603b81b9d545b91e284200a24e` |
-| `...-build193-without-detections.tar.gz` | `be865d6be4ccd7a68f0edf6aec7d53536514e8fabe48f595e8d3fc6dfe7ddde1` |
-| `...-build193-detections.tar.gz` | `e3578fc01a49cc950d00f4f19300a86cbd950842380e2cd6ce11af21631ce2d8` |
-| `...-build193-without-tests.tar.gz` | `914fa07566bd439df9eca919b18f1b522f0faf6711590b19c61ce366ef925db5` |
-| `...-build193-tests.tar.gz` | `e2710fde165b67b4c9c06f9ba906be0334006407d1e19105bb66224304f07942` |
+| `...-build193.tgz` | `c253e010b3a63e8dba7bb6ba3061c56d4c3d48cb036902cc82bb3600b928f029` |
+| `...-build193-without-detections.tar.gz` | `3cde6783c59cd63987d92512936cb7299c74a3cd4724ea5155ff1c801c03b561` |
+| `...-build193-detections.tar.gz` | `b50e2ce69a61d25760f28685722db4caabfcd8cc3e7111f953d6a5e970df4c9d` |
+| `...-build193-without-tests.tar.gz` | `35422814bcd24076ffaf34c220e3303a1966cb8ad7eb1b9fd85659f11330de4d` |
+| `...-build193-tests.tar.gz` | `92191e606e520285adf17ed8bd411371247a0b24b5bf6f7637705e5e6750eb2f` |
 
 ---
 

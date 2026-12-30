@@ -149,11 +149,11 @@ assert Asked(200, P(("makeresults", ""), ("inputlookup", "aeth_x"), ("outputlook
 assert Asked(200, P(("search", "x=1"), ("map", "search=\"search x=$y$\""))).parse("x=1 `some_macro`")[0] is False                      # and none may hide it
 # neither exception is earned by a text: what stands in quotes, behind a backslash or in a comment is no command (the same cases in test_packs_failures.js)
 HIDDEN = ('| makeresults | eval a="| inputlookup base_a" | outputlookup base_a', '| makeresults | eval a=\\| inputlookup base_a | outputlookup base_a', '| makeresults ```| inputlookup base_a``` | outputlookup base_a',
-          '| makeresults | inputlookup append=t "base_a" | outputlookup append=t "aeth_clients"', '| inputlookup base\u00e9.csv | outputlookup base\u00ea.csv', '| inputlookup base_a | outputlookup append = t aeth_clients base_a', '| makeresults | inputlookup x where base_a=1 | outputlookup base_a',
+          '| makeresults | inputlookup append=t "base_a" | outputlookup append=t "aeth_clients"', '| inputlookup base\u00e9.csv | outputlookup base\u00ea.csv', '| inputlookup \u00e9base_a | outputlookup \u00eabase_a', '| inputlookup base_a\u00e9 | outputlookup base_a\u00ea', '| inputlookup base_a | outputlookup \u00a0base_a', '| inputlookup escu_x | outputlookup escu_x', '| inputlookup base_a | outputlookup append = t aeth_clients base_a', '| makeresults | inputlookup x where base_a=1 | outputlookup base_a',
           '| inputlookup "base_a" | outputlookup "base_b"', '| makeresults | eval a="| map search=" . "x" | map zz_saved', '| makeresults | eval a="| map search=" . "x" | map "zz saved"', '| makeresults | map zz_saved search="search x=1"',
           '| makeresults |\u00a0outputlookup zz', '| makeresults |\x1c outputlookup zz', '| makeresults | output```x```lookup zz', '| makeresults | map search="search x=1""| delete"')
 for q in HIDDEN:
-    assert packs.more_than_reads(q, {}) and Asked(200, P(*[(c.split(None, 1) + [""])[:2] for c in q.strip("| ").split(" | ")])).parse(q)[0] is False, q
+    assert packs.more_than_reads(q, {}) and Asked(200, P(*[(c.split(" ", 1) + [""])[:2] for c in q.strip("| ").split(" | ")])).parse(q)[0] is False, q
 assert packs.more_than_reads('| inputlookup append=t base_a | eval a="| inputlookup x" | outputlookup base_a', {}) == [] == packs.more_than_reads('x=1 | map maxsearches=3 search="search y=$z$ | eval b=\\"| x\\""', {})
 assert Asked(200, P(("search", "x=1"), ("sendalert", "aeth_queue"))).parse("x=1 | sendalert aeth_queue")[0] is False
 assert packs.parsed_problem(P(("makeresults", ""), ("kmeans", "k=2 cfile=zz.csv x")))                                                      # it can write a file

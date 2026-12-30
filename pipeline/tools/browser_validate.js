@@ -41,22 +41,24 @@
     'appendcols appendpipe union foreach addtotals addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format ' +
     'return cluster rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict anomalies anomalousvalue ' +
     'anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge geostats timewrap selfjoin set diff fromjson tojson').split(' ');
-  // q at its full length with only the language of the search left in it: what stands in double quotes or behind a backslash is a quotation mark, a comment is blank, and
-  // so is every character that ASCII does not print
+  // q at its full length with only the language of the search left in it: what stands in double quotes or behind a backslash is a quotation mark, and so is
+  // every character outside ASCII; a comment is blank
   function outside(q) {
     var out = '', inq = false, i = 0, n, end;
     while (i < q.length) {
       n = 1;
       if (!inq && q.substr(i, 3) === '```') { end = q.indexOf('```', i + 3); n = (end < 0 ? q.length : end + 3) - i; out += ' '.repeat(n); }
       else if (q[i] === '\\') { n = Math.min(2, q.length - i); out += '"'.repeat(n); }
-      else { out += inq || q[i] === '"' ? '"' : q[i] >= '!' && q[i] <= '~' ? q[i] : ' '; if (q[i] === '"') inq = !inq; }
+      else { out += !inq && ' \t\n\r\v\f'.includes(q[i]) ? ' ' : inq || q[i] < '!' || q[i] > '~' ? '"' : q[i]; if (q[i] === '"') inq = !inq; }
       i += n;
     }
     return out;
   }
   function strange(q) {
     var out = [];
-    outside(q).split(/[|[]/).slice(1).forEach(function (part) { var m = /^\s*([a-z_]\w*)/i.exec(part); if (m && READS.indexOf(m[1].toLowerCase()) < 0) out.push(m[1]); });
+    for (const m of outside(q).matchAll(/([|[] *)([A-Za-z_][A-Za-z0-9_]*|")/g)) {
+      const first = q[m.index + m[1].length]; if (m[2] !== '"') { if (READS.indexOf(m[2].toLowerCase()) < 0) out.push(m[2]); } else if (first < '!' || first > '~') out.push('a character outside ASCII');
+    }
     if (/\bdnslookup\b/i.test(q)) out.push('dnslookup');
     return out;
   }
@@ -68,14 +70,14 @@
   };
   // the tables that inputlookup or outputlookup name, null for one that is not a plain name standing alone beside its options (tables() in packs.py)
   const tables = (q, command) => outside('| ' + q).split(/[|[\]]/).slice(1).map(part => part.replace(/ *= */g, '=').split(/\s+/).filter(Boolean)).filter(w => w.length && w[0].toLowerCase() === command).map(w => {
-    const end = w.findIndex(x => x.toLowerCase() === 'where'), names = w.slice(1, end < 0 ? w.length : end).filter(x => !x.includes('='));
+    const end = w.findIndex(x => x.toLowerCase() === 'where'), names = w.slice(1, end < 0 ? w.length : end).filter(x => !/^[A-Za-z0-9_]+=[A-Za-z0-9_.-]+$/.test(x));
     return names.length === 1 && /^[A-Za-z0-9_.-]+$/.test(names[0]) ? names[0] : null;
   });
   const baseline = q => {
     const words = strange(q).map(x => x.toLowerCase()), n = w => words.filter(x => x === w).length, out = [];
     const read = tables(q, 'inputlookup'), written = tables(q, 'outputlookup');
     if (n('map') === mapped(q).length) out.push('map');
-    if (n('outputlookup') === written.length && written.every(w => w && read.includes(w) && !/^aeth/i.test(w))) out.push('outputlookup');
+    if (n('outputlookup') === written.length && written.every(w => w && read.includes(w) && !/^(aeth|escu)/i.test(w))) out.push('outputlookup');
     return out;
   };
   const refused = async (q) => {

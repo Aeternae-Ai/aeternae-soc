@@ -66,7 +66,7 @@ def balanced(q):
 
 def outside(q):
     """q at its full length with nothing left in it but what Splunk reads as the language of a search: all that stands in double quotes or behind a
-    backslash is a quotation mark, a comment is blank, and so is every character that ASCII does not print."""
+    backslash is a quotation mark, and so is every character outside ASCII; a comment is blank."""
     out, inq, i = "", False, 0
     while i < len(q):
         n = 1
@@ -78,7 +78,7 @@ def outside(q):
             n = min(2, len(q) - i)
             out += '"' * n
         else:
-            out += '"' if inq or q[i] == '"' else q[i] if "!" <= q[i] <= "~" else " "
+            out += " " if not inq and q[i] in " \t\n\r\v\f" else '"' if inq or not "!" <= q[i] <= "~" else q[i]
             inq ^= q[i] == '"'
         i += n
     return out
@@ -87,8 +87,8 @@ def outside(q):
 def strange(q):
     """The words of a search that stand where a command stands and do not only read (the same reading as in aeth_packs.js). What a macro holds
     only Splunk can say: Setup asks its parser when the pack is installed."""
-    found = [re.match(r"\s*([A-Za-z_]\w*)", part, re.A) for part in re.split(r"[|\[]", outside(q))[1:]]
-    return [m.group(1) for m in found if m and m.group(1).lower() not in READS] + (["dnslookup"] if re.search(r"\bdnslookup\b", q, re.I) else [])
+    found = [(m.group(1), q[m.start(1)]) for m in re.finditer(r'[|\[] *([A-Za-z_][A-Za-z0-9_]*|")', outside(q))]
+    return [w if w != '"' else "a character outside ASCII" for w, first in found if (w.lower() not in READS if w != '"' else not "!" <= first <= "~")] + (["dnslookup"] if re.search(r"\bdnslookup\b", q, re.I) else [])
 
 
 def as_text(answer):
@@ -128,7 +128,7 @@ def tables(q, command):
         words = re.sub(r" *= *", "=", part).split()
         if words and words[0].lower() == command:
             words = words[1:[w.lower() for w in words].index("where")] if "where" in [w.lower() for w in words] else words[1:]
-            names = [w for w in words if "=" not in w]
+            names = [w for w in words if not re.match(r"[A-Za-z0-9_]+=[A-Za-z0-9_.-]+\Z", w)]
             out.append(names[0] if len(names) == 1 and re.match(r"[A-Za-z0-9_.-]+\Z", names[0]) else None)
     return out
 
@@ -141,7 +141,7 @@ def baseline(q):
     if words.count("map") == len(mapped(q)):
         out.add("map")
     read, written = tables(q, "inputlookup"), tables(q, "outputlookup")
-    if words.count("outputlookup") == len(written) and all(w and w in read and not w.lower().startswith("aeth") for w in written):
+    if words.count("outputlookup") == len(written) and all(w and w in read and not w.lower().startswith(("aeth", "escu")) for w in written):
         out.add("outputlookup")
     return out
 
