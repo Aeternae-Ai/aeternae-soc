@@ -71,7 +71,7 @@ tested the app. If you find a hole, please tell us [privately](../SECURITY.md).
 ### This build, on a Splunk
 
 One Splunk Enterprise 10.9.0.3 on Linux: a test copy that holds public practice data. Splunk's own command `splunk install app ... -update 1` put the package over build 192 and
-two test builds of 193, and Splunk was started again.
+the test builds of 193, and Splunk was started again.
 
 * All 7,770 detections were given to Splunk's parser and held against the new rules. The 5,344 that are switched on all pass. 188 do not, and all of them are switched off: they call macros,
   data models or lists that this Splunk does not have.
@@ -81,7 +81,9 @@ two test builds of 193, and Splunk was started again.
 * The four packs that come with the app, installed again: as many detections live and parked as before (47 and 1, 162 and 0, 36 and 0, 39 and 3).
 * The AI's search tool, with a stand-in for the model on the same machine that asked for forbidden and for allowed searches, for an admin and for a task of one client.
 * Links with this app's commands in them: Splunk Web asks first.
-* The guided run, and all 15 pages: no script error, no failed search, the legal line on each.
+* All 15 pages: no script error, no failed search, the legal line on each.
+* A first install of the package for Splunkbase, after the app's folder had been taken away (the records in Splunk's store were still the old ones). The guided run fetched the detections from GitHub, checked and
+  installed them: 7,770 detections, 516 searches, and Splunk accepts all 509 that should run there. Finish setup, and the pages open.
 
 ### An earlier build, and not repeated on this one
 
@@ -89,7 +91,6 @@ two test builds of 193, and Splunk was started again.
 |---|---|---|
 | Every control of Setup pressed, all 12 search commands, the app's own 17 saved searches | 191 | Splunk 10.9.0.3, Linux |
 | Setup with slow, lost and refused answers; clients made, removed, and the page closed half way | 192 | the same |
-| The detections fetched from GitHub with the button | 192 | the same |
 | Mute, exclusion, and a detection switched off and on again | 191 | the same |
 | The AI assistant, with Anthropic as the provider | 191 | the same |
 | Detections on real attack data: 64 of the detection searches over Splunk's Boss of the SOC v3 set (2,030,269 events); two that fired were run with their alert action and put seven alerts into the queue | 190 | the same |
