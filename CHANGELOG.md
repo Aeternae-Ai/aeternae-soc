@@ -2,6 +2,43 @@
 
 Newest first. "Do once" lines are steps an admin has to take after installing that version.
 
+## 0.11.0 build 192: Setup waits for what it has begun (30 December 2026)
+
+Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
+package that comes without its detections (the same 7,770).
+
+Build 191 was read once more against its own changelog, and four of its sentences did not hold: the work was started in the right
+order, but the page still did not wait for all of it. The repairs below have tests in which both of Setup's scripts run in one page;
+every new check fails on build 191.
+
+* **Setup: the guided run switches sources on only after a look that went well.** "Set everything up and check it" pressed the
+  buttons of the page and read the line under them. When saving the settings took a few seconds, or the scan failed, it went on with
+  what an older scan had found. It now asks for the scan itself, waits for its answer, and switches nothing on when that answer is an
+  error or does not come within four minutes. The report says so.
+* **Setup: the newest scan counts.** When two scans ran at the same time, the one that ended last filled the list, also when it was the
+  older one. An older one now changes nothing any more.
+* **Setup: "Saved" is said last.** Save clients showed "Saved" while the access lists, the clients' macros and the held detections were
+  still being written, so a page closed at that word cut them off. The line now says that the access lists are being brought up to date,
+  and "Saved" when they are.
+* **Setup: Finish setup no longer passes over what failed.** When the access lists could not be brought up to date, or detections could not
+  be held or released, that stood under Access and Finish left the page. It now says once what is undone and stays; pressing it again
+  goes on without it. It also waits for a **Save access** or an **Apply** that is still at work, and while it is leaving the page these
+  two and Save clients start nothing.
+* **Setup: Save access, Apply and what follows a save of the clients run one after the other.** Pressed together they could write over
+  each other: a queue that was just locked could be opened again by the older of the two.
+* **Setup: detections held for nobody, the rest of it.** Build 191 notices on opening that detections are held with no client left. It
+  did not when the list of clients could only be read later. And its advice, choose Run and press Apply, stored "Run" for good, so the
+  next first client did not hold the detections that would mix clients. With no client left the choice is now forgotten, also when
+  nothing was held, and a "Run" that an earlier build stored without a client does not count for the first one.
+* **Setup: what a switch says that stopped half way.** "Press the switch again" was wrong when only the last answer was lost: the row had
+  changed, and its button did the opposite. The message now names what was asked for and says how to see whether it was done. A pack
+  whose searches could not even be listed says "Nothing was changed" again, as it should.
+* **Setup: a late answer of the old client list** (from before the registry) no longer writes over the list that was read meanwhile.
+* **Six more tiles were blank instead of 0**: the five of the Detections page, which is what a package without its detections shows until
+  they are fetched, and "Median time to close" in the Command center. A test now looks at every tile of every page.
+* The report of the guided run says "1 Windows source was rewritten". The readme says where **Finish setup** is: Setup > Data, beside
+  **Scan again**, not at the foot of Setup.
+
 ## 0.11.0 build 191: a half-done change says so (29 December 2026)
 
 Install it over the version you have, then open Setup and press **Set everything up and check it**, as after every update with the
@@ -10,26 +47,29 @@ package that comes without its detections (the same 7,770).
 Build 190 closed the four buttons that could start on top of the guided run. Reading Setup again, from the write side this time,
 turned up three places where the page says one thing and Splunk holds another, and one tile that showed nothing instead of nought.
 Then every page, every Setup control, every command and the AI were pressed on Splunk 10.9.0.3, which found two more. Each of them
-was read against the code and given a test that fails on build 190.
+was read against the code; the blank tiles and "1 source" had no test of their own until build 192. Where a sentence below did not
+hold, it says so.
 
 * **Setup: saving the clients was called finished before the lock and the clients' macros were written.** The client save
   started that follow-up work and then said it was done, without waiting for it. **Finish setup** waits on the client save, so it
   could leave the page in the middle of those writes. The save now waits for the follow-up, and only then reports itself finished.
-  Measured on build 190: 19 writes went on after the clients were called saved; on this build, none.
+  Measured on build 190: 19 writes went on after the clients were called saved; on this build, none. (The page itself still showed
+  "Saved" before them, and Finish went on when they failed: build 192.)
 * **Setup: "Not changed" after a change that had already begun.** Switching a pack off writes its searches and then the pack's
   own record; "Work alongside" rewrites the Windows sources and then the mode. When the first of those two steps had begun and
   something then failed, both said "Not changed", while some searches or sources had in fact been written. They now say what was
-  left half done and that pressing again writes every one of them (which is what it does). A failure *before* any write still
-  says plainly that nothing was changed, as it did. The add-ons table is drawn again after such a failure, so it shows the mode
-  as Splunk holds it.
+  left half done and that pressing again writes every one of them. A failure *before* any write still
+  says plainly that nothing was changed. (Not in every case, and pressing again could do the opposite: build 192.) The add-ons table is
+  drawn again after such a failure, so it shows the mode as Splunk holds it.
 * **Setup: the guided run switched sources on from an older scan.** "Set everything up and check it" waited for whatever scan the
   page itself had run and then pressed "switch on all". A source whose data arrived after that scan was not seen. The step now
-  presses **Scan** itself and waits for that answer before switching anything on.
+  presses **Scan** itself before switching anything on. (It did not wait for the answer in every case: build 192.)
 * **Setup: detections stayed held after the last client was removed, if the page was closed too soon.** The detections that cannot
   be split per client are held while clients exist, and removing the last client lets them run again, but only while the page stays
   open: that takes a few seconds after "Saved: 0 clients". A page closed at once left them switched off for everyone, and nothing
   brought them back (measured: 99 of 123 still held). Setup now notices on opening: with held detections and no client left, Run is
-  chosen and the line says why; one press of Apply switches them back on. Nothing is written until Apply is pressed.
+  chosen and the line says why; one press of Apply switches them back on. Nothing is written until Apply is pressed. (Apply also kept the
+  next first client from holding them: build 192.)
 * **Investigate: a host name found nothing in the web server's logs.** An access log does not hold the name of the server it comes
   from; Splunk keeps that in the host field. Website requests and Activity over time looked only at the words of the events, so the
   host of an alert showed no requests at all. They now also match host=<the name>.

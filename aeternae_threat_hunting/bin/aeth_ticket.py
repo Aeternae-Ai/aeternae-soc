@@ -32,7 +32,7 @@ Ticket systems are small provider classes at the bottom of this file. Shipped:
     webhook  POST the ticket as JSON to any URL (ServiceNow, a Slack workflow, your own service)
     email    send the ticket as an email through Splunk's own mail settings (Settings > Server settings > Email settings)
 With any system, "email_to" in the settings also emails every escalation and closure to those addresses.
-To add another system, subclass Provider, implement create/comment/status, and add it to PROVIDERS.
+To add another system, describe it in JSON (TICKETS.md); only one that a description cannot express needs a subclass of Provider with create, comment and status, listed in PROVIDERS.
 
 Settings live in the KV collection aeth_settings (key "ticketing"), saved from the Setup page. Secrets (Jira API
 token, webhook token) live only in Splunk's credential store, realm aeth_ticket, and never reach the browser.
