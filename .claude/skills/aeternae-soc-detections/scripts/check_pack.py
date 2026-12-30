@@ -62,7 +62,7 @@ def balanced(q):
 
 def outside(q):
     """q at its full length with nothing left in it but what Splunk reads as the language of a search: all that stands in double quotes or behind a
-    backslash is a quotation mark, a comment is blank."""
+    backslash is a quotation mark, a comment is blank, and so is every character that ASCII does not print."""
     out, inq, i = "", False, 0
     while i < len(q):
         n = 1
@@ -74,7 +74,7 @@ def outside(q):
             n = min(2, len(q) - i)
             out += '"' * n
         else:
-            out += '"' if inq or q[i] == '"' else q[i]
+            out += '"' if inq or q[i] == '"' else q[i] if "!" <= q[i] <= "~" else " "
             inq ^= q[i] == '"'
         i += n
     return out

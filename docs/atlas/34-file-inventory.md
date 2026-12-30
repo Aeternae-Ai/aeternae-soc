@@ -114,7 +114,7 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `aeth_access.py` | 696 | 35,347 | `b9ec417547ef7d7e` | 2026-12-21 06:37:22 | Shared module the commands and the gate use to decide which clients a caller works and which admin keys they may use. |
-| `aeth_ai.py` | 1,969 | 143,734 | `fdd77375a7392dce` | 2026-12-20 09:29:35 | The aethai search command: AI questions about alerts, model tests and the burnout-mode triage shift, with limits. |
+| `aeth_ai.py` | 1,971 | 144,053 | `4d112b407bc5e814` | 2026-12-20 09:29:35 | The aethai search command: AI questions about alerts, model tests and the burnout-mode triage shift, with limits. |
 | `aeth_backup.py` | 288 | 17,635 | `6bd1230e7048d23b` | 2026-12-21 20:44:32 | The aethbackup command: writes, lists, restores and purges compressed copies of the app's KV collections; a nightly search runs it. |
 | `aeth_brand.py` | 116 | 8,536 | `efaf668afc533af1` | 2026-12-20 18:34:07 | The aethbrand command that every dashboard runs to check that the brand files still match the shipped hashes. |
 | `aeth_data.py` | 699 | 39,042 | `2d38b01dbabbbe35` | 2026-12-21 06:37:22 | The aethdata command: installs Splunk's attack_data test bed in batches from the Setup page, hands no file over twice and names the files that may be missing. |
@@ -362,7 +362,7 @@
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
 | `README.md` | 30 | 2,603 | `8dd8bdd7a1574ad5` | 2026-12-24 13:12:12 | The way into the documentation: which book or skill answers which question. |
-| `RELEASE-NOTES.md` | 155 | 13,797 | `8fa80b4af791009e` | 2026-12-30 05:10:22 | What changed in the newest build, what was worked on since the last release, what was tested and where, what was not tested, and the files of the release with their checksums. |
+| `RELEASE-NOTES.md` | 155 | 13,799 | `0e80eee975cfaefd` | 2026-12-30 05:10:22 | What changed in the newest build, what was worked on since the last release, what was tested and where, what was not tested, and the files of the release with their checksums. |
 | `STORY.md` | 53 | 4,422 | `0e8381f60f33e262` | 2026-12-24 13:12:12 | Who makes the app, which problem it is meant to solve, how it was made, and what is coming as a separate product. |
 
 
@@ -422,7 +422,7 @@
 | `llm.py` | 147 | 8,999 | `40bc7464af00190a` | 2026-12-20 04:22:26 | Chat client for the optional model providers; keys come from environment variables. |
 | `logsources.py` | 330 | 27,490 | `9f03f1a4f21936e3` | 2026-12-20 04:22:26 | Table of log source macros and field renames that lets converted detections run in any environment. |
 | `package.py` | 434 | 32,926 | `9912d238cc9a880b` | 2026-12-24 06:12:18 | Makes the installable .tgz of the app with notices and licences, reproducibly, names the file of detections that belongs to it, and cuts out the smaller packages of a release. |
-| `packs.py` | 455 | 26,930 | `472c17dd68d336dd` | 2026-12-22 16:25:23 | Checks detection pack files and converts Sigma, Okta and other rule folders into packs. |
+| `packs.py` | 469 | 27,652 | `9484e8663483c73a` | 2026-12-22 16:25:23 | Checks detection pack files and converts Sigma, Okta and other rule folders into packs. |
 | `profiles.py` | 170 | 12,648 | `6199337721f72ecd` | 2026-12-20 12:15:24 | Maps field names seen in real data to the names detections filter on, with a model's help. |
 | `replay.py` | 260 | 15,106 | `b33956b59e85309d` | 2026-12-22 05:24:08 | Plans a comparison of changed detections before and after, which the aethreplay command then runs. |
 | `schema.py` | 103 | 8,833 | `eaed754497d3ba9a` | 2026-12-20 07:10:12 | Lists the field names a rule may use for each log source; lint and conversion rely on it. |
@@ -454,7 +454,7 @@
 
 | File | Lines | Bytes | SHA-256 | First saved (UTC) | What it is for |
 |---|---|---|---|---|---|
-| `browser_validate.js` | 147 | 13,986 | `ed9e9056af230153` | 2026-12-20 07:10:12 | Validator pasted into the browser console that checks converted detections when port 8089 is unreachable. |
+| `browser_validate.js` | 157 | 14,635 | `4961e295391fa0d9` | 2026-12-20 07:10:12 | Validator pasted into the browser console that checks converted detections when port 8089 is unreachable. |
 
 
 ### Folder sysmon
@@ -497,8 +497,8 @@
 | `test_optimize.py` | 652 | 73,747 | `442e5d0c63931f0f` | 2026-12-24 06:24:50 | Tests the Optimizer command's measurements, filters and undo against a made-up day of logs. |
 | `test_optimize_ui.js` | 168 | 22,540 | `cebecd84824e166a` | 2026-12-24 06:11:30 | Tests the Optimizer page script with Node. |
 | `test_osint.py` | 269 | 18,405 | `87c949509102feca` | 2026-12-29 02:34:13 | Tests the threat-list input: its three lookup files are made when they are missing, also when no list can be reached, and a table with rows is never replaced by an empty one. And the wait after a first install: the status of a list is written only when a stand-in for Splunk says that its index is open, the list is fetched and written once, a refusal or no answer ends the wait, and an answer that never ends does not hold the input. |
-| `test_packs.py` | 198 | 22,543 | `53cb49643f3ab346` | 2026-12-21 01:24:36 | Tests the offline pack checker and the converters in packs.py. |
-| `test_packs_failures.js` | 357 | 59,866 | `349f80423a026814` | 2026-12-28 00:10:59 | Tests with Node the pack section of Setup while Splunk is starting, refuses, does not answer or gives something else than asked. |
+| `test_packs.py` | 200 | 23,027 | `1f8a4269704c4883` | 2026-12-21 01:24:36 | Tests the offline pack checker and the converters in packs.py. |
+| `test_packs_failures.js` | 358 | 60,330 | `be3390750f1bd53b` | 2026-12-28 00:10:59 | Tests with Node the pack section of Setup while Splunk is starting, refuses, does not answer or gives something else than asked. |
 | `test_pages_failures.js` | 329 | 48,793 | `813a9e58d556023b` | 2026-12-28 00:13:04 | Tests with Node the triage, job board, Tuning and Optimizer pages and the AI box while Splunk cannot answer. |
 | `test_pipeline.py` | 189 | 18,122 | `683090f905b0abb1` | 2026-12-20 07:10:12 | Offline tests of the pipeline's conversion and gating code. |
 | `test_python_versions.py` | 135 | 12,310 | `d386724e7e768f2e` | 2026-12-24 06:10:20 | Checks that the app's commands run on the Python versions supported Splunk releases bring. |
@@ -509,7 +509,7 @@
 | `test_tenancy.py` | 410 | 35,885 | `10db789ea50c776b` | 2026-12-20 23:41:48 | Tests the client-preserving rewrite of detection searches and the pack builder. |
 | `test_tenancy_policy.py` | 437 | 41,277 | `c2e791c251d9102d` | 2026-12-21 00:24:15 | Tests per-client tuning, mutes, switched-off detections and client lifecycle in the queue action. |
 | `test_tenancy_queue.py` | 483 | 46,648 | `e8dc38e8dd6a6912` | 2026-12-20 23:41:48 | Tests client resolution and per-client alert splitting in the queue action. |
-| `test_tenancy_services.py` | 882 | 88,282 | `a5d63f241edc1002` | 2026-12-21 00:24:15 | Tests per-client tickets, Hudson Rock records and AI shares. |
+| `test_tenancy_services.py` | 882 | 88,262 | `e16401d61e6b4e7f` | 2026-12-21 00:24:15 | Tests per-client tickets, Hudson Rock records and AI shares. |
 | `test_tenancy_volume.py` | 704 | 63,799 | `f04fa07cdcbc88b0` | 2026-12-21 01:24:36 | Tests the queue action at high volume: no caps, batched saves and fallbacks. |
 | `test_texts.py` | 99 | 9,605 | `0701f56717d983cb` | 2026-12-24 06:06:24 | Tests that descriptions and false-positive notes reach the app whole. |
 | `test_ticket.py` | 317 | 30,792 | `26d063d19eaf6b1b` | 2026-12-20 07:58:39 | Offline tests of the ticket escalation command. |

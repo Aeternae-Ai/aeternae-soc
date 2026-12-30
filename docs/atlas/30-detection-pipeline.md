@@ -2,7 +2,7 @@
 
 ## Detection pipeline
 
-Python that turns upstream rules into the packaged app. 265 entries in 20 files.
+Python that turns upstream rules into the packaged app. 267 entries in 20 files.
 
 
 ### pipeline/aeth_pipeline/__main__.py
@@ -184,26 +184,27 @@ Python that turns upstream rules into the packaged app. 265 entries in 20 files.
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
 | 48 | `balanced` | function | `balanced(q)` | Returns True when the square brackets and double quotes of a search are paired. |
-| 67 | `outside` | function | `outside(q)` | Returns a search at its full length with only the search language left in it: what stands in double quotes or behind a backslash is a quotation mark, a comment is blank. |
+| 67 | `outside` | function | `outside(q)` | Returns a search at its full length with only the search language left in it: what stands in double quotes or behind a backslash is a quotation mark; a comment and any character that ASCII does not print is blank. |
 | 87 | `strange` | function | `strange(q)` | Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too. |
 | 94 | `as_text` | function | `as_text(answer)` | Puts the list of commands from Splunk's parser together to one search again. |
 | 100 | `parsed_problem` | function | `parsed_problem(answer, allow=())` | Reads the answer of Splunk's parser and returns what in a search does more than read, or an empty string. `allow` names commands that stand in the text itself and are accepted. |
 | 113 | `mapped` | function | `mapped(q)` | Takes the searches that `map` runs out of their quotes. A map that names a saved search, a subsearch or two searches gives none, and neither does one that only stands in a text. |
-| 122 | `baseline` | function | `baseline(q)` | Says which of `map` and `outputlookup` the validator and the build accept in a search: `map` when the search it runs stands there, `outputlookup` into a list that the same search reads and that is not one of this app. What stands in quotes does not count. Splunk's own library has a few such searches. |
-| 135 | `written_out` | function | `written_out(q, macros, depth=0)` | Puts the definition of every macro in its place in a search, inside quotes too, with its arguments. A macro it does not know stays as it is. |
-| 137 | `written_out.put` | function | `put(m)` | Returns the definition of one macro call with its arguments filled in and its own macros written out. |
-| 149 | `more_than_reads` | function | `more_than_reads(q, macros)` | Lists the commands of a detection that do more than read, found without a Splunk: with the macros written out, and what `map` runs included. The build asks it for every rule. |
-| 158 | `mitre_list` | function | `mitre_list(m)` | Turns a list or a comma-separated text of ATT&CK techniques into a list of upper-case ids. |
-| 167 | `detection_problem` | function | `detection_problem(pack, d, seen)` | Checks one detection of a pack: id, title, severity, techniques, search, blanks to fill in, source and tests. Returns the first problem as text, or an empty string. Refuses a command that is not on the list of those that read. |
-| 213 | `check` | function | `check(p)` | Checks a whole pack file. Returns the problems that stop an install and a list of the detections that would be parked, each with its reason. |
-| 258 | `new_pack` | function | `new_pack(pid, name, license, version=None, author='', homepage='', description='')` | Returns an empty pack with its header fields filled in; the version defaults to today's date. |
-| 263 | `write` | function | `write(pack, out)` | Checks a pack, leaves out detections that fail the check, writes it as a JSON file and prints a summary. Ends the program when the pack itself is not valid. |
-| 277 | `from_sigma` | function | `from_sigma(folder, pid, name, license, version=None, author='', homepage='', repo_url='', skip_ids=(), description='')` | Converts a folder of Sigma rules into a pack. Leaves out rules the app already ships, rules without a log source, failed conversions and informational rules, and prints the counts. |
-| 310 | `okta_filter_to_spl` | function | `okta_filter_to_spl(expr)` | Translates an Okta System Log filter into Splunk search terms. Raises ValueError for an operator or a form it does not know. |
-| 339 | `_okta_mitre` | function | `_okta_mitre(threat)` | Collects the ATT&CK technique ids from the threat block of an Okta detection, sorted and each once. |
-| 349 | `from_okta` | function | `from_okta(root)` | Builds a pack from a copy of Okta's customer-detections repository, with detections as medium and hunts as low. Skips and lists files it cannot convert. |
-| 386 | `from_car` | function | `from_car(root)` | Builds a pack from a copy of MITRE's CAR repository, using only the analytics that have a Splunk search over Sysmon. |
-| 413 | `main` | function | `main(a)` | Runs the `pack` command: checks pack files and exits with 1 when one is not valid, or builds an Okta, CAR or Sigma pack and writes it to a file. |
+| 124 | `tables` | function | `tables(q, command)` | Lists the lookup tables that `inputlookup` or `outputlookup` name in a search. Gives None for a name in quotes, a missing one, or one with other characters than letters, digits and `_ . -`. |
+| 136 | `baseline` | function | `baseline(q)` | Says which of `map` and `outputlookup` the validator and the build accept in a search: `map` when the search it runs stands there, `outputlookup` into a list that the same search reads and that is not one of this app. What stands in quotes does not count. Splunk's own library has a few such searches. |
+| 149 | `written_out` | function | `written_out(q, macros, depth=0)` | Puts the definition of every macro in its place in a search, inside quotes too, with its arguments. A macro it does not know stays as it is. |
+| 151 | `written_out.put` | function | `put(m)` | Returns the definition of one macro call with its arguments filled in and its own macros written out. |
+| 163 | `more_than_reads` | function | `more_than_reads(q, macros)` | Lists the commands of a detection that do more than read, found without a Splunk: with the macros written out, and what `map` runs included. The build asks it for every rule. |
+| 172 | `mitre_list` | function | `mitre_list(m)` | Turns a list or a comma-separated text of ATT&CK techniques into a list of upper-case ids. |
+| 181 | `detection_problem` | function | `detection_problem(pack, d, seen)` | Checks one detection of a pack: id, title, severity, techniques, search, blanks to fill in, source and tests. Returns the first problem as text, or an empty string. Refuses a command that is not on the list of those that read. |
+| 227 | `check` | function | `check(p)` | Checks a whole pack file. Returns the problems that stop an install and a list of the detections that would be parked, each with its reason. |
+| 272 | `new_pack` | function | `new_pack(pid, name, license, version=None, author='', homepage='', description='')` | Returns an empty pack with its header fields filled in; the version defaults to today's date. |
+| 277 | `write` | function | `write(pack, out)` | Checks a pack, leaves out detections that fail the check, writes it as a JSON file and prints a summary. Ends the program when the pack itself is not valid. |
+| 291 | `from_sigma` | function | `from_sigma(folder, pid, name, license, version=None, author='', homepage='', repo_url='', skip_ids=(), description='')` | Converts a folder of Sigma rules into a pack. Leaves out rules the app already ships, rules without a log source, failed conversions and informational rules, and prints the counts. |
+| 324 | `okta_filter_to_spl` | function | `okta_filter_to_spl(expr)` | Translates an Okta System Log filter into Splunk search terms. Raises ValueError for an operator or a form it does not know. |
+| 353 | `_okta_mitre` | function | `_okta_mitre(threat)` | Collects the ATT&CK technique ids from the threat block of an Okta detection, sorted and each once. |
+| 363 | `from_okta` | function | `from_okta(root)` | Builds a pack from a copy of Okta's customer-detections repository, with detections as medium and hunts as low. Skips and lists files it cannot convert. |
+| 400 | `from_car` | function | `from_car(root)` | Builds a pack from a copy of MITRE's CAR repository, using only the analytics that have a Splunk search over Sysmon. |
+| 427 | `main` | function | `main(a)` | Runs the `pack` command: checks pack files and exits with 1 when one is not valid, or builds an Okta, CAR or Sigma pack and writes it to a file. |
 
 
 ### pipeline/aeth_pipeline/profiles.py
@@ -419,15 +420,16 @@ Python that turns upstream rules into the packaged app. 265 entries in 20 files.
 | Line | Name | Kind | Signature | What it does |
 |---|---|---|---|---|
 | 30 | `one` | function | `one = function (q, earliest, latest, maxTime)` | Runs one search through Splunk Web's REST proxy with the signed-in admin's session and returns its rows. Throws an error with Splunk's messages when it fails. |
-| 45 | `outside` | function | `outside(q)` | The same as `outside()` in `packs.py`, for the browser. |
-| 56 | `strange` | function | `strange(q)` | Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too. |
-| 62 | `mapped` | function | `mapped = function q` | The same as `mapped()` in `packs.py`, for the browser. |
-| 64 | `baseline` | function | `baseline = function q` | The same as `baseline()` in `packs.py`, for the browser. |
-| 65 | `baseline.n` | function | `n = function w` | Counts how often one command is among the words found. |
-| 71 | `refused` | function | `refused = function (q)` | Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string. |
-| 84 | `count` | function | `count = function (q, e, l, cap, mt)` | Runs a search with a row cap and returns how many rows it gave in the time range. |
-| 93 | `flush` | function | `flush = function ()` | Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`. |
-| 99 | `work` | function | `work = function ()` | Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side. |
+| 46 | `outside` | function | `outside(q)` | The same as `outside()` in `packs.py`, for the browser. |
+| 57 | `strange` | function | `strange(q)` | Finds the words of a search that stand where a command stands and are not on the list `READS`, read as Splunk reads: a pipe or bracket inside double quotes or behind a backslash is text, a comment is nothing, an apostrophe holds nothing. Names `dnslookup` too. |
+| 63 | `mapped` | function | `mapped = function q` | The same as `mapped()` in `packs.py`, for the browser. |
+| 70 | `tables` | function | `tables = function (q, command)` | The same as `tables()` in `packs.py`, for the browser. |
+| 74 | `baseline` | function | `baseline = function q` | The same as `baseline()` in `packs.py`, for the browser. |
+| 75 | `baseline.n` | function | `n = function w` | Counts how often one command is among the words found. |
+| 81 | `refused` | function | `refused = function (q)` | Asks Splunk's parser about a search, and about what a `map` in it runs, before it is run. Returns why not, or an empty string. |
+| 94 | `count` | function | `count = function (q, e, l, cap, mt)` | Runs a search with a row cap and returns how many rows it gave in the time range. |
+| 103 | `flush` | function | `flush = function ()` | Saves the collected results to the KV collection `aeth_validation` in one request, and counts them or notes the error in `window.__V`. |
+| 109 | `work` | function | `work = function ()` | Takes rules from the shared list one by one and checks syntax and whether they only read, empty rows, local and BOTS hits and the unit test. Saves after every 40 results; four of these run side by side. |
 
 ---
 
