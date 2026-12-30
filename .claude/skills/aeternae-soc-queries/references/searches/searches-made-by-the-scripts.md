@@ -403,19 +403,19 @@ index="<index>" sourcetype="<sourcetype>" | head 2000 | spath | fieldsummary max
 | aethticket action=create alert_id="<alert>"
 ```
 
-**`_close_ticket`**, line 1676. *The AI chat or the triage by AI has closed an alert that has a ticket.* Closes the ticket as well. If that fails, the alert stays closed and the answer says that the ticket is still open.
+**`_close_ticket`**, line 1678. *The AI chat or the triage by AI has closed an alert that has a ticket.* Closes the ticket as well. If that fails, the alert stays closed and the answer says that the ticket is still open.
 
 ```spl
 | aethticket action=close alert_id="<alert>" text="Alert closed as <verdict>: <reason>"
 ```
 
-**`_alert_bundle`**, line 1691. *The model is asked about an alert, or triages one.* Tells the model what the detection looks for and what is known to set it off by mistake.
+**`_alert_bundle`**, line 1693. *The model is asked about an alert, or triages one.* Tells the model what the detection looks for and what is known to set it off by mistake.
 
 ```spl
 | inputlookup <aeth_detections or aeth_pack_rules> where rule_id="<rule id>" | head 1 | fields title description falsepositives source spl
 ```
 
-**`_alert_bundle`**, line 1691. *The same; the last 30 days.* Gives the model up to six result rows of the alert as evidence.
+**`_alert_bundle`**, line 1693. *The same; the last 30 days.* Gives the model up to six result rows of the alert as evidence.
 
 ```spl
 search `aeth_audit_idx` sourcetype=aeth:evidence alert_id="<alert>" | head 6 | fields _raw
