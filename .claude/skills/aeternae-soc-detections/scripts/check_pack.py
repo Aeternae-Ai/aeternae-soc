@@ -28,6 +28,13 @@ SEVERITIES = ("critical", "high", "medium", "low")
 WRITES = re.compile(r"\|\s*(delete|outputlookup|outputcsv|collect|mcollect|meventcollect|tscollect|sendemail|sendalert|script|run|runshellscript|dbxquery|rest|map|loadjob)\b", re.I)
 
 
+READS = set("""search where eval stats eventstats streamstats timechart chart table fields head tail sort dedup rename rex regex spath top rare lookup inputlookup
+tstats mstats metadata fieldsummary bin bucket transaction mvexpand mvcombine makemv fillnull filldown convert iplocation makeresults join append
+appendcols appendpipe union foreach addtotals addcoltotals datamodel from eventcount replace reverse xmlkv xpath extract kv multikv strcat format
+return cluster rangemap untable xyseries nomv fieldformat typer tags highlight uniq accum autoregress delta trendline predict anomalies anomalousvalue
+anomalydetection outlier associate multisearch correlate contingency erex addinfo gauge geostats timewrap selfjoin set diff fromjson tojson""".split())
+
+
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{1,80}$")
 
 
@@ -51,6 +58,33 @@ def balanced(q):
                 return False
         i += 1
     return depth == 0 and not inq
+
+
+def outside(q):
+    """q at its full length with nothing left in it but what Splunk reads as the language of a search: all that stands in double quotes or behind a
+    backslash is a quotation mark, a comment is blank."""
+    out, inq, i = "", False, 0
+    while i < len(q):
+        n = 1
+        if not inq and q.startswith("```", i):
+            end = q.find("```", i + 3)
+            n = (end + 3 if end >= 0 else len(q)) - i
+            out += " " * n
+        elif q[i] == "\\":
+            n = min(2, len(q) - i)
+            out += '"' * n
+        else:
+            out += '"' if inq or q[i] == '"' else q[i]
+            inq ^= q[i] == '"'
+        i += n
+    return out
+
+
+def strange(q):
+    """The words of a search that stand where a command stands and do not only read (the same reading as in aeth_packs.js). What a macro holds
+    only Splunk can say: Setup asks its parser when the pack is installed."""
+    found = [re.match(r"\s*([A-Za-z_]\w*)", part, re.A) for part in re.split(r"[|\[]", outside(q))[1:]]
+    return [m.group(1) for m in found if m and m.group(1).lower() not in READS] + (["dnslookup"] if re.search(r"\bdnslookup\b", q, re.I) else [])
 
 
 def mitre_list(m):

@@ -134,7 +134,7 @@ Know these limits:
 | Burnout mode is on and nothing happens | All open alerts have an owner or were looked at before | Triage, column owner; the AI's verdict on the alert | Normal. It takes only new ones. |
 | It works for the admin, not for the analyst: "you are not assigned to a client" or no key | The sealed copy of the keys is missing, or the user has no SOC role | Setup > Access, **Keys for analysts: Check** | Correct what the line says. |
 
-| "refused: ..." among the steps under an answer | The search tool only reads. A search that writes, a comment in a search, a lookup that asks the network, or a web question with a name of yours in it is not run | The words behind "refused:" | Normal. The model goes on without it. |
+| "refused: ..." among the steps under an answer | The search tool only reads. A search that writes, a comment in a search, a lookup that asks the network, or a web question with a name out of the alert, an inside address or what looks like a key in it is not run | The words behind "refused:" | Normal. The model goes on without it. |
 
 
 ### 5.5 Tickets and mail
